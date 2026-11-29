@@ -31,7 +31,9 @@ renamed.
 
 ## Stages
 
-- A Stage takes a decent player about 3–4 minutes, so a Run is about 30.
+- A Stage takes a decent player 2.5–3 minutes, in every Cabinet, so a Run is
+  about 25. Anything longer gets boring (the user, #67). A Stage is trimmed
+  by cutting or tightening beats, never by speeding up the scroll.
 - No bosses. A Stage ends when the Hero reaches the end of its scroll.
 - A Stage Card plays between a Cabinet's two Stages.
 

@@ -641,9 +641,8 @@ scrolling "great". So the scroll speeds are unchanged, and:
   hold). The Ferry and Clam changes keep each role's time-to-kill target
   reachable with the weaker gun. Restart Points still sit in quiet moments
   and pass the terrain checks.
-- **Stage length is now under DESIGN.md's 3–4 minutes.** This ticket only
-  changes Cabinet 1. Whether the new length applies to every Cabinet is
-  asked in a `needs-human` issue.
+- **Stage length moved to 2.5–3 minutes.** #67 then settled that every
+  Cabinet follows, and DESIGN.md says so (#88 trimmed Cabinets 2 and 3).
 
 ## Sound and music (for #10)
 

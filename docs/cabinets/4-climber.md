@@ -28,9 +28,7 @@ Stages "a little long" and "a little easy", and its firing "a little much",
 while the scrolling was "great". This doc takes both lessons from the start:
 
 - **Stages of 2:45 and 2:55,** inside the 2.5–3 minutes Cabinet 1 moved to.
-  DESIGN.md still says 3–4 minutes; #67 asks the user whether every Cabinet
-  should follow. This Cabinet is unbuilt, so it is the cheapest to plan
-  short. If the answer is no, add a beat to each Stage.
+  #67 settled that every Cabinet follows (DESIGN.md now says so).
 - **A weaker gun than Cabinet 3's:** gun 2 fires 10 volleys/s, not 12, so
   typical power is about 17% lower (see [Damage budget](#damage-budget)).
 
@@ -898,8 +896,8 @@ too, or record why not:
 - Everything copied from Cabinet 3's Hero: the jump, run speed, hitboxes,
   and the gun's levels. If Cabinet 3's gun also proves too strong, the 10
   volleys/s here may need to come down further.
-- The Stage lengths, once #67 settles whether every Cabinet runs 2.5–3
-  minutes.
+- The Stage lengths. #67 settled it: every Cabinet runs 2.5–3 minutes
+  (DESIGN.md), and #88 trimmed Cabinets 2 and 3 to match.
 - The bullet caps (60 and 70 px/s) and the reaction-time reasoning.
 - Losing one gun level per life, and the rewind replaying Power-ups.
 - The role HP and time-to-kill targets, and the 22 s set-piece Standoff.
