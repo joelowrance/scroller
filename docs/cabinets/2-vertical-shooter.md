@@ -287,9 +287,9 @@ nothing, so the Stage 1 curve starts steep.
 | When | Perfect | Typical |
 |---|---|---|
 | Stage 1, 0:18 (first ground front) | Gun 2 + 1 Pod | Gun 2 |
-| Stage 1, 0:58 (first Bellows) | Gun 2 + 1 Pod + Rockets: narrow 20, large 30 | Gun 2: narrow 20, large 20 |
-| Stage 1, 1:30 (first Loom) | Gun 3 + 1 Pod: narrow 20, large 50 | Gun 2 + 1 Pod: narrow 20, large 30 |
-| Stage 1, 3:00 (second Loom) | Gun 3 + 2 Pods: narrow 20, large 60 | Gun 3 + 1 Pod: narrow 20, large 50 |
+| Stage 1, 0:50 (first Bellows) | Gun 2 + 1 Pod + Rockets: narrow 20, large 30 | Gun 2: narrow 20, large 20 |
+| Stage 1, 1:22 (first Loom) | Gun 3 + 1 Pod: narrow 20, large 50 | Gun 2 + 1 Pod: narrow 20, large 30 |
+| Stage 1, 2:30 (second Loom) | Gun 3 + 2 Pods: narrow 20, large 60 | Gun 3 + 1 Pod: narrow 20, large 50 |
 | Stage 2 | Gun 4 + 2 Pods: narrow 40, large 80 | Gun 3 + 1 Pod: narrow 20, large 50 |
 
 Time-to-kill targets by role, and the HP that follows. The roles and their
@@ -497,9 +497,9 @@ damage. #17 measures the times with the Hero there:
 
 | Stage, power | Shuttles (narrow) | Core (large) | Total |
 |---|---|---|---|
-| Stage 1 at 1:30, perfect (narrow 20, large 50) | 3 s + 3 s | 4.8 s | about 11 s |
-| Stage 1 at 1:30, typical (20 / 30) | 3 s + 3 s | 8 s | about 14 s |
-| Stage 1 at 3:00, perfect (20 / 60) | 3 s + 3 s | 4 s | about 10 s |
+| Stage 1 at 1:22, perfect (narrow 20, large 50) | 3 s + 3 s | 4.8 s | about 11 s |
+| Stage 1 at 1:22, typical (20 / 30) | 3 s + 3 s | 8 s | about 14 s |
+| Stage 1 at 2:30, perfect (20 / 60) | 3 s + 3 s | 4 s | about 10 s |
 | Stage 2, perfect (40 / 80) | 2.5 s + 2.5 s | 5 s | about 10 s |
 | Stage 2, typical (20 / 50) | 5 s + 5 s | 8 s | about 18 s |
 
@@ -646,10 +646,11 @@ edge.
   - Ground: Clay mesas pushing up through the clouds, with Static roads
     scratched across them. These are the ground fronts.
   - The Spire is a thin Steel needle on the horizon in the last half minute.
-- **Scroll:** 24 px/s, rising to 28 px/s from 2:00 (Stage file).
-- **Length:** about 3:20. That is 120 s at 24 px/s plus 80 s at 28 px/s,
-  about 5,120 px of scroll.
-- **Restart Points:** 0:00, 0:54, 1:58, 2:56, each at the start of a quiet
+- **Scroll:** 24 px/s, rising to 28 px/s from 1:43 (Stage file).
+- **Length:** about 2:50. That is 103 s at 24 px/s plus 67 s at 28 px/s,
+  about 4,350 px of scroll. #88 trimmed it from 3:20 by tightening the quiet
+  stretches between fronts, not by speeding up the scroll.
+- **Restart Points:** 0:00, 0:46, 1:41, 2:26, each at the start of a quiet
   stretch between fronts.
 
 | Time | Front | Beat | What happens |
@@ -659,26 +660,26 @@ edge.
 | 0:09 | air | test | Two Wisp columns, left then right → **P**. |
 | 0:18 | ground | teach | The first mesa slides into view: one Crawler convoy on a road, nothing else → **R**. |
 | 0:30 | ground | test | A mesa field: two convoys on crossing roads and the first Silo → Formation bonus. |
-| 0:48 | — | breathe | Open cloud. |
-| 0:54 | — | calm | **Restart Point.** |
-| 0:58 | air | teach | One Bellows glides in from the right. |
-| 1:06 | air | test | Bellows from the left with a Wisp column → **G** (gun 3). |
-| 1:18 | ground | teach | A lone mesa with one Riser launcher. Its pods rise one by one, and nothing else is on screen. |
-| 1:30 | both | set piece | **Loom**, with a Riser pair on the mesas beneath it → **B**. |
-| 1:52 | — | breathe | The cloud sea opens wide. |
-| 1:58 | — | calm | **Restart Point.** Scroll rises to 28 px/s. |
-| 2:02 | air | teach | Swift chevrons, then one Swift pair from below. |
-| 2:12 | ground | test | Riser launchers on two mesas with a Crawler convoy between → **S**. |
-| 2:26 | both | twist | Swifts from below while Riser pods rise ahead → **W**. |
-| 2:40 | air | test | Wisp columns with a Bellows from each side → **P** (second pod). |
-| 2:52 | — | breathe | Short. |
-| 2:56 | — | calm | **Restart Point.** |
-| 3:00 | both | set piece | **Loom** escorted by a Crawler convoy and Silos below → **G** (gun 4). |
-| 3:20 | — | end | The clouds thin and the Spire shows on the horizon. The scroll ends: Stage clear. |
+| 0:44 | — | breathe | Open cloud. |
+| 0:46 | — | calm | **Restart Point.** |
+| 0:50 | air | teach | One Bellows glides in from the right. |
+| 0:58 | air | test | Bellows from the left with a Wisp column → **G** (gun 3). |
+| 1:10 | ground | teach | A lone mesa with one Riser launcher. Its pods rise one by one, and nothing else is on screen. |
+| 1:22 | both | set piece | **Loom**, with a Riser pair on the mesas beneath it → **B**. |
+| 1:38 | — | breathe | The cloud sea opens wide. |
+| 1:41 | — | calm | **Restart Point.** Scroll rises to 28 px/s. |
+| 1:45 | air | teach | Swift chevrons, then one Swift pair from below. |
+| 1:55 | ground | test | Riser launchers on two mesas with a Crawler convoy between → **S**. |
+| 2:09 | both | twist | Swifts from below while Riser pods rise ahead → **W**. |
+| 2:15 | air | test | Wisp columns with a Bellows from each side → **P** (second pod). |
+| 2:24 | — | breathe | Short. |
+| 2:26 | — | calm | **Restart Point.** |
+| 2:30 | both | set piece | **Loom** escorted by a Crawler convoy and Silos below → **G** (gun 4). |
+| 2:50 | — | end | The clouds thin and the Spire shows on the horizon. The scroll ends: Stage clear. |
 
 A player who clears everything leaves Stage 1 with gun 4, 2 Pods, Rockets,
 Speed 1, the Ward and 3 bombs. A typical player finishes at gun 3 with one
-Pod. The set pieces sit at 1:30 and 3:00, the breathers fall between fronts,
+Pod. The set pieces sit at 1:22 and 2:30, the breathers fall between fronts,
 and every front is either mostly ground or mostly air, so the Stage has its
 own rhythm rather than Cabinet 1's.
 
@@ -695,9 +696,11 @@ own rhythm rather than Cabinet 1's.
   - Bullets 15% faster.
   - Shorter breathers (about 4 s).
 - **Scroll:** 26 px/s, rising to 32 px/s for the run-out (Stage file).
-- **Length:** about 3:36. That is 192 s at 26 px/s plus 24 s at 32 px/s,
-  about 5,760 px of scroll.
-- **Restart Points:** 0:00, 0:50, 1:46, 2:40, after each set of fronts.
+- **Length:** about 2:48. That is 158 s at 26 px/s plus 10 s at 32 px/s,
+  about 4,430 px of scroll. #88 trimmed it from 3:36 by tightening the quiet
+  stretches between fronts and shortening the run-out, not by speeding up
+  the scroll.
+- **Restart Points:** 0:00, 0:40, 1:26, 2:06, after each set of fronts.
 
 | Time | Front | Beat | What happens |
 |---|---|---|---|
@@ -705,22 +708,22 @@ own rhythm rather than Cabinet 1's.
 | 0:04 | ground | teach | One Flak Battery alone. |
 | 0:12 | both | test | A Flak Battery with Wisp columns overhead → **G**. |
 | 0:24 | ground | test | A yard block of Riser launchers and a Silo pair, where Rockets shine → **S**. |
-| 0:42 | — | breathe | A crane passes underneath. |
-| 0:50 | — | calm | **Restart Point.** |
-| 0:54 | air | teach | First Mote cloud, in open sky. |
-| 1:02 | air | teach | One Tether, alone. |
-| 1:10 | air | test | A Tether with a Mote cloud behind it → **W**. |
-| 1:20 | both | set piece | **Loom** (Stage 2 strength) over a pair of Flak Batteries → **B**. |
-| 1:42 | — | breathe | Short. |
-| 1:46 | — | calm | **Restart Point.** |
-| 1:50 | both | twist | Swifts from below while a Flak Battery marks the top → **P**. |
-| 2:04 | ground | test | Crawler convoys, Riser launchers and a ring of Silos → **G**. |
-| 2:20 | air | test | Two Tethers 60 px apart with Wisp columns between them → Formation bonus. |
-| 2:34 | — | breathe | Sparks fall from the cranes (scenery only). |
-| 2:40 | — | calm | **Restart Point.** |
-| 2:44 | both | test | The gauntlet: a Flak pair, Riser launchers and a Tether, then a Mote cloud → **G**. |
-| 3:12 | — | run-out | Scroll rises to 32 px/s. Harmless flak bursts light the sky (scenery) as the yard's far edge approaches. No new enemies. |
-| 3:36 | — | end | The scroll ends at the yard's edge, where the plateau drops away: Stage clear (bonuses paid). Then a scripted flak burst hits the Wren, starting the 2 → 3 Cabinet Transition (#21). |
+| 0:38 | — | breathe | A crane passes underneath. |
+| 0:40 | — | calm | **Restart Point.** |
+| 0:44 | air | teach | First Mote cloud, in open sky. |
+| 0:52 | air | teach | One Tether, alone. |
+| 1:00 | air | test | A Tether with a Mote cloud behind it → **W**. |
+| 1:10 | both | set piece | **Loom** (Stage 2 strength) over a pair of Flak Batteries → **B**. |
+| 1:23 | — | breathe | Short. |
+| 1:26 | — | calm | **Restart Point.** |
+| 1:30 | both | twist | Swifts from below while a Flak Battery marks the top → **P**. |
+| 1:37 | ground | test | Crawler convoys, Riser launchers and a ring of Silos → **G**. |
+| 1:53 | air | test | Two Tethers 60 px apart with Wisp columns between them → Formation bonus. |
+| 2:03 | — | breathe | Sparks fall from the cranes (scenery only). |
+| 2:06 | — | calm | **Restart Point.** |
+| 2:10 | both | test | The gauntlet: a Flak pair, Riser launchers and a Tether, then a Mote cloud → **G**. |
+| 2:38 | — | run-out | Scroll rises to 32 px/s. Harmless flak bursts light the sky (scenery) as the yard's far edge approaches. No new enemies. |
+| 2:48 | — | end | The scroll ends at the yard's edge, where the plateau drops away: Stage clear (bonuses paid). Then a scripted flak burst hits the Wren, starting the 2 → 3 Cabinet Transition (#21). |
 
 **The scripted hit is not a lost life.** It plays after the Stage clear and
 its bonuses, as part of the Transition. It costs no life and no score, and
@@ -760,6 +763,9 @@ tuning). A perfect Stage, with bullets cancelled by the Squall left out:
 - **Milked** means leaving a Riser launcher alive while it launches (each pod
   shot while climbing), or shooting a Loom's shuttles off as late as still
   leaves time to kill its core before it retreats.
+- **Re-checked after the #88 trim:** unchanged. It removed only empty
+  scroll, no enemy, drop or Power-up, so every total here and the
+  extra-life timing below stand. The test above still passes.
 - Both Stages come in a little under the first rough targets (35–45k and
   45–55k). They were left there, because the extra lives land where they
   should: Cabinet 1's perfect core is 60,800, so a strong player starts here
@@ -890,7 +896,7 @@ write new code only where Cabinet 2 differs.
 
 What #15 built, and the contract #14's code keeps with it.
 
-- **Files:** `assets/stages/2-1.ron` (3:20) and `2-2.ron` (3:36), one line
+- **Files:** `assets/stages/2-1.ron` (2:50) and `2-2.ron` (2:48), one line
   per beat of the tables above, each with its time at normal speed in a
   comment. The files were generated once from these tables by a throwaway
   script; edit the RON files from now on. `src/cabinets/stage_checks.rs`
@@ -916,7 +922,7 @@ What #15 built, and the contract #14's code keeps with it.
   - Stage 2: a continuous yard floor of Clay plates in rows across the full
     width under every ground front. Rail lines run through each front, with
     scaffolds, half-built segments and cranes on the floor. Open sky shows
-    over the two air fronts (0:50–1:16 and 2:18–2:30), and the yard ends at
+    over the two air fronts (0:40–1:06 and 1:51–2:03), and the yard ends at
     a Clay lip over a Plum cliff.
   - Sparks and the run-out flak bursts are scenery, so they use only Steel
     and Clay, never Ember or Volt.

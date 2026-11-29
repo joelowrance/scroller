@@ -29,14 +29,14 @@ fn param<'a>(entry: &'a crate::kit::timeline::SpawnEntry, key: &str) -> Option<&
 }
 
 #[test]
-fn each_cabinet_2_stage_lasts_three_to_four_minutes() {
+fn each_cabinet_2_stage_lasts_two_and_a_half_to_three_minutes() {
     for (name, text) in CABINET_2 {
         let seconds = stage(text).duration();
-        assert!((180.0..=240.0).contains(&seconds), "{name}: {seconds} s");
+        assert!((150.0..=180.0).contains(&seconds), "{name}: {seconds} s");
     }
-    // The doc's own lengths: 3:20 and 3:36.
-    assert!((stage(CABINET_2[0].1).duration() - 200.0).abs() < 1.0);
-    assert!((stage(CABINET_2[1].1).duration() - 216.0).abs() < 1.0);
+    // The doc's own lengths: 2:50 and 2:48.
+    assert!((stage(CABINET_2[0].1).duration() - 170.0).abs() < 1.0);
+    assert!((stage(CABINET_2[1].1).duration() - 168.0).abs() < 1.0);
 }
 
 #[test]

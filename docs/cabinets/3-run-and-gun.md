@@ -313,11 +313,11 @@ from nothing, as Cabinet 2 did, so the first drop comes in the first 10 s.
 
 | When (pace time) | Perfect | Typical |
 |---|---|---|
-| Stage 1, 0:56 (first Sentry) | Gun 2 + Flare | Gun 2 |
-| Stage 1, 1:12 (first Standoff) | Gun 3 + Flare: narrow 12, large 36 | Gun 2: narrow 12, large 12 |
-| Stage 1, 2:44 (first Hauler) | Gun 3 + Flare + Jet + Ward | Gun 3 |
+| Stage 1, 0:52 (first Sentry) | Gun 2 + Flare | Gun 2 |
+| Stage 1, 1:08 (first Standoff) | Gun 3 + Flare: narrow 12, large 36 | Gun 2: narrow 12, large 12 |
+| Stage 1, 2:12 (first Hauler) | Gun 3 + Flare + Jet + Ward | Gun 3 |
 | Stage 2, 0:00 | Gun 4 + all: narrow 24, large 48 | Gun 3: narrow 12, large 36 |
-| Stage 2, 2:29 (the Strider) | Gun 4 + all | Gun 3 + Flare |
+| Stage 2, 2:21 (the Strider) | Gun 4 + all | Gun 3 + Flare |
 
 Time-to-kill targets by role, and the HP that follows. The roles are the
 shared language from Cabinets 1 and 2.
@@ -720,10 +720,11 @@ below).
     fallen fence posts and scaffold planks that make the ledges.
   - The Wren's wreck burns in the mid layer for the first 20 s.
 - **Scroll:** at most 40 px/s throughout (Stage file).
-- **Length:** 6,400 px. At pace that is 160 s of scrolling plus two Standoffs
-  of 14 s and 16 s: **3:10**, the short end of the 3–4 minutes (#65).
-- **Restart Points:** 0:00 (scroll 0), 0:44 (1,760), 1:27 (2,928, just after
-  the first Standoff), 2:11 (4,680).
+- **Length:** 5,720 px. At pace that is 143 s of scrolling plus two Standoffs
+  of 14 s and 16 s: **2:53**, inside the 2.5–3 minutes every Cabinet's Stages
+  run (#88; it was 3:10 before the trim).
+- **Restart Points:** 0:00 (scroll 0), 0:40 (1,600), 1:23 (2,768, just after
+  the first Standoff), 2:07 (4,520).
 - **Power-ups, in order:** G F G J W G.
 
 | Pace time | Scroll | Beat | What happens |
@@ -734,24 +735,23 @@ below).
 | 0:17 | 680 | test | A Skitter line hops a pit toward the Hero, then a second one behind it → Formation bonus. |
 | 0:24 | 960 | teach | A Kite trio crosses a flat stretch → **F**. |
 | 0:32 | 1,280 | test | Low ledges over a wide dip, with a Tick pair hopping across them. |
-| 0:40 | 1,600 | breathe | A long flat stretch past a spoil heap. |
-| 0:44 | 1,760 | calm | **Restart Point.** |
-| 0:47 | 1,880 | teach | One Sentry behind a rubble mound. The crouch lesson. |
-| 0:56 | 2,240 | test | A Sentry on a ledge above a Skitter line → **G** (gun 3). |
-| 1:04 | 2,560 | teach | One Burrower in loose ground, alone. The jump-the-ankle-shot lesson. |
-| 1:12 | 2,880 | Standoff | **The Sinkhole Ring** (14 s): two small pits either side of the Hero. Skitter lines from both sides (chevrons on the left), a Tick pair, then a Kite trio. Clear: Formation bonus and the time bonus. |
-| 1:26 | 2,880 | — | The scroll resumes. |
-| 1:27 | 2,928 | calm | **Restart Point.** |
-| 1:30 | 3,040 | teach | One Dropper crosses overhead. Aim up. |
-| 1:37 | 3,400 | test | Crumbling planks over a 40 px pit, with a Kite trio above → **J**. |
-| 1:47 | 3,720 | test | A Dropper over a Burrower pair. Jump bursts and ankle shots at once. |
-| 1:57 | 4,120 | twist | A Sentry high on a ledge and a Burrower low, with Kites diving → **W**. |
-| 2:06 | 4,480 | breathe | A spoil heap shields the next stretch. |
-| 2:11 | 4,680 | calm | **Restart Point.** |
-| 2:16 | 4,880 | teach | One Hauler on a long flat stretch. The power check. |
-| 2:30 | 5,440 | Standoff | **The Fence Line** (16 s): a Hauler from the right, Skitter lines from behind, then a Kite trio and a Tick pair → **G** (gun 4). |
-| 2:46 | 5,440 | run-out | The scroll resumes. Rising ground with no enemies. The Spire's root grows in the far layer. |
-| 3:10 | 6,400 | end | The scroll ends at a cable trench: Stage clear (bonuses paid). |
+| 0:40 | 1,600 | calm | **Restart Point.** |
+| 0:43 | 1,720 | teach | One Sentry behind a rubble mound. The crouch lesson. |
+| 0:52 | 2,080 | test | A Sentry on a ledge above a Skitter line → **G** (gun 3). |
+| 1:00 | 2,400 | teach | One Burrower in loose ground, alone. The jump-the-ankle-shot lesson. |
+| 1:08 | 2,720 | Standoff | **The Sinkhole Ring** (14 s): two small pits either side of the Hero. Skitter lines from both sides (chevrons on the left), a Tick pair, then a Kite trio. Clear: Formation bonus and the time bonus. |
+| 1:22 | 2,720 | — | The scroll resumes. |
+| 1:23 | 2,768 | calm | **Restart Point.** |
+| 1:26 | 2,880 | teach | One Dropper crosses overhead. Aim up. |
+| 1:35 | 3,240 | test | Crumbling planks over a 40 px pit, with a Kite trio above → **J**. |
+| 1:43 | 3,560 | test | A Dropper over a Burrower pair. Jump bursts and ankle shots at once. |
+| 1:53 | 3,960 | twist | A Sentry high on a ledge and a Burrower low, with Kites diving → **W**. |
+| 2:02 | 4,320 | breathe | A spoil heap shields the next stretch. |
+| 2:07 | 4,520 | calm | **Restart Point.** |
+| 2:12 | 4,720 | teach | One Hauler on a long flat stretch. The power check. |
+| 2:21 | 5,080 | Standoff | **The Fence Line** (16 s): a Hauler from the right, Skitter lines from behind, then a Kite trio and a Tick pair → **G** (gun 4). |
+| 2:37 | 5,080 | run-out | The scroll resumes. Rising ground with no enemies. The Spire's root grows in the far layer. |
+| 2:53 | 5,720 | end | The scroll ends at a cable trench: Stage clear (bonuses paid). |
 
 A perfect player leaves Stage 1 with gun 4, Flare, Jet and the Ward. A
 typical player finishes at gun 3 with one or two of the others.
@@ -768,11 +768,11 @@ typical player finishes at gun 3 with one or two of the others.
   - Bullets 15% faster.
   - Shorter breathers (about 4 s).
 - **Scroll:** at most 44 px/s, slowing to 32 px/s through the Crusher Hall
-  (scroll 3,000 to 4,216) so its timing can be read (Stage file).
-- **Length:** 6,540 px. At pace that is 159 s of scrolling plus two
-  Standoffs of 14 s and 22 s: **3:15**, the short end of the 3–4 minutes
-  (#65).
-- **Restart Points:** 0:00 (0), 0:40 (1,760), 1:22 (3,000), 2:04 (4,400).
+  (scroll 2,760 to 3,976) so its timing can be read (Stage file).
+- **Length:** 5,732 px. At pace that is about 141 s of scrolling plus two
+  Standoffs of 14 s and 22 s: **2:57**, inside the 2.5–3 minutes every
+  Cabinet's Stages run (#88; it was 3:15 before the trim).
+- **Restart Points:** 0:00 (0), 0:35 (1,520), 1:17 (2,760), 1:56 (4,016).
 - **Power-ups, in order:** G W J G F W. For a perfect player most are
   medals. A player who lost lives gets a way back up.
 
@@ -783,22 +783,22 @@ typical player finishes at gun 3 with one or two of the others.
 | 0:11 | 480 | test | Two Turrets with a Skitter line along the deck → **G**. |
 | 0:20 | 900 | teach | The first arc floor, with a Tick pair beyond it. |
 | 0:30 | 1,320 | teach | A Mote cloud over open deck → **W**. |
-| 0:36 | 1,584 | breathe | Short. |
-| 0:40 | 1,760 | calm | **Restart Point.** |
-| 0:43 | 1,880 | test | Droppers over a run of trenches, and a Sentry on the far side. |
-| 0:55 | 2,440 | Standoff | **The Nest** (14 s): three Turrets in the gantries above, Skitter lines from both sides, then a Mote cloud. Clear: Formation bonus and the time bonus. |
-| 1:09 | 2,440 | — | The scroll resumes. |
-| 1:14 | 2,620 | test | Two Haulers on a conveyor that runs toward the Hero → **J**. |
-| 1:22 | 3,000 | calm | **Restart Point.** The scroll slows to 32 px/s. |
-| 1:26 | 3,120 | teach | The Crusher Hall: three Crushers in a ripple, nothing else. |
-| 1:37 | 3,480 | test | Crushers over a conveyor with Skitter lines coming through → **G**. |
-| 1:48 | 3,840 | twist | Crumbling gantries over arc floors, with a Burrower on the far side and a Kite trio → Formation bonus. |
-| 2:00 | 4,216 | breathe | Out of the hall. The scroll returns to 44 px/s. |
-| 2:04 | 4,400 | calm | **Restart Point.** |
-| 2:07 | 4,520 | test | The gauntlet: Sentries high and low, a Dropper, then a Mote cloud → **F**. |
-| 2:29 | 5,500 | Standoff | **The Strider** (22 s): the Strider walks in from the right, with a Skitter line from behind at 8 s and a Kite trio at 14 s → **W**. |
-| 2:51 | 5,500 | run-out | The scroll resumes. The deck ends and the ground rises to the Spire's base. No enemies. |
-| 3:15 | 6,540 | end | The scroll ends with the tower's wall filling the right of the screen: Stage clear (bonuses paid). The 3 → 4 Cabinet Transition (the Hero starts to climb) follows. |
+| 0:34 | 1,496 | breathe | Short. |
+| 0:35 | 1,520 | calm | **Restart Point.** |
+| 0:37 | 1,640 | test | Droppers over a run of trenches, and a Sentry on the far side. |
+| 0:50 | 2,200 | Standoff | **The Nest** (14 s): three Turrets in the gantries above, Skitter lines from both sides, then a Mote cloud. Clear: Formation bonus and the time bonus. |
+| 1:04 | 2,200 | — | The scroll resumes. |
+| 1:08 | 2,380 | test | Two Haulers on a conveyor that runs toward the Hero → **J**. |
+| 1:17 | 2,760 | calm | **Restart Point.** The scroll slows to 32 px/s. |
+| 1:20 | 2,880 | teach | The Crusher Hall: three Crushers in a ripple, nothing else. |
+| 1:32 | 3,240 | test | Crushers over a conveyor with Skitter lines coming through → **G**. |
+| 1:43 | 3,600 | twist | Crumbling gantries over arc floors, with a Burrower on the far side and a Kite trio → Formation bonus. |
+| 1:55 | 3,976 | breathe | Out of the hall. The scroll returns to 44 px/s. |
+| 1:56 | 4,016 | calm | **Restart Point.** |
+| 1:58 | 4,136 | test | The gauntlet: Sentries high and low, a Dropper, then a Mote cloud → **F**. |
+| 2:21 | 5,116 | Standoff | **The Strider** (22 s): the Strider walks in from the right, with a Skitter line from behind at 8 s and a Kite trio at 14 s → **W**. |
+| 2:43 | 5,116 | run-out | The scroll resumes. The deck ends and the ground rises to the Spire's base. No enemies. |
+| 2:57 | 5,732 | end | The scroll ends with the tower's wall filling the right of the screen: Stage clear (bonuses paid). The 3 → 4 Cabinet Transition (the Hero starts to climb) follows. |
 
 ## Scoring
 
@@ -816,6 +816,12 @@ The bonuses are paid as in Cabinet 1. A Crusher's kills score nothing.
 **Measured from the Stage files** (#20). The rough targets were 30–40k for a
 perfect Stage 1 and 40–50k for Stage 2, before #65 cut both Stages to the
 short end.
+
+**Re-checked after the #88 trim:** the numbers below stand. The trim cut only
+empty scroll (no enemy, Power-up or Standoff was removed), so every score,
+bonus and Power-up count is unchanged, and the Cabinet's extra-life timing
+follows. Each Stage is about 17 to 18 s shorter, so a strong player gets
+there a little sooner in wall time, at the same score.
 
 | | Enemies | Formation bonus | Clear + no miss | **Core** | Power-ups at max | Standoffs cleared early | **Most** |
 |---|---|---|---|---|---|---|---|
@@ -911,7 +917,7 @@ and write new code only where Cabinet 3 differs.
     That makes the run a second check that every gap is passable.
   - `scripts/stages-web.sh 3` then plays both Stages, as for Cabinets 1
     and 2. With Standoffs running to their timers, the clear comes at the
-    pace length (3:10 and 3:15). Standoffs end early only if the autopilot
+    pace length (2:53 and 2:57). Standoffs end early only if the autopilot
     happens to clear them.
 
 ## Decisions made while building the gameplay (#19)
@@ -960,7 +966,7 @@ and write new code only where Cabinet 3 differs.
   from the Stage's tile sprites, so a crumbling ledge can shake and fall.
 - **The Stage clock's designed length counts each Standoff at its full
   length**, the doc's pace time. The unattended run then checks a clear
-  against 3:10 and 3:15, not against the scrolling alone.
+  against 2:53 and 2:57, not against the scrolling alone.
 - **The stand-in Stage is gone**; the tests and the unattended run play
   `3-1.ron` and `3-2.ron`. The gallery's terrain is snapped to whole tiles
   for #71's checks.
@@ -987,10 +993,10 @@ and write new code only where Cabinet 3 differs.
 
 ## Stage files and art (for #20)
 
-- **Files:** `assets/stages/3-1.ron` (3:10) and `3-2.ron` (3:15), one line
+- **Files:** `assets/stages/3-1.ron` (2:53) and `3-2.ron` (2:57), one line
   per beat of the tables above, each with its pace time in a comment, plus
-  the `ground` and `ledges` lists. Both are cut to the short end of the
-  3–4 minutes, as #65 asks.
+  the `ground` and `ledges` lists. Both were cut to 2.5–3 minutes
+  (#65, then #88).
 - **Terrain pieces** are a whole number of tiles long but needn't start on a
   multiple of 8. The example above (900..948) isn't aligned, and nothing
   needs it to be.
@@ -1135,7 +1141,7 @@ run_and_gun: (
 
 - **The Hero pushes the camera, up to a cap.** A run-and-gun lets the player
   set the pace, but a free camera would let a sprinting player skip the
-  Stage and make "3–4 minutes" meaningless. Capping the camera at the
+  Stage and make "2.5–3 minutes" meaningless. Capping the camera at the
   Stage's scroll speed keeps the kit's position-keyed timeline, the
   Restart Points and the Stage lengths working as in Cabinets 1 and 2. The
   Hero can still run ahead into the free space.

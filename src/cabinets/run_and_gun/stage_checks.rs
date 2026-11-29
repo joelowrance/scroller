@@ -186,15 +186,15 @@ fn the_jump_matches_the_doc() {
 }
 
 #[test]
-fn both_stages_last_three_to_four_minutes_at_pace_and_the_short_end() {
-    for (stage, want) in stages().iter().zip([190.0, 195.0]) {
+fn both_stages_last_two_and_a_half_to_three_minutes_at_pace() {
+    for (stage, want) in stages().iter().zip([173.0, 176.6]) {
         let seconds = pace_seconds(&stage.timeline);
         assert!(
-            (180.0..=240.0).contains(&seconds),
+            (150.0..=180.0).contains(&seconds),
             "{}: {seconds}",
             stage.name
         );
-        // #65: Cabinet 1's Stages felt long, so these aim at the short end.
+        // #88: every Cabinet's Stages run 2.5 to 3 minutes; these are the doc's pace times.
         assert!((seconds - want).abs() < 1.0, "{}: {seconds}", stage.name);
     }
 }
