@@ -12,7 +12,7 @@ use crate::cabinets::{LifeLost, ScoreGained, StageCleared};
 use crate::display::GameCamera;
 use crate::flow::Paused;
 use crate::input::Controls;
-use crate::kit::{HeroStruck, Invulnerable, KitPlugin};
+use crate::kit::{HeroStruck, Invulnerable, KitPlugin, StageRun};
 
 fn app() -> App {
     app_at(Duration::from_millis(100))
@@ -20,6 +20,12 @@ fn app() -> App {
 
 /// The App stepping `step` per frame, with the Wren flown in.
 fn app_at(step: Duration) -> App {
+    build_app(step, false)
+}
+
+/// As [`app_at`], with `real_input` reading the keyboard and pads through
+/// the game's input systems instead of tests setting [`Controls`].
+fn build_app(step: Duration, real_input: bool) -> App {
     let mut tuning = Tuning {
         debug_keys: false,
         ..Tuning::default()
@@ -35,13 +41,17 @@ fn app_at(step: Duration) -> App {
         .insert_resource(session)
         .init_resource::<Paused>()
         .init_resource::<Sprites>()
-        .init_resource::<Controls>()
-        .init_resource::<ButtonInput<KeyCode>>()
         .init_state::<Screen>()
         .add_message::<ScoreGained>()
         .add_message::<LifeLost>()
         .add_message::<StageCleared>()
         .add_plugins((KitPlugin, SideShooterPlugin));
+    if real_input {
+        app.add_plugins((bevy::input::InputPlugin, crate::input::InputPlugin));
+    } else {
+        app.init_resource::<Controls>()
+            .init_resource::<ButtonInput<KeyCode>>();
+    }
     app.world_mut().spawn((GameCamera, Transform::default()));
     app.world_mut()
         .resource_mut::<NextState<Screen>>()
@@ -428,5 +438,53 @@ fn the_wren_moves_in_all_four_directions_at_any_frame_rate() {
         hold(&mut app, &[Down], 0.5, step);
         let down = wren_at(&mut app);
         assert!(down.y < up.y - 20.0, "{hz} Hz: Down moved {up} to {down}");
+    }
+}
+
+/// #90, reopened: with a switched-off pad that went stuck left after it
+/// connected, a player tapping Right (hold, let go, hold) still gains ground
+/// against the scroll, instead of being dragged back between taps.
+#[test]
+fn tapping_right_gains_ground_against_the_scroll_with_a_ghost_pad() {
+    for stuck in [None, Some(-0.6), Some(-1.0)] {
+        let mut app = build_app(Duration::from_millis(50), true);
+        let pad = app.world_mut().spawn(Gamepad::default()).id();
+        for _ in 0..20 {
+            app.update(); // the pad settles
+        }
+        if let Some(x) = stuck {
+            let mut pad = app.world_mut().get_mut::<Gamepad>(pad).unwrap();
+            pad.analog_mut().set(GamepadAxis::LeftStickX, x);
+            pad.digital_mut().press(GamepadButton::DPadLeft);
+        }
+        let from = wren_at(&mut app).x;
+        let scroll_from = app.world().resource::<StageRun>().cursor.position;
+        for _ in 0..3 {
+            for (down, frames) in [(true, 6), (false, 10)] {
+                {
+                    let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+                    if down {
+                        keys.press(KeyCode::ArrowRight);
+                    } else {
+                        keys.release(KeyCode::ArrowRight);
+                    }
+                }
+                for _ in 0..frames {
+                    app.world_mut()
+                        .query_filtered::<&mut Invulnerable, With<Wren>>()
+                        .single_mut(app.world_mut())
+                        .unwrap()
+                        .0 = 1.0;
+                    app.update();
+                }
+            }
+        }
+        let gained = wren_at(&mut app).x - from;
+        let scrolled = app.world().resource::<StageRun>().cursor.position - scroll_from;
+        assert!(scrolled > 0.0, "the Stage scrolls");
+        assert!(
+            gained > scrolled,
+            "ghost stick at {stuck:?}: the Wren gained {gained} px while the Stage scrolled {scrolled} px"
+        );
     }
 }

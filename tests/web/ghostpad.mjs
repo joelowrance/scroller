@@ -4,12 +4,15 @@
 // (#90). (A pad stuck from its very first report never reaches the game:
 // the browser backend only passes on changes.) The keyboard
 // must still steer the Wren in Stage 1-1: arrows and WASD, both ways.
-// Usage: node ghostpad.mjs <base-url> <screenshot-dir>
+// With `stick`, the ghost holds only its stick left, so nothing cancels it
+// and the Wren must not be dragged left whenever no key is held (#90,
+// reopened).
+// Usage: node ghostpad.mjs <base-url> <screenshot-dir> [stick]
 // Run by scripts/smoke-web.sh.
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
-const [url, out] = process.argv.slice(2);
+const [url, out, variant = "both"] = process.argv.slice(2);
 if (!url || !out) {
   console.error("usage: node ghostpad.mjs <base-url> <screenshot-dir>");
   process.exit(2);
@@ -28,7 +31,7 @@ const browser = await chromium.launch({
 const page = await (await browser.newContext({ viewport: { width: 960, height: 720 } })).newPage();
 page.on("console", (m) => m.type() === "error" && fail(`console error: ${m.text()}`));
 page.on("pageerror", (e) => fail(`page error: ${e.message}`));
-await page.addInitScript(() => {
+await page.addInitScript((stickOnly) => {
   const button = (pressed) => ({ pressed, touched: pressed, value: pressed ? 1 : 0 });
   // Standard mapping: button 15 is D-pad right, axis 0 the left stick's x.
   const pad = {
@@ -43,7 +46,7 @@ await page.addInitScript(() => {
   };
   window.ghostPad = () => {
     pad.axes[0] = -1;
-    pad.buttons[15] = button(true);
+    if (!stickOnly) pad.buttons[15] = button(true);
   };
   navigator.getGamepads = () => [pad, null, null, null];
   window.addEventListener("load", () => {
@@ -51,7 +54,7 @@ await page.addInitScript(() => {
     e.gamepad = pad;
     window.dispatchEvent(e);
   });
-});
+}, variant === "stick");
 
 const wait = (ms) => page.waitForTimeout(ms);
 const tap = async (key) => {
@@ -71,7 +74,7 @@ const hold = async (key, ms) => {
 let n = 0;
 const wrenX = async (name) => {
   n += 1;
-  const png = await page.screenshot({ path: `${out}/ghostpad-${n}-${name}.png` });
+  const png = await page.screenshot({ path: `${out}/ghostpad-${variant}-${n}-${name}.png` });
   return page.evaluate(async (data) => {
     const img = new Image();
     img.src = `data:image/png;base64,${data}`;
@@ -110,14 +113,25 @@ try {
   const idle = await wrenX("idle");
   if (start === null || idle === null) throw new Error("the Wren is not on screen");
   if (Math.abs(idle - start) > 12) fail(`the ghost pad alone moved the Wren from x ${start} to ${idle}`);
+  // The fly-in ends at x 126; a ghost the game took for a live stick drags
+  // the Wren to the left edge instead.
+  if (idle < 60) fail(`the ghost pad dragged the Wren to x ${idle} before any key`);
   let at = idle;
+  // Fire throughout, so the first wave doesn't take the Wren out mid-check.
+  await page.keyboard.down("KeyZ");
   for (const [key, sign] of [["ArrowRight", 1], ["ArrowLeft", -1], ["KeyD", 1], ["KeyA", -1]]) {
     await hold(key, 1000);
     const now = await wrenX(key);
     // At 100 px/s on a 320 px canvas shown at 3x, a second moves ~300 px.
     if (now === null || (now - at) * sign < 120) fail(`${key} moved the Wren from x ${at} to ${now}`);
     at = now ?? at;
+    // Let go: the Wren stays put, not dragged back by the ghost (#90).
+    await wait(600);
+    const after = await wrenX(`${key}-released`);
+    if (after === null || Math.abs(after - at) > 12) fail(`after ${key} the Wren drifted from x ${at} to ${after}`);
+    at = after ?? at;
   }
+  await page.keyboard.up("KeyZ");
 } catch (e) {
   fail(`flow did not finish: ${e.message}`);
 }

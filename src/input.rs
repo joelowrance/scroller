@@ -14,8 +14,10 @@
 //! (#90). The browser may report it neutral first and the stuck state a
 //! moment later, so whatever a pad reports in its first [`PAD_SETTLE_SECONDS`]
 //! is its rest. After that, a stick counts only once it has moved away from
-//! its rest, and a button only once it has been seen released. And on each
-//! axis, a held key wins over the pads.
+//! its rest, and a button only once it has been seen released. On each
+//! axis, a held key wins over the pads, and whenever a key goes down or a
+//! direction key is held the sticks and D-pads re-rest, so a pad that goes stuck later still can't
+//! drag the Hero once the key is let go.
 
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
@@ -204,7 +206,25 @@ impl PadTrust {
         };
         (buttons & self.released) | stick
     }
+
+    /// The player is using the keyboard: whatever the stick and
+    /// D-pad report now is their rest, so a pad that went stuck after
+    /// settling (#90) can't steer once the key is let go. A real stick
+    /// wakes again by moving, a D-pad by being released.
+    fn rest_directions(&mut self, stick: Vec2, buttons: u8) {
+        if self.age < PAD_SETTLE_SECONDS {
+            return;
+        }
+        self.stick_rest = stick;
+        self.stick_live = false;
+        self.released &= !(buttons & DIRECTIONS);
+    }
 }
+
+const DIRECTIONS: u8 = (1 << Button::Up as u8)
+    | (1 << Button::Down as u8)
+    | (1 << Button::Left as u8)
+    | (1 << Button::Right as u8);
 
 /// Merges the keyboard with the pads: on each axis, a held key wins.
 fn merge(keys: u8, pads: u8) -> u8 {
@@ -225,6 +245,7 @@ pub fn read_controls(
     keyboard: Res<ButtonInput<KeyCode>>,
     gamepads: Query<(Entity, &Gamepad)>,
     mut trust: Local<HashMap<Entity, PadTrust>>,
+    mut last_keys: Local<u8>,
     mut controls: ResMut<Controls>,
 ) {
     let mut keys = 0;
@@ -235,14 +256,22 @@ pub fn read_controls(
             keys |= bit(button);
         }
     }
+    // Any key going down, or a direction key held, means the keyboard is in
+    // use. (Not any key held, so firing with Space while steering with a
+    // stick still works.)
+    let typing = keys & !*last_keys != 0 || keys & DIRECTIONS != 0;
+    *last_keys = keys;
     trust.retain(|entity, _| gamepads.contains(*entity));
     let mut pads = 0;
     for (entity, pad) in &gamepads {
         let (stick, buttons) = (pad.left_stick(), pad_buttons(pad));
-        pads |= trust
+        let pad = trust
             .entry(entity)
-            .or_insert_with(|| PadTrust::first_seen(stick, buttons))
-            .held(stick, buttons, time.delta_secs());
+            .or_insert_with(|| PadTrust::first_seen(stick, buttons));
+        if typing {
+            pad.rest_directions(stick, buttons);
+        }
+        pads |= pad.held(stick, buttons, time.delta_secs());
     }
     let held = merge(keys, pads);
     // Compared with the last device read, not a scripted frame.
@@ -407,6 +436,69 @@ mod tests {
     }
 
     #[test]
+    fn a_pad_stuck_after_settling_lets_go_when_the_key_does() {
+        // #90, reopened: a switched-off pad that reports neutral, then a
+        // stuck stick and D-pad after settling. Once a direction key has
+        // been held, letting go leaves the Hero still, not dragged back.
+        for x in [-0.6, -1.0] {
+            let (mut app, pad) = app_with_pad(Gamepad::default());
+            let mut ghost = app.world_mut().get_mut::<Gamepad>(pad).unwrap();
+            ghost.analog_mut().set(GamepadAxis::LeftStickX, x);
+            ghost.digital_mut().press(GamepadButton::DPadLeft);
+            app.update();
+            press_key(&mut app, KeyCode::ArrowRight, true);
+            app.update();
+            assert_eq!(direction(&app), Vec2::X, "stick at {x}");
+            press_key(&mut app, KeyCode::ArrowRight, false);
+            for _ in 0..5 {
+                app.update();
+                assert_eq!(direction(&app), Vec2::ZERO, "stick at {x}");
+            }
+        }
+    }
+
+    #[test]
+    fn any_key_press_lets_go_of_a_stuck_pad() {
+        // The ghost goes stuck before the player has touched a direction:
+        // pressing Enter or Space is enough to show it's the keyboard.
+        let (mut app, pad) = app_with_pad(Gamepad::default());
+        let mut ghost = app.world_mut().get_mut::<Gamepad>(pad).unwrap();
+        ghost.analog_mut().set(GamepadAxis::LeftStickX, -1.0);
+        app.update();
+        press_key(&mut app, KeyCode::Space, true);
+        app.update();
+        assert_eq!(direction(&app), Vec2::ZERO);
+        press_key(&mut app, KeyCode::Space, false);
+        app.update();
+        assert_eq!(direction(&app), Vec2::ZERO);
+    }
+
+    #[test]
+    fn a_stick_steers_while_space_is_held() {
+        let (mut app, pad) = app_with_pad(Gamepad::default());
+        press_key(&mut app, KeyCode::Space, true);
+        app.update();
+        let mut stick = app.world_mut().get_mut::<Gamepad>(pad).unwrap();
+        stick.analog_mut().set(GamepadAxis::LeftStickX, 1.0);
+        app.update();
+        assert_eq!(direction(&app), Vec2::X);
+    }
+
+    #[test]
+    fn a_pad_picked_up_after_the_keyboard_still_steers() {
+        let (mut app, pad) = app_with_pad(Gamepad::default());
+        press_key(&mut app, KeyCode::ArrowLeft, true);
+        app.update();
+        press_key(&mut app, KeyCode::ArrowLeft, false);
+        app.update();
+        let mut pad = app.world_mut().get_mut::<Gamepad>(pad).unwrap();
+        pad.analog_mut().set(GamepadAxis::LeftStickX, 1.0);
+        pad.digital_mut().press(GamepadButton::DPadUp);
+        app.update();
+        assert_eq!(direction(&app), Vec2::new(1.0, 1.0));
+    }
+
+    #[test]
     fn a_live_pad_still_steers() {
         let (mut app, pad) = app_with_pad(Gamepad::default());
         let set = |app: &mut App, x: f32| {
@@ -427,9 +519,10 @@ mod tests {
             .press(GamepadButton::DPadUp);
         app.update();
         assert_eq!(direction(&app), Vec2::new(1.0, 1.0));
-        // A key on the same axis wins over the stick.
+        // A key on the same axis wins over the stick, and using the keyboard
+        // re-rests the pad: the held D-pad counts again once released.
         press_key(&mut app, KeyCode::ArrowLeft, true);
         app.update();
-        assert_eq!(direction(&app), Vec2::new(-1.0, 1.0));
+        assert_eq!(direction(&app), Vec2::NEG_X);
     }
 }

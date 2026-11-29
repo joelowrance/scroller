@@ -44,6 +44,7 @@ echo "Smoke testing $url"
 node tests/web/smoke.mjs "$url" "$out"
 # A switched-off but paired controller must not block the keyboard (#90).
 node tests/web/ghostpad.mjs "$url" "$out"
+node tests/web/ghostpad.mjs "$url" "$out" stick
 node tests/web/ending.mjs "$url" "$out"
 # Each Cabinet with Stage files must clear both unattended (invincible Hero,
 # sped up). Add a Cabinet here when its Stages land.
