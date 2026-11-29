@@ -393,3 +393,40 @@ fn enemies_spark_ping_and_explode_by_size() {
     app.update();
     assert!(sounds(&mut app).contains(&Sfx::ExplosionSmall));
 }
+
+/// Holds `buttons` for `seconds` of game time, one frame at a time.
+fn hold(app: &mut App, buttons: &[crate::input::Button], seconds: f32, step: Duration) {
+    let frames = (seconds / step.as_secs_f32()).round() as usize;
+    for _ in 0..frames {
+        app.world_mut().resource_mut::<Controls>().script(buttons);
+        app.update();
+    }
+}
+
+#[test]
+fn the_wren_moves_in_all_four_directions_at_any_frame_rate() {
+    use crate::input::Button::{Down, Left, Right, Up};
+    for hz in [30, 60, 144, 240] {
+        let step = Duration::from_secs_f64(1.0 / hz as f64);
+        let mut app = app_at(step);
+        let start = wren_at(&mut app);
+        hold(&mut app, &[Right], 0.5, step);
+        let right = wren_at(&mut app);
+        assert!(
+            right.x > start.x + 20.0,
+            "{hz} Hz: Right moved {start} to {right}"
+        );
+        hold(&mut app, &[Left], 0.5, step);
+        let left = wren_at(&mut app);
+        assert!(
+            left.x < right.x - 20.0,
+            "{hz} Hz: Left moved {right} to {left}"
+        );
+        hold(&mut app, &[Up], 0.5, step);
+        let up = wren_at(&mut app);
+        assert!(up.y > left.y + 20.0, "{hz} Hz: Up moved {left} to {up}");
+        hold(&mut app, &[Down], 0.5, step);
+        let down = wren_at(&mut app);
+        assert!(down.y < up.y - 20.0, "{hz} Hz: Down moved {up} to {down}");
+    }
+}
