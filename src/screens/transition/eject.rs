@@ -7,7 +7,7 @@
 //!
 //! - [`GLIDE`]: overhead, in Cabinet 2's colours. The Wren eases from where
 //!   Stage 2-2 left it to the eject spot over the cloud sea, and a flak
-//!   crosshair closes on it ([`LOCK`]). "CABINET 2 CLEAR!" ([`CAPTION_1`]).
+//!   crosshair closes on it ([`LOCK`]). "UPDRAFT CLEAR!" ([`CAPTION_1`]).
 //! - [`HIT`]: the burst ([`Sfx::FinalHit`]), and the Wren shakes.
 //! - [`EJECT`]: the Hero pops out and up, toward the camera. The Wren spins
 //!   away below, trailing smoke, and is lost in the clouds ([`FALL`]).
@@ -19,7 +19,7 @@
 //!   flash, then smoke rises from the wreck to the end.
 //! - [`DESCENT`]: the Hero drifts down under the parachute and lands at
 //!   [`LAND_AT`], Cabinet 3's start; the canopy folds down beside it
-//!   ([`FOLD`]). "CABINET 3 / RUN-AND-GUN PLATFORMER" ([`CAPTION_2`]).
+//!   ([`FOLD`]). "UNDERFIELD / CABINET 3  RUN-AND-GUN PLATFORMER" ([`CAPTION_2`]).
 //!
 //! Then Cabinet 3's Stage Card. A music sting, [`Song::BailOut`], runs
 //! under it.
@@ -39,7 +39,7 @@ use crate::font::{CELL_H, CELL_W, PixelText, text_at};
 use crate::sprites::Sprites;
 use crate::sprites::palette::{EXTRA, PALETTES, SHADE};
 
-use super::{Span, noise};
+use super::{Span, cleared, noise, subtitle};
 
 /// Length of the whole sequence, in seconds.
 pub(super) const SECONDS: f32 = 6.0;
@@ -412,9 +412,9 @@ fn spawn(
             DespawnOnExit(Screen::CabinetTransition),
         ));
     };
-    caption("CABINET 2 CLEAR!", CABINETS[1].accent, 44.0, 2, CAPTION_1);
-    caption("CABINET 3", CABINETS[2].accent, 48.0, 2, CAPTION_2);
-    caption(CABINETS[2].genre, CABINETS[2].accent, 28.0, 1, CAPTION_2);
+    caption(&cleared(1), CABINETS[1].accent, 44.0, 2, CAPTION_1);
+    caption(CABINETS[2].marquee, CABINETS[2].accent, 48.0, 2, CAPTION_2);
+    caption(&subtitle(2), CABINETS[2].accent, 28.0, 1, CAPTION_2);
 }
 
 fn set_at(transform: &mut Transform, at: Vec2) {

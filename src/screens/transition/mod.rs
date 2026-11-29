@@ -8,6 +8,7 @@
 
 use bevy::prelude::*;
 
+use crate::cabinets::CABINETS;
 use crate::run::Session;
 
 mod bank_up;
@@ -28,6 +29,16 @@ fn into_cabinet_3(session: Res<Session>) -> bool {
 /// Whether the Transition starting now is the 3 → 4 one.
 fn into_cabinet_4(session: Res<Session>) -> bool {
     session.cabinet == 3
+}
+
+/// "<MARQUEE> CLEAR!" for the Cabinet just cleared.
+fn cleared(cabinet: usize) -> String {
+    format!("{} CLEAR!", CABINETS[cabinet].marquee)
+}
+
+/// "CABINET <N>  <GENRE>", shown under the incoming Cabinet's marquee name.
+fn subtitle(cabinet: usize) -> String {
+    format!("CABINET {}  {}", cabinet + 1, CABINETS[cabinet].genre)
 }
 
 /// A stretch of the sequence, from `.0` to `.1` seconds.
@@ -76,11 +87,31 @@ mod tests {
     use super::*;
     use crate::audio::PlaySfx;
     use crate::audio::{Song, TransitionMusic};
-    use crate::cabinets::CABINETS;
     use crate::cabinets::side_shooter::WrenLastSeen;
     use crate::display::Backdrop;
     use crate::flow::{CardReason, Screen};
     use crate::tuning::Tuning;
+
+    #[test]
+    fn captions_name_the_cabinets_by_marquee_and_fit_the_canvas() {
+        assert_eq!(cleared(0), "STATIC TIDE CLEAR!");
+        assert_eq!(subtitle(1), "CABINET 2  VERTICAL SHOOTER");
+        assert_eq!(CABINETS[1].marquee, "UPDRAFT");
+        let width = |text: &str, scale: u32| text.len() as u32 * crate::font::CELL_W * scale;
+        for (i, info) in CABINETS.iter().enumerate() {
+            assert!(
+                width(&cleared(i), 2) <= crate::display::WIDTH,
+                "{}",
+                cleared(i)
+            );
+            assert!(width(info.marquee, 2) <= crate::display::WIDTH);
+            assert!(
+                width(&subtitle(i), 1) <= crate::display::WIDTH,
+                "{}",
+                subtitle(i)
+            );
+        }
+    }
 
     /// A Transition into Cabinet `to`, run until it hands over.
     fn run_transition(to: usize) -> App {

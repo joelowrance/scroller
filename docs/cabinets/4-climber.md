@@ -20,8 +20,8 @@ user can override anything here by commenting on issue #23.
 - Sprite sizes are given here so the sprite files match. They live in the
   sprite files, not in tuning.
 
-"HIGHWIRE" is the working in-game name. DESIGN.md leaves final naming until
-there is something on screen (#34), so it may change then.
+"HIGHWIRE" is the Cabinet's marquee name, settled in #34 (see DESIGN.md,
+Naming).
 
 **What the Cabinet 1 playtest taught (#12, #65).** The user found Cabinet 1's
 Stages "a little long" and "a little easy", and its firing "a little much",

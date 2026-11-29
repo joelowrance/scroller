@@ -31,6 +31,8 @@ pub enum Scroll {
 }
 
 pub struct CabinetInfo {
+    /// The name on the Cabinet's marquee, shown wherever the game names it.
+    pub marquee: &'static str,
     pub genre: &'static str,
     pub scroll: Scroll,
     /// Background colour of the Cabinet's palette (`sprites::palette`).
@@ -42,24 +44,28 @@ pub struct CabinetInfo {
 /// The Cabinets in Run order.
 pub const CABINETS: [CabinetInfo; CABINET_COUNT] = [
     CabinetInfo {
+        marquee: "STATIC TIDE",
         genre: "SIDE-SCROLLING SHOOTER",
         scroll: Scroll::Sideways,
         backdrop: PALETTES[0].color(BACKDROP),
         accent: PALETTES[0].color(ACCENT),
     },
     CabinetInfo {
+        marquee: "UPDRAFT",
         genre: "VERTICAL SHOOTER",
         scroll: Scroll::Upward,
         backdrop: PALETTES[1].color(BACKDROP),
         accent: PALETTES[1].color(ACCENT),
     },
     CabinetInfo {
+        marquee: "UNDERFIELD",
         genre: "RUN-AND-GUN PLATFORMER",
         scroll: Scroll::Sideways,
         backdrop: PALETTES[2].color(BACKDROP),
         accent: PALETTES[2].color(ACCENT),
     },
     CabinetInfo {
+        marquee: "HIGHWIRE",
         genre: "VERTICAL CLIMBER",
         scroll: Scroll::Upward,
         backdrop: PALETTES[3].color(BACKDROP),

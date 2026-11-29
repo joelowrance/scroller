@@ -55,13 +55,16 @@ fn spawn(
             ));
             p.spawn(text_at(PixelText::new(saved_line, DIM), 0.0, 60.0, 1));
             p.spawn(text_at(
-                PixelText::new(format!("CABINET {}", session.cabinet + 1), cabinet.accent),
+                PixelText::new(cabinet.marquee, cabinet.accent),
                 0.0,
                 25.0,
                 2,
             ));
             p.spawn(text_at(
-                PixelText::new(cabinet.genre, cabinet.accent),
+                PixelText::new(
+                    format!("CABINET {}  {}", session.cabinet + 1, cabinet.genre),
+                    cabinet.accent,
+                ),
                 0.0,
                 5.0,
                 1,

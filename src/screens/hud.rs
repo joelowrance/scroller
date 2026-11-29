@@ -40,11 +40,22 @@ struct LastLives(Option<u32>);
 struct OneUp(Timer);
 
 fn spawn(mut commands: Commands, session: Res<Session>) {
-    let accent = CABINETS[session.cabinet].accent;
+    let info = &CABINETS[session.cabinet];
+    let accent = info.accent;
     let stage = match session.mode {
-        Mode::Run => format!("{}-{}", session.cabinet + 1, session.stage + 1),
-        Mode::Demo => "DEMO".to_string(),
-        Mode::Practice => format!("PRACTICE {}-{}", session.cabinet + 1, session.stage + 1),
+        Mode::Run => format!(
+            "{} {}-{}",
+            info.marquee,
+            session.cabinet + 1,
+            session.stage + 1
+        ),
+        Mode::Demo => format!("DEMO {}", info.marquee),
+        Mode::Practice => format!(
+            "PRACTICE {} {}-{}",
+            info.marquee,
+            session.cabinet + 1,
+            session.stage + 1
+        ),
     };
     let at = |x: f32| Transform::from_xyz(x, HUD_Y, HUD_Z);
     let width = WIDTH as f32 + 2.0 * OVERHANG;

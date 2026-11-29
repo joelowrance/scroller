@@ -102,5 +102,12 @@ Saves and scores work in both.
 
 ## Naming
 
-"Scroller" is a working title. The real name and the Cabinets' in-game names
-come later, once there's something on screen to name.
+The game is **ONE MORE CREDIT**. "Scroller" is only the repository and crate
+name. Each Cabinet is presented as its own arcade machine with a marquee
+name, shown wherever the game names the Cabinet (Stage Cards, Cabinet
+Transitions, the HUD, Practice, the Attract Mode demo and the Ending):
+
+1. **STATIC TIDE**, the side-scrolling shooter
+2. **UPDRAFT**, the vertical shooter
+3. **UNDERFIELD**, the run-and-gun platformer
+4. **HIGHWIRE**, the vertical climber

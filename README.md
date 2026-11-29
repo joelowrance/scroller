@@ -1,12 +1,13 @@
-# Scroller
+# ONE MORE CREDIT
 
 An 80s-arcade mashup built with Rust and [Bevy](https://bevyengine.org/). One
-Hero plays through four original Cabinets, each in a classic arcade genre:
+Hero plays through four original Cabinets, each its own arcade machine with
+a marquee name, in a classic arcade genre:
 
-1. Side-scrolling shooter
-2. Vertical shooter
-3. Run-and-gun platformer
-4. Vertical climber
+1. STATIC TIDE: side-scrolling shooter
+2. UPDRAFT: vertical shooter
+3. UNDERFIELD: run-and-gun platformer
+4. HIGHWIRE: vertical climber
 
 Each Cabinet has two Stages. One score and one set of lives carry through
 the whole Run, and losing the last life ends it for good. The game saves
@@ -14,11 +15,11 @@ after every cleared Stage, so you can stop between Stages and pick up later.
 The domain language is defined in [GLOSSARY.md](GLOSSARY.md).
 
 **Status:** the game is playable end to end in the browser and on desktop.
-Cabinet 1 (STATIC TIDE, the side-scrolling shooter) and the Cabinets after
-it each have Stages, enemies, music, sound effects and a Cabinet Transition
+Cabinet 1 (STATIC TIDE) and the Cabinets after it each have Stages, enemies, music, sound effects and a Cabinet Transition
 into the next. Some Cabinets are still being finished and playtested; see
 [ROADMAP.md](ROADMAP.md) and the [issues](https://github.com/joelowrance/scroller/issues)
-for what is left. The settled design is in [docs/DESIGN.md](docs/DESIGN.md).
+for what is left. "Scroller" is the name of the repository and the crate,
+not the game. The settled design is in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Play it
 

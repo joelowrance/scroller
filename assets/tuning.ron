@@ -1,4 +1,4 @@
-// Gameplay numbers for Scroller. On desktop, edits are picked up while the
+// Gameplay numbers for ONE MORE CREDIT. On desktop, edits are picked up while the
 // game is running. The web build uses the values committed here.
 (
     // Lives: start with 3, extra life at 20,000 and every 50,000 after, max 5.
@@ -131,7 +131,7 @@
         score: (formation_bonus_per_enemy: 100, maxed_power_up: 1000, bomb_cancel: 10,
                 stage_clear: 3000, no_miss: 5000),
     ),
-    // Cabinet 2: SPIREWARD (docs/cabinets/2-vertical-shooter.md).
+    // Cabinet 2: UPDRAFT (docs/cabinets/2-vertical-shooter.md).
     // Debug: play the enemy gallery instead of the Stage (needs debug_keys).
     // `?gallery` on the web URL does the same.
     vertical_shooter: (

@@ -71,7 +71,7 @@ fn update(
     for (row, mut text) in &mut rows {
         let unlocked = progress.cleared[row.0];
         let name = if unlocked {
-            CABINETS[row.0].genre
+            CABINETS[row.0].marquee
         } else {
             "LOCKED"
         };

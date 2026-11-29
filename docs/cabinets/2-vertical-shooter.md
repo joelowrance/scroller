@@ -1,4 +1,4 @@
-# Cabinet 2: SPIREWARD (vertical shooter)
+# Cabinet 2: UPDRAFT (vertical shooter)
 
 The design that issues #14–#17 build. Terms are from [GLOSSARY.md](../../GLOSSARY.md);
 the settled design is [DESIGN.md](../DESIGN.md). The Cabinet 1 design,
@@ -19,8 +19,8 @@ override anything here by commenting on issue #13.
 - Sprite sizes are given here so the sprite files (#4) match. They live in the
   sprite files, not in tuning.
 
-"SPIREWARD" is the working in-game name. DESIGN.md leaves final naming until
-there is something on screen, so it may change then.
+"UPDRAFT" is the Cabinet's marquee name, settled in #34 (see DESIGN.md,
+Naming).
 
 **Cabinet 1 is still being finished** (#7–#11) and hasn't been playtested
 (#12). Numbers copied from Cabinet 1 are listed in

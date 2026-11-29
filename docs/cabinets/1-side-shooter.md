@@ -18,8 +18,8 @@ here by commenting on issue #6.
 - Sprite sizes are given here so the sprite files (#4) match. They live in the
   sprite files, not in tuning.
 
-"STATIC TIDE" is the working in-game name. DESIGN.md leaves final naming until
-there is something on screen, so it may change then.
+"STATIC TIDE" is the Cabinet's marquee name, settled in #34 (see DESIGN.md,
+Naming).
 
 ## Premise
 

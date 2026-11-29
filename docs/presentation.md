@@ -7,13 +7,13 @@ sections of `assets/tuning.ron`.
 
 ## Title logo
 
-"SCROLLER" is pixel art generated in code (`src/presentation/logo.rs`) at
-the canvas's own resolution, not the 5×7 font scaled up: chunky letters
-drawn on a 7×9 grid at 3 pixels a cell, slanted forward one pixel every four
-rows, filled with a sunset-chrome gradient (pale gold to orange, a dark
+"ONE MORE CREDIT" is pixel art generated in code (`src/presentation/logo.rs`)
+at the canvas's own resolution, not the 5×7 font scaled up: chunky letters
+drawn on a 9-row grid, slanted forward one pixel every four rows, in two
+centred lines: "ONE MORE" at 2 pixels a cell over a bigger "CREDIT" at 3, filled with a sunset-chrome gradient (pale gold to orange, a dark
 seam, then hot pink to violet), outlined and drop-shadowed. A white glint
-sweeps across it every few seconds. "Scroller" is still a working title;
-the letters are a small table, so the real name drops in the same way.
+sweeps across it every few seconds. The lines and letters are small tables
+in that file.
 
 ## Screen shake and hit-stop
 
