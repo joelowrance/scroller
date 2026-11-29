@@ -1,4 +1,4 @@
-// Release build (no ?debug) with a ghost gamepad connected: a paired
+// Ghost gamepad connected, in the game's web build: a paired
 // controller that is switched off. It reports neutral when the page opens,
 // then its stick hard left and its D-pad right held, never changing again
 // (#90). (A pad stuck from its very first report never reaches the game:
@@ -7,6 +7,9 @@
 // With `stick`, the ghost holds only its stick left, so nothing cancels it
 // and the Wren must not be dragged left whenever no key is held (#90,
 // reopened).
+// Both variants load ?debug&invincible so the Wren can't die (input.rs ignores
+// debug_keys): on a slow machine the Stage's first wave hit it mid-check, and
+// the respawn fly-in read as keys not moving it (#94).
 // Usage: node ghostpad.mjs <base-url> <screenshot-dir> [stick]
 // Run by scripts/smoke-web.sh.
 import { mkdir } from "node:fs/promises";
@@ -98,7 +101,7 @@ const wrenX = async (name) => {
 };
 
 try {
-  await page.goto(url);
+  await page.goto(`${url}?debug&invincible`);
   await page.waitForSelector("#loading", { state: "detached", timeout: 60_000 });
   await page.click("#game");
   await wait(1000);
