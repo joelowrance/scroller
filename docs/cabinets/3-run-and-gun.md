@@ -20,8 +20,8 @@ can override anything here by commenting on issue #18.
 - Sprite sizes are given here so the sprite files match. They live in the
   sprite files, not in tuning.
 
-"UNDERFIELD" is the working in-game name. DESIGN.md leaves final naming until
-there is something on screen (#34), so it may change then.
+"UNDERFIELD" is the Cabinet's marquee name, settled in #34 (see DESIGN.md,
+Naming).
 
 **Nobody has playtested Cabinets 1 or 2 yet** (#12 and #17 have no feedback
 so far). Numbers that follow theirs are listed in

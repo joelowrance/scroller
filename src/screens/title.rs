@@ -102,7 +102,7 @@ fn spawn(
         .with_children(|p| {
             p.spawn((
                 logo::bundle(&mut images, &mut layouts),
-                Transform::from_xyz(0.0, 68.0, 10.0),
+                Transform::from_xyz(0.0, 76.0, 10.0),
             ));
             p.spawn(text_at(
                 PixelText::new("AN 80S ARCADE MASHUP", Color::WHITE),

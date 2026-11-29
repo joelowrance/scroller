@@ -1,4 +1,4 @@
-//! Cabinet 2: SPIREWARD, the vertical shooter.
+//! Cabinet 2: UPDRAFT, the vertical shooter.
 //! Design: `docs/cabinets/2-vertical-shooter.md`.
 //!
 //! This module owns the Wren nose up, its Power-ups and the Stage set-up.

@@ -26,7 +26,7 @@ fn main() {
         DefaultPlugins
             .set(WindowPlugin {
                 primary_window: Some(Window {
-                    title: "Scroller".into(),
+                    title: "ONE MORE CREDIT".into(),
                     // 3× the 320×240 canvas.
                     resolution: (960, 720).into(),
                     // Web: fill the page; the canvas is letterboxed inside.

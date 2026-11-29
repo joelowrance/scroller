@@ -1,6 +1,6 @@
 # Roadmap
 
-The plan for finishing Scroller, written so an agent can work through it
+The plan for finishing ONE MORE CREDIT, written so an agent can work through it
 without the user. The work is tracked as GitHub issues in
 [joelowrance/scroller](https://github.com/joelowrance/scroller/issues), grouped
 into milestones. Read [docs/DESIGN.md](docs/DESIGN.md) (the settled design)

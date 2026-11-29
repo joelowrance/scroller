@@ -466,7 +466,7 @@ fn spawn_look_back(commands: &mut Commands, sprites: &Sprites, session: &Session
                 panel_scene(p, sprites, i);
                 let below = -PANEL.y / 2.0;
                 p.spawn(text_at(
-                    PixelText::new(format!("CABINET {}", i + 1), Color::WHITE),
+                    PixelText::new(info.marquee, Color::WHITE),
                     0.0,
                     below - 9.0,
                     1,
@@ -674,6 +674,14 @@ mod tests {
     use bevy::time::TimeUpdateStrategy;
 
     use super::*;
+
+    #[test]
+    fn every_marquee_name_fits_under_its_panel() {
+        for info in &CABINETS {
+            let w = (info.marquee.len() as u32 * crate::font::CELL_W) as f32;
+            assert!(w <= PANEL_STEP - 2.0, "{}", info.marquee);
+        }
+    }
 
     #[test]
     fn the_hero_vaults_up_runs_to_the_beacon_and_turns_to_the_sun() {

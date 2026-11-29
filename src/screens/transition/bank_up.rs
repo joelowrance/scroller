@@ -5,7 +5,7 @@
 //!
 //! - [`GLIDE`]: the Wren eases from where Stage 1-2 left it to the cruise
 //!   spot, the shaft's walls close in from above and below, and speed streaks
-//!   fade in. "CABINET 1 CLEAR!" ([`CAPTION_1`]).
+//!   fade in. "STATIC TIDE CLEAR!" ([`CAPTION_1`]).
 //! - [`BANK`]: the Wren pitches its nose up and settles again.
 //! - [`TURN`]: the scene turns 90°. Ceiling and floor become the shaft's side
 //!   walls, and the scroll runs downward.
@@ -14,7 +14,7 @@
 //!   away as the camera pulls up and back, the streaks fade ([`STREAKS_OUT`]),
 //!   and the backdrop turns to Dusk. The Plum and Steel cloud sea (#57's `c2_cloud_*`) fades in
 //!   below ([`SKY`]) with the Wren's Dusk shadow on it.
-//! - [`CAPTION_2`]: "CABINET 2 / VERTICAL SHOOTER" over the clouds, with the
+//! - [`CAPTION_2`]: "UPDRAFT / CABINET 2  VERTICAL SHOOTER" over the clouds, with the
 //!   Wren holding at Cabinet 2's start spot, (0, −80) on screen.
 //!
 //! Then Cabinet 2's Stage Card. A music sting, [`Song::BankUp`], runs under it.
@@ -27,7 +27,7 @@ use std::f32::consts::{FRAC_PI_2, PI};
 use bevy::color::Mix;
 use bevy::prelude::*;
 
-use super::{Span, into_cabinet_2, noise};
+use super::{Span, cleared, into_cabinet_2, noise, subtitle};
 use crate::audio::{Song, TransitionMusic};
 use crate::cabinets::CABINETS;
 use crate::cabinets::side_shooter::WrenLastSeen;
@@ -259,7 +259,7 @@ fn spawn(
             ));
         });
 
-    // Two banks are placed to drift under the Wren while "CABINET 2" shows,
+    // Two banks are placed to drift under the Wren while "UPDRAFT" shows,
     // so its shadow is seen on them; the rest are scattered.
     let under_wren = |layer: usize, at: f32| {
         let below = Vec2::new(0.0, -80.0) + SHADOW_OFFSET;
@@ -309,9 +309,9 @@ fn spawn(
             DespawnOnExit(Screen::CabinetTransition),
         ));
     };
-    caption("CABINET 1 CLEAR!", one::SPARK, 44.0, 2, CAPTION_1);
-    caption("CABINET 2", two::ORCHID, 48.0, 2, CAPTION_2);
-    caption(CABINETS[1].genre, two::ORCHID, 28.0, 1, CAPTION_2);
+    caption(&cleared(0), one::SPARK, 44.0, 2, CAPTION_1);
+    caption(CABINETS[1].marquee, two::ORCHID, 48.0, 2, CAPTION_2);
+    caption(&subtitle(1), two::ORCHID, 28.0, 1, CAPTION_2);
 }
 
 #[allow(clippy::too_many_arguments)]

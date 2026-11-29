@@ -5,15 +5,15 @@
 //! constants below:
 //!
 //! - [`WALK`]: side-on, in Cabinet 3's colours. The Hero runs right along the
-//!   ground to the wall that fills the right of the screen. "CABINET 3
+//!   ground to the wall that fills the right of the screen. "UNDERFIELD
 //!   CLEAR!" ([`CAPTION_1`]).
 //! - [`JUMP`]: the Hero leaps onto the wall and grabs hold.
 //! - [`PAN`]: the Hero climbs and the view pans upward. The ground drops away
 //!   below; the wall, the Hero and the backdrop cross-fade into Cabinet 4's
 //!   colours ([`FADE`]). A landing, the first one up the tower, slides in
 //!   from the top.
-//! - [`HOP`]: the Hero hops onto the landing and stands. "CABINET 4 /
-//!   VERTICAL CLIMBER" ([`CAPTION_2`]).
+//! - [`HOP`]: the Hero hops onto the landing and stands. "HIGHWIRE /
+//!   CABINET 4  VERTICAL CLIMBER" ([`CAPTION_2`]).
 //!
 //! Then Cabinet 4's Stage Card, whose Stage 1 opens on that landing. A music
 //! sting, [`Song::Upswing`], runs under it.
@@ -27,7 +27,7 @@ use crate::flow::{CardReason, Screen};
 use crate::font::{CELL_H, CELL_W, PixelText, text_at};
 use crate::sprites::Sprites;
 
-use super::Span;
+use super::{Span, cleared, subtitle};
 
 /// Length of the whole sequence, in seconds.
 pub(super) const SECONDS: f32 = 5.5;
@@ -214,15 +214,15 @@ fn spawn(
             DespawnOnExit(Screen::CabinetTransition),
         ));
     };
+    caption(&cleared(FROM), CABINETS[FROM].accent, 70.0, 2, CAPTION_1);
     caption(
-        "CABINET 3 CLEAR!",
-        CABINETS[FROM].accent,
+        CABINETS[TO].marquee,
+        CABINETS[TO].accent,
         70.0,
         2,
-        CAPTION_1,
+        CAPTION_2,
     );
-    caption("CABINET 4", CABINETS[TO].accent, 70.0, 2, CAPTION_2);
-    caption(CABINETS[TO].genre, CABINETS[TO].accent, 50.0, 1, CAPTION_2);
+    caption(&subtitle(TO), CABINETS[TO].accent, 50.0, 1, CAPTION_2);
 }
 
 fn update(

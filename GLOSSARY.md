@@ -1,12 +1,21 @@
-# Scroller
+# ONE MORE CREDIT
 
 An 80s-arcade mashup: a sequence of original games, each in a classic arcade genre, played as one continuous arcade run.
+"Scroller" is only the repository and crate name.
 
 ## Language
 
 **Cabinet**:
 One of the mashup's original games, in a single classic arcade genre, made up of two Stages.
 _Avoid_: Game, mini-game, world
+
+**ONE MORE CREDIT**:
+The game's name, shown on the title logo, the window and the web page.
+_Avoid_: Scroller (that's the repository and crate)
+
+**Marquee name**:
+The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, UPDRAFT, UNDERFIELD and HIGHWIRE. The game shows it wherever it names a Cabinet.
+_Avoid_: Title, working name
 
 **Stage**:
 One of the two playable sections of a Cabinet.
