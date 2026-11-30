@@ -181,6 +181,6 @@ fn extra_lives_land_where_the_design_doc_says() {
 }
 
 /// Core totals (enemies, Formations, clear and no-miss) for Stages 1 and 2.
-const CORE: [u64; 2] = [33_600, 39_000];
+const CORE: [u64; 2] = [33_600, 36_300];
 /// Core plus the medals a perfect player collects.
-const PERFECT: [u64; 2] = [33_600, 44_000];
+const PERFECT: [u64; 2] = [33_600, 41_300];

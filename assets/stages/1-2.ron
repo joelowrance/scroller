@@ -1,20 +1,20 @@
-// Stage 1-2: The Foundry (about 2:58).
-// Paced from the outline in docs/cabinets/1-side-shooter.md (trimmed by #65);
+// Stage 1-2: The Foundry (about 2:24).
+// Paced from the outline in docs/cabinets/1-side-shooter.md (trimmed by #65 and #97);
 // each comment is the time at normal speed. Positions are scroll pixels.
 (
-    length: 5420.0, // 2:58.0
+    length: 4420.0, // 2:24.3
     speed: [
         (from: 0.0, speed: 32.0), // 0:00.0
-        (from: 2112.0, speed: 26.0), // 1:06.0
-        (from: 3048.0, speed: 32.0), // 1:42.0
-        (from: 4488.0, speed: 26.0), // 2:27.0
-        (from: 5060.0, speed: 40.0), // 2:49.0
+        (from: 1702.0, speed: 26.0), // 0:53.2
+        (from: 2398.0, speed: 32.0), // 1:20.0
+        (from: 3588.0, speed: 26.0), // 1:57.1
+        (from: 4060.0, speed: 40.0), // 2:15.3
     ],
     restart_points: [
         (at: 0.0, hero: (-110.0, 0.0)), // 0:00.0
-        (at: 1600.0, hero: (-110.0, 0.0)), // 0:50.0
-        (at: 3176.0, hero: (-110.0, 0.0)), // 1:46.0
-        (at: 4392.0, hero: (-110.0, 0.0)), // 2:24.0
+        (at: 1400.0, hero: (-110.0, 0.0)), // 0:43.8
+        (at: 2526.0, hero: (-110.0, 0.0)), // 1:24.0
+        (at: 3492.0, hero: (-110.0, 0.0)), // 1:54.1
     ],
     // Floor and ceiling heights (canvas y) at scroll positions, joined by
     // straight ramps. -120 and 108 are the play-area edges: no terrain.
@@ -25,20 +25,20 @@
         (at: 448.0, floor: -104.0, ceiling: 84.0), // 0:14.0
         (at: 768.0, floor: -104.0, ceiling: 84.0), // 0:24.0
         (at: 832.0, floor: -120.0, ceiling: 108.0), // 0:26.0
-        (at: 1920.0, floor: -120.0, ceiling: 108.0), // 1:00.0
-        (at: 2048.0, floor: -56.0, ceiling: 44.0), // 1:04.0
-        (at: 2996.0, floor: -56.0, ceiling: 44.0), // 1:40.0
-        (at: 3080.0, floor: -120.0, ceiling: 108.0), // 1:43.0
-        (at: 3112.0, floor: -120.0, ceiling: 108.0), // 1:44.0
-        (at: 3208.0, floor: -64.0, ceiling: 68.0), // 1:47.0
-        (at: 3432.0, floor: -64.0, ceiling: 68.0), // 1:54.0
-        (at: 3496.0, floor: -64.0, ceiling: 108.0), // 1:56.0
-        (at: 3528.0, floor: -64.0, ceiling: 108.0), // 1:57.0
-        (at: 3592.0, floor: -104.0, ceiling: 108.0), // 1:59.0
-        (at: 4360.0, floor: -104.0, ceiling: 108.0), // 2:23.0
-        (at: 4456.0, floor: -40.0, ceiling: 36.0), // 2:26.0
-        (at: 5008.0, floor: -40.0, ceiling: 36.0), // 2:47.0
-        (at: 5100.0, floor: -120.0, ceiling: 108.0), // 2:50.0
+        (at: 1510.0, floor: -120.0, ceiling: 108.0), // 0:47.2
+        (at: 1638.0, floor: -56.0, ceiling: 44.0), // 0:51.2
+        (at: 2346.0, floor: -56.0, ceiling: 44.0), // 1:18.0
+        (at: 2430.0, floor: -120.0, ceiling: 108.0), // 1:21.0
+        (at: 2462.0, floor: -120.0, ceiling: 108.0), // 1:22.0
+        (at: 2558.0, floor: -64.0, ceiling: 68.0), // 1:25.0
+        (at: 2782.0, floor: -64.0, ceiling: 68.0), // 1:32.0
+        (at: 2846.0, floor: -64.0, ceiling: 108.0), // 1:34.0
+        (at: 2878.0, floor: -64.0, ceiling: 108.0), // 1:35.0
+        (at: 2942.0, floor: -104.0, ceiling: 108.0), // 1:37.0
+        (at: 3460.0, floor: -104.0, ceiling: 108.0), // 1:53.1
+        (at: 3556.0, floor: -40.0, ceiling: 36.0), // 1:56.1
+        (at: 4008.0, floor: -40.0, ceiling: 36.0), // 2:13.3
+        (at: 4100.0, floor: -120.0, ceiling: 108.0), // 2:16.3
     ],
     spawns: [
         // 0:04 teach: floor Barnacles, one at a time
@@ -55,37 +55,37 @@
         (at: 1056.0, kind: "gull", pos: (176.0, -30.0), params: {"fires": true}), // 0:33.0
         // 0:40 teach: one Clam pair
         (at: 1280.0, kind: "clam", pos: (176.0, 40.0)), // 0:40.0
-        // 0:46 breathe: a wide chamber
-        // 0:50 Restart Point
-        // 0:54 teach: the first Mote cloud -> S
-        (at: 1728.0, kind: "mote", pos: (200.0, 0.0), params: {"drop": "S"}), // 0:54.0
-        // 1:06 test: a 100 px corridor, Barnacles and a Lamplighter; the scroll slows
-        (at: 2112.0, kind: "barnacle", pos: (176.0, -51.0)), // 1:06.0
-        (at: 2190.0, kind: "barnacle", pos: (176.0, 39.0), params: {"ceiling": true}), // 1:09.0
-        (at: 2242.0, kind: "lamplighter", pos: (180.0, 0.0)), // 1:11.0
-        (at: 2346.0, kind: "barnacle", pos: (176.0, -51.0)), // 1:15.0
-        // 1:20 teach: the first Arc Gate, alone
-        (at: 2476.0, kind: "arc_gate", pos: (176.0, 0.0), params: {"floor_y": -48.0, "ceiling_y": 36.0}), // 1:20.0
-        // 1:30 test: two Arc Gates 80 px apart and a Mote cloud -> G
-        (at: 2736.0, kind: "arc_gate", pos: (176.0, 0.0), params: {"floor_y": -48.0, "ceiling_y": 36.0}), // 1:30.0
-        (at: 2762.0, kind: "mote", pos: (200.0, 0.0), params: {"drop": "G"}), // 1:31.0
-        (at: 2816.6, kind: "arc_gate", pos: (176.0, 0.0), params: {"floor_y": -48.0, "ceiling_y": 36.0}), // 1:30.0
-        // 1:42 breathe: the corridor opens out
-        // 1:46 Restart Point
-        // 1:54 twist: Hooks from behind in a 132 px corridor, a Skiff V ahead -> W
-        (at: 3432.0, kind: "hook", pos: (0.0, 0.0), params: {"drop": "W"}), // 1:54.0
-        (at: 3464.0, kind: "skiff", pos: (176.0, 0.0)), // 1:55.0
-        // 1:59 set piece: the Ferry in the furnace hall, Barnacles on the floor, a firing Gull -> D
-        (at: 3592.0, kind: "ferry", pos: (184.0, 30.0), params: {"drop": "D"}), // 1:59.0
-        (at: 3720.0, kind: "barnacle", pos: (176.0, -99.0)), // 2:03.0
-        (at: 3784.0, kind: "gull", pos: (176.0, -40.0), params: {"fires": true}), // 2:05.0
-        (at: 3912.0, kind: "barnacle", pos: (176.0, -99.0)), // 2:09.0
-        // 2:20 breathe: steam vents
-        // 2:24 Restart Point
-        // 2:27 test: the gauntlet, an Arc Gate, Barnacles and a Mote cloud -> B
-        (at: 4540.0, kind: "arc_gate", pos: (176.0, 0.0), params: {"floor_y": -32.0, "ceiling_y": 28.0}), // 2:29.0
-        (at: 4670.0, kind: "barnacle", pos: (176.0, -35.0)), // 2:34.0
-        (at: 4748.0, kind: "barnacle", pos: (176.0, 31.0), params: {"ceiling": true}), // 2:37.0
-        (at: 4852.0, kind: "mote", pos: (200.0, 0.0), params: {"drop": "B"}), // 2:41.0
+        // 0:44 breathe: a wide chamber
+        // 0:44 Restart Point
+        // 0:46 teach: the first Mote cloud -> S
+        (at: 1478.0, kind: "mote", pos: (200.0, 0.0), params: {"drop": "S"}), // 0:46.2
+        // 0:53 test: a 100 px corridor, Barnacles and a Lamplighter; the scroll slows
+        (at: 1702.0, kind: "barnacle", pos: (176.0, -51.0)), // 0:53.2
+        (at: 1780.0, kind: "barnacle", pos: (176.0, 39.0), params: {"ceiling": true}), // 0:56.2
+        (at: 1832.0, kind: "lamplighter", pos: (180.0, 0.0)), // 0:58.2
+        (at: 1936.0, kind: "barnacle", pos: (176.0, -51.0)), // 1:02.2
+        // 1:07 teach: the first Arc Gate, alone
+        (at: 2066.0, kind: "arc_gate", pos: (176.0, 0.0), params: {"floor_y": -48.0, "ceiling_y": 36.0}), // 1:07.2
+        // 1:12 test: two Arc Gates 80 px apart and a Mote cloud -> G
+        (at: 2196.0, kind: "arc_gate", pos: (176.0, 0.0), params: {"floor_y": -48.0, "ceiling_y": 36.0}), // 1:12.2
+        (at: 2222.0, kind: "mote", pos: (200.0, 0.0), params: {"drop": "G"}), // 1:13.2
+        (at: 2276.6, kind: "arc_gate", pos: (176.0, 0.0), params: {"floor_y": -48.0, "ceiling_y": 36.0}), // 1:15.3
+        // 1:20 breathe: the corridor opens out
+        // 1:24 Restart Point
+        // 1:32 twist: Hooks from behind in a 132 px corridor, a Skiff V ahead -> W
+        (at: 2782.0, kind: "hook", pos: (0.0, 0.0), params: {"drop": "W"}), // 1:32.0
+        (at: 2814.0, kind: "skiff", pos: (176.0, 0.0)), // 1:33.0
+        // 1:37 set piece: the Ferry in the furnace hall, Barnacles on the floor, a firing Gull -> D
+        (at: 2942.0, kind: "ferry", pos: (184.0, 30.0), params: {"drop": "D"}), // 1:37.0
+        (at: 3070.0, kind: "barnacle", pos: (176.0, -99.0)), // 1:41.0
+        (at: 3134.0, kind: "gull", pos: (176.0, -40.0), params: {"fires": true}), // 1:43.0
+        (at: 3262.0, kind: "barnacle", pos: (176.0, -99.0)), // 1:47.0
+        // 1:50 breathe: steam vents
+        // 1:54 Restart Point
+        // 1:57 test: the gauntlet, an Arc Gate, Barnacles and a Mote cloud -> B
+        (at: 3640.0, kind: "arc_gate", pos: (176.0, 0.0), params: {"floor_y": -32.0, "ceiling_y": 28.0}), // 1:59.1
+        (at: 3770.0, kind: "barnacle", pos: (176.0, -35.0)), // 2:04.1
+        (at: 3848.0, kind: "barnacle", pos: (176.0, 31.0), params: {"ceiling": true}), // 2:07.1
+        (at: 3952.0, kind: "mote", pos: (200.0, 0.0), params: {"drop": "B"}), // 2:11.1
     ],
 )

@@ -150,8 +150,8 @@ space the player can use.
 
 ### A: fire (hold to auto-fire)
 
-As in Cabinet 1: 10 volleys/s (`vertical_shooter.shot.fire_interval: 0.1`),
-and tapping is never faster than holding.
+8 volleys/s (`vertical_shooter.shot.fire_interval: 0.125`; 10 before #97),
+and tapping is never faster than holding. Cabinet 1 fires 6.7.
 
 - Hero shots are 2×8 Ember dashes (`vertical_shooter.shot.size: (2.0, 8.0)`)
   flying up at 360 px/s (`vertical_shooter.shot.speed: 360.0`), 1 damage
@@ -268,17 +268,19 @@ is deep.
 
 ### Damage budget
 
-The Cabinet 1 table holds with Pods in place of Drones. "Large" here means a
+The Cabinet 1 table holds, scaled to this Cabinet's 8 volleys/s (#97 cut it
+from 10, so every DPS here is 20% lower than before), with Pods in place of
+Drones. "Large" here means a
 target 32 px or more **wide** within about 90 px of the Wren: the angled shots
 spread to ±24 px at that distance, so they and both Pods connect.
 
 | Power | Narrow DPS | Large DPS | Ground bonus with Rockets |
 |---|---|---|---|
-| Gun 1 | 10 | 10 | +12 |
-| Gun 2 | 20 | 20 | +12 |
-| Gun 3 | 20 | 40 | +12 |
-| Gun 4 | 40 | 60 | +12 |
-| each Pod | +0 | +10 | |
+| Gun 1 | 8 | 8 | +12 |
+| Gun 2 | 16 | 16 | +12 |
+| Gun 3 | 16 | 32 | +12 |
+| Gun 4 | 32 | 48 | +12 |
+| each Pod | +0 | +8 | |
 
 Expected power ("perfect" means every Formation cleared and no life lost;
 "typical" means one or two missed and one life lost). Cabinet 2 starts from
@@ -287,10 +289,10 @@ nothing, so the Stage 1 curve starts steep.
 | When | Perfect | Typical |
 |---|---|---|
 | Stage 1, 0:18 (first ground front) | Gun 2 + 1 Pod | Gun 2 |
-| Stage 1, 0:50 (first Bellows) | Gun 2 + 1 Pod + Rockets: narrow 20, large 30 | Gun 2: narrow 20, large 20 |
-| Stage 1, 1:22 (first Loom) | Gun 3 + 1 Pod: narrow 20, large 50 | Gun 2 + 1 Pod: narrow 20, large 30 |
-| Stage 1, 2:30 (second Loom) | Gun 3 + 2 Pods: narrow 20, large 60 | Gun 3 + 1 Pod: narrow 20, large 50 |
-| Stage 2 | Gun 4 + 2 Pods: narrow 40, large 80 | Gun 3 + 1 Pod: narrow 20, large 50 |
+| Stage 1, 0:50 (first Bellows) | Gun 2 + 1 Pod + Rockets: narrow 16, large 24 | Gun 2: narrow 16, large 16 |
+| Stage 1, 1:15 (first Loom) | Gun 3 + 1 Pod: narrow 16, large 40 | Gun 2 + 1 Pod: narrow 16, large 24 |
+| Stage 1, 2:12 (second Loom) | Gun 3 + 2 Pods: narrow 16, large 48 | Gun 3 + 1 Pod: narrow 16, large 40 |
+| Stage 2 | Gun 4 + 2 Pods: narrow 32, large 64 | Gun 3 + 1 Pod: narrow 16, large 40 |
 
 Time-to-kill targets by role, and the HP that follows. The roles and their
 targets are Cabinet 1's, a shared language across both ship Cabinets. The
@@ -298,13 +300,13 @@ enemies that fill them behave differently.
 
 | Role | Enemies | Target | HP | Check |
 |---|---|---|---|---|
-| Popcorn | Wisp, Mote, Swift, Riser pod | under 0.3 s even at gun 1 | 1, 1, 2, 1 | Swift: 0.2 s at gun 1 |
-| Small ground | Crawler, Riser launcher | about 0.5–0.8 s at typical power | 10, 16 | Crawler 0.5 s and launcher 0.8 s at narrow 20; 0.3 s / 0.5 s with Rockets |
-| Gunner | Bellows | 1.5–2 s, so it gets a burst off | 36 | 1.8 s at narrow 20, 0.9 s at gun 4 |
-| Timing lock | Silo | dies inside one 1.2 s opening at typical power | 16 | 0.8 s at narrow 20; 0.5 s with Rockets |
-| Ground gunner | Flak Battery | about 1 s at typical power | 24 | 1.2 s at narrow 20; 0.75 s with Rockets |
-| Power check | Tether balloon | about 2 s at typical power | 40 | 2 s at narrow 20; 4 s at gun 1 |
-| Set piece | Loom (two phases) | about 10–12 s at perfect power, under its 20 s hold at typical power | shuttles 60 each and core 240 in Stage 1; shuttles 100 and core 400 in Stage 2 | see Loom |
+| Popcorn | Wisp, Mote, Swift, Riser pod | under 0.3 s even at gun 1 | 1, 1, 2, 1 | Swift: 0.25 s at gun 1 |
+| Small ground | Crawler, Riser launcher | about 0.5–0.8 s at typical power | 10, 16 | Crawler 0.6 s and launcher 1.0 s at narrow 16; 0.3 s / 0.5 s with Rockets |
+| Gunner | Bellows | 1.5–2 s, so it gets a burst off | 36 | 2.25 s at narrow 16, 1.1 s at gun 4 |
+| Timing lock | Silo | dies inside one 1.2 s opening at typical power | 16 | 1.0 s at narrow 16; 0.5 s with Rockets |
+| Ground gunner | Flak Battery | about 1 s at typical power | 24 | 1.5 s at narrow 16; 0.75 s with Rockets |
+| Power check | Tether balloon | about 2 s at typical power | 40 | 2.5 s at narrow 16; 5 s at gun 1 |
+| Set piece | Loom (two phases) | about 10–13 s at perfect power, under its 20 s hold at typical power | shuttles 60 each and core 240 in Stage 1; shuttles 80 and core 320 in Stage 2 (100 and 400 before #97) | see Loom |
 
 ### Losing a life
 
@@ -457,7 +459,7 @@ on each flank. Each part is its own enemy entity, like the Arc Gate's pylons.
   spark off it.
 - Each shuttle is 16×20, docked 28 px either side of the core
   (`loom.shuttle_offset: 28.0`), with 60 HP in Stage 1
-  (`loom.shuttle_hp: 60`) and 100 in Stage 2 (`loom.shuttle_hp_stage2: 100`).
+  (`loom.shuttle_hp: 60`) and 80 in Stage 2 (`loom.shuttle_hp_stage2: 80`; 100 before #97).
   It is worth 500 (`loom.shuttle_score: 500`).
 - **Launches:** each shuttle launches 1 Wisp, 1.0 s after the Loom appears
   (`loom.first_launch_delay: 1.0`) and then every 3.0 s
@@ -473,7 +475,7 @@ on each flank. Each part is its own enemy entity, like the Arc Gate's pylons.
 
 - When both shuttles are gone, the core's shield drops. It takes 240 HP in
   Stage 1 (`loom.core_hp: 240`) and 400 in Stage 2
-  (`loom.core_hp_stage2: 400`), and is worth 2,000 (`loom.core_score: 2000`).
+  (`loom.core_hp_stage2: 320`), and is worth 2,000 (`loom.core_score: 2000`).
 - It starts **the spiral**: 3 arms (`loom.spiral_arms: 3`), one bullet per arm
   every 0.3 s (`loom.spiral_interval: 0.3`), with the arms turning at 40°/s
   (`loom.spiral_turn_rate: 40.0`) and bullets at 60 px/s
@@ -497,11 +499,11 @@ damage. #17 measures the times with the Hero there:
 
 | Stage, power | Shuttles (narrow) | Core (large) | Total |
 |---|---|---|---|
-| Stage 1 at 1:22, perfect (narrow 20, large 50) | 3 s + 3 s | 4.8 s | about 11 s |
-| Stage 1 at 1:22, typical (20 / 30) | 3 s + 3 s | 8 s | about 14 s |
-| Stage 1 at 2:30, perfect (20 / 60) | 3 s + 3 s | 4 s | about 10 s |
-| Stage 2, perfect (40 / 80) | 2.5 s + 2.5 s | 5 s | about 10 s |
-| Stage 2, typical (20 / 50) | 5 s + 5 s | 8 s | about 18 s |
+| Stage 1 at 1:15, perfect (narrow 16, large 40) | 3.75 s + 3.75 s | 6 s | about 13.5 s |
+| Stage 1 at 1:15, typical (16 / 24) | 3.75 s + 3.75 s | 10 s | about 17.5 s |
+| Stage 1 at 2:12, perfect (16 / 48) | 3.75 s + 3.75 s | 5 s | about 12.5 s |
+| Stage 2, perfect (32 / 64) | 2.5 s + 2.5 s | 5 s | about 10 s |
+| Stage 2, typical (16 / 40) | 5 s + 5 s | 8 s | about 18 s |
 
 Every case fits inside the 20 s hold. The Loom always drops its Power-up when
 the core dies; one that retreats drops nothing.
@@ -646,11 +648,12 @@ edge.
   - Ground: Clay mesas pushing up through the clouds, with Static roads
     scratched across them. These are the ground fronts.
   - The Spire is a thin Steel needle on the horizon in the last half minute.
-- **Scroll:** 24 px/s, rising to 28 px/s from 1:43 (Stage file).
-- **Length:** about 2:50. That is 103 s at 24 px/s plus 67 s at 28 px/s,
-  about 4,350 px of scroll. #88 trimmed it from 3:20 by tightening the quiet
-  stretches between fronts, not by speeding up the scroll.
-- **Restart Points:** 0:00, 0:46, 1:41, 2:26, each at the start of a quiet
+- **Scroll:** 24 px/s, rising to 28 px/s from 1:36 (Stage file).
+- **Length:** about 2:27. That is 96 s at 24 px/s plus 51 s at 28 px/s,
+  about 3,740 px of scroll. #88 trimmed it from 3:20 to 2:50, and #97 to
+  2:27, by tightening the quiet stretches between fronts, not by speeding up
+  the scroll.
+- **Restart Points:** 0:00, 0:46, 1:34, 2:08, each at the start of a quiet
   stretch between fronts.
 
 | Time | Front | Beat | What happens |
@@ -664,22 +667,22 @@ edge.
 | 0:46 | — | calm | **Restart Point.** |
 | 0:50 | air | teach | One Bellows glides in from the right. |
 | 0:58 | air | test | Bellows from the left with a Wisp column → **G** (gun 3). |
-| 1:10 | ground | teach | A lone mesa with one Riser launcher. Its pods rise one by one, and nothing else is on screen. |
-| 1:22 | both | set piece | **Loom**, with a Riser pair on the mesas beneath it → **B**. |
-| 1:38 | — | breathe | The cloud sea opens wide. |
-| 1:41 | — | calm | **Restart Point.** Scroll rises to 28 px/s. |
-| 1:45 | air | teach | Swift chevrons, then one Swift pair from below. |
-| 1:55 | ground | test | Riser launchers on two mesas with a Crawler convoy between → **S**. |
-| 2:09 | both | twist | Swifts from below while Riser pods rise ahead → **W**. |
-| 2:15 | air | test | Wisp columns with a Bellows from each side → **P** (second pod). |
-| 2:24 | — | breathe | Short. |
-| 2:26 | — | calm | **Restart Point.** |
-| 2:30 | both | set piece | **Loom** escorted by a Crawler convoy and Silos below → **G** (gun 4). |
-| 2:50 | — | end | The clouds thin and the Spire shows on the horizon. The scroll ends: Stage clear. |
+| 1:03 | ground | teach | A lone mesa with one Riser launcher. Its pods rise one by one, and nothing else is on screen. |
+| 1:15 | both | set piece | **Loom**, with a Riser pair on the mesas beneath it → **B**. |
+| 1:31 | — | breathe | The cloud sea opens wide. |
+| 1:34 | — | calm | **Restart Point.** Scroll rises to 28 px/s. |
+| 1:38 | air | teach | Swift chevrons, then one Swift pair from below. |
+| 1:42 | ground | test | Riser launchers on two mesas with a Crawler convoy between → **S**. |
+| 1:56 | both | twist | Swifts from below while Riser pods rise ahead → **W**. |
+| 2:02 | air | test | Wisp columns with a Bellows from each side → **P** (second pod). |
+| 2:07 | — | breathe | Short. |
+| 2:08 | — | calm | **Restart Point.** |
+| 2:12 | both | set piece | **Loom** escorted by a Crawler convoy and Silos below → **G** (gun 4). |
+| 2:27 | — | end | The clouds thin and the Spire shows on the horizon. The scroll ends: Stage clear. |
 
 A player who clears everything leaves Stage 1 with gun 4, 2 Pods, Rockets,
 Speed 1, the Ward and 3 bombs. A typical player finishes at gun 3 with one
-Pod. The set pieces sit at 1:22 and 2:30, the breathers fall between fronts,
+Pod. The set pieces sit at 1:15 and 2:12, the breathers fall between fronts,
 and every front is either mostly ground or mostly air, so the Stage has its
 own rhythm rather than Cabinet 1's.
 
@@ -696,11 +699,13 @@ own rhythm rather than Cabinet 1's.
   - Bullets 15% faster.
   - Shorter breathers (about 4 s).
 - **Scroll:** 26 px/s, rising to 32 px/s for the run-out (Stage file).
-- **Length:** about 2:48. That is 158 s at 26 px/s plus 10 s at 32 px/s,
-  about 4,430 px of scroll. #88 trimmed it from 3:36 by tightening the quiet
-  stretches between fronts and shortening the run-out, not by speeding up
-  the scroll.
-- **Restart Points:** 0:00, 0:40, 1:26, 2:06, after each set of fronts.
+- **Length:** about 2:24. That is 133 s at 26 px/s plus 10 s at 32 px/s,
+  about 3,800 px of scroll. #88 trimmed it from 3:36 to 2:48, and #97 to
+  2:24, by tightening the quiet stretches between fronts and shortening the
+  run-out, not by speeding up the scroll. #97 also dropped the first Mote
+  teach and the lone Tether teach: the Tether test with a Mote cloud behind
+  it now introduces both.
+- **Restart Points:** 0:00, 0:40, 1:10, 1:50, after each set of fronts.
 
 | Time | Front | Beat | What happens |
 |---|---|---|---|
@@ -710,20 +715,18 @@ own rhythm rather than Cabinet 1's.
 | 0:24 | ground | test | A yard block of Riser launchers and a Silo pair, where Rockets shine → **S**. |
 | 0:38 | — | breathe | A crane passes underneath. |
 | 0:40 | — | calm | **Restart Point.** |
-| 0:44 | air | teach | First Mote cloud, in open sky. |
-| 0:52 | air | teach | One Tether, alone. |
-| 1:00 | air | test | A Tether with a Mote cloud behind it → **W**. |
-| 1:10 | both | set piece | **Loom** (Stage 2 strength) over a pair of Flak Batteries → **B**. |
-| 1:23 | — | breathe | Short. |
-| 1:26 | — | calm | **Restart Point.** |
-| 1:30 | both | twist | Swifts from below while a Flak Battery marks the top → **P**. |
-| 1:37 | ground | test | Crawler convoys, Riser launchers and a ring of Silos → **G**. |
-| 1:53 | air | test | Two Tethers 60 px apart with Wisp columns between them → Formation bonus. |
-| 2:03 | — | breathe | Sparks fall from the cranes (scenery only). |
-| 2:06 | — | calm | **Restart Point.** |
-| 2:10 | both | test | The gauntlet: a Flak pair, Riser launchers and a Tether, then a Mote cloud → **G**. |
-| 2:38 | — | run-out | Scroll rises to 32 px/s. Harmless flak bursts light the sky (scenery) as the yard's far edge approaches. No new enemies. |
-| 2:48 | — | end | The scroll ends at the yard's edge, where the plateau drops away: Stage clear (bonuses paid). Then a scripted flak burst hits the Wren, starting the 2 → 3 Cabinet Transition (#21). |
+| 0:44 | air | test | A Tether with a Mote cloud behind it → **W**. |
+| 0:54 | both | set piece | **Loom** (Stage 2 strength) over a pair of Flak Batteries → **B**. |
+| 1:07 | — | breathe | Short. |
+| 1:10 | — | calm | **Restart Point.** |
+| 1:14 | both | twist | Swifts from below while a Flak Battery marks the top → **P**. |
+| 1:21 | ground | test | Crawler convoys, Riser launchers and a ring of Silos → **G**. |
+| 1:37 | air | test | Two Tethers 60 px apart with Wisp columns between them → Formation bonus. |
+| 1:47 | — | breathe | Sparks fall from the cranes (scenery only). |
+| 1:50 | — | calm | **Restart Point.** |
+| 1:54 | both | test | The gauntlet: a Flak pair, Riser launchers and a Tether, then a Mote cloud → **G**. |
+| 2:14 | — | run-out | Scroll rises to 32 px/s. Harmless flak bursts light the sky (scenery) as the yard's far edge approaches. No new enemies. |
+| 2:24 | — | end | The scroll ends at the yard's edge, where the plateau drops away: Stage clear (bonuses paid). Then a scripted flak burst hits the Wren, starting the 2 → 3 Cabinet Transition (#21). |
 
 **The scripted hit is not a lost life.** It plays after the Stage clear and
 its bonuses, as part of the Transition. It costs no life and no score, and
@@ -896,7 +899,7 @@ write new code only where Cabinet 2 differs.
 
 What #15 built, and the contract #14's code keeps with it.
 
-- **Files:** `assets/stages/2-1.ron` (2:50) and `2-2.ron` (2:48), one line
+- **Files:** `assets/stages/2-1.ron` (2:27) and `2-2.ron` (2:24), one line
   per beat of the tables above, each with its time at normal speed in a
   comment. The files were generated once from these tables by a throwaway
   script; edit the RON files from now on. `src/cabinets/stage_checks.rs`
@@ -946,8 +949,8 @@ These numbers were copied from Cabinet 1, or set relative to it, before
 anyone has played Cabinet 1. When #12's comments change the Cabinet 1 value,
 change the matching one here too, or record why not:
 
-- Hero speed (100 px/s) and Speed step (+20), the hitbox (4×4), fire rate
-  (10 volleys/s) and shot speed (360 px/s).
+- Hero speed (100 px/s) and Speed step (+20), the hitbox (4×4), shot speed
+  (360 px/s). The fire rate differs: 8 volleys/s here, 6.7 in Cabinet 1 (#97).
 - Bomb counts (start 2, max 4), the bomb's 12 damage and 1.0 s
   invulnerability.
 - Losing one step of power per life, and the rewind replaying Power-ups.
@@ -974,7 +977,7 @@ vertical_shooter: (
         respawn_invulnerable_seconds: 2.0, hit_stop_seconds: 0.15,
     ),
     shot: (
-        fire_interval: 0.1, speed: 360.0, damage: 1, size: (2.0, 8.0),
+        fire_interval: 0.125, speed: 360.0, damage: 1, size: (2.0, 8.0),
         twin_spacing: 6.0, spread_degrees: 15.0,
         lance_size: (3.0, 12.0), lance_damage: 2, max_on_screen: 96,
     ),
@@ -1003,8 +1006,8 @@ vertical_shooter: (
                   stop_inset: 60.0, hover_seconds: 3.0, sway_amplitude: 2.0, sway_period: 1.5,
                   telegraph_seconds: 0.4, burst: 3, burst_interval: 0.12, bursts: 2,
                   fire_interval: 1.4, shot_speed: 90.0, exit_speed: 80.0),
-        loom: (shuttle_hp: 60, shuttle_hp_stage2: 100, shuttle_score: 500,
-               core_hp: 240, core_hp_stage2: 400, core_score: 2000,
+        loom: (shuttle_hp: 60, shuttle_hp_stage2: 80, shuttle_score: 500,
+               core_hp: 240, core_hp_stage2: 320, core_score: 2000,
                shuttle_offset: 28.0, speed: 20.0, hold_y: 60.0, hold_seconds: 20.0,
                retreat_speed: 20.0,
                first_launch_delay: 1.0, launch_interval: 3.0,

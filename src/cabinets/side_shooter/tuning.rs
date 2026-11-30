@@ -154,7 +154,7 @@ impl Default for HeroTuning {
 impl Default for ShotTuning {
     fn default() -> Self {
         Self {
-            fire_interval: 0.125,
+            fire_interval: 0.15,
             speed: 360.0,
             damage: 1,
             size: (8.0, 2.0),
@@ -351,8 +351,8 @@ tuning_struct!(Hook {
 });
 
 tuning_struct!(Ferry {
-    hp: u32 = 360,
-    hp_stage2: u32 = 640,
+    hp: u32 = 300,
+    hp_stage2: u32 = 540,
     score: u64 = 2000,
     speed: f32 = 25.0,
     hold_x: f32 = 60.0,
@@ -378,7 +378,7 @@ tuning_struct!(Barnacle {
 });
 
 tuning_struct!(Clam {
-    hp: u32 = 14,
+    hp: u32 = 12,
     score: u64 = 800,
     formation_size: u32 = 2,
     pair_spacing: (f32, f32) = (0.0, -48.0),
