@@ -44,7 +44,7 @@ pub use combat::{
     Damage, EnemyDestroyed, Health, Hero, HeroStruck, HitStop, Hurt, Immune, Invulnerable, Pickup,
     PickupCollected, Pierce, ScoreValue, Shield, ShieldAbsorbed,
 };
-pub use effects::{Explode, Flash, ImpactFreeze, Shake};
+pub use effects::{Blast, BlastSize, Explode, Flash, ImpactFreeze, Shake, Spark};
 pub use motion::{DespawnOffscreen, Lifetime, Velocity, projectile};
 pub use stage::{HitStopTimer, StageRestarted, stage_live};
 pub use timeline::{DrivenScroll, SpawnRequested, StageRun, StageTimeline};
@@ -62,7 +62,7 @@ pub enum KitSet {
     Collide,
     /// Damage, score, lost lives and restarts.
     Resolve,
-    /// Explosions, flashes, shake and blinking.
+    /// Explosions, sparks, flashes, shake and blinking.
     Effects,
 }
 
@@ -82,6 +82,8 @@ impl Plugin for KitPlugin {
             .add_message::<EnemyDestroyed>()
             .add_message::<StageRestarted>()
             .add_message::<Explode>()
+            .add_message::<Blast>()
+            .add_message::<Spark>()
             .add_message::<Flash>()
             .add_message::<Shake>()
             .add_message::<Hurt>()
@@ -107,7 +109,7 @@ impl Plugin for KitPlugin {
             .add_systems(
                 Update,
                 (
-                    (stage::debug_keys, stage::advance_timeline)
+                    (stage::debug_keys, effects::debug_showcase, stage::advance_timeline)
                         .chain()
                         .in_set(Timeline),
                     (motion::apply_velocity, motion::expire)
@@ -123,8 +125,12 @@ impl Plugin for KitPlugin {
                         .chain()
                         .in_set(Resolve),
                     (
+                        effects::spawn_blasts,
                         effects::spawn_explosions,
+                        effects::run_pending_blasts,
+                        effects::spawn_sparks,
                         effects::start_impact_freeze,
+                        effects::drag_particles,
                         effects::fade_particles,
                         effects::start_flashes,
                         effects::run_flashes,

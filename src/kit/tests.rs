@@ -26,6 +26,8 @@ struct Log {
     cleared: usize,
     spawns: Vec<String>,
     restarts: Vec<Vec2>,
+    blasts: Vec<BlastSize>,
+    sparks: usize,
 }
 
 fn collect(
@@ -35,12 +37,16 @@ fn collect(
     mut cleared: MessageReader<StageCleared>,
     mut spawns: MessageReader<SpawnRequested>,
     mut restarts: MessageReader<StageRestarted>,
+    mut blasts: MessageReader<Blast>,
+    mut sparks: MessageReader<Spark>,
 ) {
     log.score.extend(score.read().map(|s| s.0));
     log.lives_lost += lost.read().count();
     log.cleared += cleared.read().count();
     log.spawns.extend(spawns.read().map(|s| s.kind.clone()));
     log.restarts.extend(restarts.read().map(|r| r.hero));
+    log.blasts.extend(blasts.read().map(|b| b.size));
+    log.sparks += sparks.read().count();
 }
 
 /// An App playing a Stage, with a frame step of `dt` seconds.
@@ -415,4 +421,27 @@ fn a_big_explosion_shakes_and_freezes_the_stage_briefly() {
     app.update();
     assert_eq!(app.world().resource::<ImpactFreeze>().0, 0.0);
     assert!(app.world().resource::<StageRun>().cursor.position > frozen_at);
+}
+
+#[test]
+fn hits_spark_and_kills_explode_sized_by_score() {
+    let mut tuning = quiet_tuning();
+    tuning.kit.blast.medium_score = 300;
+    tuning.kit.big_explosion_score = 800;
+    let mut app = app(0.0, tuning);
+    spawn_hero(&mut app, Vec2::new(-100.0, 0.0));
+    let tough = spawn_enemy(&mut app, Vec2::new(40.0, 0.0), 2, 400);
+    spawn_shot(&mut app, Layer::HeroShot, Vec2::new(40.0, 0.0));
+    app.update();
+    assert!(alive(&app, tough));
+    assert_eq!(app.world().resource::<Log>().sparks, 1, "the hit sparks");
+    assert!(app.world().resource::<Log>().blasts.is_empty());
+
+    spawn_shot(&mut app, Layer::HeroShot, Vec2::new(40.0, 0.0));
+    spawn_enemy(&mut app, Vec2::new(-40.0, 40.0), 1, 100);
+    spawn_shot(&mut app, Layer::HeroShot, Vec2::new(-40.0, 40.0));
+    app.update();
+    let mut blasts = app.world().resource::<Log>().blasts.clone();
+    blasts.sort_by_key(|b| *b as u8);
+    assert_eq!(blasts, [BlastSize::Small, BlastSize::Medium]);
 }

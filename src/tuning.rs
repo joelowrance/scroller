@@ -30,9 +30,9 @@ pub struct Tuning {
     /// Points the Ending pays for each life left when the Run is finished.
     pub ending_life_bonus: u64,
     /// Enables developer keys (K: lose a life, P: +1000 points, C: clear Stage,
-    /// F2: sprite sheet) and the other debug aids. Off in release builds;
-    /// dev builds force it on (`enable_dev_debug`) and the web build turns it
-    /// on with `?debug` in the URL.
+    /// F2: sprite sheet, F3: one explosion of each size) and the other debug
+    /// aids. Off in release builds; dev builds force it on (`enable_dev_debug`)
+    /// and the web build turns it on with `?debug` in the URL.
     pub debug_keys: bool,
     /// Debug aid (needs `debug_keys`): nothing can hit the Hero.
     pub invincible_hero: bool,
@@ -71,6 +71,60 @@ pub struct KitTuning {
     pub shake_on_big_explosion: f32,
     /// Seconds the Stage freezes on a big explosion.
     pub big_explosion_hit_stop: f32,
+    /// How explosions, smoke, debris and hit sparks look.
+    pub blast: BlastTuning,
+}
+
+/// The look of explosions and hit sparks (see `kit/effects.rs`). Arrays
+/// indexed by blast size hold small, medium, large.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default)]
+pub struct BlastTuning {
+    /// An enemy worth at least this many points (and less than
+    /// `big_explosion_score`) gets a medium explosion; cheaper ones a small one.
+    pub medium_score: u64,
+    /// Seconds each explosion frame shows.
+    pub frame_seconds: f32,
+    /// Smaller explosions going off around the main one, a beat apart.
+    pub aftershocks: [u32; 3],
+    pub aftershock_seconds: f32,
+    /// Farthest an aftershock lands from the centre, pixels.
+    pub aftershock_radius: f32,
+    /// Bits of wreckage flung out.
+    pub debris: [u32; 3],
+    /// Fastest debris speed, pixels per second.
+    pub debris_speed: f32,
+    pub debris_seconds: f32,
+    /// How quickly debris slows, per second.
+    pub debris_drag: f32,
+    /// Smoke puffs left behind.
+    pub smoke: [u32; 3],
+    /// Smoke drift speed, pixels per second.
+    pub smoke_speed: f32,
+    /// Seconds each smoke frame shows.
+    pub smoke_frame_seconds: f32,
+    /// Seconds each hit-spark frame shows.
+    pub spark_frame_seconds: f32,
+}
+
+impl Default for BlastTuning {
+    fn default() -> Self {
+        Self {
+            medium_score: 300,
+            frame_seconds: 0.045,
+            aftershocks: [0, 1, 3],
+            aftershock_seconds: 0.08,
+            aftershock_radius: 12.0,
+            debris: [4, 8, 14],
+            debris_speed: 110.0,
+            debris_seconds: 0.6,
+            debris_drag: 4.0,
+            smoke: [1, 3, 6],
+            smoke_speed: 10.0,
+            smoke_frame_seconds: 0.14,
+            spark_frame_seconds: 0.04,
+        }
+    }
 }
 
 /// Values for the placeholder Cabinet used until the real ones are built.
@@ -142,6 +196,7 @@ impl Default for KitTuning {
             big_explosion_score: 800,
             shake_on_big_explosion: 0.5,
             big_explosion_hit_stop: 0.07,
+            blast: BlastTuning::default(),
         }
     }
 }
