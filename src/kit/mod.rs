@@ -109,7 +109,11 @@ impl Plugin for KitPlugin {
             .add_systems(
                 Update,
                 (
-                    (stage::debug_keys, effects::debug_showcase, stage::advance_timeline)
+                    (
+                        stage::debug_keys,
+                        effects::debug_showcase,
+                        stage::advance_timeline,
+                    )
                         .chain()
                         .in_set(Timeline),
                     (motion::apply_velocity, motion::expire)

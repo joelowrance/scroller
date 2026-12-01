@@ -60,7 +60,8 @@ pub struct Blast {
     pub size: BlastSize,
 }
 
-/// A hit spark where a shot struck something it didn't destroy.
+/// A hit spark where a Hero shot struck something. A killing shot sends one
+/// too; the [`Blast`] drawn over it hides it.
 #[derive(Message, Clone, Copy, Debug)]
 pub struct Spark {
     pub at: Vec2,

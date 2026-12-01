@@ -45,7 +45,9 @@
         // How explosions look. Lists give small, medium, large.
         blast: (
             medium_score: 300,       // below big_explosion_score: medium; below this: small
-            frame_seconds: 0.045,    // per explosion frame (eight steps)
+            // The six fireball frames play as eight steps (the full fireball
+            // and the last smoke each hold for two), so a blast lasts 8x this.
+            frame_seconds: 0.045,    // seconds per step
             aftershocks: (0, 1, 3),  // smaller blasts around the main one
             aftershock_seconds: 0.08,
             aftershock_radius: 12.0, // pixels

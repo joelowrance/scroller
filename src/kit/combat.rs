@@ -1,8 +1,9 @@
 //! Health, damage and score: what each [`Contact`] means.
 //!
 //! - A Hero shot hitting an enemy deals its [`Damage`] as a [`Hurt`]. Any
-//!   system can send [`Hurt`] (a bomb, say). An enemy with no [`Health`] left
-//!   explodes (a [`Blast`] sized by its score) and awards its [`ScoreValue`] as [`ScoreGained`]. An
+//!   system can send [`Hurt`] (a bomb, say). Every such hit also sends a
+//!   [`Spark`]. An enemy with no [`Health`] left explodes (a [`Blast`] sized
+//!   by its score) and awards its [`ScoreValue`] as [`ScoreGained`]. An
 //!   [`Immune`] enemy takes no damage, but still uses up the shot.
 //! - An enemy, enemy shot or terrain touching the Hero sends [`HeroStruck`]
 //!   (see `stage.rs` for what follows).
@@ -206,12 +207,7 @@ pub(super) fn resolve_contacts(
 pub(super) fn apply_hurt(
     mut commands: Commands,
     mut hurts: MessageReader<Hurt>,
-    mut enemies: Query<(
-        &mut Health,
-        Option<&ScoreValue>,
-        &Transform,
-        Has<Immune>,
-    )>,
+    mut enemies: Query<(&mut Health, Option<&ScoreValue>, &Transform, Has<Immune>)>,
     tuning: Res<Tuning>,
     mut score: MessageWriter<ScoreGained>,
     mut destroyed: MessageWriter<EnemyDestroyed>,
@@ -219,8 +215,7 @@ pub(super) fn apply_hurt(
     mut flash: MessageWriter<Flash>,
 ) {
     for hurt in hurts.read() {
-        let Ok((mut health, value, transform, immune)) = enemies.get_mut(hurt.target)
-        else {
+        let Ok((mut health, value, transform, immune)) = enemies.get_mut(hurt.target) else {
             continue;
         };
         if immune {

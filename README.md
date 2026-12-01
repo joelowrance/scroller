@@ -59,8 +59,8 @@ Off in release builds and on the live site. They are on in dev builds
 (`cargo run`) and, in the browser, when the URL has `?debug`
 (for example `http://joelowrance.com/scroller/?debug`): **K** loses a life,
 **P** adds 1000 points, **C** clears the Stage, **F2** shows the sprite
-sheet, **F3** sets off one explosion of each size. With `?debug` the URL can also add `invincible`, `autopilot`,
-`gallery` and `time_scale=N`. `debug_keys: true` in `assets/tuning.ron`
+sheet, **F3** sets off one explosion of each size. With `?debug` the URL
+can also add `invincible`, `autopilot`, `gallery` and `time_scale=N`. `debug_keys: true` in `assets/tuning.ron`
 turns them on for a desktop release build too. Debug mode also writes
 `scroller.debug.stage` to `localStorage`, which the browser Stage test reads.
 
