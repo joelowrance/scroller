@@ -790,3 +790,22 @@ side_shooter: (
   axis-aligned (8×2). At 10° the difference is under a pixel.
 - **The Stage-clear and no-miss bonuses are paid by the Stages module (#9),**
   which owns the end of the Stage.
+
+## Graphics pass (#101)
+
+Decisions from the graphics pass. Gameplay, sizes and hitboxes are unchanged.
+
+- **Enemy sprites.** Each enemy has its own sprite file, `assets/sprites/c1_*.txt`,
+  at the size in the enemy table: a 1 px Foam outline, a hull lit from the top
+  (Sea or Rust above, Slate below), Night detail lines, and Signal only on the
+  eye or core. No Spark or Ember on an enemy. Idle loops: Skiff fins, Gull
+  wingbeat, Bellbuoy rocking, Lamplighter and Hook exhaust, blinking Ferry
+  hull lights, Mote flicker, Arc Gate coils. The Hook is mirrored while it
+  flies right, so it faces the way it flies.
+- **State frames.** A Ferry below half HP shows battered frames (holes,
+  scorch marks, a bent mast). A Clam shows a cracking frame 0.25 s before it
+  opens (a look constant in `enemies/look.rs`: the shell is shut and immune
+  either way), then the open frame with its core in the gap.
+- **Hit flash.** The enemy entity keeps an invisible hull-coloured sprite, so
+  the kit's explosion takes the hull colour and its white hit flash is shown
+  as a white silhouette over the art.

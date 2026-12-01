@@ -1,0 +1,13 @@
+# Cabinet 1 Mote, 4x4: a flickering speck of the Static (2 frames). The
+# look::Core overlay lights its centre.
+# Format: see README.md in this folder.
+
+.5..
+5735
+5335
+..5.
+
+..5.
+5735
+5335
+.5..

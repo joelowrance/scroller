@@ -616,6 +616,11 @@ impl Clam {
         Self::open_at(self.age, t)
     }
 
+    /// Seconds since it appeared; its shell cycle runs from this.
+    pub fn age(&self) -> f32 {
+        self.age
+    }
+
     fn step(&mut self, pos: &mut Vec2, ctx: &Ctx, t: &EnemyTypes) -> Out {
         let c = &t.clam;
         let was_open = self.is_open(t);

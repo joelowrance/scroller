@@ -38,6 +38,7 @@ use crate::kit::{
     SpawnRequested, StageRestarted, StageRun, StageTimeline, projectile, stage_live,
 };
 use crate::run::Session;
+use crate::sprites::Sprites;
 use crate::tuning::Tuning;
 
 pub mod brain;
@@ -273,6 +274,7 @@ fn spawn_enemy(
     at: Vec2,
     brain: Brain,
     flipped: bool,
+    sprites: &Sprites,
 ) -> Option<Entity> {
     let rules = &tuning.side_shooter.enemy;
     let t = &tuning.side_shooter.enemies;
@@ -313,7 +315,7 @@ fn spawn_enemy(
     if kind == Kind::Clam {
         entity.insert(Immune);
     }
-    look::body(&mut entity, kind, flipped);
+    look::body(&mut entity, kind, flipped, hp.max(1), sprites);
     Some(entity.id())
 }
 
@@ -327,6 +329,7 @@ fn spawn_requested(
     terrain: Option<Res<Terrain>>,
     mut requests: MessageReader<SpawnRequested>,
     mut sfx: MessageWriter<PlaySfx>,
+    sprites: Res<Sprites>,
 ) {
     let hero = hero.map(|h| h.translation.truncate());
     // The tightest corridor from the left edge to a little past the right:
@@ -385,6 +388,7 @@ fn spawn_requested(
                 at,
                 brain,
                 flipped,
+                &sprites,
             ) {
                 spawned.push(e);
                 if kind == Kind::Hook {
@@ -464,6 +468,7 @@ fn think(
         Has<Immune>,
     )>,
     bullets: Query<(), With<EnemyBullet>>,
+    sprites: Res<Sprites>,
 ) {
     let tt = &tuning.side_shooter;
     let rules = &tt.enemy;
@@ -515,6 +520,7 @@ fn think(
                 from,
                 Brain::Skiff(brain::Skiff::launched()),
                 false,
+                &sprites,
             );
         }
         if out.shots.is_empty() {
@@ -727,6 +733,7 @@ impl Plugin for EnemiesPlugin {
                     spawn_requested,
                     think,
                     show_cores,
+                    look::show_skins,
                     aim_barrels,
                     run_arcs,
                     run_chevrons,
