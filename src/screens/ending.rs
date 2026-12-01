@@ -99,9 +99,11 @@ const MUZZLE: Vec2 = Vec2::new(STOP_X + 6.0, STAND_Y + 8.0);
 /// its base sits on the horizon.
 const SUN_X: f32 = -84.0;
 const SUN_Y: (f32, f32) = (-100.0, CLOUD_TOP + 8.0);
-const CLOUD_Y: f32 = -92.0;
-/// The cloud sea is 16 px tall; its top is the horizon the sun sits on.
-const CLOUD_TOP: f32 = CLOUD_Y + 8.0;
+const CLOUD_Y: f32 = -96.0;
+/// The cloud sea (`c4_cloud_dawn`, as at the end of Stage 2) is 24 px tall,
+/// its lower part over the solid sea. Its highest billows reach just under
+/// its top edge: that is the horizon the sun rises to sit on.
+const CLOUD_TOP: f32 = CLOUD_Y + 12.0;
 
 /// The look-back panels: size, centre height and spacing.
 const PANEL: Vec2 = Vec2::new(70.0, 54.0);
@@ -259,7 +261,7 @@ fn spawn_summit(commands: &mut Commands, sprites: &Sprites) {
             sprites.sprite("c4_dawn_band", C4),
             // Mostly behind the cloud sea: only its dithered top glows at
             // the horizon, and the sun rises clear of it.
-            Vec3::new(x, CLOUD_Y - 8.0, 0.2),
+            Vec3::new(x, CLOUD_TOP - 16.0, 0.2),
             None,
         );
     }
@@ -268,9 +270,10 @@ fn spawn_summit(commands: &mut Commands, sprites: &Sprites) {
         Vec3::new(SUN_X, SUN_Y.0, 0.3),
         Some(Part::Sun),
     );
-    for x in tiles(64.0) {
+    for (i, x) in tiles(64.0).enumerate() {
         put(
-            sprites.sprite("c4_cloud_sea", C4),
+            // The two frames alternate so neighbouring tiles differ.
+            sprites.frame("c4_cloud_dawn", C4, i % 2),
             Vec3::new(x, CLOUD_Y, 0.4),
             None,
         );
@@ -410,12 +413,12 @@ fn panel_scene(p: &mut ChildSpawnerCommands, sprites: &Sprites, cabinet: usize) 
         }
         // The Hero beside the dark beacon, the sun up behind.
         _ => {
-            put(p, sprites.sprite("c4_sun", C4), -14.0, bottom + 10.0, 0.1);
+            put(p, sprites.sprite("c4_sun", C4), -14.0, bottom + 22.0, 0.1);
             put(
                 p,
-                sprites.sprite("c4_cloud_sea", C4),
+                sprites.sprite("c4_cloud_dawn", C4),
                 0.0,
-                bottom + 8.0,
+                bottom + 12.0,
                 0.2,
             );
             for i in 0..5 {

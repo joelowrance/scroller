@@ -951,8 +951,9 @@ change a rule above, the rule above now reads with this note.
   Abyss behind a nearer one, an Abyss crease where they overlap, and rims
   in Girder by moonlight or Peach at dawn. Two frames alternate so
   neighbouring tiles differ. At night the clouds draw in front of the
-  Underfield's lights, which show in the gaps between billows. The Ending
-  keeps the old `c4_cloud_sea`.
+  Underfield's lights, which show in the gaps between billows. The Ending's
+  summit and its HIGHWIRE panel use `c4_cloud_dawn` too (#126), and the old
+  16 px `c4_cloud_sea` is gone.
 
 ## Revisit after the playtests
 
