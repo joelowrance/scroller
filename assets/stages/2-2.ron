@@ -38,6 +38,14 @@
         (at: 1760.0, kind: "scenery:c2_cloudbank_a", pos: (-30.0, 140.0), params: {"depth": 0.3, "every": 900.0}),
         (at: 2500.0, kind: "scenery:c2_cloudbank_a", pos: (-30.0, 140.0), params: {"depth": 0.3, "every": 900.0}),
         (at: 3200.0, kind: "scenery:c2_cloudbank_a", pos: (-30.0, 140.0), params: {"depth": 0.3, "every": 900.0}),
+        // Far sky (#102): stratus streaks at 0.15 of the scroll, seen over the
+        // gaps between yard blocks.
+        (at: 0.0, kind: "scenery:c2_stratus_a", pos: (-70.0, 40.0), params: {"depth": 0.15}),
+        (at: 0.0, kind: "scenery:c2_stratus_b", pos: (90.0, -50.0), params: {"depth": 0.15, "flip": true}),
+        (at: 0.0, kind: "scenery:c2_stratus_a", pos: (-90.0, 126.0), params: {"depth": 0.15, "repeat": 5, "every": 680.0}),
+        (at: 340.0, kind: "scenery:c2_stratus_a", pos: (30.0, 126.0), params: {"depth": 0.15, "repeat": 5, "every": 680.0, "flip": true}),
+        (at: 170.0, kind: "scenery:c2_stratus_b", pos: (110.0, 126.0), params: {"depth": 0.15, "repeat": 5, "every": 680.0}),
+        (at: 510.0, kind: "scenery:c2_stratus_b", pos: (-130.0, 126.0), params: {"depth": 0.15, "repeat": 4, "every": 680.0, "flip": true}),
         (at: 0.0, kind: "scenery:c2_spire_mid", pos: (52.0, 118.0), params: {"depth": 0.02, "until": 1960.0}),
         (at: 0.0, kind: "scenery:c2_fence", pos: (-144.0, -10.0), params: {"z": -60.0}),
         (at: 0.0, kind: "scenery:c2_fence", pos: (-112.0, -10.0), params: {"z": -60.0}),
