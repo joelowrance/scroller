@@ -72,6 +72,22 @@ pub fn frame(brain: &Brain, clock: f32) -> usize {
     }
 }
 
+/// Frames per state of wear in the Winch's hook: resting and glowing.
+pub const HOOK_FRAMES: usize = 2;
+
+/// How worn the Winch's hook looks: 0 whole, 1 cracked once it has lost a
+/// third of its health, 2 broken once it has lost two thirds.
+pub fn hook_wear(hp: u32, max: u32) -> usize {
+    let lost = max.saturating_sub(hp) as f32 / max.max(1) as f32;
+    if lost >= 2.0 / 3.0 {
+        2
+    } else if lost >= 1.0 / 3.0 {
+        1
+    } else {
+        0
+    }
+}
+
 /// The Picket's flash frame, after its four walking frames.
 const PICKET_FLASH: usize = 4;
 

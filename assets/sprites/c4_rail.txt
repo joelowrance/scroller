@@ -1,13 +1,14 @@
 #! background
-# The Winch's rail, 16x8: a Girder I-beam with Indigo bolts across the
-# Crown's lower deck. Tiles across.
+# The Winch's rail, 16x8: a Girder I-beam across the Crown's lower deck,
+# its top flange lit Peach by the dawn, Abyss lightening holes in its
+# Indigo web and a bolt at each flange joint. Tiles across.
 # Format: see README.md in this folder.
 
+8888888888888888
 3333333333333333
 2222222222222222
-...2.......2....
-...2.......2....
-...2.......2....
-...2.......2....
+2211122222111222
+2211122222111222
 2222222222222222
 3333333333333333
+1311111111111131

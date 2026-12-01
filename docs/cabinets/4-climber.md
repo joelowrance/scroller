@@ -923,6 +923,15 @@ change a rule above, the rule above now reads with this note.
   Indigo into the Abyss night). As the dawn rises, the rows switch frames by
   `at`/`until` windows (one row, then two, then three), so the sky always
   reads as one gradient. The sun is cut by three Indigo slits.
+- **The Winch shows its damage.** The hook has resting and glowing frames
+  for three states: whole, cracked once it has lost a third of
+  `winch.hp`, broken (a chunk of rim gone) once it has lost two thirds
+  (`look::hook_wear`). The carriage is a trolley on wheeled bogies with a
+  cab window, Indigo hazard stripes and its cable drum. The rail is a
+  heavier I-beam, its top flange lit Peach.
+- **The Crown** is a stepped three-tier summit, lit Peach on the sunrise
+  side, with rows of lit windows and a mast. The Ending's summit uses the
+  same sprite, so it changed there too.
 
 ## Revisit after the playtests
 

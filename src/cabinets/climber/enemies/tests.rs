@@ -342,3 +342,21 @@ fn every_frame_an_enemy_shows_is_in_its_sprite() {
         "the Picket's walk"
     );
 }
+
+#[test]
+fn the_winch_hook_cracks_then_breaks_as_it_loses_health() {
+    assert_eq!(look::hook_wear(120, 120), 0);
+    assert_eq!(look::hook_wear(81, 120), 0);
+    assert_eq!(look::hook_wear(80, 120), 1);
+    assert_eq!(look::hook_wear(41, 120), 1);
+    assert_eq!(look::hook_wear(40, 120), 2);
+    assert_eq!(look::hook_wear(1, 120), 2);
+    // Every state's resting and glowing frames are drawn.
+    let text = crate::sprites::sprite_text(look::sprite(Kind::Winch)).unwrap();
+    let rows: Vec<_> = text.lines().filter(|l| !l.starts_with('#')).collect();
+    let frames = rows
+        .split(|l| l.trim().is_empty())
+        .filter(|block| !block.is_empty())
+        .count();
+    assert_eq!(frames, look::HOOK_FRAMES * 3);
+}

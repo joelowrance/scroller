@@ -644,6 +644,7 @@ fn think(
         Option<&mut Waiting>,
         Has<Leaving>,
         Has<StandoffMember>,
+        Option<&Health>,
     )>,
     bullets: Query<(), With<EnemyBullet>>,
     mut sfx: MessageWriter<PlaySfx>,
@@ -667,6 +668,7 @@ fn think(
         waiting,
         leaving,
         member,
+        health,
     ) in &mut enemies
     {
         if enemy.kind == Kind::Carriage {
@@ -739,6 +741,9 @@ fn think(
         }
         if let Some(atlas) = sprite.texture_atlas.as_mut() {
             atlas.index = look::frame(&brain.0, enemy.clock);
+            if let (Brain::Winch(_), Some(h)) = (&brain.0, health) {
+                atlas.index += look::HOOK_FRAMES * look::hook_wear(h.0, e.winch.hp);
+            }
         }
         if let Brain::Picket(p) = &brain.0 {
             sprite.flip_x = p.dir < 0.0;
