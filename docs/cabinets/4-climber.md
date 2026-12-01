@@ -932,6 +932,27 @@ change a rule above, the rule above now reads with this note.
 - **The Crown** is a stepped three-tier summit, lit Peach on the sunrise
   side, with rows of lit windows and a mast. The Ending's summit uses the
   same sprite, so it changed there too.
+- **The side columns are a truss and a cable bundle, each in four
+  kinds.** The strips beside the face are only about 25 px wide, so each
+  carries one shaded column at depth 0.5: on the left the Spire's truss
+  (Girder chords lit from the left, Indigo X-bracing, gussets and rivets;
+  plain bays, a tie strut out to the face, a marker lamp, a service
+  ladder), on the right three cables bowing between clamps (plain, a
+  junction box, a loose loop, a spreader bar with insulators). Each tile
+  names its frame in the Stage file, mixed so the same kind never stacks
+  twice, so neither column repeats on screen. In Stage 2, the tiles that
+  come on screen after the dawn starts use the dawn frames, Peach on the
+  sunward edge, so the light reaches the higher girders first.
+- **A far spire behind each column** (`c4_spire_far`, dithered Indigo, depth
+  0.25) gives the side sky a third layer between the stars and the
+  columns.
+- **The cloud sea is two rows of billows.** `c4_cloud_tops` (Stage 1, night)
+  and `c4_cloud_dawn` (Stage 2) are 24 px tall: a farther row dimmed with
+  Abyss behind a nearer one, an Abyss crease where they overlap, and rims
+  in Girder by moonlight or Peach at dawn. Two frames alternate so
+  neighbouring tiles differ. At night the clouds draw in front of the
+  Underfield's lights, which show in the gaps between billows. The Ending
+  keeps the old `c4_cloud_sea`.
 
 ## Revisit after the playtests
 
