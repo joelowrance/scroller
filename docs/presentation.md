@@ -15,6 +15,36 @@ seam, then hot pink to violet), outlined and drop-shadowed. A white glint
 sweeps across it every few seconds. The lines and letters are small tables
 in that file.
 
+## Cabinet marquees
+
+Each Cabinet presents as its own arcade machine, so where the game shows a
+marquee name big, it draws a lit marquee instead of plain text
+(`src/presentation/marquee.rs`, #105). It's pixel art generated in code at the canvas's resolution:
+
+- A dark outline, then a bevelled rail in the Cabinet's accent colour with
+  a row of bulbs all the way round, then a dark line.
+- A backlit panel in the accent, brightest along the middle.
+- The name in the 5×7 font, filled from warm white at the top to the
+  accent at the bottom, outlined and drop-shadowed.
+- The bulbs chase clockwise, one in three lit, every 0.12 s.
+- Each time a marquee comes into view it flickers on over half a second,
+  like a cabinet being switched on. It is fully opaque, so nothing behind
+  it cuts into the letters.
+
+Where they show:
+
+- **Cabinet Transitions:** the incoming Cabinet's marquee replaces the old
+  plain caption. The "CABINET N  GENRE" line sits under it. The outgoing
+  "<MARQUEE> CLEAR!" line stays as text.
+- **Title:** a lit marquee in the logo's hot pink frames "ONE MORE CREDIT"
+  and its tagline. Between the menu and "PRESS A" sits a row of the four
+  Cabinets' marquees, small, as if the arcade's machines stood in a line.
+- **Attract Mode demo:** the demoed Cabinet's marquee lights up over the
+  play for its first 2.5 s.
+
+The Stage Cards keep their text heading; they belong to the Stage Card
+pass.
+
 ## Screen shake and hit-stop
 
 Two moments get both:

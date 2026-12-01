@@ -27,7 +27,7 @@ use std::f32::consts::{FRAC_PI_2, PI};
 use bevy::color::Mix;
 use bevy::prelude::*;
 
-use super::{Span, cleared, into_cabinet_2, noise, subtitle};
+use super::{Span, cleared, into_cabinet_2, marquee, noise, subtitle};
 use crate::audio::{Song, TransitionMusic};
 use crate::cabinets::CABINETS;
 use crate::cabinets::side_shooter::WrenLastSeen;
@@ -188,6 +188,8 @@ fn spawn(
     last_seen: Res<WrenLastSeen>,
     mut backdrop: ResMut<Backdrop>,
     mut music: ResMut<TransitionMusic>,
+    mut images: ResMut<Assets<Image>>,
+    mut layouts: ResMut<Assets<TextureAtlasLayout>>,
 ) {
     backdrop.0 = backdrop_at(0.0);
     music.0 = Some(Song::BankUp);
@@ -310,8 +312,11 @@ fn spawn(
         ));
     };
     caption(&cleared(0), one::SPARK, 44.0, 2, CAPTION_1);
-    caption(CABINETS[1].marquee, two::ORCHID, 48.0, 2, CAPTION_2);
-    caption(&subtitle(1), two::ORCHID, 28.0, 1, CAPTION_2);
+    caption(&subtitle(1), two::ORCHID, 24.0, 1, CAPTION_2);
+    commands.spawn((
+        marquee(1, 52.0, &mut images, &mut layouts),
+        Caption(CAPTION_2),
+    ));
 }
 
 #[allow(clippy::too_many_arguments)]

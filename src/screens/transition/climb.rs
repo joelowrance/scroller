@@ -27,7 +27,7 @@ use crate::flow::{CardReason, Screen};
 use crate::font::{CELL_H, CELL_W, PixelText, text_at};
 use crate::sprites::Sprites;
 
-use super::{Span, cleared, subtitle};
+use super::{Span, cleared, marquee, subtitle};
 
 /// Length of the whole sequence, in seconds.
 pub(super) const SECONDS: f32 = 5.5;
@@ -142,6 +142,8 @@ fn spawn(
     sprites: Res<Sprites>,
     mut backdrop: ResMut<Backdrop>,
     mut music: ResMut<TransitionMusic>,
+    mut images: ResMut<Assets<Image>>,
+    mut layouts: ResMut<Assets<TextureAtlasLayout>>,
 ) {
     backdrop.0 = backdrop_at(0.0);
     music.0 = Some(Song::Upswing);
@@ -215,14 +217,11 @@ fn spawn(
         ));
     };
     caption(&cleared(FROM), CABINETS[FROM].accent, 70.0, 2, CAPTION_1);
-    caption(
-        CABINETS[TO].marquee,
-        CABINETS[TO].accent,
-        70.0,
-        2,
-        CAPTION_2,
-    );
-    caption(&subtitle(TO), CABINETS[TO].accent, 50.0, 1, CAPTION_2);
+    caption(&subtitle(TO), CABINETS[TO].accent, 46.0, 1, CAPTION_2);
+    commands.spawn((
+        marquee(TO, 74.0, &mut images, &mut layouts),
+        Caption(CAPTION_2),
+    ));
 }
 
 fn update(

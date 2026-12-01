@@ -130,6 +130,13 @@ pub fn text_at(text: PixelText, x: f32, y: f32, scale: u32) -> impl Bundle {
     )
 }
 
+/// The 5×7 pixel rows of `c` (`#` set, `.` clear), uppercased; `None` for a
+/// space or a character the font doesn't draw.
+pub fn glyph_rows(c: char) -> Option<&'static [&'static str; 7]> {
+    let c = c.to_ascii_uppercase();
+    GLYPHS.iter().find(|(g, _)| *g == c).map(|(_, rows)| rows)
+}
+
 fn glyph_index(c: char) -> usize {
     let c = c.to_ascii_uppercase();
     match c as u32 {

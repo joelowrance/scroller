@@ -41,6 +41,28 @@ fn subtitle(cabinet: usize) -> String {
     format!("CABINET {}  {}", cabinet + 1, CABINETS[cabinet].genre)
 }
 
+/// The incoming Cabinet's lit marquee, centred at `y` over everything else
+/// and hidden until its caption span shows it.
+fn marquee(
+    cabinet: usize,
+    y: f32,
+    images: &mut Assets<Image>,
+    layouts: &mut Assets<TextureAtlasLayout>,
+) -> impl Bundle + use<> {
+    (
+        crate::presentation::marquee::bundle(
+            CABINETS[cabinet].marquee,
+            CABINETS[cabinet].accent,
+            crate::presentation::marquee::BIG,
+            images,
+            layouts,
+        ),
+        Transform::from_xyz(0.0, y.round(), 9.6),
+        Visibility::Hidden,
+        DespawnOnExit(crate::flow::Screen::CabinetTransition),
+    )
+}
+
 /// A stretch of the sequence, from `.0` to `.1` seconds.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Span(pub(super) f32, pub(super) f32);
@@ -131,6 +153,8 @@ mod tests {
             .init_resource::<crate::cabinets::vertical_shooter::WrenLastSeen>()
             .add_message::<PlaySfx>()
             .init_resource::<crate::sprites::Sprites>()
+            .init_resource::<Assets<Image>>()
+            .init_resource::<Assets<TextureAtlasLayout>>()
             .init_state::<Screen>()
             .add_plugins(TransitionPlugin);
         app.world_mut()
