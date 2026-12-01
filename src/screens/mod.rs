@@ -3,7 +3,7 @@
 use bevy::prelude::*;
 
 mod ending;
-mod hud;
+pub mod hud;
 mod menu;
 mod pause;
 mod practice;

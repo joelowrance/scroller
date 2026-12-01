@@ -20,6 +20,7 @@ use crate::display::{HALF_H, HALF_W};
 use crate::flow::Screen;
 use crate::font::{PixelText, text_at};
 use crate::kit::{DespawnOffscreen, Hitbox, Layer, Pickup, PickupCollected};
+use crate::screens::hud::{PowerUpReadout, PowerUpSlot};
 use crate::tuning::Tuning;
 
 /// Spawn and pickup kinds for capsules start with this.
@@ -134,6 +135,19 @@ impl PowerUps {
             return Self::fresh(t);
         }
         serde_json::from_value(value.clone()).unwrap_or_else(|_| Self::fresh(t))
+    }
+
+    /// The HUD's Power-up readout, in capsule order. Bombs have their own
+    /// icons, so they are left out.
+    pub fn readout(&self, t: &SideShooterTuning) -> PowerUpReadout {
+        let p = &t.power_up;
+        PowerUpReadout(vec![
+            PowerUpSlot::levels('G', self.gun, p.gun_max),
+            PowerUpSlot::levels('D', self.drones, p.drone_max),
+            PowerUpSlot::flag('T', self.tail),
+            PowerUpSlot::levels('S', self.speed, p.speed_max),
+            PowerUpSlot::flag('W', self.ward),
+        ])
     }
 
     pub fn to_json(self) -> serde_json::Value {

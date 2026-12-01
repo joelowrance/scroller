@@ -96,6 +96,9 @@ pub struct PixelText {
     pub text: String,
     pub color: Color,
     pub align: Align,
+    /// Colour of a one-pixel drop shadow (down and right), if any, so text
+    /// stays readable over busy backgrounds.
+    pub shadow: Option<Color>,
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -112,11 +115,18 @@ impl PixelText {
             text: text.into(),
             color,
             align: Align::Center,
+            shadow: None,
         }
     }
 
     pub fn aligned(mut self, align: Align) -> Self {
         self.align = align;
+        self
+    }
+
+    /// Adds a one-pixel drop shadow in `color`.
+    pub fn shadowed(mut self, color: Color) -> Self {
+        self.shadow = Some(color);
         self
     }
 }
@@ -203,16 +213,22 @@ fn rebuild_text(
                 if c == ' ' {
                     continue;
                 }
-                let mut sprite = Sprite::from_atlas_image(
-                    font.image.clone(),
-                    TextureAtlas {
-                        layout: font.layout.clone(),
-                        index: glyph_index(c),
-                    },
-                );
-                sprite.color = text.color;
+                let glyph = |color: Color| {
+                    let mut sprite = Sprite::from_atlas_image(
+                        font.image.clone(),
+                        TextureAtlas {
+                            layout: font.layout.clone(),
+                            index: glyph_index(c),
+                        },
+                    );
+                    sprite.color = color;
+                    sprite
+                };
                 let x = start + i as f32 * CELL_W as f32 + CELL_W as f32 / 2.0;
-                parent.spawn((sprite, Transform::from_xyz(x, 0.0, 0.0)));
+                if let Some(shadow) = text.shadow {
+                    parent.spawn((glyph(shadow), Transform::from_xyz(x + 1.0, -1.0, -0.01)));
+                }
+                parent.spawn((glyph(text.color), Transform::from_xyz(x, 0.0, 0.0)));
             }
         });
     }

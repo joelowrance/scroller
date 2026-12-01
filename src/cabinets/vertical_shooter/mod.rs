@@ -11,6 +11,7 @@ use super::{LifeLost, ScoreGained, StageCleared, cabinet_is};
 use crate::flow::{FlowSet, Screen};
 use crate::kit::{KitSet, SpawnRequested, StageRun, StageTimeline, stage_live};
 use crate::run::Session;
+use crate::screens::hud::PowerUpReadout;
 use crate::sprites::Sprites;
 use crate::tuning::Tuning;
 
@@ -105,9 +106,18 @@ fn stage_bonus(
 
 /// Keeps `Session.power_ups` up to date, so a Save at the Stage clear
 /// records the Power-ups.
-fn save_power_ups(power: Res<PowerUps>, mut session: ResMut<Session>) {
+/// Also keeps the HUD's Power-up readout up to date (when there is a HUD).
+fn save_power_ups(
+    power: Res<PowerUps>,
+    tuning: Res<Tuning>,
+    mut session: ResMut<Session>,
+    readout: Option<ResMut<PowerUpReadout>>,
+) {
     if power.is_changed() {
         session.power_ups = power.to_json();
+        if let Some(mut readout) = readout {
+            readout.set_if_neq(power.readout(&tuning.vertical_shooter));
+        }
     }
 }
 
