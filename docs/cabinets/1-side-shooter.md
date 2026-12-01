@@ -122,8 +122,8 @@ feel fair.
 
 ### A: fire (hold to auto-fire)
 
-- Holding A fires 8 volleys/s (`side_shooter.shot.fire_interval: 0.125`;
-  10 before the #65 playtest changes).
+- Holding A fires 6.7 volleys/s (`side_shooter.shot.fire_interval: 0.15`;
+  8 after #65, 10 before it).
   Tapping is never faster than holding, so nobody has to mash.
 - Hero shots are 8×2 Ember dashes (`side_shooter.shot.size: (8.0, 2.0)`)
   moving at 360 px/s (`side_shooter.shot.speed: 360.0`), 1 damage each
@@ -209,17 +209,17 @@ A ring of force bursts out from the Wren and sweeps the screen.
 
 ### Damage budget
 
-Damage per second (DPS) at 8 volleys/s. "Narrow" is a small target lined up
+Damage per second (DPS) at 6.7 volleys/s (#97). "Narrow" is a small target lined up
 dead ahead: only the parallel shots hit it. "Large" is a target 32 px or more
 tall within about 90 px: the angled shots and both drones hit it too.
 
-| Power | Narrow DPS | Large DPS | Before #65 |
-|---|---|---|---|
-| Gun 1 | 8 | 8 | 10 / 10 |
-| Gun 2 | 16 | 16 | 20 / 20 |
-| Gun 3 | 16 | 32 | 20 / 40 |
-| Gun 4 | 32 | 48 | 40 / 60 |
-| each Drone | +0 | +4 | +0 / +10 |
+| Power | Narrow DPS | Large DPS | Before #97 | Before #65 |
+|---|---|---|---|---|
+| Gun 1 | 6.7 | 6.7 | 8 / 8 | 10 / 10 |
+| Gun 2 | 13.3 | 13.3 | 16 / 16 | 20 / 20 |
+| Gun 3 | 13.3 | 26.7 | 16 / 32 | 20 / 40 |
+| Gun 4 | 26.7 | 40 | 32 / 48 | 40 / 60 |
+| each Drone | +0 | +3.3 | +0 / +4 | +0 / +10 |
 
 **Why it is lower (#65).** The playtest found the firing "a little much",
 making the Cabinet too easy. The gun fires 20% slower at every level, and
@@ -229,27 +229,34 @@ power (gun 3 + 1 drone) drops from 20 / 50 to 16 / 36. Every Power-up still
 adds a visible step: gun 2 doubles gun 1, gun 3 doubles large targets, and gun
 4 doubles narrow ones.
 
+**Why it is lower again (#97).** A second playtest said the rate of fire
+still made Cabinets 1 and 2 "a touch too easy". The gun fires another 20%
+slower (0.125 s to 0.15 s between volleys), so every DPS above is 17% lower.
+Ferry HP and Clam HP drop by the same factor, so those two time-to-kill
+targets are unchanged. Every other enemy now takes about 20% longer to kill,
+on purpose.
+
 Expected power when each enemy role first matters ("perfect" means every
 Formation cleared and no life lost; "typical" means one or two Formations
 missed and one life lost):
 
 | When | Perfect | Typical |
 |---|---|---|
-| Stage 1, 0:58 (first Lamplighter) | Gun 2 + 1 Drone: narrow 16, large 20 | Gun 2: narrow 16, large 16 |
-| Stage 1, 1:28 (first Ferry) | Gun 3 + 1 Drone: narrow 16, large 36 | Gun 2 + 1 Drone: narrow 16, large 20 |
-| Stage 1, 2:26 (finale Ferry) | Gun 3 + 2 Drones: narrow 16, large 40 | Gun 3 + 1 Drone: narrow 16, large 36 |
-| Stage 2 | Gun 4 + 2 Drones: narrow 32, large 56 | Gun 3 + 1 Drone: narrow 16, large 36 |
+| Stage 1, 0:44 (first Lamplighter) | Gun 2 + 1 Drone: narrow 13.3, large 16.7 | Gun 2: narrow 13.3, large 13.3 |
+| Stage 1, 1:14 (first Ferry) | Gun 3 + 1 Drone: narrow 13.3, large 30 | Gun 2 + 1 Drone: narrow 13.3, large 16.7 |
+| Stage 1, 2:00 (finale Ferry) | Gun 3 + 2 Drones: narrow 13.3, large 33.3 | Gun 3 + 1 Drone: narrow 13.3, large 30 |
+| Stage 2 | Gun 4 + 2 Drones: narrow 26.7, large 46.7 | Gun 3 + 1 Drone: narrow 13.3, large 30 |
 
 Time-to-kill targets by role, and the HP that follows from them:
 
 | Role | Enemies | Target | HP | Check |
 |---|---|---|---|---|
-| Popcorn | Skiff, Gull, Mote, Hook | under 0.3 s even at gun 1 | 1, 1, 1, 2 | Hook: 0.25 s at gun 1 |
-| Small hazard | Bellbuoy, Barnacle | about 0.5 s at typical power | 10 each | 0.6 s at narrow 16; 1.25 s at gun 1; one Undertow kills it |
-| Gunner | Lamplighter | about 2 s, so it gets two shots off | 36 | 2.25 s at narrow 16 (typical in both Stages), 1.1 s at gun 4 |
-| Timing lock | Clam | dies inside one 1.0 s opening at typical power | 14 (16 before #65) | 0.9 s at narrow 16; two openings at gun 1 |
-| Power check | Arc Gate pylon | about 2.5 s at typical power; long but possible at gun 1 | 40 | 2.5 s at narrow 16; 5 s at gun 1 (a pylon is on screen for about 10 s) |
-| Set piece | Ferry | about 10 s at perfect power: at least two launch and ring cycles | 360 in Stage 1 (400 before #65), 640 in Stage 2 | Stage 1: 10 s perfect and 18 s typical at 1:28, 9 s / 10 s at 2:26. Stage 2: 11.4 s perfect, 17.8 s typical |
+| Popcorn | Skiff, Gull, Mote, Hook | about 0.3 s even at gun 1 | 1, 1, 1, 2 | Hook: 0.3 s at gun 1 |
+| Small hazard | Bellbuoy, Barnacle | about 0.75 s at typical power (0.5 s before #97) | 10 each | 0.75 s at narrow 13.3; 1.5 s at gun 1; one Undertow kills it |
+| Gunner | Lamplighter | about 2.5 s, so it gets two shots off | 36 | 2.7 s at narrow 13.3 (typical in both Stages), 1.35 s at gun 4 |
+| Timing lock | Clam | dies inside one 1.0 s opening at typical power | 12 (14 before #97, 16 before #65) | 0.9 s at narrow 13.3; two openings at gun 1 |
+| Power check | Arc Gate pylon | about 3 s at typical power; long but possible at gun 1 | 40 | 3 s at narrow 13.3; 6 s at gun 1 (a pylon is on screen for about 10 s) |
+| Set piece | Ferry | about 10 s at perfect power: at least two launch and ring cycles | 300 in Stage 1 (360 before #97, 400 before #65), 540 in Stage 2 (640 before #97) | Stage 1: 10 s perfect and 18 s typical at 1:14, 9 s / 10 s at 2:00. Stage 2: 11.6 s perfect, 18 s typical |
 
 A typical player can take up to 18 s on a Ferry: it holds position for that
 long before leaving (see Ferry).
@@ -487,8 +494,8 @@ the player is.
   (Slate). Near layer: a wave crest strip along the bottom 16 px (Sea and
   Slate). The waves are scenery only, with no collision.
 - **Scroll:** 30 px/s, rising to 36 px/s for the final minute (Stage file).
-- **Length:** about 172 s (2:52) at normal speed; 3:30 before #65.
-- **Restart Points:** 0:00, 0:54, 1:52.
+- **Length:** about 146 s (2:26) at normal speed; 2:52 before #97, 3:30 before #65.
+- **Restart Points:** 0:00, 0:40, 1:26.
 - **New ideas:** every enemy from 1 to 6 is introduced here, one at a time.
 
 Pacing outline (times at normal speed; "→ X" means the Formation drops
@@ -498,24 +505,24 @@ Power-up X):
 |---|---|---|
 | 0:00 | calm | Restart Point. Open water, music starts, the Wren flies in. |
 | 0:04 | test | Skiff Vs high and low, then middle → **G** (gun 2). The first V is the teach. |
-| 0:20 | teach | Gull snake, top to bottom. |
-| 0:26 | twist | Two Gull snakes crossing in opposite phase → **D**. |
-| 0:36 | teach | First Bellbuoys on the wave line, three in a row, nothing else. |
-| 0:41 | test | Skiff V over the Bellbuoys → Formation bonus. |
-| 0:50 | breathe | Quiet sea. The lighthouse passes. |
-| 0:54 | calm | **Restart Point.** |
-| 0:58 | teach | One Lamplighter alone. |
-| 1:06 | test | Lamplighter pair plus a Gull snake → **S**. |
-| 1:16 | test | Skiff Vs from alternating sides of centre, Bellbuoys below, a Gull snake through them → **G** (gun 3). |
-| 1:28 | set piece | **Ferry** with Skiff launches → **B**. |
-| 1:52 | calm | **Restart Point.** Scroll rises to 36 px/s. |
-| 1:54 | teach | Hook warning chevron, then one Hook pair from behind. |
-| 2:01 | twist | Hooks behind while a Lamplighter holds the front, then a Skiff V → **W**. |
-| 2:14 | test | Gull snakes, Bellbuoys, a Lamplighter and a Skiff V → **D** (second drone). |
-| 2:26 | set piece | **Ferry** with Hook pairs and a Gull snake. The finale → **G** (gun 4). |
-| 2:52 | end | The sea stacks close in toward cliffs ahead (a hint of Stage 2). The scroll ends: Stage clear. |
+| 0:16 | teach | Gull snake, top to bottom. |
+| 0:22 | twist | Two Gull snakes crossing in opposite phase → **D**. |
+| 0:28 | teach | First Bellbuoys on the wave line, three in a row, nothing else. |
+| 0:33 | test | Skiff V over the Bellbuoys → Formation bonus. |
+| 0:36 | breathe | Quiet sea. The lighthouse passes. |
+| 0:40 | calm | **Restart Point.** |
+| 0:44 | teach | One Lamplighter alone. |
+| 0:52 | test | Lamplighter pair plus a Gull snake → **S**. |
+| 1:02 | test | Skiff Vs from alternating sides of centre, Bellbuoys below, a Gull snake through them → **G** (gun 3). |
+| 1:14 | set piece | **Ferry** with Skiff launches → **B**. |
+| 1:26 | calm | **Restart Point.** Scroll rises to 36 px/s. |
+| 1:28 | teach | Hook warning chevron, then one Hook pair from behind. |
+| 1:35 | twist | Hooks behind while a Lamplighter holds the front, then a Skiff V → **W**. |
+| 1:48 | test | Gull snakes, Bellbuoys, a Lamplighter and a Skiff V → **D** (second drone). |
+| 2:00 | set piece | **Ferry** with Hook pairs and a Gull snake. The finale → **G** (gun 4). |
+| 2:26 | end | The sea stacks close in toward cliffs ahead (a hint of Stage 2). The scroll ends: Stage clear. |
 
-The Ferry beats (1:28 and 2:26) leave about 24 s for the Ferry to come in,
+The Ferry beats (1:14 and 2:00) leave about 24 s for the Ferry to come in,
 hold and sink. Nothing else is scheduled over a Ferry except its named escorts.
 
 A player who clears everything leaves Stage 1 with gun 4, 2 drones, Speed 1,
@@ -542,8 +549,8 @@ or two drones.
   - Shorter breathers (about 4 s instead of 6 s).
 - **Scroll:** 32 px/s, dropping to 26 px/s in the narrow passages so the
   terrain stays fair, and rising to 40 px/s for the run-out (Stage file).
-- **Length:** about 178 s (2:58) at normal speed; 3:45 before #65.
-- **Restart Points:** 0:00, 0:50, 1:46, 2:24. There are more than in Stage 1
+- **Length:** about 144 s (2:24) at normal speed; 2:58 before #97, 3:45 before #65.
+- **Restart Points:** 0:00, 0:44, 1:24, 1:54. There are more than in Stage 1
   because terrain deaths come in clusters.
 
 | Time | Beat | What happens |
@@ -553,21 +560,21 @@ or two drones.
 | 0:14 | test | Ceiling appears. Barnacles above and below, plus a Skiff V → **T**. |
 | 0:28 | twist | Firing Gulls (Stage 2 variant) in an open hall. |
 | 0:40 | teach | One Clam pair in open space. |
-| 0:46 | breathe | Wide chamber, gantries in the background. |
-| 0:50 | calm | **Restart Point.** |
-| 0:54 | teach | First Mote cloud, open space → **S**. |
-| 1:06 | test | The corridor narrows to 100 px (the nearest the tile grid allows to 96). Barnacles plus a Lamplighter. Scroll 26 px/s. |
-| 1:20 | teach | First Arc Gate, alone, in a straight corridor. |
-| 1:30 | test | Two Arc Gates 80 px apart with a Mote cloud → **G**. |
-| 1:42 | breathe | The corridor opens out. |
-| 1:46 | calm | **Restart Point.** |
-| 1:54 | twist | Hooks from behind in a 132 px corridor (the Tail pays off), a Skiff V ahead → **W**. |
-| 1:59 | set piece | **Ferry** in the great furnace hall, with Barnacles on the floor and a firing Gull snake → **D**. |
-| 2:20 | breathe | Short. Steam vents (scenery only). |
-| 2:24 | calm | **Restart Point.** |
-| 2:27 | test | The gauntlet: a 76 px corridor (the narrowest in the Stage) with an Arc Gate, Barnacles, then a Mote cloud → **B**. |
-| 2:49 | run-out | Scroll rises to 40 px/s. The ceiling lifts away and the terrain ramps up into a vertical shaft full of rising Motes (no collision, scenery). |
-| 2:58 | end | The scroll ends at the shaft. Stage clear, then the Cabinet Transition (the Wren banks upward). |
+| 0:44 | breathe | Wide chamber, gantries in the background. |
+| 0:44 | calm | **Restart Point.** |
+| 0:46 | teach | First Mote cloud, open space → **S**. |
+| 0:53 | test | The corridor narrows to 100 px (the nearest the tile grid allows to 96). Barnacles plus a Lamplighter. Scroll 26 px/s. |
+| 1:07 | teach | First Arc Gate, alone, in a straight corridor. |
+| 1:12 | test | Two Arc Gates 80 px apart with a Mote cloud → **G**. |
+| 1:20 | breathe | The corridor opens out. |
+| 1:24 | calm | **Restart Point.** |
+| 1:32 | twist | Hooks from behind in a 132 px corridor (the Tail pays off), a Skiff V ahead → **W**. |
+| 1:37 | set piece | **Ferry** in the great furnace hall, with Barnacles on the floor and a firing Gull snake → **D**. |
+| 1:50 | breathe | Short. Steam vents (scenery only). |
+| 1:54 | calm | **Restart Point.** |
+| 1:57 | test | The gauntlet: a 76 px corridor (the narrowest in the Stage) with an Arc Gate, Barnacles, then a Mote cloud → **B**. |
+| 2:15 | run-out | Scroll rises to 40 px/s. The ceiling lifts away and the terrain ramps up into a vertical shaft full of rising Motes (no collision, scenery). |
+| 2:24 | end | The scroll ends at the shaft. Stage clear, then the Cabinet Transition (the Wren banks upward). |
 
 #65 cut the second Clam beat (Clams high in an open hall) and shortened the
 breathers and the run-out.
@@ -616,18 +623,18 @@ scrolling "great". So the scroll speeds are unchanged, and:
 
 | Change | Before | After | Key |
 |---|---|---|---|
-| Stage 1 length | 3:30 | 2:52 | Stage file |
-| Stage 2 length | 3:45 | 2:58 | Stage file |
-| Fire rate | 10 volleys/s | 8 volleys/s | `shot.fire_interval` |
+| Stage 1 length | 3:30 | 2:52 (2:26 after #97) | Stage file |
+| Stage 2 length | 3:45 | 2:58 (2:24 after #97) | Stage file |
+| Fire rate | 10 volleys/s | 8 volleys/s (6.7 after #97) | `shot.fire_interval` |
 | Drone shots | every volley | every second volley | `shot.drone_every` |
-| Full power DPS (narrow / large) | 40 / 80 | 32 / 56 | (follows) |
+| Full power DPS (narrow / large) | 40 / 80 | 32 / 56 (26.7 / 46.7 after #97) | (follows) |
 | Lamplighter shots | 2, 1.2 s apart | 3, 1.0 s apart | `lamplighter.shots`, `fire_interval` |
 | Bellbuoy cooldown | 2.5 s | 2.0 s | `bellbuoy.cooldown` |
 | Barnacle fire interval | 1.6 s | 1.3 s | `barnacle.fire_interval` |
 | Ferry ring interval | 3.0 s | 2.5 s | `ferry.ring_interval` |
 | Ferry hold | 15 s | 18 s | `ferry.hold_seconds` |
-| Ferry HP, Stage 1 | 400 | 360 | `ferry.hp` |
-| Clam HP | 16 | 14 | `clam.hp` |
+| Ferry HP, Stage 1 | 400 | 360 (300 after #97) | `ferry.hp` |
+| Clam HP | 16 | 14 (12 after #97) | `clam.hp` |
 
 - **Cut, not compressed.** Stage 1 lost its lone first Skiff V (the first V
   of the next beat teaches it now) and about a third of each breather.
@@ -643,6 +650,10 @@ scrolling "great". So the scroll speeds are unchanged, and:
   and pass the terrain checks.
 - **Stage length moved to 2.5–3 minutes.** #67 then settled that every
   Cabinet follows, and DESIGN.md says so (#88 trimmed Cabinets 2 and 3).
+- **Then to 2:00–2:30 (#97).** A third playtest said the Cabinets were
+  still a little long. Each Stage lost the quiet scroll between beats (the
+  teach and test beats and the set pieces are all still there; the scroll
+  speeds are as they were). The Stages now last 2:26 and 2:24.
 
 ## Sound and music (for #10)
 
@@ -671,7 +682,7 @@ side_shooter: (
         respawn_invulnerable_seconds: 2.0, hit_stop_seconds: 0.15,
     ),
     shot: (
-        fire_interval: 0.125, speed: 360.0, damage: 1, size: (8.0, 2.0),
+        fire_interval: 0.15, speed: 360.0, damage: 1, size: (8.0, 2.0),
         twin_spacing: 6.0, spread_degrees: 10.0,
         lance_size: (12.0, 3.0), lance_damage: 2,
         tail_every: 2, drone_every: 2, max_on_screen: 96,
@@ -704,13 +715,13 @@ side_shooter: (
         hook: (hp: 2, score: 200, formation_size: 2, warning_seconds: 0.75, speed: 150.0,
                pass_offset: 50.0, terrain_clearance: 12.0, turn_x: 110.0, turn_radius: 14.0,
                charge_speed: 170.0, charge_steer_speed: 85.0, pair_spread: 0.5),
-        ferry: (hp: 360, hp_stage2: 640, score: 2000, speed: 25.0, hold_x: 60.0,
+        ferry: (hp: 300, hp_stage2: 540, score: 2000, speed: 25.0, hold_x: 60.0,
                 hold_seconds: 18.0, sink_speed: 20.0,
                 launch_count: 2, first_launch_delay: 1.0, launch_interval: 3.0,
                 ring_count: 8, ring_speed: 70.0, first_ring_delay: 2.0, ring_interval: 2.5),
         barnacle: (hp: 10, score: 400, turn_rate: 120.0, telegraph_seconds: 0.3,
                    shot_speed: 110.0, fire_interval: 1.3),
-        clam: (hp: 14, score: 800, formation_size: 2, pair_spacing: (0.0, -48.0),
+        clam: (hp: 12, score: 800, formation_size: 2, pair_spacing: (0.0, -48.0),
                bob_amplitude: 3.0, bob_period: 2.0,
                closed_seconds: 2.0, open_seconds: 1.0, fan_count: 5, fan_degrees: 60.0,
                shot_speed: 100.0),

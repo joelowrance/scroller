@@ -60,7 +60,7 @@ tuning_struct!(HeroTuning {
 });
 
 tuning_struct!(ShotTuning {
-    fire_interval: f32 = 0.1,
+    fire_interval: f32 = 0.125,
     speed: f32 = 360.0,
     damage: u32 = 1,
     size: (f32, f32) = (2.0, 8.0),
@@ -181,10 +181,10 @@ tuning_struct!(Bellows {
 
 tuning_struct!(Loom {
     shuttle_hp: u32 = 60,
-    shuttle_hp_stage2: u32 = 100,
+    shuttle_hp_stage2: u32 = 80,
     shuttle_score: u64 = 500,
     core_hp: u32 = 240,
-    core_hp_stage2: u32 = 400,
+    core_hp_stage2: u32 = 320,
     core_score: u64 = 2000,
     shuttle_offset: f32 = 28.0,
     speed: f32 = 20.0,
