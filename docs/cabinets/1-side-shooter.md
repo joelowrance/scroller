@@ -822,3 +822,7 @@ Decisions from the graphics pass. Gameplay, sizes and hitboxes are unchanged.
   terrain stays solid Slate, so it still reads as one wall. Five furnace
   silhouettes in dithered Slate, with Rust glow in their windows, stand on
   the bottom edge far behind the gantries. Terrain hitboxes are unchanged.
+- **The Wren banks.** `hero.txt` gains bank-up (frames 2-3) and bank-down
+  (frames 4-5) pairs, chosen from the vertical steer. The Wren is level while
+  it flies in. Other Cabinets keep using frames 0-1, so the shared sprite is
+  unchanged for them.
