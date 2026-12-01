@@ -148,7 +148,11 @@ pub fn core_offset(kind: Kind, flipped: bool) -> Vec2 {
         -size.x / 2.0 + x as f32 + w as f32 / 2.0,
         size.y / 2.0 - y as f32 - h as f32 / 2.0,
     );
-    if flipped { at * Vec2::new(1.0, -1.0) } else { at }
+    if flipped {
+        at * Vec2::new(1.0, -1.0)
+    } else {
+        at
+    }
 }
 
 /// Draws an enemy of `kind` on `entity`: an invisible hull-coloured sprite
@@ -277,10 +281,7 @@ pub fn show_skins(
                     }
                 }
             }
-            shown = Some((
-                skin.texture_atlas.as_ref().map(|a| a.index),
-                skin.flip_x,
-            ));
+            shown = Some((skin.texture_atlas.as_ref().map(|a| a.index), skin.flip_x));
         }
         let flashing = hull.color == Color::WHITE;
         for child in children.iter() {
@@ -366,7 +367,9 @@ mod tests {
                     out.push(Vec::new());
                 }
             } else {
-                out.last_mut().unwrap().push(line.trim_end().chars().collect());
+                out.last_mut()
+                    .unwrap()
+                    .push(line.trim_end().chars().collect());
             }
         }
         out.retain(|f| !f.is_empty());
@@ -388,7 +391,11 @@ mod tests {
     fn the_core_covers_the_signal_pixels_of_the_art() {
         for kind in KINDS {
             let all = frames(sprite_name(kind));
-            let frame = if kind == Kind::Clam { &all[CLAM_OPEN] } else { &all[0] };
+            let frame = if kind == Kind::Clam {
+                &all[CLAM_OPEN]
+            } else {
+                &all[0]
+            };
             let signal: Vec<(u32, u32)> = frame
                 .iter()
                 .enumerate()
