@@ -892,6 +892,33 @@ change a rule above, the rule above now reads with this note.
   then the sun. The face above Stage 2's last landing is open sky, with the
   Crown and its beacon on top.
 
+### Graphics pass decisions (#104)
+
+- **Enemy shading is seams, not shadow.** Indigo is the face's colour and
+  Abyss the open sky's, so a block of either inside a hull reads as a hole
+  in one Stage or the other. Hulls stay Girder inside the Foam outline,
+  with Indigo panel seams and ridges surrounded by Girder, and a Foam glint
+  in some eyes.
+- **More frames, same sizes:** the Flit beats its wings (up, level, down,
+  level), the Picket walks in four steps (the near leg Girder, the far one
+  Indigo) before its flash frame, and the Scrap and the canister tumble a
+  quarter turn a frame. Sprite sizes, and so hitboxes, are unchanged.
+- **The Sweeper's arm** carries Indigo hazard stripes; it is still Girder
+  with no Foam outline, as a hazard.
+- **The face changes plating every 256 px** (four tiles): `c4_face` has
+  three frames (offset plates, ribbed strips, heavy panels with a sunken
+  centre), set per section in the Stage files.
+- **Face details** are background sprites at z −74.5, between the face and
+  the terrain: conduits, service hatches, sagging cable runs, lit slot
+  windows, air intakes, grime streaks, and a painted section number every
+  256 px that counts up the tower (01–08 in Stage 1, 09–12 on Stage 2's
+  face). They are mostly Abyss with single Girder glints, so the Girder
+  ledges, ladders and hulls still stand out, and they keep clear of
+  ledges, ladders and Vents. They were placed once by a script and are
+  plain `scenery:` lines in the Stage files, so they can be moved by hand.
+- **Catwalks cast an Abyss shadow** on the face and their end braces are
+  Abyss, since the old Indigo braces vanished against the Indigo plating.
+
 ## Revisit after the playtests
 
 Cabinet 1's playtest (#12) is already acted on here (Stage length and gun

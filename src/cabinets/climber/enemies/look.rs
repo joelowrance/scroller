@@ -43,15 +43,20 @@ pub fn size(kind: Kind) -> Vec2 {
     Vec2::new(w, h)
 }
 
-/// The frame for a brain's state now; `clock` animates walking and wings.
+/// The frame for a brain's state now; `clock` animates walking, wings and
+/// tumbling.
 pub fn frame(brain: &Brain, clock: f32) -> usize {
-    let step = |rate: f32| (clock * rate) as usize % 2;
+    // Loops `frames` frames at `rate` frames a second.
+    let cycle = |rate: f32, frames: usize| (clock * rate) as usize % frames;
     match brain {
-        Brain::Flit(_) | Brain::Mote(_) => step(8.0),
-        Brain::Limpet(_) => step(4.0),
+        // A full wingbeat: up, level, down, level.
+        Brain::Flit(_) => cycle(12.0, 4),
+        Brain::Mote(_) => cycle(8.0, 2),
+        Brain::Limpet(_) => cycle(4.0, 2),
+        Brain::Scrap(_) | Brain::Canister(_) => cycle(10.0, 4),
         Brain::Picket(p) => match p.phase {
-            PicketPhase::Walk => step(4.0),
-            PicketPhase::Flash(_) | PicketPhase::Burst(..) => 2,
+            PicketPhase::Walk => cycle(8.0, 4),
+            PicketPhase::Flash(_) | PicketPhase::Burst(..) => PICKET_FLASH,
             PicketPhase::Cooldown(_) => 0,
         },
         Brain::Vent(v) => match v.phase {
@@ -61,12 +66,14 @@ pub fn frame(brain: &Brain, clock: f32) -> usize {
         },
         Brain::Plumb(_) | Brain::Winch(_) => {
             // The flash before it fires blinks.
-            (brain.telegraph() && step(10.0) == 0) as usize
+            (brain.telegraph() && cycle(10.0, 2) == 0) as usize
         }
         Brain::Pitcher(p) => p.winding as usize,
-        _ => 0,
     }
 }
+
+/// The Picket's flash frame, after its four walking frames.
+const PICKET_FLASH: usize = 4;
 
 /// An enemy bullet: a Rose dot with a Foam core.
 pub fn bullet(size: Vec2) -> impl Bundle {

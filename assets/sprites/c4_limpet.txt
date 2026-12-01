@@ -1,17 +1,18 @@
-# Limpet, 10x6: a shell-backed crawler. Foam outline, Girder shell, Rose
-# eye. Frames: two steps.
+# Limpet, 10x6: a ridged shell on a skirt of legs. Foam outline, Girder
+# shell with Indigo ridges and a Foam glint, Rose eye at the front.
+# Frames: two steps.
 # Format: see README.md in this folder.
 
 ...5555...
-..533335..
-.53373335.
-5333333335
+..535325..
+.57732335.
+5332332325
 5555555555
 .5.5..5.5.
 
 ...5555...
-..533335..
-.53373335.
-5333333335
+..535325..
+.57732335.
+5332332325
 5555555555
 5.5..5.5..

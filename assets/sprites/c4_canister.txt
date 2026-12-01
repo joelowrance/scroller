@@ -1,11 +1,40 @@
-# The Pitcher's canister, 8x8: Foam outline, Girder drum, Rose band.
+# The Pitcher's canister, 8x8: Foam outline, Girder drum with a Foam
+# glint and an Indigo shadow, Rose band. Frames: tumbling, a quarter turn
+# each.
 # Format: see README.md in this folder.
 
 ..5555..
+.535335.
+53333335
+57757775
+53333235
+53322235
 .533335.
-53333335
-57777775
-53333335
-53333335
+..5555..
+
+..5555..
+.533735.
+53337335
+53235355
+53237335
+53227335
+.533735.
+..5555..
+
+..5555..
 .533335.
+53222335
+53233335
+57775775
+53333335
+.533535.
+..5555..
+
+..5555..
+.537335.
+53372235
+53373235
+55353235
+53373335
+.537335.
 ..5555..

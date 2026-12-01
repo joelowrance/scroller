@@ -1,15 +1,16 @@
-# Plumb, 10x10: a weighted eye on a cable. Foam outline, Girder weight,
-# Rose eye. Frames: hanging, and the flash before it fires.
+# Plumb, 10x10: a weighted eye on a cable. Foam outline, Girder weight
+# with Indigo facets, Rose eye with a Foam glint. Frames: hanging, and the
+# flash before it fires.
 # Format: see README.md in this folder.
 
 ....55....
 ...5335...
-..533335..
+..532235..
 .53377335.
-5337777335
+5335777335
 5337777335
 .53377335.
-..533335..
+..532235..
 ...5335...
 ....55....
 
