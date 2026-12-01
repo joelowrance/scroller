@@ -63,7 +63,7 @@ fn spawn_stage(
     let gallery = tuning.debug_keys && tuning.side_shooter.enemy_gallery;
     if session.stage == 0 || gallery {
         commands.remove_resource::<Terrain>();
-        scenery::spawn_low_tide(&mut commands, &sprites);
+        scenery::spawn_low_tide(&mut commands, &sprites, timeline(0).length);
         return;
     }
     let runout = timeline(1).speed.last().map_or(f32::INFINITY, |k| k.from);

@@ -43,6 +43,26 @@ const HORIZON: f32 = -40.0;
 /// Top of the Stage 1 wave strip; the Bellbuoys ride on it.
 const WAVE_TOP: f32 = -104.0;
 
+/// Gaps between horizon props, in px; cycled so the spacing never settles
+/// into a beat.
+const HORIZON_GAPS: [f32; 7] = [150.0, 95.0, 210.0, 130.0, 70.0, 180.0, 240.0];
+/// Where the end-of-Stage headland's centre stops, in screen x.
+const HEADLAND_X: f32 = 90.0;
+
+/// The `i`th horizon prop and its height: sea stacks of three shapes, low
+/// reefs, a wreck, and the lighthouse once.
+fn horizon_prop(sprites: &Sprites, i: usize) -> (Sprite, f32) {
+    match i {
+        3 => (sprites.sprite("lighthouse", 0), 40.0),
+        _ => match i % 6 {
+            0 | 2 | 5 => (sprites.frame("sea-stack", 0, i % 3), 36.0),
+            1 => (sprites.frame("c1_rocks", 0, (i / 6) % 2), 8.0),
+            3 => (sprites.frame("c1_rocks", 0, 1 + (i / 6) % 2), 8.0),
+            _ => (sprites.sprite("c1_wreck", 0), 14.0),
+        },
+    }
+}
+
 fn piece(commands: &mut Commands, color: Color, size: Vec2, at: Vec2, z: f32, p: Parallax) {
     commands.spawn((
         Sprite::from_color(color, size),
@@ -70,9 +90,12 @@ fn fixed(commands: &mut Commands, color: Color, size: Vec2, at: Vec2, z: f32) {
     piece(commands, color, size, at, z, still);
 }
 
-/// Low Tide: a dusk sky in thinning bands, sea stacks and a lighthouse on
-/// the horizon, and a wave strip along the bottom.
-pub fn spawn_low_tide(commands: &mut Commands, sprites: &Sprites) {
+/// Low Tide: a dusk sky in thinning bands with drifting clouds, a far coast
+/// and then sea stacks, reefs, a wreck and the lighthouse on the horizon, the
+/// headland the Foundry is carved into at the very end, and a wave strip
+/// along the bottom. `length` is the Stage length in scroll pixels: the
+/// horizon props are spread along all of it, so they never visibly repeat.
+pub fn spawn_low_tide(commands: &mut Commands, sprites: &Sprites, length: f32) {
     let full = 2.0 * HALF_W;
     // Sky: Slate lines, closer together toward the horizon.
     let mut gap = 2.0;
@@ -87,6 +110,38 @@ pub fn spawn_low_tide(commands: &mut Commands, sprites: &Sprites) {
         );
         y += gap;
         gap += 1.5;
+    }
+    // Clouds: barely moving, the far ones slowest.
+    for (i, (x, y)) in [
+        (-130.0, 96.0),
+        (-20.0, 70.0),
+        (90.0, 102.0),
+        (170.0, 52.0),
+        (260.0, 84.0),
+        (-200.0, 40.0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let p = Parallax {
+            base_x: x,
+            factor: if y > 60.0 { 0.04 } else { 0.08 },
+            wrap: full + 160.0,
+        };
+        let cloud = sprites.frame("c1_cloud", 0, i % 4);
+        sprite_piece(commands, cloud, Vec2::new(x, y), 0.15, p);
+    }
+    // Far coast: three different stretches of headland, end to end.
+    let coast_width = 320.0;
+    for i in 0..3 {
+        let x = i as f32 * coast_width;
+        let p = Parallax {
+            base_x: x,
+            factor: 0.12,
+            wrap: 3.0 * coast_width,
+        };
+        let coast = sprites.frame("c1_far_coast", 0, i);
+        sprite_piece(commands, coast, Vec2::new(x, HORIZON + 12.0), 0.3, p);
     }
     // Sea: Sea dashes in rows, faster the nearer they are.
     for (row, y) in [-44.0, -50.0, -58.0, -68.0, -80.0, -94.0]
@@ -113,29 +168,43 @@ pub fn spawn_low_tide(commands: &mut Commands, sprites: &Sprites) {
             x += spacing;
         }
     }
-    // Sea stacks and the lighthouse, on the horizon.
-    let wrap = 3.0 * full;
-    for (i, x) in [-120.0, 40.0, 190.0, 330.0].into_iter().enumerate() {
+    // Horizon props, spread along the whole Stage at uneven gaps.
+    let factor = 0.35;
+    let travel = length * factor + full;
+    let mut x = -120.0;
+    let mut i = 0;
+    while x < travel - HALF_W {
+        let (sprite, height) = horizon_prop(sprites, i);
         let p = Parallax {
             base_x: x,
-            factor: 0.35,
-            wrap,
+            factor,
+            wrap: travel + full,
         };
-        let stack = sprites.frame("sea-stack", 0, i % 3);
-        sprite_piece(commands, stack, Vec2::new(x, HORIZON + 16.0), 0.5, p);
+        sprite_piece(
+            commands,
+            sprite,
+            Vec2::new(x, HORIZON + height / 2.0 - 2.0),
+            0.5,
+            p,
+        );
+        x += HORIZON_GAPS[i % HORIZON_GAPS.len()];
+        i += 1;
     }
-    let lighthouse = Parallax {
-        base_x: 260.0,
-        factor: 0.35,
-        wrap,
+    // The headland at the end: it rises in over the last few seconds and
+    // stops at the right of the screen as the Stage clears.
+    let headland = Parallax {
+        base_x: HEADLAND_X + length * factor,
+        factor,
+        // Wider than the whole Stage, so it never wraps back in.
+        wrap: 4.0 * (HEADLAND_X + length * factor + full),
     };
-    let at = Vec2::new(260.0, HORIZON + 18.0);
+    let at = Vec2::new(headland.base_x, HORIZON + 46.0);
     sprite_piece(
         commands,
-        sprites.sprite("lighthouse", 0),
+        sprites.sprite("c1_headland", 0),
         at,
-        0.5,
-        lighthouse,
+        0.55,
+        headland,
     );
     // Wave strip: a Sea band with Slate crests moving at the scroll speed.
     let band = Vec2::new(full, WAVE_TOP + HALF_H);
@@ -284,5 +353,26 @@ mod tests {
         assert_eq!(p.x_at(500.0), 150.0);
         let still = Parallax { factor: 0.0, ..p };
         assert_eq!(still.x_at(12345.0), 0.0);
+    }
+
+    /// The end-of-Stage headland is off screen until the last stretch and
+    /// stops at the right of the screen as the Stage clears.
+    #[test]
+    fn the_headland_arrives_only_at_the_end() {
+        let mut app = App::new();
+        let length = 4740.0;
+        let mut commands_app = app.world_mut().commands();
+        spawn_low_tide(&mut commands_app, &Sprites::default(), length);
+        app.world_mut().flush();
+        let mut q = app.world_mut().query::<(&Parallax, &Transform)>();
+        let headland = q
+            .iter(app.world())
+            .map(|(p, _)| *p)
+            .max_by(|a, b| a.wrap.total_cmp(&b.wrap))
+            .expect("scenery");
+        let edge = HALF_W + 80.0; // its half width
+        assert!(headland.x_at(0.0) > edge, "hidden at the start");
+        assert!(headland.x_at(length / 2.0) > edge, "hidden mid-Stage");
+        assert!((headland.x_at(length) - HEADLAND_X).abs() < 0.5);
     }
 }
