@@ -1,5 +1,5 @@
-//! How the game looks around the play itself: the title logo, the optional
-//! CRT effect and the fades between screens. (Screen shake and hit-stop on
+//! How the game looks around the play itself: the title logo, the Cabinet
+//! marquees, the optional CRT effect and the fades between screens. (Screen shake and hit-stop on
 //! big explosions belong to the gameplay kit; see `kit::effects`.)
 
 use bevy::prelude::*;
@@ -8,6 +8,7 @@ use serde::Deserialize;
 pub mod crt;
 mod fade;
 pub mod logo;
+pub mod marquee;
 
 /// The `presentation` section of `assets/tuning.ron`.
 #[derive(Clone, Debug, Deserialize)]
@@ -35,6 +36,6 @@ pub struct PresentationPlugin;
 
 impl Plugin for PresentationPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins((crt::plugin, fade::plugin));
+        app.add_plugins((crt::plugin, fade::plugin, marquee::plugin));
     }
 }

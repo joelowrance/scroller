@@ -39,7 +39,7 @@ use crate::font::{CELL_H, CELL_W, PixelText, text_at};
 use crate::sprites::Sprites;
 use crate::sprites::palette::{EXTRA, PALETTES, SHADE};
 
-use super::{Span, cleared, noise, subtitle};
+use super::{Span, cleared, marquee, noise, subtitle};
 
 /// Length of the whole sequence, in seconds.
 pub(super) const SECONDS: f32 = 6.0;
@@ -245,6 +245,8 @@ fn spawn(
     last_seen: Res<WrenLastSeen>,
     mut backdrop: ResMut<Backdrop>,
     mut music: ResMut<TransitionMusic>,
+    mut images: ResMut<Assets<Image>>,
+    mut layouts: ResMut<Assets<TextureAtlasLayout>>,
 ) {
     backdrop.0 = backdrop_at(0.0);
     music.0 = Some(Song::BailOut);
@@ -413,8 +415,11 @@ fn spawn(
         ));
     };
     caption(&cleared(1), CABINETS[1].accent, 44.0, 2, CAPTION_1);
-    caption(CABINETS[2].marquee, CABINETS[2].accent, 48.0, 2, CAPTION_2);
-    caption(&subtitle(2), CABINETS[2].accent, 28.0, 1, CAPTION_2);
+    caption(&subtitle(2), CABINETS[2].accent, 24.0, 1, CAPTION_2);
+    commands.spawn((
+        marquee(2, 52.0, &mut images, &mut layouts),
+        Caption(CAPTION_2),
+    ));
 }
 
 fn set_at(transform: &mut Transform, at: Vec2) {

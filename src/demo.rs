@@ -10,11 +10,12 @@
 
 use bevy::prelude::*;
 
-use crate::cabinets::CABINET_COUNT;
+use crate::cabinets::{CABINET_COUNT, CABINETS};
 use crate::display::HALF_H;
 use crate::flow::{Paused, Screen};
 use crate::font::{Blink, PixelText, text_at};
 use crate::input::{Button, Controls, read_controls};
+use crate::presentation::marquee;
 use crate::run::{Mode, Session};
 use crate::screens::ShowScoresFirst;
 use crate::tuning::Tuning;
@@ -123,7 +124,34 @@ fn drive(
     }
 }
 
-fn label(mut commands: Commands) {
+/// Seconds the demo's Cabinet marquee stays lit over the play at the start.
+const MARQUEE_SECONDS: f32 = 2.5;
+/// Where it hangs: in the upper middle of the play area.
+const MARQUEE_Y: f32 = 48.0;
+
+/// The demo Cabinet's marquee, lit at the start of the demo.
+#[derive(Component)]
+struct DemoMarquee;
+
+fn label(
+    mut commands: Commands,
+    session: Res<Session>,
+    mut images: ResMut<Assets<Image>>,
+    mut layouts: ResMut<Assets<TextureAtlasLayout>>,
+) {
+    let info = &CABINETS[session.cabinet];
+    commands.spawn((
+        DemoMarquee,
+        marquee::bundle(
+            info.marquee,
+            info.accent,
+            marquee::BIG,
+            &mut images,
+            &mut layouts,
+        ),
+        Transform::from_xyz(0.0, MARQUEE_Y, 20.0),
+        DespawnOnExit(Screen::Playing),
+    ));
     commands.spawn((
         text_at(
             PixelText::new("DEMO  PRESS ANY BUTTON", Color::WHITE),
@@ -134,6 +162,14 @@ fn label(mut commands: Commands) {
         Blink::every(0.6),
         DespawnOnExit(Screen::Playing),
     ));
+}
+
+fn hide_marquee(demo: Res<Demo>, mut marquees: Query<&mut Visibility, With<DemoMarquee>>) {
+    if demo.elapsed >= MARQUEE_SECONDS {
+        for mut visibility in &mut marquees {
+            visibility.set_if_neq(Visibility::Hidden);
+        }
+    }
 }
 
 fn demo_on(demo: Option<Res<Demo>>) -> bool {
@@ -153,6 +189,12 @@ impl Plugin for DemoPlugin {
                 PreUpdate,
                 drive
                     .after(read_controls)
+                    .run_if(demo_on)
+                    .run_if(in_state(Screen::Playing)),
+            )
+            .add_systems(
+                Update,
+                hide_marquee
                     .run_if(demo_on)
                     .run_if(in_state(Screen::Playing)),
             );

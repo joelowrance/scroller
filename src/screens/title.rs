@@ -4,13 +4,14 @@
 use bevy::prelude::*;
 
 use super::menu::Menu;
+use crate::cabinets::CABINETS;
 use crate::demo::{self, DemoCursor};
 use crate::display::{Backdrop, HALF_W};
 use crate::flow::{Progress, Screen, continue_run, save_exists, start_new_run};
 use crate::font::{Align, Blink, PixelText, text_at};
 use crate::highscore::HighScoreTable;
 use crate::input::{Button, Controls};
-use crate::presentation::logo;
+use crate::presentation::{logo, marquee};
 use crate::tuning::Tuning;
 
 const CONTINUE: &str = "CONTINUE";
@@ -21,6 +22,15 @@ const YES: &str = "YES";
 
 const TITLE_COLOR: Color = Color::srgb(1.0, 0.85, 0.2);
 const MENU_COLOR: Color = Color::srgb(0.3, 0.9, 1.0);
+
+/// The lit marquee behind the logo, in the logo's hot pink.
+const MARQUEE_COLOR: Color = Color::srgb(1.0, 0.25, 0.65);
+/// Centre and size of that marquee: it frames the logo and the line under it.
+const MARQUEE_Y: f32 = 72.0;
+const MARQUEE_SIZE: (usize, usize) = (184, 86);
+/// Height of the row of small Cabinet marquees, between the menu and
+/// "PRESS A".
+const CABINET_ROW_Y: f32 = -62.0;
 
 #[derive(Component)]
 struct TitlePanel;
@@ -100,6 +110,39 @@ fn spawn(
         ))
         .add_child(menu)
         .with_children(|p| {
+            p.spawn((
+                marquee::frame_bundle(
+                    MARQUEE_SIZE.0,
+                    MARQUEE_SIZE.1,
+                    MARQUEE_COLOR,
+                    marquee::BIG,
+                    &mut images,
+                    &mut layouts,
+                ),
+                Transform::from_xyz(0.0, MARQUEE_Y, 5.0),
+            ));
+            // Each Cabinet is its own arcade machine: its marquee, small,
+            // in a row.
+            let sizes: Vec<usize> = CABINETS
+                .iter()
+                .map(|c| marquee::size(c.marquee, marquee::SMALL).0)
+                .collect();
+            let gap = marquee::TITLE_ROW_GAP;
+            let total = sizes.iter().sum::<usize>() + gap * (sizes.len() - 1);
+            let mut left = -(total as f32) / 2.0;
+            for (info, w) in CABINETS.iter().zip(sizes) {
+                p.spawn((
+                    marquee::bundle(
+                        info.marquee,
+                        info.accent,
+                        marquee::SMALL,
+                        &mut images,
+                        &mut layouts,
+                    ),
+                    Transform::from_xyz((left + w as f32 / 2.0).round(), CABINET_ROW_Y, 5.0),
+                ));
+                left += (w + gap) as f32;
+            }
             p.spawn((
                 logo::bundle(&mut images, &mut layouts),
                 Transform::from_xyz(0.0, 76.0, 10.0),
