@@ -452,3 +452,27 @@ fn terrain_detail_varies_by_column_but_holds_still() {
     assert_eq!(variant(5, 1, 1), 0);
     assert_eq!(variant(5, 1, 0), 0);
 }
+
+/// A step in the terrain shows an edge on the taller column's side only.
+#[test]
+fn a_terrain_step_shows_an_edge_on_the_taller_side() {
+    use super::exposed_side;
+    // Floors: mine rises to -40, the neighbour's to -60.
+    assert_eq!(
+        exposed_side(false, (-120.0, -40.0), (-120.0, -60.0)),
+        Some((-60.0, -40.0))
+    );
+    assert_eq!(exposed_side(false, (-120.0, -60.0), (-120.0, -40.0)), None);
+    assert_eq!(exposed_side(false, (-120.0, -40.0), (-120.0, -40.0)), None);
+    // Ceilings: mine hangs down to 50, the neighbour's to 70.
+    assert_eq!(
+        exposed_side(true, (50.0, 112.0), (70.0, 112.0)),
+        Some((50.0, 70.0))
+    );
+    assert_eq!(exposed_side(true, (70.0, 112.0), (50.0, 112.0)), None);
+    // A neighbour with no block at all exposes my whole block.
+    assert_eq!(
+        exposed_side(false, (-120.0, -40.0), (-120.0, -120.0)),
+        Some((-120.0, -40.0))
+    );
+}
