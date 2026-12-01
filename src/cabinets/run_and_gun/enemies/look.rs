@@ -96,10 +96,7 @@ pub fn frame_for(
     match brain {
         Brain::Skitter(b) => (cycle(12.0, 4), b.dir > 0.0),
         // Squatting is the telegraph; otherwise it bounces on its legs.
-        Brain::Tick(b) => (
-            if warning { 0 } else { 1 + cycle(4.0, 2) },
-            b.dir > 0.0,
-        ),
+        Brain::Tick(b) => (if warning { 0 } else { 1 + cycle(4.0, 2) }, b.dir > 0.0),
         Brain::Kite(b) => (looped(8.0, 2), b.dir > 0.0),
         Brain::Sentry(b) => (
             match b.phase(t) {
@@ -118,6 +115,20 @@ pub fn frame_for(
         Brain::Hauler(b) => (looped(6.0, 2), b.dir_x() > 0.0),
         Brain::Strider(b) => (warn, b.dir > 0.0),
         Brain::Mote(_) => (0, false),
+    }
+}
+
+/// How worn a Strider's cab looks: 0 whole, 1 damaged (under 2/3 of its
+/// hp), 2 critical (under 1/3). Its cab frames come in (normal, warning)
+/// pairs, one pair per wear step.
+pub fn strider_wear(hp: u32, max: u32) -> usize {
+    let max = max.max(1);
+    if hp * 3 < max {
+        2
+    } else if hp * 3 < max * 2 {
+        1
+    } else {
+        0
     }
 }
 

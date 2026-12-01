@@ -836,6 +836,7 @@ fn show_parts(
         &mut Transform,
         Option<&mut Sprite>,
         Has<Immune>,
+        Option<&Health>,
     )>,
     legs: Query<(&ChildOf, &mut Sprite), (With<look::Leg>, Without<Enemy>)>,
     frames: Query<&Follows>,
@@ -844,7 +845,7 @@ fn show_parts(
     let tt = &tuning.run_and_gun;
     let t = &tt.enemies;
     let hero_x = hero.map_or(f32::MIN, |h| h.body.x);
-    for (_, enemy, brain, pos, _, mut transform, sprite, _) in &mut enemies {
+    for (_, enemy, brain, pos, _, mut transform, sprite, _, health) in &mut enemies {
         if let Brain::Turret(turret) = &brain.0 {
             transform.rotation = Quat::from_rotation_z(turret.barrel);
         }
@@ -854,7 +855,7 @@ fn show_parts(
         if sprite.texture_atlas.is_none() {
             continue;
         }
-        let (frame, mirror) = look::frame_for(
+        let (mut frame, mirror) = look::frame_for(
             &brain.0,
             enemy.clock,
             brain.0.telegraph(t),
@@ -862,6 +863,10 @@ fn show_parts(
             pos.0.x,
             t,
         );
+        // The Strider's cab shows its damage, a pair of frames per step.
+        if let (Brain::Strider(_), Some(health)) = (&brain.0, health) {
+            frame += 2 * look::strider_wear(health.0, t.strider.hp);
+        }
         if sprite.flip_x != mirror {
             sprite.flip_x = mirror;
         }
@@ -882,7 +887,7 @@ fn show_parts(
         }
     }
     let inset = 2.0 * tt.enemy.hitbox_inset;
-    for (entity, enemy, brain, _, mut hitbox, _, _, immune) in &mut enemies {
+    for (entity, enemy, brain, _, mut hitbox, _, _, immune, _) in &mut enemies {
         match &brain.0 {
             Brain::Sentry(s) => {
                 let up = s.phase(t) == SentryPhase::Up;
