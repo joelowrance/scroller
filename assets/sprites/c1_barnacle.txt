@@ -1,0 +1,15 @@
+# Cabinet 1 Barnacle, 12x10: a dome cannon on the floor (mirrored on the
+# ceiling). Rust hull, ribbed, Signal sight slit under the look::Core overlay.
+# The barrel is drawn separately and turns.
+# Format: see README.md in this folder.
+
+....5555....
+...588885...
+..58777785..
+.5887777885.
+.5818818815.
+588822228885
+581221221285
+522222222225
+511111111115
+.5555555555.

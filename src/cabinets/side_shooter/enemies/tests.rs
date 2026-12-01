@@ -48,6 +48,7 @@ fn app() -> App {
         .insert_resource(Session::new_run(&tuning()))
         .init_resource::<Paused>()
         .init_resource::<Log>()
+        .init_resource::<crate::sprites::Sprites>()
         .init_resource::<ButtonInput<KeyCode>>()
         .insert_state(Screen::Playing)
         .add_message::<ScoreGained>()
@@ -368,4 +369,27 @@ fn enemies_off_screen_hold_their_fire() {
         app.update();
     }
     assert_eq!(bullets.iter(app.world()).count(), 0);
+}
+
+/// The kit's hit flash tints the (invisible) hull sprite white; the art
+/// shows it as a white silhouette, and drops it when the flash ends.
+#[test]
+fn a_hit_enemy_flashes_white_over_its_art() {
+    let mut app = app();
+    request(&mut app, "bellbuoy", Vec2::new(100.0, -104.0), "{}");
+    app.update();
+    let overlay_shown = |app: &mut App| {
+        let mut q = app
+            .world_mut()
+            .query_filtered::<&Visibility, With<look::FlashOverlay>>();
+        q.iter(app.world()).any(|v| *v != Visibility::Hidden)
+    };
+    assert!(!overlay_shown(&mut app));
+    shoot_all(&mut app);
+    app.update();
+    assert!(overlay_shown(&mut app), "a hit shows the flash");
+    for _ in 0..30 {
+        app.update();
+    }
+    assert!(!overlay_shown(&mut app), "the flash ends");
 }

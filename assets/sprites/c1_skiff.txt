@@ -1,0 +1,17 @@
+# Cabinet 1 Skiff, 10x6: a flat dart, nose left, fins twitching (2 frames).
+# Sea hull, Foam outline, Signal eye under the look::Core overlay.
+# Format: see README.md in this folder.
+
+......555.
+..55553335
+.577333335
+.577332125
+..55222225
+....55555.
+
+.......55.
+..55555335
+.577333335
+.577333125
+..5522225.
+....5555..
