@@ -1,40 +1,40 @@
 // Cabinet 3, Stage 1: Wreckfall (docs/cabinets/3-run-and-gun.md).
-// 5,720 px at 40 px/s (143 s) plus Standoffs of 14 s and 16 s: 2:53 at pace,
-// inside the 2.5-3 minutes of every Cabinet (#88). Comments give the pace time.
+// 4,192 px at 40 px/s (105 s) plus Standoffs of 14 s and 16 s: 2:15 at pace,
+// inside the 2-2.5 minutes of every Cabinet (#98). Comments give the pace time.
 // ground/ledges: the terrain, on the 8 px grid (see "Terrain" in the doc).
 (
-    length: 5720.0,
+    length: 4192.0,
     speed: [(from: 0.0, speed: 40.0)],
     restart_points: [
         (at: 0.0, hero: (-96.0, -86.0)), // 0:00
-        (at: 1600.0, hero: (-96.0, -86.0)), // 0:40
-        (at: 2768.0, hero: (-96.0, -86.0)), // 1:23
-        (at: 4520.0, hero: (-96.0, -86.0)), // 2:07
+        (at: 1136.0, hero: (-96.0, -86.0)), // 0:28
+        (at: 2088.0, hero: (-96.0, -86.0)), // 1:06
+        (at: 3408.0, hero: (-96.0, -86.0)), // 1:39
     ],
     ground: [
         (from: -320.0, to: 440.0, top: 3),
-        (from: 464.0, to: 680.0, top: 3),
-        (from: 704.0, to: 1288.0, top: 3),
-        (from: 1288.0, to: 1384.0, top: 1),
-        (from: 1384.0, to: 1840.0, top: 3),
-        (from: 1872.0, to: 2440.0, top: 3),
-        (from: 2456.0, to: 2624.0, top: 3),
-        (from: 2640.0, to: 3200.0, top: 3),
-        (from: 3240.0, to: 3800.0, top: 3),
-        (from: 3832.0, to: 4320.0, top: 3),
-        (from: 4320.0, to: 4440.0, top: 5),
-        (from: 4440.0, to: 5200.0, top: 3),
-        (from: 5200.0, to: 5360.0, top: 4),
-        (from: 5360.0, to: 5520.0, top: 5),
-        (from: 5520.0, to: 5680.0, top: 6),
-        (from: 5680.0, to: 6040.0, top: 7),
+        (from: 464.0, to: 560.0, top: 3),
+        (from: 584.0, to: 968.0, top: 3),
+        (from: 968.0, to: 1064.0, top: 1),
+        (from: 1064.0, to: 1376.0, top: 3),
+        (from: 1408.0, to: 1760.0, top: 3),
+        (from: 1776.0, to: 1944.0, top: 3),
+        (from: 1960.0, to: 2368.0, top: 3),
+        (from: 2408.0, to: 2848.0, top: 3),
+        (from: 2880.0, to: 3208.0, top: 3),
+        (from: 3208.0, to: 3328.0, top: 5),
+        (from: 3328.0, to: 3912.0, top: 3),
+        (from: 3912.0, to: 3992.0, top: 4),
+        (from: 3992.0, to: 4072.0, top: 5),
+        (from: 4072.0, to: 4152.0, top: 6),
+        (from: 4152.0, to: 4512.0, top: 7),
     ],
     ledges: [
-        (from: 1296.0, to: 1328.0, row: 3, kind: "thin"),
-        (from: 1344.0, to: 1376.0, row: 3, kind: "thin"),
-        (from: 2120.0, to: 2168.0, row: 6, kind: "thin"),
-        (from: 3192.0, to: 3248.0, row: 4, kind: "crumble"),
-        (from: 4000.0, to: 4064.0, row: 7, kind: "thin"),
+        (from: 976.0, to: 1008.0, row: 3, kind: "thin"),
+        (from: 1024.0, to: 1056.0, row: 3, kind: "thin"),
+        (from: 1536.0, to: 1584.0, row: 6, kind: "thin"),
+        (from: 2360.0, to: 2416.0, row: 4, kind: "crumble"),
+        (from: 3048.0, to: 3112.0, row: 7, kind: "thin"),
     ],
     spawns: [
         (at: -500.0, kind: "scenery:c3_heap_a", pos: (217.06, -85.0), params: {"depth": 0.5}),
@@ -42,10 +42,10 @@
         (at: -104.86, kind: "scenery:c3_heap_a", pos: (192.99, -85.0), params: {"depth": 0.5}),
 
         // 0:00 calm: Restart Point. The Hero by the parachute, the wreck burning behind.
-        (at: 0.0, kind: "scenery:c3_wreck", pos: (-40.0, -85.0), params: {"depth": 0.5, "anim": 0.3, "until": 800.0}),
-        (at: 0.0, kind: "scenery:c3_flame", pos: (-66.0, -87.0), params: {"depth": 0.5, "anim": 0.09, "z": -69.0, "until": 800.0}),
-        (at: 0.0, kind: "scenery:c3_flame", pos: (-50.0, -83.0), params: {"depth": 0.5, "anim": 0.11, "z": -69.0, "until": 800.0}),
-        (at: 0.0, kind: "scenery:c3_flame", pos: (-34.0, -89.0), params: {"depth": 0.5, "anim": 0.1, "z": -69.0, "until": 800.0}),
+        (at: 0.0, kind: "scenery:c3_wreck", pos: (-40.0, -85.0), params: {"depth": 0.5, "anim": 0.3, "until": 680.0}),
+        (at: 0.0, kind: "scenery:c3_flame", pos: (-66.0, -87.0), params: {"depth": 0.5, "anim": 0.09, "z": -69.0, "until": 680.0}),
+        (at: 0.0, kind: "scenery:c3_flame", pos: (-50.0, -83.0), params: {"depth": 0.5, "anim": 0.11, "z": -69.0, "until": 680.0}),
+        (at: 0.0, kind: "scenery:c3_flame", pos: (-34.0, -89.0), params: {"depth": 0.5, "anim": 0.1, "z": -69.0, "until": 680.0}),
         (at: 0.0, kind: "scenery:c3_chute", pos: (-128.0, -91.0), params: {"z": -58.0}),
         (at: 0.0, kind: "scenery:c3_lid_a", pos: (-200.0, 106.0), params: {"depth": 0.08, "flip": true}),
         (at: 0.0, kind: "scenery:c3_lid_a", pos: (-44.16, 106.0), params: {"depth": 0.08, "flip": false}),
@@ -54,7 +54,7 @@
         (at: 0.0, kind: "scenery:c3_lid_c", pos: (381.29, 103.0), params: {"depth": 0.08, "flip": true}),
         (at: 0.0, kind: "scenery:c3_lid_c", pos: (505.16, 103.0), params: {"depth": 0.08, "flip": true}),
         (at: 0.0, kind: "scenery:c3_lid_c", pos: (639.91, 103.0), params: {"depth": 0.08, "flip": true}),
-        (at: 0.0, kind: "scenery:c3_spire_line", pos: (130.0, -2.0), params: {"depth": 0.02, "until": 5240.0}),
+        (at: 0.0, kind: "scenery:c3_spire_line", pos: (130.0, -2.0), params: {"depth": 0.02, "until": 3936.0}),
         (at: 81.47, kind: "scenery:c3_heap_a", pos: (200.91, -85.0), params: {"depth": 0.5}),
 
         // 0:04 teach: one Skitter line from the right on flat ground -> G
@@ -65,110 +65,100 @@
         // 0:11 teach: the first pit, 24 px. Nothing else.
         (at: 485.47, kind: "scenery:c3_heap_b", pos: (200.99, -80.0), params: {"depth": 0.5}),
 
-        // 0:17 test: a Skitter line hops a pit toward the Hero, then one from behind -> Formation bonus
-        (at: 688.88, kind: "scenery:c3_heap_b", pos: (213.46, -80.0), params: {"depth": 0.5}),
-        (at: 720.0, kind: "skitter", pos: (176.0, -92.0), params: {"size": 4}),
-        (at: 760.0, kind: "skitter", pos: (-176.0, -92.0), params: {"size": 4}),
-        (at: 943.75, kind: "scenery:c3_heap_b", pos: (197.85, -80.0), params: {"depth": 0.5}),
+        // 0:15 test: a Skitter line hops a pit toward the Hero, then one from behind -> Formation bonus
+        (at: 568.88, kind: "scenery:c3_heap_b", pos: (213.46, -80.0), params: {"depth": 0.5}),
+        (at: 600.0, kind: "skitter", pos: (176.0, -92.0), params: {"size": 4}),
+        (at: 640.0, kind: "skitter", pos: (-176.0, -92.0), params: {"size": 4}),
+        (at: 823.75, kind: "scenery:c3_heap_b", pos: (197.85, -80.0), params: {"depth": 0.5}),
 
-        // 0:24 teach: a Kite trio crosses a flat stretch -> F
-        (at: 960.0, kind: "kite", pos: (40.0, 128.0), params: {"size": 3, "drop": "F"}),
-        (at: 1040.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
-        (at: 1130.51, kind: "scenery:c3_heap_a", pos: (219.11, -85.0), params: {"depth": 0.5}),
+        // 0:21 teach: a Kite trio crosses a flat stretch -> F
+        (at: 840.0, kind: "kite", pos: (40.0, 128.0), params: {"size": 3, "drop": "F"}),
 
-        // 0:32 test: low ledges over a wide dip, a Tick pair hopping across
-        (at: 1292.83, kind: "scenery:c3_heap_b", pos: (197.55, -80.0), params: {"depth": 0.5}),
-        (at: 1320.0, kind: "tick", pos: (176.0, -91.0), params: {"size": 2}),
-        (at: 1410.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
-        (at: 1490.28, kind: "scenery:c3_heap_a", pos: (202.22, -85.0), params: {"depth": 0.5}),
-        (at: 1560.0, kind: "scenery:c3_heap_b", pos: (200.0, -80.0), params: {"depth": 0.5}),
+        // 0:25 test: low ledges over a wide dip, a Tick pair hopping across
+        (at: 972.83, kind: "scenery:c3_heap_b", pos: (197.55, -80.0), params: {"depth": 0.5}),
+        (at: 1000.0, kind: "tick", pos: (176.0, -91.0), params: {"size": 2}),
+        (at: 1090.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
+        (at: 1096.0, kind: "scenery:c3_heap_b", pos: (200.0, -80.0), params: {"depth": 0.5}),
 
-        // 0:40 calm: Restart Point
-        (at: 1620.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
+        // 0:28 calm: Restart Point
+        (at: 1156.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
 
-        // 0:43 teach: one Sentry behind a rubble mound. The crouch lesson.
-        (at: 1720.0, kind: "scenery:c3_mound", pos: (162.0, -91.0), params: {"z": -55.0}),
-        (at: 1720.0, kind: "sentry", pos: (184.0, -87.0)),
-        (at: 1757.39, kind: "scenery:c3_heap_b", pos: (201.39, -80.0), params: {"depth": 0.5}),
-        (at: 1990.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
-        (at: 1996.77, kind: "scenery:c3_heap_c", pos: (202.74, -89.0), params: {"depth": 0.5}),
+        // 0:31 teach: one Sentry behind a rubble mound. The crouch lesson.
+        (at: 1256.0, kind: "scenery:c3_mound", pos: (162.0, -91.0), params: {"z": -55.0}),
+        (at: 1256.0, kind: "sentry", pos: (184.0, -87.0)),
+        (at: 1293.39, kind: "scenery:c3_heap_b", pos: (201.39, -80.0), params: {"depth": 0.5}),
 
-        // 0:52 test: a Sentry on a ledge above a Skitter line -> G
-        (at: 2080.0, kind: "sentry", pos: (220.0, -55.0)),
-        (at: 2140.0, kind: "skitter", pos: (176.0, -92.0), params: {"size": 4, "drop": "G"}),
-        (at: 2210.1, kind: "scenery:c3_heap_a", pos: (203.48, -85.0), params: {"depth": 0.5}),
-        (at: 2360.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
-        (at: 2385.32, kind: "scenery:c3_heap_c", pos: (183.15, -89.0), params: {"depth": 0.5}),
+        // 0:37 test: a Sentry on a ledge above a Skitter line -> G
+        (at: 1496.0, kind: "sentry", pos: (220.0, -55.0)),
+        (at: 1556.0, kind: "skitter", pos: (176.0, -92.0), params: {"size": 4, "drop": "G"}),
+        (at: 1626.1, kind: "scenery:c3_heap_a", pos: (203.48, -85.0), params: {"depth": 0.5}),
+        (at: 1680.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
+        (at: 1705.32, kind: "scenery:c3_heap_c", pos: (183.15, -89.0), params: {"depth": 0.5}),
 
-        // 1:00 teach: one Burrower in loose ground, alone
-        (at: 2400.0, kind: "burrower", pos: (168.0, -90.0)),
-        (at: 2608.25, kind: "scenery:c3_heap_c", pos: (197.07, -89.0), params: {"depth": 0.5}),
+        // 0:43 teach: one Burrower in loose ground, alone
+        (at: 1720.0, kind: "burrower", pos: (168.0, -90.0)),
+        (at: 1928.25, kind: "scenery:c3_heap_c", pos: (197.07, -89.0), params: {"depth": 0.5}),
 
-        // 1:08 Standoff: the Sinkhole Ring, two small pits either side of the Hero
-        (at: 2720.0, kind: "standoff", pos: (0.0, 0.0), params: {"max_seconds": 14.0, "waves": [{"after": 0.5, "kind": "skitter", "pos": (176.0, -92.0), "params": {"size": 4}}, {"after": 3.0, "kind": "skitter", "pos": (-176.0, -92.0), "params": {"size": 3}}, {"after": 6.0, "kind": "tick", "pos": (176.0, -91.0), "params": {"size": 2}}, {"after": 9.0, "kind": "kite", "pos": (40.0, 128.0), "params": {"size": 3}}]}),
-        (at: 2730.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
-        (at: 2765.91, kind: "scenery:c3_shell_a", pos: (180.36, -84.0), params: {"depth": 0.5}),
+        // 0:51 Standoff: the Sinkhole Ring, two small pits either side of the Hero
+        (at: 2040.0, kind: "standoff", pos: (0.0, 0.0), params: {"max_seconds": 14.0, "waves": [{"after": 0.5, "kind": "skitter", "pos": (176.0, -92.0), "params": {"size": 4}}, {"after": 3.0, "kind": "skitter", "pos": (-176.0, -92.0), "params": {"size": 3}}, {"after": 6.0, "kind": "tick", "pos": (176.0, -91.0), "params": {"size": 2}}, {"after": 9.0, "kind": "kite", "pos": (40.0, 128.0), "params": {"size": 3}}]}),
+        (at: 2050.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
+        (at: 2085.91, kind: "scenery:c3_shell_a", pos: (180.36, -84.0), params: {"depth": 0.5}),
 
-        // 1:23 calm: Restart Point
+        // 1:06 calm: Restart Point
 
-        // 1:26 teach: one Dropper crosses overhead. Aim up.
-        (at: 2880.0, kind: "dropper", pos: (184.0, 72.0)),
-        (at: 2935.72, kind: "scenery:c3_heap_b", pos: (208.09, -80.0), params: {"depth": 0.5}),
-        (at: 3095.72, kind: "scenery:c3_heap_a", pos: (185.29, -85.0), params: {"depth": 0.5}),
-        (at: 3100.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
+        // 1:09 teach: one Dropper crosses overhead. Aim up.
+        (at: 2200.0, kind: "dropper", pos: (184.0, 72.0)),
+        (at: 2255.72, kind: "scenery:c3_heap_b", pos: (208.09, -80.0), params: {"depth": 0.5}),
 
-        // 1:33 test: crumbling planks over a 40 px pit, a Kite trio above -> J
-        (at: 3240.0, kind: "kite", pos: (60.0, 128.0), params: {"size": 3, "drop": "J"}),
-        (at: 3274.31, kind: "scenery:c3_shell_b", pos: (192.08, -87.0), params: {"depth": 0.5}),
-        (at: 3466.62, kind: "scenery:c3_heap_b", pos: (203.58, -80.0), params: {"depth": 0.5}),
-        (at: 3470.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
+        // 1:14 test: crumbling planks over a 40 px pit, a Kite trio above -> J
+        (at: 2408.0, kind: "kite", pos: (60.0, 128.0), params: {"size": 3, "drop": "J"}),
+        (at: 2442.31, kind: "scenery:c3_shell_b", pos: (192.08, -87.0), params: {"depth": 0.5}),
+        (at: 2514.62, kind: "scenery:c3_heap_b", pos: (203.58, -80.0), params: {"depth": 0.5}),
+        (at: 2518.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
 
-        // 1:43 test: a Dropper over a Burrower pair. Jump bursts and ankle shots at once.
-        (at: 3560.0, kind: "dropper", pos: (184.0, 72.0)),
-        (at: 3600.0, kind: "burrower", pos: (168.0, -90.0)),
-        (at: 3640.0, kind: "burrower", pos: (168.0, -90.0)),
-        (at: 3670.49, kind: "scenery:c3_shell_b", pos: (218.07, -87.0), params: {"depth": 0.5}),
-        (at: 3840.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
-        (at: 3896.25, kind: "scenery:c3_heap_c", pos: (199.67, -89.0), params: {"depth": 0.5}),
+        // 1:19 test: a Dropper over a Burrower pair. Jump bursts and ankle shots at once.
+        (at: 2608.0, kind: "dropper", pos: (184.0, 72.0)),
+        (at: 2648.0, kind: "burrower", pos: (168.0, -90.0)),
+        (at: 2688.0, kind: "burrower", pos: (168.0, -90.0)),
+        (at: 2718.49, kind: "scenery:c3_shell_b", pos: (218.07, -87.0), params: {"depth": 0.5}),
+        (at: 2888.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
+        (at: 2944.25, kind: "scenery:c3_heap_c", pos: (199.67, -89.0), params: {"depth": 0.5}),
 
-        // 1:53 twist: a Sentry high on a ledge, a Burrower low, Kites diving -> W
-        (at: 3960.0, kind: "sentry", pos: (232.0, -47.0)),
-        (at: 4040.0, kind: "burrower", pos: (168.0, -90.0)),
-        (at: 4080.0, kind: "kite", pos: (80.0, 128.0), params: {"size": 3, "drop": "W"}),
-        (at: 4151.23, kind: "scenery:c3_heap_b", pos: (204.72, -80.0), params: {"depth": 0.5}),
-        (at: 4210.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
-        (at: 4280.0, kind: "scenery:c3_heap_b", pos: (180.0, -80.0), params: {"depth": 0.5}),
+        // 1:29 twist: a Sentry high on a ledge, a Burrower low, Kites diving -> W
+        (at: 3008.0, kind: "sentry", pos: (232.0, -47.0)),
+        (at: 3088.0, kind: "burrower", pos: (168.0, -90.0)),
+        (at: 3128.0, kind: "kite", pos: (80.0, 128.0), params: {"size": 3, "drop": "W"}),
+        (at: 3168.0, kind: "scenery:c3_heap_b", pos: (180.0, -80.0), params: {"depth": 0.5}),
 
-        // 2:02 breathe: a spoil heap shields the next stretch
-        (at: 4359.0, kind: "scenery:c3_shell_b", pos: (189.33, -87.0), params: {"depth": 0.5}),
+        // 1:34 breathe: a spoil heap shields the next stretch
+        (at: 3247.0, kind: "scenery:c3_shell_b", pos: (189.33, -87.0), params: {"depth": 0.5}),
 
-        // 2:07 calm: Restart Point
-        (at: 4551.18, kind: "scenery:c3_shell_b", pos: (208.92, -87.0), params: {"depth": 0.5}),
-        (at: 4580.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
+        // 1:39 calm: Restart Point
+        (at: 3439.18, kind: "scenery:c3_shell_b", pos: (208.92, -87.0), params: {"depth": 0.5}),
+        (at: 3468.0, kind: "scenery:c3_post", pos: (176.0, -84.0), params: {"z": -59.0}),
 
-        // 2:12 teach: one Hauler on a long flat stretch. The power check.
-        (at: 4720.0, kind: "hauler", pos: (184.0, -84.0)),
-        (at: 4722.66, kind: "scenery:c3_shell_b", pos: (185.14, -87.0), params: {"depth": 0.5}),
+        // 1:44 teach: one Hauler on a long flat stretch. The power check.
+        (at: 3608.0, kind: "hauler", pos: (184.0, -84.0)),
+        (at: 3610.66, kind: "scenery:c3_shell_b", pos: (185.14, -87.0), params: {"depth": 0.5}),
 
-        // 2:21 Standoff: the Fence Line
-        (at: 5080.0, kind: "standoff", pos: (0.0, 0.0), params: {"max_seconds": 16.0, "drop": "G", "waves": [{"after": 0.5, "kind": "hauler", "pos": (184.0, -84.0)}, {"after": 3.0, "kind": "skitter", "pos": (-176.0, -92.0), "params": {"size": 4}}, {"after": 7.0, "kind": "kite", "pos": (60.0, 128.0), "params": {"size": 3}}, {"after": 9.0, "kind": "tick", "pos": (176.0, -91.0), "params": {"size": 2}}]}),
-        (at: 5080.0, kind: "scenery:c3_post", pos: (-150.0, -84.0), params: {"z": -59.0}),
-        (at: 5080.0, kind: "scenery:c3_post", pos: (-110.0, -84.0), params: {"z": -59.0}),
-        (at: 5080.0, kind: "scenery:c3_post", pos: (-70.0, -84.0), params: {"z": -59.0}),
-        (at: 5080.0, kind: "scenery:c3_post", pos: (-30.0, -84.0), params: {"z": -59.0}),
-        (at: 5080.0, kind: "scenery:c3_post", pos: (10.0, -84.0), params: {"z": -59.0}),
-        (at: 5080.0, kind: "scenery:c3_post", pos: (50.0, -84.0), params: {"z": -59.0}),
-        (at: 5080.0, kind: "scenery:c3_post", pos: (90.0, -84.0), params: {"z": -59.0}),
-        (at: 5080.0, kind: "scenery:c3_post", pos: (130.0, -84.0), params: {"z": -59.0}),
+        // 1:48 Standoff: the Fence Line
+        (at: 3792.0, kind: "standoff", pos: (0.0, 0.0), params: {"max_seconds": 16.0, "drop": "G", "waves": [{"after": 0.5, "kind": "hauler", "pos": (184.0, -84.0)}, {"after": 3.0, "kind": "skitter", "pos": (-176.0, -92.0), "params": {"size": 4}}, {"after": 7.0, "kind": "kite", "pos": (60.0, 128.0), "params": {"size": 3}}, {"after": 9.0, "kind": "tick", "pos": (176.0, -91.0), "params": {"size": 2}}]}),
+        (at: 3792.0, kind: "scenery:c3_post", pos: (-150.0, -84.0), params: {"z": -59.0}),
+        (at: 3792.0, kind: "scenery:c3_post", pos: (-110.0, -84.0), params: {"z": -59.0}),
+        (at: 3792.0, kind: "scenery:c3_post", pos: (-70.0, -84.0), params: {"z": -59.0}),
+        (at: 3792.0, kind: "scenery:c3_post", pos: (-30.0, -84.0), params: {"z": -59.0}),
+        (at: 3792.0, kind: "scenery:c3_post", pos: (10.0, -84.0), params: {"z": -59.0}),
+        (at: 3792.0, kind: "scenery:c3_post", pos: (50.0, -84.0), params: {"z": -59.0}),
+        (at: 3792.0, kind: "scenery:c3_post", pos: (90.0, -84.0), params: {"z": -59.0}),
+        (at: 3792.0, kind: "scenery:c3_post", pos: (130.0, -84.0), params: {"z": -59.0}),
 
-        // 2:37 run-out: rising ground, no enemies. The Spire's root grows in the far layer.
-        (at: 5118.0, kind: "scenery:c3_heap_a", pos: (218.06, -85.0), params: {"depth": 0.5}),
-        (at: 5240.0, kind: "scenery:c3_spire_mid", pos: (30.0, 18.0), params: {"depth": 0.02}),
-        (at: 5333.23, kind: "scenery:c3_heap_b", pos: (211.22, -80.0), params: {"depth": 0.5}),
-        (at: 5517.97, kind: "scenery:c3_shell_a", pos: (216.9, -84.0), params: {"depth": 0.5}),
-        (at: 5718.16, kind: "scenery:c3_heap_a", pos: (219.13, -85.0), params: {"depth": 0.5}),
+        // 2:05 run-out: rising ground, no enemies. The Spire's root grows in the far layer.
+        (at: 3830.0, kind: "scenery:c3_heap_a", pos: (218.06, -85.0), params: {"depth": 0.5}),
+        (at: 3965.23, kind: "scenery:c3_heap_b", pos: (211.22, -80.0), params: {"depth": 0.5}),
+        (at: 4069.97, kind: "scenery:c3_shell_a", pos: (216.9, -84.0), params: {"depth": 0.5}),
+        (at: 4190.16, kind: "scenery:c3_heap_a", pos: (219.13, -85.0), params: {"depth": 0.5}),
 
-        // 2:53 end: the cable trench. Stage clear.
-        (at: 5720.0, kind: "scenery:c3_trench", pos: (120.0, -72.0), params: {"z": -55.0}),
+        // 2:14 end: the cable trench. Stage clear.
+        (at: 4192.0, kind: "scenery:c3_trench", pos: (120.0, -72.0), params: {"z": -55.0}),
     ],
 )

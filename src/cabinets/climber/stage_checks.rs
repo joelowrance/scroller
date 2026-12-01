@@ -333,8 +333,8 @@ fn the_jump_matches_the_doc() {
 
 #[test]
 fn both_stages_last_the_doc_lengths_at_pace() {
-    // 2:45 and 2:55, the short Stages the doc plans after #65 (see #67).
-    for (stage, want) in stages().iter().zip([165.0, 175.0]) {
+    // 2:23 and 2:23, the short Stages the doc plans after #98 (every Cabinet: 2-2.5 minutes).
+    for (stage, want) in stages().iter().zip([142.7, 143.0]) {
         let seconds = stage.pace_seconds();
         assert!((seconds - want).abs() < 1.0, "{}: {seconds}", stage.name);
     }

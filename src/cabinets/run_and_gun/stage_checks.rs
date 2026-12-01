@@ -186,15 +186,15 @@ fn the_jump_matches_the_doc() {
 }
 
 #[test]
-fn both_stages_last_two_and_a_half_to_three_minutes_at_pace() {
-    for (stage, want) in stages().iter().zip([173.0, 176.6]) {
+fn both_stages_last_two_to_two_and_a_half_minutes_at_pace() {
+    for (stage, want) in stages().iter().zip([134.8, 142.0]) {
         let seconds = pace_seconds(&stage.timeline);
         assert!(
-            (150.0..=180.0).contains(&seconds),
+            (120.0..=150.0).contains(&seconds),
             "{}: {seconds}",
             stage.name
         );
-        // #88: every Cabinet's Stages run 2.5 to 3 minutes; these are the doc's pace times.
+        // #98: every Cabinet's Stages run 2 to 2.5 minutes; these are the doc's pace times.
         assert!((seconds - want).abs() < 1.0, "{}: {seconds}", stage.name);
     }
 }

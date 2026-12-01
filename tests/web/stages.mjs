@@ -23,8 +23,8 @@ if (!base || !out || !(cabinet >= 1 && cabinet <= 4)) {
 await mkdir(out, { recursive: true });
 
 const SCALE = 8;
-// Longest a Stage may be designed to last (docs/DESIGN.md: 2.5-3 minutes).
-const MAX_STAGE_SECONDS = 180;
+// Longest a Stage may be designed to last (docs/DESIGN.md: 2-2.5 minutes).
+const MAX_STAGE_SECONDS = 150;
 // One long frame (up to 2 game seconds at 8x) may overshoot the end.
 const SECONDS_SLACK = 3;
 // Score a Stage clear must have reached, where a Cabinet pays a clear bonus.
