@@ -459,7 +459,7 @@ fn conveyors_carry_walkers_standing_on_them() {
 
 #[test]
 fn enemy_frames_follow_their_state() {
-    use super::brain::{Sentry, Skitter};
+    use super::brain::{Sentry, Skitter, Tick};
     let t = Tuning::default().run_and_gun.enemies;
     let sentry = Brain::Sentry(Sentry::default());
     // Down and hidden: frame 0, turned toward a Hero on its right.
@@ -483,6 +483,11 @@ fn enemy_frames_follow_their_state() {
     let at = |c, w| look::frame_for(&dropper, c, w, 0.0, 0.0, &t).0;
     assert_eq!([at(0.0, false), at(0.3, false)], [0, 1]);
     assert_eq!([at(0.0, true), at(0.3, true)], [2, 3]);
+    // A Tick squats (frame 0) only for its telegraph, else bounces on 1-2.
+    let tick = Brain::Tick(Tick::new(0, &t));
+    let at = |c, w| look::frame_for(&tick, c, w, 0.0, 0.0, &t).0;
+    assert_eq!([at(0.0, true), at(0.3, true)], [0, 0]);
+    assert_eq!([at(0.0, false), at(0.3, false)], [1, 2]);
 }
 
 #[test]
