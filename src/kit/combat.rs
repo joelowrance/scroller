@@ -1,8 +1,9 @@
 //! Health, damage and score: what each [`Contact`] means.
 //!
 //! - A Hero shot hitting an enemy deals its [`Damage`] as a [`Hurt`]. Any
-//!   system can send [`Hurt`] (a bomb, say). An enemy with no [`Health`] left
-//!   explodes and awards its [`ScoreValue`] as [`ScoreGained`]. An
+//!   system can send [`Hurt`] (a bomb, say). Every such hit also sends a
+//!   [`Spark`]. An enemy with no [`Health`] left explodes (a [`Blast`] sized
+//!   by its score) and awards its [`ScoreValue`] as [`ScoreGained`]. An
 //!   [`Immune`] enemy takes no damage, but still uses up the shot.
 //! - An enemy, enemy shot or terrain touching the Hero sends [`HeroStruck`]
 //!   (see `stage.rs` for what follows).
@@ -14,7 +15,7 @@ use std::collections::HashSet;
 use bevy::prelude::*;
 
 use super::collision::{Contact, Layer};
-use super::effects::{Explode, Flash};
+use super::effects::{Blast, BlastSize, Flash, Spark};
 use crate::cabinets::ScoreGained;
 use crate::tuning::Tuning;
 
@@ -126,7 +127,9 @@ pub(super) fn resolve_contacts(
     damage: Query<&Damage>,
     mut pierce: Query<&mut Pierce>,
     pickups: Query<(&Pickup, &Transform)>,
+    transforms: Query<&Transform>,
     mut hurt: MessageWriter<Hurt>,
+    mut spark: MessageWriter<Spark>,
     mut struck: MessageWriter<HeroStruck>,
     mut collected: MessageWriter<PickupCollected>,
 ) {
@@ -158,6 +161,11 @@ pub(super) fn resolve_contacts(
                     target: c.b,
                     damage: damage.get(c.a).map_or(1, |d| d.0),
                 });
+                if let Ok(shot) = transforms.get(c.a) {
+                    spark.write(Spark {
+                        at: shot.translation.truncate(),
+                    });
+                }
             }
             (Layer::EnemyShot | Layer::Enemy | Layer::Terrain | Layer::Hazard, Layer::Hero) => {
                 if c.a_layer == Layer::EnemyShot {
@@ -199,21 +207,15 @@ pub(super) fn resolve_contacts(
 pub(super) fn apply_hurt(
     mut commands: Commands,
     mut hurts: MessageReader<Hurt>,
-    mut enemies: Query<(
-        &mut Health,
-        Option<&ScoreValue>,
-        &Transform,
-        Option<&Sprite>,
-        Has<Immune>,
-    )>,
+    mut enemies: Query<(&mut Health, Option<&ScoreValue>, &Transform, Has<Immune>)>,
+    tuning: Res<Tuning>,
     mut score: MessageWriter<ScoreGained>,
     mut destroyed: MessageWriter<EnemyDestroyed>,
-    mut explode: MessageWriter<Explode>,
+    mut blast: MessageWriter<Blast>,
     mut flash: MessageWriter<Flash>,
 ) {
     for hurt in hurts.read() {
-        let Ok((mut health, value, transform, sprite, immune)) = enemies.get_mut(hurt.target)
-        else {
+        let Ok((mut health, value, transform, immune)) = enemies.get_mut(hurt.target) else {
             continue;
         };
         if immune {
@@ -231,8 +233,10 @@ pub(super) fn apply_hurt(
                 at,
                 score: points,
             });
-            let color = sprite.map_or(Color::WHITE, |s| s.color);
-            explode.write(Explode { at, color });
+            blast.write(Blast {
+                at,
+                size: BlastSize::for_score(points, &tuning.kit),
+            });
         } else if health.0 > 0 {
             flash.write(Flash(hurt.target));
         }

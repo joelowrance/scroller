@@ -5,7 +5,7 @@ use bevy::prelude::*;
 
 use super::collision::Layer;
 use super::combat::{Hero, HeroStruck, HitStop, Invulnerable, Shield, ShieldAbsorbed};
-use super::effects::{Explode, Shake};
+use super::effects::{Blast, BlastSize, Explode, Shake};
 use super::timeline::{SpawnRequested, StageRun};
 use crate::cabinets::{LifeLost, ScoreGained, StageCleared};
 use crate::flow::{Paused, Screen};
@@ -87,6 +87,7 @@ pub(super) fn restart_after_hit(
     mut absorbed: MessageWriter<ShieldAbsorbed>,
     mut restarted: MessageWriter<StageRestarted>,
     mut explode: MessageWriter<Explode>,
+    mut blast: MessageWriter<Blast>,
     mut shake: MessageWriter<Shake>,
 ) {
     let (transform, invulnerable, shield, stop, sprite) = &mut *hero;
@@ -122,6 +123,10 @@ pub(super) fn restart_after_hit(
 
     lost.write_default();
     let at = transform.translation.truncate();
+    blast.write(Blast {
+        at,
+        size: BlastSize::Large,
+    });
     explode.write(Explode {
         at,
         color: sprite.map_or(Color::WHITE, |s| s.color),
