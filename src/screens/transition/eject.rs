@@ -419,13 +419,13 @@ fn spawn(
     caption(CLEARED, CABINETS[1].accent, 22.0, 2, CAPTION_1);
     caption(&subtitle(2), CABINETS[2].accent, 24.0, 1, CAPTION_2);
     commands.spawn((
-        marquee(2, 52.0, &mut images, &mut layouts),
+        marquee(2, 0.0, 52.0, &mut images, &mut layouts),
         Caption(CAPTION_2),
     ));
     // The machine just cleared signs off, already lit.
     commands
         .spawn((
-            marquee(1, 52.0, &mut images, &mut layouts),
+            marquee(1, 0.0, 52.0, &mut images, &mut layouts),
             Caption(CAPTION_1),
         ))
         .insert(MarqueeLights::already_on());

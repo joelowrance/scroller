@@ -52,6 +52,9 @@ const WALL_W: f32 = 96.0;
 const WALL_H: f32 = 240.0;
 /// Where the wall's face is: it fills the right of the screen.
 const WALL_X: f32 = HALF_W - WALL_W;
+/// The captions are centred on the open ground left of the wall, so neither
+/// the marquees nor the subtitle's plate cut into the wall.
+const CAPTION_X: f32 = ((-HALF_W + WALL_X) / 2.0).round();
 /// Top of Cabinet 3's ground, as in the 2 → 3 Transition.
 const GROUND_Y: f32 = -96.0;
 /// The Hero sprite is 12 x 20.
@@ -204,14 +207,14 @@ fn spawn(
             (CELL_H * scale) as f32 + 2.0,
         );
         commands.spawn((
-            text_at(PixelText::new(text, color), 0.0, y, scale),
+            text_at(PixelText::new(text, color), CAPTION_X, y, scale),
             Visibility::Hidden,
             Caption(span),
             DespawnOnExit(Screen::CabinetTransition),
         ));
         commands.spawn((
             Sprite::from_color(backdrop_at(span.0), size),
-            Transform::from_xyz(0.0, y.round(), 9.5),
+            Transform::from_xyz(CAPTION_X, y.round(), 9.5),
             Visibility::Hidden,
             Caption(span),
             DespawnOnExit(Screen::CabinetTransition),
@@ -220,13 +223,13 @@ fn spawn(
     caption(CLEARED, CABINETS[FROM].accent, 44.0, 2, CAPTION_1);
     caption(&subtitle(TO), CABINETS[TO].accent, 46.0, 1, CAPTION_2);
     commands.spawn((
-        marquee(TO, 74.0, &mut images, &mut layouts),
+        marquee(TO, CAPTION_X, 74.0, &mut images, &mut layouts),
         Caption(CAPTION_2),
     ));
     // The machine just cleared signs off, already lit.
     commands
         .spawn((
-            marquee(FROM, 74.0, &mut images, &mut layouts),
+            marquee(FROM, CAPTION_X, 74.0, &mut images, &mut layouts),
             Caption(CAPTION_1),
         ))
         .insert(MarqueeLights::already_on());
@@ -310,6 +313,22 @@ impl Plugin for ClimbPlugin {
 mod tests {
     use super::*;
     use crate::display::HALF_H;
+    use crate::presentation::marquee::{BIG, size};
+
+    #[test]
+    fn the_captions_fit_between_the_screen_edge_and_the_wall() {
+        let half_widths = [
+            size(CABINETS[FROM].marquee, BIG).0 as f32 / 2.0,
+            size(CABINETS[TO].marquee, BIG).0 as f32 / 2.0,
+            // Text plus its one-pixel plate.
+            (subtitle(TO).len() as u32 * CELL_W) as f32 / 2.0 + 1.0,
+            (CLEARED.len() as u32 * CELL_W * 2) as f32 / 2.0 + 1.0,
+        ];
+        for half in half_widths {
+            assert!(CAPTION_X - half >= -HALF_W, "{half}");
+            assert!(CAPTION_X + half <= WALL_X, "{half}");
+        }
+    }
 
     #[test]
     fn the_hero_starts_on_the_ground_and_ends_standing_on_the_landing() {
