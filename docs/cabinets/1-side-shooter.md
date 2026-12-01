@@ -830,3 +830,7 @@ Decisions from the graphics pass. Gameplay, sizes and hitboxes are unchanged.
   its exposed side gets a 1 px Rust edge to match the Rust lip on top, so
   steps read as edges rather than one flat Slate mass. It's drawn only, with
   no collision.
+- **The Ferry's moment.** On station the Ferry rocks gently (±0.025 rad over
+  3 s). Once it starts to sink it tips bow-up, up to 0.2 rad, so a Ferry that
+  escapes visibly goes down. Below half HP it already shows its battered
+  frames. Rotation is a look only: collision ignores it.
