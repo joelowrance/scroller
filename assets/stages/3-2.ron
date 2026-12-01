@@ -1,41 +1,41 @@
 // Cabinet 3, Stage 2: The Roots (docs/cabinets/3-run-and-gun.md).
-// 5,732 px: 44 px/s, 32 px/s through the Crusher Hall (2,760 to 3,976),
-// 141 s of scrolling plus Standoffs of 14 s and 22 s: 2:57 at pace, inside
-// the 2.5-3 minutes of every Cabinet (#88). Comments give the pace time.
+// 4,308 px: 44 px/s, 32 px/s through the Crusher Hall (2,248 to 3,200),
+// 106 s of scrolling plus Standoffs of 14 s and 22 s: 2:22 at pace, inside
+// the 2-2.5 minutes of every Cabinet (#98). Comments give the pace time.
 (
-    length: 5732.0,
-    speed: [(from: 0.0, speed: 44.0), (from: 2760.0, speed: 32.0), (from: 3976.0, speed: 44.0)],
+    length: 4308.0,
+    speed: [(from: 0.0, speed: 44.0), (from: 2248.0, speed: 32.0), (from: 3200.0, speed: 44.0)],
     tiles: (top: "c3_deck", fill: "c3_deck_fill", ledge: "c3_gantry", crumble: "c3_gantry_crumble"),
     restart_points: [
         (at: 0.0, hero: (-96.0, -86.0)), // 0:00
-        (at: 1520.0, hero: (-96.0, -86.0)), // 0:35
-        (at: 2760.0, hero: (-96.0, -86.0)), // 1:17
-        (at: 4016.0, hero: (-96.0, -86.0)), // 1:56
+        (at: 1096.0, hero: (-96.0, -86.0)), // 0:24
+        (at: 2248.0, hero: (-96.0, -86.0)), // 1:05
+        (at: 3240.0, hero: (-96.0, -86.0)), // 1:35
     ],
     ground: [
         (from: -320.0, to: 360.0, top: 3),
-        (from: 392.0, to: 1720.0, top: 3),
-        (from: 1752.0, to: 1808.0, top: 3),
-        (from: 1840.0, to: 1896.0, top: 3),
-        (from: 1936.0, to: 4720.0, top: 3),
-        (from: 4752.0, to: 5192.0, top: 3),
-        (from: 5192.0, to: 5392.0, top: 4),
-        (from: 5392.0, to: 5592.0, top: 5),
-        (from: 5592.0, to: 6056.0, top: 6),
+        (from: 392.0, to: 1296.0, top: 3),
+        (from: 1328.0, to: 1384.0, top: 3),
+        (from: 1416.0, to: 1472.0, top: 3),
+        (from: 1512.0, to: 3736.0, top: 3),
+        (from: 3768.0, to: 4088.0, top: 3),
+        (from: 4088.0, to: 4168.0, top: 4),
+        (from: 4168.0, to: 4248.0, top: 5),
+        (from: 4248.0, to: 4632.0, top: 6),
     ],
     ledges: [
         (from: 200.0, to: 264.0, row: 9, kind: "thin"),
         (from: 520.0, to: 616.0, row: 9, kind: "thin"),
-        (from: 1240.0, to: 1304.0, row: 7, kind: "thin"),
-        (from: 1992.0, to: 2168.0, row: 10, kind: "thin"),
-        (from: 3632.0, to: 3712.0, row: 6, kind: "crumble"),
-        (from: 4216.0, to: 4280.0, row: 7, kind: "thin"),
+        (from: 896.0, to: 960.0, row: 7, kind: "thin"),
+        (from: 1568.0, to: 1744.0, row: 10, kind: "thin"),
+        (from: 2856.0, to: 2936.0, row: 6, kind: "crumble"),
+        (from: 3440.0, to: 3504.0, row: 7, kind: "thin"),
     ],
     spawns: [
         (at: -200.0, kind: "scenery:c3_cable", pos: (176.0, 40.0), params: {"depth": 0.5}),
 
         // 0:00 calm: Restart Point. The first deck plates, past the cable trench.
-        (at: 0.0, kind: "scenery:c3_spire_mid", pos: (70.0, 18.0), params: {"depth": 0.02, "until": 2760.0}),
+        (at: 0.0, kind: "scenery:c3_spire_mid", pos: (70.0, 18.0), params: {"depth": 0.02, "until": 2248.0}),
         (at: 0.0, kind: "scenery:c3_lid_b", pos: (-200.0, 109.0), params: {"depth": 0.08, "flip": true}),
         (at: 0.0, kind: "scenery:c3_lid_b", pos: (39.41, 109.0), params: {"depth": 0.08, "flip": false}),
         (at: 0.0, kind: "scenery:c3_lid_b", pos: (254.62, 109.0), params: {"depth": 0.08, "flip": true}),
@@ -47,117 +47,106 @@
         (at: 176.0, kind: "turret", pos: (216.0, -54.0), params: {"mount": "ceiling"}),
         (at: 278.17, kind: "scenery:c3_cable", pos: (176.0, 40.0), params: {"depth": 0.5}),
 
-        // 0:11 test: two Turrets with a Skitter line along the deck -> G
+        // 0:10 test: two Turrets with a Skitter line along the deck -> G
         (at: 480.0, kind: "turret", pos: (216.0, -54.0), params: {"mount": "ceiling"}),
         (at: 480.0, kind: "turret", pos: (280.0, -54.0), params: {"mount": "ceiling"}),
         (at: 540.84, kind: "scenery:c3_pipe", pos: (176.0, -20.0), params: {"depth": 0.5, "repeat": 1, "every": 64.0}),
         (at: 560.0, kind: "skitter", pos: (176.0, -92.0), params: {"size": 4, "drop": "G"}),
-        (at: 753.41, kind: "scenery:c3_cable", pos: (176.0, 40.0), params: {"depth": 0.5}),
 
-        // 0:20 teach: the first arc floor, a Tick pair beyond it
-        (at: 900.0, kind: "arc_floor", pos: (220.0, -96.0), params: {"length": 48.0, "offset": 0.0}),
-        (at: 1033.65, kind: "scenery:c3_cable", pos: (176.0, 60.0), params: {"depth": 0.5}),
-        (at: 1040.0, kind: "tick", pos: (176.0, -91.0), params: {"size": 2}),
-        (at: 1240.0, kind: "scenery:c3_strut", pos: (164.0, -80.0), params: {"z": -61.0}),
-        (at: 1244.51, kind: "scenery:c3_cable", pos: (176.0, 40.0), params: {"depth": 0.5}),
-        (at: 1296.0, kind: "scenery:c3_strut", pos: (164.0, -80.0), params: {"z": -61.0}),
+        // 0:15 teach: the first arc floor, a Tick pair beyond it
+        (at: 660.0, kind: "arc_floor", pos: (220.0, -96.0), params: {"length": 48.0, "offset": 0.0}),
+        (at: 793.65, kind: "scenery:c3_cable", pos: (176.0, 60.0), params: {"depth": 0.5}),
+        (at: 800.0, kind: "tick", pos: (176.0, -91.0), params: {"size": 2}),
+        (at: 896.0, kind: "scenery:c3_strut", pos: (164.0, -80.0), params: {"z": -61.0}),
+        (at: 900.51, kind: "scenery:c3_cable", pos: (176.0, 40.0), params: {"depth": 0.5}),
+        (at: 952.0, kind: "scenery:c3_strut", pos: (164.0, -80.0), params: {"z": -61.0}),
 
-        // 0:30 teach: a Mote cloud over open deck -> W
-        (at: 1320.0, kind: "mote", pos: (120.0, 128.0), params: {"size": 8, "drop": "W"}),
+        // 0:22 teach: a Mote cloud over open deck -> W
+        (at: 976.0, kind: "mote", pos: (120.0, 128.0), params: {"size": 8, "drop": "W"}),
 
-        // 0:34 breathe: short
-        (at: 1509.65, kind: "scenery:c3_pipe", pos: (176.0, 4.0), params: {"depth": 0.5, "repeat": 1, "every": 64.0}),
+        // 0:24 breathe: short
+        (at: 1085.65, kind: "scenery:c3_pipe", pos: (176.0, 4.0), params: {"depth": 0.5, "repeat": 1, "every": 64.0}),
 
-        // 0:35 calm: Restart Point
+        // 0:25 calm: Restart Point
 
-        // 0:38 test: Droppers over a run of trenches, a Sentry on the far side
-        (at: 1640.0, kind: "dropper", pos: (184.0, 72.0)),
-        (at: 1702.63, kind: "scenery:c3_pipe", pos: (176.0, 4.0), params: {"depth": 0.5, "repeat": 3, "every": 64.0}),
-        (at: 1760.0, kind: "dropper", pos: (184.0, 72.0)),
-        (at: 1919.66, kind: "scenery:c3_pipe", pos: (176.0, 4.0), params: {"depth": 0.5, "repeat": 3, "every": 64.0}),
-        (at: 1920.0, kind: "sentry", pos: (240.0, -87.0)),
-        (at: 2117.14, kind: "scenery:c3_cable", pos: (176.0, 40.0), params: {"depth": 0.5}),
+        // 0:27 test: Droppers over a run of trenches, a Sentry on the far side
+        (at: 1216.0, kind: "dropper", pos: (184.0, 72.0)),
+        (at: 1278.63, kind: "scenery:c3_pipe", pos: (176.0, 4.0), params: {"depth": 0.5, "repeat": 3, "every": 64.0}),
+        (at: 1336.0, kind: "dropper", pos: (184.0, 72.0)),
+        (at: 1495.66, kind: "scenery:c3_pipe", pos: (176.0, 4.0), params: {"depth": 0.5, "repeat": 3, "every": 64.0}),
+        (at: 1496.0, kind: "sentry", pos: (240.0, -87.0)),
+        (at: 1693.14, kind: "scenery:c3_cable", pos: (176.0, 40.0), params: {"depth": 0.5}),
 
-        // 0:50 Standoff: the Nest, Turrets in the gantries above
-        (at: 2200.0, kind: "standoff", pos: (0.0, 0.0), params: {"max_seconds": 14.0, "waves": [{"after": 0.5, "kind": "turret", "pos": (0.0, -46.0), "params": {"mount": "ceiling"}}, {"after": 0.5, "kind": "turret", "pos": (56.0, -46.0), "params": {"mount": "ceiling"}}, {"after": 0.5, "kind": "turret", "pos": (112.0, -46.0), "params": {"mount": "ceiling"}}, {"after": 2.0, "kind": "skitter", "pos": (176.0, -92.0), "params": {"size": 4}}, {"after": 4.0, "kind": "skitter", "pos": (-176.0, -92.0), "params": {"size": 4}}, {"after": 8.0, "kind": "mote", "pos": (120.0, 128.0), "params": {"size": 8}}]}),
-        (at: 2374.43, kind: "scenery:c3_cable", pos: (176.0, 60.0), params: {"depth": 0.5}),
+        // 0:40 Standoff: the Nest, Turrets in the gantries above
+        (at: 1776.0, kind: "standoff", pos: (0.0, 0.0), params: {"max_seconds": 14.0, "waves": [{"after": 0.5, "kind": "turret", "pos": (0.0, -46.0), "params": {"mount": "ceiling"}}, {"after": 0.5, "kind": "turret", "pos": (56.0, -46.0), "params": {"mount": "ceiling"}}, {"after": 0.5, "kind": "turret", "pos": (112.0, -46.0), "params": {"mount": "ceiling"}}, {"after": 2.0, "kind": "skitter", "pos": (176.0, -92.0), "params": {"size": 4}}, {"after": 4.0, "kind": "skitter", "pos": (-176.0, -92.0), "params": {"size": 4}}, {"after": 8.0, "kind": "mote", "pos": (120.0, 128.0), "params": {"size": 8}}]}),
+        (at: 1950.43, kind: "scenery:c3_cable", pos: (176.0, 60.0), params: {"depth": 0.5}),
 
-        // 1:09 test: two Haulers on a conveyor that runs toward the Hero -> J
-        (at: 2380.0, kind: "conveyor", pos: (364.0, -96.0), params: {"length": 128.0, "dir": "left"}),
-        (at: 2460.0, kind: "hauler", pos: (184.0, -84.0), params: {"size": 2, "drop": "J"}),
-        (at: 2635.26, kind: "scenery:c3_cable", pos: (176.0, 40.0), params: {"depth": 0.5}),
-        (at: 2660.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 2724.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        // 0:58 test: two Haulers on a conveyor that runs toward the Hero -> J
+        (at: 1956.0, kind: "conveyor", pos: (364.0, -96.0), params: {"length": 128.0, "dir": "left"}),
+        (at: 2036.0, kind: "hauler", pos: (184.0, -84.0), params: {"size": 2, "drop": "J"}),
+        (at: 2211.26, kind: "scenery:c3_cable", pos: (176.0, 40.0), params: {"depth": 0.5}),
 
-        // 1:17 calm: Restart Point. The scroll slows to 32 px/s.
-        (at: 2760.0, kind: "scenery:c3_spire_root", pos: (40.0, 0.0), params: {"depth": 0.02}),
-        (at: 2788.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 2852.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 2860.0, kind: "scenery:c3_pillar", pos: (168.0, -48.0), params: {"z": -62.0}),
+        // 1:05 calm: Restart Point. The scroll slows to 32 px/s.
+        (at: 2248.0, kind: "scenery:c3_spire_root", pos: (40.0, 0.0), params: {"depth": 0.02}),
+        (at: 2268.0, kind: "scenery:c3_pillar", pos: (168.0, -48.0), params: {"z": -62.0}),
 
-        // 1:21 teach: the Crusher Hall, three Crushers in a ripple, nothing else
-        (at: 2880.0, kind: "crusher", pos: (240.0, -80.0), params: {"offset": 0.0}),
-        (at: 2880.0, kind: "crusher", pos: (304.0, -80.0), params: {"offset": 0.4}),
-        (at: 2880.0, kind: "crusher", pos: (368.0, -80.0), params: {"offset": 0.8}),
-        (at: 2916.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 2980.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 3044.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 3108.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 3160.0, kind: "scenery:c3_pillar", pos: (168.0, -48.0), params: {"z": -62.0}),
-        (at: 3172.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 3236.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        // 1:06 teach: the Crusher Hall, three Crushers in a ripple, nothing else
+        (at: 2288.0, kind: "crusher", pos: (240.0, -80.0), params: {"offset": 0.0}),
+        (at: 2288.0, kind: "crusher", pos: (304.0, -80.0), params: {"offset": 0.4}),
+        (at: 2288.0, kind: "crusher", pos: (368.0, -80.0), params: {"offset": 0.8}),
+        (at: 2324.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        (at: 2388.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        (at: 2452.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        (at: 2516.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        (at: 2564.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
 
-        // 1:32 test: Crushers over a conveyor, Skitter lines coming through -> G
-        (at: 3240.0, kind: "conveyor", pos: (264.0, -96.0), params: {"length": 128.0, "dir": "right"}),
-        (at: 3240.0, kind: "crusher", pos: (240.0, -80.0), params: {"offset": 0.0}),
-        (at: 3240.0, kind: "crusher", pos: (304.0, -80.0), params: {"offset": 0.5}),
-        (at: 3300.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 3360.0, kind: "skitter", pos: (176.0, -92.0), params: {"size": 4, "drop": "G"}),
-        (at: 3364.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 3428.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 3460.0, kind: "skitter", pos: (176.0, -92.0), params: {"size": 4}),
-        (at: 3460.0, kind: "scenery:c3_pillar", pos: (168.0, -48.0), params: {"z": -62.0}),
-        (at: 3492.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 3556.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        // 1:15 test: Crushers over a conveyor, Skitter lines coming through -> G
+        (at: 2568.0, kind: "conveyor", pos: (264.0, -96.0), params: {"length": 128.0, "dir": "right"}),
+        (at: 2568.0, kind: "crusher", pos: (240.0, -80.0), params: {"offset": 0.0}),
+        (at: 2568.0, kind: "crusher", pos: (304.0, -80.0), params: {"offset": 0.5}),
+        (at: 2628.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        (at: 2688.0, kind: "skitter", pos: (176.0, -92.0), params: {"size": 4, "drop": "G"}),
+        (at: 2692.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        (at: 2756.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        (at: 2788.0, kind: "skitter", pos: (176.0, -92.0), params: {"size": 4}),
+        (at: 2788.0, kind: "scenery:c3_pillar", pos: (168.0, -48.0), params: {"z": -62.0}),
 
-        // 1:43 twist: crumbling gantries over arc floors, a Burrower beyond, a Kite trio -> Formation bonus
-        (at: 3600.0, kind: "arc_floor", pos: (232.0, -96.0), params: {"length": 64.0, "offset": 0.0}),
-        (at: 3620.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 3684.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 3720.0, kind: "burrower", pos: (168.0, -90.0)),
-        (at: 3720.0, kind: "kite", pos: (40.0, 128.0), params: {"size": 3}),
-        (at: 3748.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 3760.0, kind: "scenery:c3_pillar", pos: (168.0, -48.0), params: {"z": -62.0}),
-        (at: 3812.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 3876.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 3940.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        // 1:23 twist: crumbling gantries over arc floors, a Burrower beyond, a Kite trio -> Formation bonus
+        (at: 2824.0, kind: "arc_floor", pos: (232.0, -96.0), params: {"length": 64.0, "offset": 0.0}),
+        (at: 2844.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        (at: 2908.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        (at: 2944.0, kind: "burrower", pos: (168.0, -90.0)),
+        (at: 2944.0, kind: "kite", pos: (40.0, 128.0), params: {"size": 3}),
+        (at: 2972.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        (at: 2984.0, kind: "scenery:c3_pillar", pos: (168.0, -48.0), params: {"z": -62.0}),
+        (at: 3036.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        (at: 3100.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        (at: 3164.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
 
-        // 1:55 breathe: out of the hall. The scroll returns to 44 px/s.
-        (at: 4004.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
-        (at: 4035.04, kind: "scenery:c3_pipe", pos: (176.0, 4.0), params: {"depth": 0.5, "repeat": 2, "every": 64.0}),
+        // 1:35 breathe: out of the hall. The scroll returns to 44 px/s.
+        (at: 3228.0, kind: "scenery:c3_hall_wall", pos: (192.0, 0.0), params: {"depth": 0.6}),
+        (at: 3259.04, kind: "scenery:c3_pipe", pos: (176.0, 4.0), params: {"depth": 0.5, "repeat": 2, "every": 64.0}),
 
-        // 1:56 calm: Restart Point
+        // 1:36 calm: Restart Point
 
-        // 1:58 test: the gauntlet, Sentries high and low, a Dropper, a Mote cloud -> F
-        (at: 4136.0, kind: "sentry", pos: (272.0, -47.0)),
-        (at: 4216.0, kind: "sentry", pos: (200.0, -87.0)),
-        (at: 4216.0, kind: "scenery:c3_strut", pos: (164.0, -80.0), params: {"z": -61.0}),
-        (at: 4267.82, kind: "scenery:c3_pipe", pos: (176.0, 4.0), params: {"depth": 0.5, "repeat": 1, "every": 64.0}),
-        (at: 4272.0, kind: "scenery:c3_strut", pos: (164.0, -80.0), params: {"z": -61.0}),
-        (at: 4336.0, kind: "dropper", pos: (184.0, 72.0)),
-        (at: 4496.0, kind: "mote", pos: (120.0, 128.0), params: {"size": 8, "drop": "F"}),
-        (at: 4541.64, kind: "scenery:c3_cable", pos: (176.0, 40.0), params: {"depth": 0.5}),
-        (at: 4806.92, kind: "scenery:c3_pipe", pos: (176.0, 28.0), params: {"depth": 0.5, "repeat": 1, "every": 64.0}),
-        (at: 5009.8, kind: "scenery:c3_pipe", pos: (176.0, 28.0), params: {"depth": 0.5, "repeat": 2, "every": 64.0}),
+        // 1:38 test: the gauntlet, Sentries high and low, a Dropper, a Mote cloud -> F
+        (at: 3360.0, kind: "sentry", pos: (272.0, -47.0)),
+        (at: 3440.0, kind: "sentry", pos: (200.0, -87.0)),
+        (at: 3440.0, kind: "scenery:c3_strut", pos: (164.0, -80.0), params: {"z": -61.0}),
+        (at: 3491.82, kind: "scenery:c3_pipe", pos: (176.0, 4.0), params: {"depth": 0.5, "repeat": 1, "every": 64.0}),
+        (at: 3496.0, kind: "scenery:c3_strut", pos: (164.0, -80.0), params: {"z": -61.0}),
+        (at: 3560.0, kind: "dropper", pos: (184.0, 72.0)),
+        (at: 3632.0, kind: "mote", pos: (120.0, 128.0), params: {"size": 8, "drop": "F"}),
+        (at: 3677.64, kind: "scenery:c3_cable", pos: (176.0, 40.0), params: {"depth": 0.5}),
+        (at: 3822.92, kind: "scenery:c3_pipe", pos: (176.0, 28.0), params: {"depth": 0.5, "repeat": 1, "every": 64.0}),
+        (at: 3905.8, kind: "scenery:c3_pipe", pos: (176.0, 28.0), params: {"depth": 0.5, "repeat": 2, "every": 64.0}),
 
-        // 2:20 Standoff: the Strider
-        (at: 5116.0, kind: "standoff", pos: (0.0, 0.0), params: {"max_seconds": 22.0, "drop": "W", "waves": [{"after": 0.5, "kind": "strider", "pos": (192.0, -72.0)}, {"after": 8.0, "kind": "skitter", "pos": (-176.0, -92.0), "params": {"size": 4}}, {"after": 14.0, "kind": "kite", "pos": (40.0, 128.0), "params": {"size": 3}}]}),
+        // 1:53 Standoff: the Strider
+        (at: 4012.0, kind: "standoff", pos: (0.0, 0.0), params: {"max_seconds": 22.0, "drop": "W", "waves": [{"after": 0.5, "kind": "strider", "pos": (192.0, -72.0)}, {"after": 8.0, "kind": "skitter", "pos": (-176.0, -92.0), "params": {"size": 4}}, {"after": 14.0, "kind": "kite", "pos": (40.0, 128.0), "params": {"size": 3}}]}),
 
-        // 2:43 run-out: the deck ends, the ground rises to the Spire's base. No enemies.
-        (at: 5255.84, kind: "scenery:c3_pipe", pos: (176.0, 4.0), params: {"depth": 0.5, "repeat": 2, "every": 64.0}),
-        (at: 5473.32, kind: "scenery:c3_pipe", pos: (176.0, 28.0), params: {"depth": 0.5, "repeat": 2, "every": 64.0}),
+        // 2:16 run-out: the deck ends, the ground rises to the Spire's base. No enemies.
 
-        // 2:57 end: the tower's wall fills the right of the screen. Stage clear.
-        (at: 5732.0, kind: "scenery:c3_tower_wall", pos: (112.0, 0.0), params: {"z": -55.0}),
+        // 2:22 end: the tower's wall fills the right of the screen. Stage clear.
+        (at: 4308.0, kind: "scenery:c3_tower_wall", pos: (112.0, 0.0), params: {"z": -55.0}),
     ],
 )

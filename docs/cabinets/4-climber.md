@@ -27,8 +27,8 @@ Naming).
 Stages "a little long" and "a little easy", and its firing "a little much",
 while the scrolling was "great". This doc takes both lessons from the start:
 
-- **Stages of 2:45 and 2:55,** inside the 2.5–3 minutes Cabinet 1 moved to.
-  #67 settled that every Cabinet follows (DESIGN.md now says so).
+- **Stages of 2:22 and 2:25,** inside the 2–2.5 minutes every Cabinet runs
+  (#67 set the rule at 2.5–3 and #98 tightened it; DESIGN.md says so).
 - **A weaker gun than Cabinet 3's:** gun 2 fires 10 volleys/s, not 12, so
   typical power is about 17% lower (see [Damage budget](#damage-budget)).
 
@@ -272,10 +272,10 @@ from nothing again, so the first drop comes in the first 10 s.
 
 | When | Perfect | Typical |
 |---|---|---|
-| Stage 1, 0:46 (first Picket) | Gun 2 + Canopy: 10 | Gun 2: 10 |
-| Stage 1, 1:12 (first Standoff) | Gun 3 + Canopy: narrow 10, large 30 | Gun 2: 10 |
+| Stage 1, 0:32 (first Picket) | Gun 2 + Canopy: 10 | Gun 2: 10 |
+| Stage 1, 0:56 (first Standoff) | Gun 3 + Canopy: narrow 10, large 30 | Gun 2: 10 |
 | Stage 2, 0:00 | Gun 4 + Canopy, Jet, Ward: narrow 20, large 40 | Gun 3: narrow 10, large 30 |
-| Stage 2, 2:13 (the Winch) | Gun 4 + all five | Gun 3 + Mag boots |
+| Stage 2, 1:43 (the Winch) | Gun 4 + all five | Gun 3 + Mag boots |
 
 Time-to-kill targets by role, as in Cabinets 1–3:
 
@@ -589,36 +589,36 @@ into a forced fall.
   - The tower face: Girder plating with Indigo seams, catwalks for ledges,
     and service ladders.
 - **Scroll:** 14 px/s throughout (Stage file).
-- **Length:** 1,974 px of climb. That is 141 s of rising plus two Standoffs
-  of 12 s each: **2:45**.
-- **Restart Points:** 0:00 (height 0), 0:42 (588), 1:25 (1,016, just after
-  the first Standoff), 2:06 (1,592).
+- **Length:** 1,662 px of climb. That is 119 s of rising plus two Standoffs
+  of 12 s each: **2:22** (#98; it was 2:45).
+- **Restart Points:** 0:00 (height 0), 0:28 (396), 1:08 (792, just after
+  the first Standoff), 1:45 (1,304).
 - **Power-ups, in order:** G C G J W G.
 
 | Time | Height | Beat | What happens |
 |---|---|---|---|
 | 0:00 | 0 | calm | Restart Point. The first landing. The music starts. |
 | 0:04 | 56 | teach | A Flit trio crosses from the right → **G** (gun 2). |
-| 0:13 | 176 | teach | The first ladder and thin ledges, with a Limpet pair crawling a ledge above. |
-| 0:19 | 272 | test | Limpets on two ledges and a Flit trio from the left → Formation bonus. |
-| 0:28 | 392 | teach | The first Scrap, one piece, then a Flit trio → **C**. |
-| 0:38 | 532 | breathe | A short ladder run with nothing on it. |
-| 0:42 | 588 | calm | **Restart Point.** A landing. |
-| 0:43 | 600 | teach | One Picket on a catwalk. The crouch lesson, again. |
-| 0:46 | 648 | test | Pickets on two levels, with a ladder between them that neither covers → **G** (gun 3). |
-| 1:03 | 880 | teach | One Vent in the face above the route. Aim up. |
-| 1:12 | 1,008 | Standoff | **The First Landing** (12 s): Flit trios from both sides, a Plumb from above, then a Limpet pair. Clear: Formation bonus and the time bonus. |
-| 1:24 | 1,008 | — | The scroll resumes. |
-| 1:25 | 1,016 | calm | **Restart Point.** |
-| 1:27 | 1,048 | teach | One Plumb, then a scrapfall around a second → **J**. |
-| 1:37 | 1,184 | teach | One Pitcher on a ledge above, with Limpets below it → **W**. |
-| 1:47 | 1,336 | twist | Vents in a column over a ladder run, with Flits rising from below (chevrons) → Formation bonus. |
-| 2:02 | 1,540 | breathe | A landing. |
-| 2:06 | 1,592 | calm | **Restart Point.** |
-| 2:06 | 1,600 | test | A Pitcher pair and a Picket on the ledge between them. |
-| 2:22 | 1,820 | Standoff | **The Lamp Deck** (12 s): Flits, Plumbs and a scrapfall around a wide landing under the tower's warning lamps → **G** (gun 4). |
-| 2:35 | 1,832 | run-out | The scroll resumes. A clear ladder run, no enemies. The first grey of dawn shows at the horizon. |
-| 2:45 | 1,974 | end | The scroll ends at a landing: Stage clear (bonuses paid). |
+| 0:08 | 112 | teach | The first ladder and thin ledges, with a Limpet pair crawling a ledge above. |
+| 0:10 | 144 | test | Limpets on two ledges and a Flit trio from the left → Formation bonus. |
+| 0:18 | 264 | teach | The first Scrap, one piece, then a Flit trio → **C**. |
+| 0:24 | 348 | breathe | A short ladder run with nothing on it. |
+| 0:28 | 396 | calm | **Restart Point.** A landing. |
+| 0:29 | 408 | teach | One Picket on a catwalk. The crouch lesson, again. |
+| 0:32 | 456 | test | Pickets on two levels, with a ladder between them that neither covers → **G** (gun 3). |
+| 0:49 | 688 | teach | One Vent in the face above the route. Aim up. |
+| 0:56 | 784 | Standoff | **The First Landing** (12 s): Flit trios from both sides, a Plumb from above, then a Limpet pair. Clear: Formation bonus and the time bonus. |
+| 1:08 | 784 | — | The scroll resumes. |
+| 1:08 | 792 | calm | **Restart Point.** |
+| 1:10 | 824 | teach | One Plumb, then a scrapfall around a second → **J**. |
+| 1:20 | 960 | teach | One Pitcher on a ledge above, with Limpets below it → **W**. |
+| 1:31 | 1,112 | twist | Vents in a column over a ladder run, with Flits rising from below (chevrons) → Formation bonus. |
+| 1:41 | 1,252 | breathe | A landing. |
+| 1:45 | 1,304 | calm | **Restart Point.** |
+| 1:45 | 1,312 | test | A Pitcher pair and a Picket on the ledge between them. |
+| 2:01 | 1,532 | Standoff | **The Lamp Deck** (12 s): Flits, Plumbs and a scrapfall around a wide landing under the tower's warning lamps → **G** (gun 4). |
+| 2:14 | 1,544 | run-out | The scroll resumes. A clear ladder run, no enemies. The first grey of dawn shows at the horizon. |
+| 2:22 | 1,662 | end | The scroll ends at a landing: Stage clear (bonuses paid). |
 
 A perfect player leaves Stage 1 with gun 4, Canopy, Jet and the Ward. A
 typical player finishes at gun 3 with one or two of the others.
@@ -634,37 +634,37 @@ typical player finishes at gun 3 with one or two of the others.
 - **What's new:** gusts, crumbling ledges, Sweepers, Motes and the Winch.
   Bullets 15% faster. Breathers of about 4 s.
 - **Scroll:** 16 px/s throughout (Stage file).
-- **Length:** 2,256 px of climb. That is 141 s of rising plus two Standoffs
-  of 12 s and 22 s: **2:55**.
-- **Restart Points:** 0:00 (0), 0:42 (672), 1:17 (1,040, just after the
-  first Standoff), 1:58 (1,696).
+- **Length:** 1,776 px of climb. That is 111 s of rising plus two Standoffs
+  of 12 s and 22 s: **2:25** (#98; it was 2:55).
+- **Restart Points:** 0:00 (0), 0:27 (432), 0:59 (752, just after the
+  first Standoff), 1:28 (1,216).
 - **Power-ups, in order:** M G W C J W G. For a perfect player most are
   medals; M is new.
 
 | Time | Height | Beat | What happens |
 |---|---|---|---|
 | 0:00 | 0 | calm | Restart Point. A landing above the night's last cloud layer. |
-| 0:04 | 64 | teach | A Flit trio → **M**. |
-| 0:06 | 96 | teach | The first gust zone, nothing else. |
-| 0:20 | 328 | test | Crumbling ledges (wide ones, no gusts) with a Limpet pair → **G**. |
-| 0:31 | 496 | teach | A Mote cloud over a landing → **W**. |
-| 0:38 | 608 | breathe | Short. |
-| 0:42 | 672 | calm | **Restart Point.** |
-| 0:43 | 688 | teach | One Sweeper, alone, beside a ladder. |
-| 0:48 | 776 | test | A Sweeper with Pickets on the ledges either side → Formation bonus. |
-| 1:04 | 1,024 | Standoff | **The Wind Deck** (12 s): gusts over the landing (from 64 px above it, so they catch a jump), Flit trios from both sides, then two Plumbs. Clear: Formation bonus and the time bonus. |
-| 1:16 | 1,024 | — | The scroll resumes. |
-| 1:17 | 1,040 | calm | **Restart Point.** |
-| 1:20 | 1,088 | test | Pitchers over a run of crumbling ledges → **C**. |
-| 1:32 | 1,272 | twist | A gust zone during a scrapfall, with Vents in the face → **J**. |
-| 1:42 | 1,440 | test | A Mote cloud with Plumbs dropping. |
-| 1:54 | 1,632 | breathe | A landing. The Crown's beacon comes into view. |
-| 1:58 | 1,696 | calm | **Restart Point.** |
-| 1:58 | 1,704 | test | The gauntlet: a Sweeper, a Picket pair, a Pitcher and a gust zone → **W**. |
-| 2:09 | 1,872 | breathe | Short, on a ladder run. |
-| 2:13 | 1,936 | Standoff | **The Winch** (22 s, at exactly 20 s of scroll left): the Winch on the Crown's lower deck, with a Flit trio from each side at 7 s and 14 s → **G**. |
-| 2:35 | 1,936 | run-out | The scroll resumes. A last ladder up (20 s, 320 px), no enemies. The sun clears the cloud sea. |
-| 2:55 | 2,256 | end | The scroll ends on the Crown's deck: Stage clear (bonuses paid). The Ending (#28) follows. |
+| 0:01 | 19 | teach | A Flit trio → **M**. |
+| 0:01 | 25 | teach | The first gust zone, nothing else. |
+| 0:10 | 168 | test | Crumbling ledges (wide ones, no gusts) with a Limpet pair → **G**. |
+| 0:18 | 288 | teach | A Mote cloud over a landing → **W**. |
+| 0:23 | 372 | breathe | Short. |
+| 0:27 | 432 | calm | **Restart Point.** |
+| 0:28 | 448 | teach | One Sweeper, alone, beside a ladder. |
+| 0:30 | 488 | test | A Sweeper with Pickets on the ledges either side → Formation bonus. |
+| 0:46 | 736 | Standoff | **The Wind Deck** (12 s): gusts over the landing (from 64 px above it, so they catch a jump), Flit trios from both sides, then two Plumbs. Clear: Formation bonus and the time bonus. |
+| 0:58 | 736 | — | The scroll resumes. |
+| 0:59 | 752 | calm | **Restart Point.** |
+| 1:02 | 800 | test | Pitchers over a run of crumbling ledges → **C**. |
+| 1:09 | 920 | twist | A gust zone during a scrapfall, with Vents in the face → **J**. |
+| 1:16 | 1,024 | test | A Mote cloud with Plumbs dropping. |
+| 1:24 | 1,152 | breathe | A landing. The Crown's beacon comes into view. |
+| 1:28 | 1,216 | calm | **Restart Point.** |
+| 1:28 | 1,224 | test | The gauntlet: a Sweeper, a Picket pair, a Pitcher and a gust zone → **W**. |
+| 1:39 | 1,392 | breathe | Short, on a ladder run. |
+| 1:43 | 1,456 | Standoff | **The Winch** (22 s, at exactly 20 s of scroll left): the Winch on the Crown's lower deck, with a Flit trio from each side at 7 s and 14 s → **G**. |
+| 2:05 | 1,456 | run-out | The scroll resumes. A last ladder up (20 s, 320 px), no enemies. The sun clears the cloud sea. |
+| 2:25 | 1,776 | end | The scroll ends on the Crown's deck: Stage clear (bonuses paid). The Ending (#28) follows. |
 
 ## Scoring
 
@@ -690,6 +690,12 @@ Formation bonuses, the Stage clear and the no-miss bonus, but no Standoff
 time bonus: about **22.3k** for a perfect Stage 1 and **30.4k** for Stage 2
 (6,000 of it maxed medals, and the Winch's 5,000). Killing the Winch at
 gun 4 adds about 800 more in time bonus. Both are inside the targets.
+
+**Re-checked after the #98 trim:** unchanged. The trim removed ledges, ladder
+length and empty climb, but no enemy, Power-up or Standoff, so every score,
+bonus and Power-up count stands and the extra-life timing follows. Stage 1 is
+about 23 s and Stage 2 about 30 s shorter, so a strong player gets there
+sooner in wall time, at the same score.
 
 ## Sound and music (for #25)
 
@@ -756,8 +762,8 @@ new code only where Cabinet 4 differs.
     next foothold and counts a **rescue**. The Stage test fails if there are
     any. That makes the run a second check of rule 2, beside the timed
     route check.
-  - `scripts/stages-web.sh 4` plays both Stages. The clear comes at 2:45 and
-    2:55, a little sooner if the autopilot clears a Standoff early.
+  - `scripts/stages-web.sh 4` plays both Stages. The clear comes at 2:22 and
+    2:25, a little sooner if the autopilot clears a Standoff early.
 
 ### Gameplay decisions (#24)
 
@@ -810,7 +816,7 @@ change a rule above, the rule above now reads with this note.
 
 ## Stage files and art (for #25)
 
-- **Files:** `assets/stages/4-1.ron` (2:45) and `4-2.ron` (2:55), one line per
+- **Files:** `assets/stages/4-1.ron` (2:22) and `4-2.ron` (2:25), one line per
   beat of the tables above, each with its time in a comment, plus `ledges`,
   `ladders`, `gusts` and `route`.
 - **Enemy kinds and params:** `flit` (`side`, or `"from": "below"`),
@@ -896,8 +902,8 @@ too, or record why not:
 - Everything copied from Cabinet 3's Hero: the jump, run speed, hitboxes,
   and the gun's levels. If Cabinet 3's gun also proves too strong, the 10
   volleys/s here may need to come down further.
-- The Stage lengths. #67 settled it: every Cabinet runs 2.5–3 minutes
-  (DESIGN.md), and #88 trimmed Cabinets 2 and 3 to match.
+- The Stage lengths. #67 settled it at 2.5–3 minutes and #98 tightened it:
+  every Cabinet now runs 2–2.5 minutes (DESIGN.md).
 - The bullet caps (60 and 70 px/s) and the reaction-time reasoning.
 - Losing one gun level per life, and the rewind replaying Power-ups.
 - The role HP and time-to-kill targets, and the 22 s set-piece Standoff.
@@ -1010,8 +1016,9 @@ climber: (
   Cabinet 4.
 - **Shorter Stages and a weaker gun, from the Cabinet 1 playtest.** Cabinet 1
   was cut to under 3 minutes and its firepower lowered (#65); this Cabinet
-  starts there rather than waiting for its own playtest. The user rules on
-  the length for every Cabinet in #67.
+  starts there rather than waiting for its own playtest. The user ruled on
+  the length for every Cabinet in #67, then cut it again to 2–2.5 minutes
+  (#98).
 - **The summit sets up the Ending; it doesn't play it.** #28 decides what
   happens at the Crown.
 - **No new glossary terms.** "Route", "landing", "fall line" and "Standoff"
