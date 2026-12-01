@@ -73,6 +73,8 @@ pub struct KitTuning {
     pub big_explosion_hit_stop: f32,
     /// How explosions, smoke, debris and hit sparks look.
     pub blast: BlastTuning,
+    /// Seconds per step of the Power-up capsule's rim glint.
+    pub capsule_frame_seconds: f32,
 }
 
 /// The look of explosions and hit sparks (see `kit/effects.rs`). Arrays
@@ -197,6 +199,7 @@ impl Default for KitTuning {
             shake_on_big_explosion: 0.5,
             big_explosion_hit_stop: 0.07,
             blast: BlastTuning::default(),
+            capsule_frame_seconds: 0.06,
         }
     }
 }

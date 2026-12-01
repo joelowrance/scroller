@@ -60,6 +60,8 @@
             smoke_frame_seconds: 0.14,
             spark_frame_seconds: 0.04,
         ),
+        // The glint running round a Power-up capsule's rim: seconds per step.
+        capsule_frame_seconds: 0.06,
     ),
 
     // How the game looks around the play (docs/DESIGN.md, "Look and sound").

@@ -102,11 +102,14 @@ fn spawn_requested(
     stage: Res<StageRun>,
     mut requests: MessageReader<SpawnRequested>,
     mut sfx: MessageWriter<PlaySfx>,
+    sprites: Res<Sprites>,
 ) {
     for request in requests.read() {
         if let Some(power_up) = PowerUp::from_kind(&request.kind) {
             power_ups::spawn_capsule(
                 &mut commands,
+                &sprites,
+                tuning.kit.capsule_frame_seconds,
                 power_up,
                 request.pos,
                 stage.cursor.position,

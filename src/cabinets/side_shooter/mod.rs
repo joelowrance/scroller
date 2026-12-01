@@ -52,10 +52,18 @@ fn spawn_requested(
     mut commands: Commands,
     tuning: Res<Tuning>,
     mut requests: MessageReader<SpawnRequested>,
+    sprites: Res<Sprites>,
 ) {
     for request in requests.read() {
         if let Some(power_up) = PowerUp::from_kind(&request.kind) {
-            power_ups::spawn_capsule(&mut commands, power_up, request.pos, &tuning.side_shooter);
+            power_ups::spawn_capsule(
+                &mut commands,
+                &sprites,
+                tuning.kit.capsule_frame_seconds,
+                power_up,
+                request.pos,
+                &tuning.side_shooter,
+            );
         }
     }
 }
