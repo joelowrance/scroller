@@ -1,5 +1,5 @@
-# Flit, 10x8: a winged sliver. Foam outline, Girder hull, Rose eye.
-# Frames: wings up, wings level.
+# Flit, 10x8: a winged sliver. Foam outline, Girder hull with an Indigo
+# seam, Rose eye. Frames: wings up, level, down, level (one wingbeat).
 # Format: see README.md in this folder.
 
 5........5
@@ -7,15 +7,33 @@
 .535..535.
 ..533335..
 ..537735..
-..533335..
+..532235..
 ...5555...
 ..........
 
 ..........
 ..........
 5555..5555
-5333553335
-..537735..
-..533335..
+5323553235
+5553773555
+..532235..
+...5555...
+..........
+
+..........
+..........
+..........
+..555555..
+.53377335.
+5532332355
+55.5555.55
+5........5
+
+..........
+..........
+5555..5555
+5323553235
+5553773555
+..532235..
 ...5555...
 ..........

@@ -262,3 +262,83 @@ fn the_gallery_has_each_ledge_kind_a_gust_zone_and_a_sweeper() {
     assert!(!tower.ladders.is_empty() && !tower.gusts.is_empty());
     assert!(file.contains("kind: \"sweeper\""));
 }
+
+#[test]
+fn every_frame_an_enemy_shows_is_in_its_sprite() {
+    let w = tower();
+    let frames = |kind: Kind| {
+        // Frames are blocks of pixel rows between blank lines.
+        let text = crate::sprites::sprite_text(look::sprite(kind)).unwrap();
+        let rows: Vec<_> = text.lines().filter(|l| !l.starts_with('#')).collect();
+        rows.split(|l| l.trim().is_empty())
+            .filter(|block| !block.is_empty())
+            .count()
+    };
+    let mut brains = Vec::new();
+    for kind in [
+        Kind::Flit,
+        Kind::Limpet,
+        Kind::Scrap,
+        Kind::Picket,
+        Kind::Plumb,
+        Kind::Pitcher,
+    ] {
+        for (_, brain) in layout(kind, Vec2::new(-40.0, 0.0), &params("()"), 130.0, &w, &t()) {
+            brains.push((kind, brain));
+        }
+    }
+    let Some(Brain::Picket(p)) = brains
+        .iter()
+        .find(|(k, _)| *k == Kind::Picket)
+        .map(|(_, b)| b.clone())
+    else {
+        panic!("no Picket laid out");
+    };
+    for phase in [
+        brain::PicketPhase::Flash(0.1),
+        brain::PicketPhase::Burst(1, 0.1),
+    ] {
+        let mut p = p.clone();
+        p.phase = phase;
+        brains.push((Kind::Picket, Brain::Picket(p)));
+    }
+    brains.push((
+        Kind::Canister,
+        Brain::Canister(Canister {
+            vel: Vec2::ZERO,
+            gravity: 0.0,
+        }),
+    ));
+    for (kind, brain) in &brains {
+        let have = frames(*kind);
+        for i in 0..200 {
+            let f = look::frame(brain, i as f32 * 0.013);
+            assert!(f < have, "{kind:?} shows frame {f} of {have}");
+        }
+    }
+    // The animations use every frame drawn for them.
+    let shown = |kind: Kind| {
+        let (_, brain) = brains.iter().find(|(k, _)| *k == kind).unwrap();
+        (0..200)
+            .map(|i| look::frame(brain, i as f32 * 0.013))
+            .max()
+            .unwrap()
+            + 1
+    };
+    assert_eq!(shown(Kind::Flit), frames(Kind::Flit), "the Flit's wingbeat");
+    assert_eq!(
+        shown(Kind::Scrap),
+        frames(Kind::Scrap),
+        "the Scrap's tumble"
+    );
+    assert_eq!(
+        shown(Kind::Canister),
+        frames(Kind::Canister),
+        "the canister's tumble"
+    );
+    assert_eq!(
+        shown(Kind::Picket),
+        frames(Kind::Picket) - 1,
+        "the Picket's walk"
+    );
+}
