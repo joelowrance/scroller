@@ -476,7 +476,10 @@ fn enemy_frames_follow_their_state() {
     let walk: Vec<_> = [0.0, 0.1, 0.2, 0.3, 0.34]
         .map(|c| look::frame_for(&skitter, c, false, 0.0, 0.0, &t))
         .into();
-    assert_eq!(walk, [(0, true), (1, true), (2, true), (3, true), (0, true)]);
+    assert_eq!(
+        walk,
+        [(0, true), (1, true), (2, true), (3, true), (0, true)]
+    );
     // A Dropper hovers on frames 0-1; its warning shows the same two
     // frames lit, 2-3.
     let dropper = Brain::Dropper(Dropper::new(&t));
@@ -510,10 +513,22 @@ fn every_enemy_sprite_exists_and_has_the_frames_its_look_uses() {
             .filter(|f| f.lines().any(|l| !l.starts_with('#') && !l.is_empty()))
             .count();
         let needed = match kind {
+            Kind::Strider => 6,
             Kind::Skitter | Kind::Kite | Kind::Dropper | Kind::Hauler => 4,
             Kind::Sentry | Kind::Tick => 3,
             _ => 2,
         };
         assert!(frames >= needed, "{name} has {frames} frames");
     }
+}
+
+#[test]
+fn a_striders_cab_wears_in_two_steps_as_its_core_is_shot() {
+    assert_eq!(look::strider_wear(120, 120), 0);
+    assert_eq!(look::strider_wear(80, 120), 0, "exactly 2/3 is still whole");
+    assert_eq!(look::strider_wear(79, 120), 1);
+    assert_eq!(look::strider_wear(40, 120), 1);
+    assert_eq!(look::strider_wear(39, 120), 2);
+    assert_eq!(look::strider_wear(0, 120), 2);
+    assert_eq!(look::strider_wear(5, 0), 0, "a zero max is treated as 1");
 }
