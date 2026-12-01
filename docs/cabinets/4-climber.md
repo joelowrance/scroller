@@ -918,6 +918,11 @@ change a rule above, the rule above now reads with this note.
   plain `scenery:` lines in the Stage files, so they can be moved by hand.
 - **Catwalks cast an Abyss shadow** on the face and their end braces are
   Abyss, since the old Indigo braces vanished against the Indigo plating.
+- **The dawn is one ramp, not three stripes.** `c4_dawn_band` has six
+  frames cut from a single dithered ramp (Peach at the horizon, up through
+  Indigo into the Abyss night). As the dawn rises, the rows switch frames by
+  `at`/`until` windows (one row, then two, then three), so the sky always
+  reads as one gradient. The sun is cut by three Indigo slits.
 
 ## Revisit after the playtests
 
