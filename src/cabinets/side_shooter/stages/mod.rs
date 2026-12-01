@@ -47,10 +47,27 @@ struct Column {
     ceiling: bool,
 }
 
+/// A tile of surface detail on a terrain column: the lip (`depth` 0) and
+/// the rock under it (`depth` 1 and 2), each a variant picked per column.
 #[derive(Component, Clone, Copy)]
 struct Lip {
     slot: i32,
     ceiling: bool,
+    depth: u8,
+    variants: usize,
+}
+
+/// The detail tiles from the surface inward: the lip, plate, then rock.
+const DETAIL_SPRITES: [&str; 3] = ["foundry-edge", "c1_foundry_plate", "c1_foundry_rock"];
+/// Tiles of detail under each terrain surface, the lip included.
+const DETAIL_DEPTH: u8 = DETAIL_SPRITES.len() as u8;
+
+/// Which variant a column shows at a depth: fixed per column, so the
+/// surface scrolls without flickering, and scattered so it doesn't repeat.
+fn variant(column: i32, depth: u8, variants: usize) -> usize {
+    let x = (column as u32).wrapping_mul(0x9E37_79B1) ^ u32::from(depth).wrapping_mul(0x85EB_CA77);
+    let x = x ^ (x >> 15);
+    (x.wrapping_mul(0x2C1B_3C6D) >> 16) as usize % variants.max(1)
 }
 
 fn spawn_stage(
@@ -79,15 +96,23 @@ fn spawn_stage(
                 Layer::Terrain,
                 DespawnOnExit(Screen::Playing),
             ));
-            let mut edge = sprites.sprite("foundry-edge", CABINET);
-            edge.flip_y = ceiling;
-            commands.spawn((
-                Lip { slot, ceiling },
-                edge,
-                Transform::from_xyz(0.0, 0.0, 3.1),
-                Visibility::Hidden,
-                DespawnOnExit(Screen::Playing),
-            ));
+            for depth in 0..DETAIL_DEPTH {
+                let name = DETAIL_SPRITES[usize::from(depth)];
+                let mut tile = sprites.sprite(name, CABINET);
+                tile.flip_y = ceiling;
+                commands.spawn((
+                    Lip {
+                        slot,
+                        ceiling,
+                        depth,
+                        variants: sprites.frame_count(name),
+                    },
+                    tile,
+                    Transform::from_xyz(0.0, 0.0, 3.1),
+                    Visibility::Hidden,
+                    DespawnOnExit(Screen::Playing),
+                ));
+            }
         }
     }
     commands.insert_resource(terrain(1));
@@ -121,13 +146,12 @@ fn place_terrain(
         ),
         Without<Lip>,
     >,
-    mut lips: Query<(&Lip, &mut Transform, &mut Visibility), Without<Column>>,
+    mut lips: Query<(&Lip, &mut Transform, &mut Sprite, &mut Visibility), Without<Column>>,
 ) {
     let position = stage.cursor.position;
     let top = super::enemies::brain::PLAY_TOP;
     let bottom = super::enemies::brain::PLAY_BOTTOM;
-    let place = |slot: i32, ceiling: bool| {
-        let c = terrain::column_for_slot(slot, position);
+    let place_column = |c: i32, ceiling: bool| {
         let s = c as f32 * TILE + TILE / 2.0;
         let x = terrain::screen_x(s, position).round();
         let (floor, roof) = terrain.heights_at(s);
@@ -138,8 +162,12 @@ fn place_terrain(
         };
         (x, from, to)
     };
+    let place = |slot: i32, ceiling: bool| {
+        let c = terrain::column_for_slot(slot, position);
+        (c, place_column(c, ceiling))
+    };
     for (column, mut t, mut sprite, mut hitbox, mut vis) in &mut columns {
-        let (x, from, to) = place(column.slot, column.ceiling);
+        let (_, (x, from, to)) = place(column.slot, column.ceiling);
         let height = (to - from).max(0.0);
         t.translation.x = x;
         t.translation.y = (from + to) / 2.0;
@@ -151,20 +179,27 @@ fn place_terrain(
             Visibility::Hidden
         });
     }
-    for (lip, mut t, mut vis) in &mut lips {
-        let (x, from, to) = place(lip.slot, lip.ceiling);
+    for (lip, mut t, mut sprite, mut vis) in &mut lips {
+        let (c, (x, from, to)) = place(lip.slot, lip.ceiling);
         t.translation.x = x;
-        // The surface tile sits just inside the terrain.
+        // The surface tile sits just inside the terrain, the rock under it.
+        let inset = TILE / 2.0 + f32::from(lip.depth) * TILE;
         t.translation.y = if lip.ceiling {
-            from + TILE / 2.0
+            from + inset
         } else {
-            to - TILE / 2.0
+            to - inset
         };
-        vis.set_if_neq(if to > from {
-            Visibility::Inherited
-        } else {
-            Visibility::Hidden
-        });
+        if let Some(atlas) = &mut sprite.texture_atlas {
+            atlas.index = variant(c, lip.depth, lip.variants);
+        }
+        let room = to - from;
+        vis.set_if_neq(
+            if room > 0.0 && room >= f32::from(lip.depth + 1) * TILE - 0.5 {
+                Visibility::Inherited
+            } else {
+                Visibility::Hidden
+            },
+        );
     }
 }
 

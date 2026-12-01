@@ -816,3 +816,9 @@ Decisions from the graphics pass. Gameplay, sizes and hitboxes are unchanged.
   the Foundry is carved into rises in over the last stretch, so Stage 1 leads
   into Stage 2's cliff mouth. Placement numbers are looks, kept as constants in
   `stages/scenery.rs`.
+- **Foundry terrain and backdrop.** Each terrain column shows three detail
+  tiles from its surface inward, each a variant fixed per column: the lip,
+  riveted plate whose seams join into one line, then rock. Below them the
+  terrain stays solid Slate, so it still reads as one wall. Five furnace
+  silhouettes in dithered Slate, with Rust glow in their windows, stand on
+  the bottom edge far behind the gantries. Terrain hitboxes are unchanged.
