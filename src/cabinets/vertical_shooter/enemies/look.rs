@@ -121,12 +121,22 @@ pub fn body(entity: &mut EntityCommands, kind: Kind, sprites: &Sprites, t: &Vert
 }
 
 /// The frame that shows an enemy's state this moment. Bellows and Loom cores
-/// have two frames per state, which alternate by `clock` (seconds).
-pub fn frame(kind: Kind, brain: &Brain, immune: bool, t: &EnemyTypes, clock: f32) -> Option<usize> {
+/// have two frames per state, which alternate by `clock` (seconds); a Loom
+/// core below half HP (`damaged`) shows its cracked pair.
+pub fn frame(
+    kind: Kind,
+    brain: &Brain,
+    immune: bool,
+    damaged: bool,
+    t: &EnemyTypes,
+    clock: f32,
+) -> Option<usize> {
     let warning = brain.telegraph(t);
     Some(match (kind, brain) {
         (Kind::Bellows, _) => warning as usize * 2 + phase(clock),
-        (Kind::LoomCore, _) => (!immune) as usize * 2 + phase(clock * 0.5),
+        (Kind::LoomCore, _) if immune => phase(clock * 0.5),
+        // Open, then cracked once it's below half HP.
+        (Kind::LoomCore, _) => (2 + damaged as usize * 2) + phase(clock * 0.5),
         (Kind::RiserPod | Kind::LoomShuttle, _) => warning as usize,
         (Kind::Silo, Brain::Silo(silo)) if silo.open(t) => 2,
         (Kind::Silo, _) => warning as usize,
@@ -235,11 +245,24 @@ mod tests {
     fn state_frames_fit_their_sprites() {
         // Two frames per state, alternating over time.
         assert_eq!(frames_in("c2_bellows"), 4);
-        assert_eq!(frames_in("c2_loom_core"), 4);
+        assert_eq!(frames_in("c2_loom_core"), 6);
         let shown: Vec<usize> = (0..20).map(|i| phase(i as f32 * 0.05)).collect();
         assert!(shown.contains(&0) && shown.contains(&1));
         // Shielded, open, then the shuttle's warning and wreck frames.
         assert!(frames_in("c2_loom_shuttle") >= 2);
         assert_eq!(frames_in("c2_silo"), 3);
+    }
+
+    #[test]
+    fn a_loom_core_cracks_below_half_hp() {
+        use crate::cabinets::vertical_shooter::enemies::brain::Wisp;
+        let t = EnemyTypes::default();
+        let brain = Brain::Wisp(Wisp::launched());
+        let core =
+            |immune, damaged, clock| frame(Kind::LoomCore, &brain, immune, damaged, &t, clock);
+        assert_eq!(core(true, false, 0.0), Some(0));
+        assert_eq!(core(false, false, 0.0), Some(2));
+        assert_eq!(core(false, true, 0.0), Some(4));
+        assert_eq!(core(false, true, LOOP_SECONDS * 2.0), Some(5));
     }
 }
