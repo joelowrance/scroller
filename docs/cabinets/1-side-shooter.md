@@ -809,3 +809,10 @@ Decisions from the graphics pass. Gameplay, sizes and hitboxes are unchanged.
 - **Hit flash.** The enemy entity keeps an invisible hull-coloured sprite, so
   the kit's explosion takes the hull colour and its white hit flash is shown
   as a white silhouette over the art.
+- **Low Tide backdrop.** Dusk clouds and a far coast in *dithered* Slate (the
+  dither reads as a darker in-between tone, so they sit behind the solid sea
+  stacks). Sea stacks, reefs, a wreck and the lighthouse are spread along the
+  whole Stage at uneven gaps, so nothing on the horizon repeats. The headland
+  the Foundry is carved into rises in over the last stretch, so Stage 1 leads
+  into Stage 2's cliff mouth. Placement numbers are looks, kept as constants in
+  `stages/scenery.rs`.
