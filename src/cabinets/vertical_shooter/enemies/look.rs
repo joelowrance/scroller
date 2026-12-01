@@ -1,7 +1,8 @@
 //! How Cabinet 2's enemies look: #15's `c2_*` sprites in the Cabinet
-//! palette, a Dusk shadow under every air enemy, and the frame that shows
-//! each enemy's state (a Bellows vent glowing, a Silo opening, a Loom core's
-//! shield). Nothing else draws enemies.
+//! palette (shaded and animated in #102), a Dusk shadow under every enemy,
+//! the idle loops, and the frame that shows each enemy's state (a Bellows
+//! vent glowing, a Silo opening, a Loom core's shield). Nothing else draws
+//! enemies.
 
 use std::f32::consts::FRAC_PI_2;
 
@@ -61,18 +62,39 @@ pub struct Turret;
 #[derive(Component)]
 pub struct EnemyShadow;
 
-/// Kinds whose two frames just loop (a shimmer or flicker).
-fn shimmers(kind: Kind) -> bool {
-    matches!(kind, Kind::Wisp | Kind::Mote)
+/// How long each frame of an enemy's idle loop shows.
+const LOOP_SECONDS: f32 = 0.12;
+
+/// Kinds whose frames just loop (a tail swaying, treads rolling, a node
+/// blinking), with how long each frame shows. Kinds with state frames loop
+/// inside each state instead (see [`frame`]).
+fn idle_loop(kind: Kind) -> Option<(usize, f32)> {
+    Some(match kind {
+        Kind::Wisp => (4, 0.1),
+        Kind::Mote => (2, LOOP_SECONDS),
+        Kind::Swift => (2, 0.08),
+        Kind::Crawler => (2, 0.15),
+        Kind::TetherBalloon => (2, 0.4),
+        _ => return None,
+    })
+}
+
+/// Which frame of a two-frame loop shows at `clock` seconds.
+fn phase(clock: f32) -> usize {
+    (clock / LOOP_SECONDS) as usize % 2
 }
 
 /// Draws an enemy of `kind` on `entity`: its sprite, a turret on a Crawler,
-/// and a shadow under anything that flies.
+/// a shadow under anything that flies and a contact shadow under ground
+/// targets.
 pub fn body(entity: &mut EntityCommands, kind: Kind, sprites: &Sprites, t: &VerticalShooterTuning) {
     let name = sprite_name(kind);
     entity.insert(sprites.sprite(name, CABINET));
-    if shimmers(kind) {
-        entity.insert(SpriteAnimation::looping([0, 1], 0.12));
+    if let Some((frames, seconds)) = idle_loop(kind) {
+        entity.insert(SpriteAnimation::looping(
+            (0..frames).collect::<Vec<_>>(),
+            seconds,
+        ));
     }
     let offset = vec2(t.look.shadow_offset);
     entity.with_children(|c| {
@@ -83,28 +105,29 @@ pub fn body(entity: &mut EntityCommands, kind: Kind, sprites: &Sprites, t: &Vert
                 Transform::from_xyz(0.0, 0.0, 0.1),
             ));
         }
-        if !kind.on_ground() || kind == Kind::RiserPod {
-            // A pod starts on its pad, its shadow under it.
-            let at = if kind == Kind::RiserPod {
-                Vec2::ZERO
-            } else {
-                offset
-            };
-            c.spawn((
-                EnemyShadow,
-                sprites.shadow(name, 0, DUSK.with_alpha(0.85)),
-                Transform::from_xyz(at.x, at.y, 1.5 - kind.z()),
-            ));
-        }
+        // A pod starts on its pad, its shadow under it; other ground
+        // targets cast a short contact shadow on the Clay.
+        let at = match kind {
+            Kind::RiserPod => Vec2::ZERO,
+            k if k.on_ground() => vec2(t.look.ground_shadow_offset),
+            _ => offset,
+        };
+        c.spawn((
+            EnemyShadow,
+            sprites.shadow(name, 0, DUSK.with_alpha(0.85)),
+            Transform::from_xyz(at.x, at.y, 1.5 - kind.z()),
+        ));
     });
 }
 
-/// The frame that shows an enemy's state this moment.
-pub fn frame(kind: Kind, brain: &Brain, immune: bool, t: &EnemyTypes) -> Option<usize> {
+/// The frame that shows an enemy's state this moment. Bellows and Loom cores
+/// have two frames per state, which alternate by `clock` (seconds).
+pub fn frame(kind: Kind, brain: &Brain, immune: bool, t: &EnemyTypes, clock: f32) -> Option<usize> {
     let warning = brain.telegraph(t);
     Some(match (kind, brain) {
-        (Kind::Bellows | Kind::RiserPod, _) => warning as usize,
-        (Kind::LoomCore, _) => (!immune) as usize,
+        (Kind::Bellows, _) => warning as usize * 2 + phase(clock),
+        (Kind::LoomCore, _) => (!immune) as usize * 2 + phase(clock * 0.5),
+        (Kind::RiserPod | Kind::LoomShuttle, _) => warning as usize,
         (Kind::Silo, Brain::Silo(silo)) if silo.open(t) => 2,
         (Kind::Silo, _) => warning as usize,
         _ => return None,
@@ -161,4 +184,62 @@ pub fn crosshair(sprites: &Sprites) -> impl Bundle {
 /// A flak burst: a Volt flash the size of its hit zone.
 pub fn burst(radius: f32) -> impl Bundle {
     Sprite::from_color(VOLT.with_alpha(0.7), Vec2::splat(radius * 2.0))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const KINDS: [Kind; 12] = [
+        Kind::Wisp,
+        Kind::Swift,
+        Kind::Bellows,
+        Kind::LoomCore,
+        Kind::LoomShuttle,
+        Kind::Crawler,
+        Kind::Silo,
+        Kind::RiserLauncher,
+        Kind::RiserPod,
+        Kind::Flak,
+        Kind::Mote,
+        Kind::TetherBalloon,
+    ];
+
+    /// Frames in a sprite file: blocks of grid lines between blank lines.
+    fn frames_in(name: &str) -> usize {
+        let path = format!("{}/assets/sprites/{name}.txt", env!("CARGO_MANIFEST_DIR"));
+        let text = std::fs::read_to_string(&path).expect("enemy sprite file");
+        let mut frames = 0;
+        let mut in_frame = false;
+        for line in text.lines().filter(|l| !l.starts_with('#')) {
+            let grid = !line.trim().is_empty();
+            if grid && !in_frame {
+                frames += 1;
+            }
+            in_frame = grid;
+        }
+        frames
+    }
+
+    #[test]
+    fn idle_loops_fit_their_sprites() {
+        for kind in KINDS {
+            if let Some((frames, seconds)) = idle_loop(kind) {
+                assert_eq!(frames, frames_in(sprite_name(kind)), "{kind:?}");
+                assert!(seconds > 0.0);
+            }
+        }
+    }
+
+    #[test]
+    fn state_frames_fit_their_sprites() {
+        // Two frames per state, alternating over time.
+        assert_eq!(frames_in("c2_bellows"), 4);
+        assert_eq!(frames_in("c2_loom_core"), 4);
+        let shown: Vec<usize> = (0..20).map(|i| phase(i as f32 * 0.05)).collect();
+        assert!(shown.contains(&0) && shown.contains(&1));
+        // Shielded, open, then the shuttle's warning and wreck frames.
+        assert!(frames_in("c2_loom_shuttle") >= 2);
+        assert_eq!(frames_in("c2_silo"), 3);
+    }
 }

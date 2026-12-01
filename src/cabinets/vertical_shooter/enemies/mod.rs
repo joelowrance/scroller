@@ -72,8 +72,8 @@ pub enum Kind {
 }
 
 impl Kind {
-    /// Ground targets never touch the Wren and cast no shadow. A Riser pod
-    /// starts on the ground and takes off later.
+    /// Ground targets never touch the Wren and cast only a short contact
+    /// shadow. A Riser pod starts on the ground and takes off later.
     pub fn on_ground(self) -> bool {
         matches!(
             self,
@@ -741,7 +741,7 @@ fn show_parts(
     let t = &tt.enemies;
     for (enemy, brain, immune, mut sprite, mut transform) in &mut enemies {
         if let (Some(frame), Some(atlas)) = (
-            look::frame(enemy.kind, &brain.0, immune, t),
+            look::frame(enemy.kind, &brain.0, immune, t, enemy.clock),
             &mut sprite.texture_atlas,
         ) {
             atlas.index = frame;

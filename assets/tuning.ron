@@ -137,7 +137,7 @@
     vertical_shooter: (
         enemy_gallery: false,
         stage2_bullet_speed_scale: 1.15,
-        look: (shadow_offset: (6.0, -6.0)),
+        look: (shadow_offset: (6.0, -6.0), ground_shadow_offset: (2.0, -2.0)),
         hero: (
             hitbox: (4.0, 4.0), speed: 100.0, speed_step: 20.0, edge_margin: 4.0,
             start: (0.0, -80.0), entry_from_y: -136.0, entry_seconds: 1.0,

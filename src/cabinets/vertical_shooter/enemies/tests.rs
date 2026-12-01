@@ -119,12 +119,11 @@ fn of_kind(app: &mut App, kind: Kind) -> Vec<(Entity, Vec2, Layer)> {
 /// Puts a still Hero shot on each enemy for one frame.
 fn shoot(app: &mut App, targets: &[Entity]) {
     for &e in targets {
-        let at = app
-            .world()
-            .get::<Transform>(e)
-            .unwrap()
-            .translation
-            .truncate();
+        // A target already destroyed takes no more shots.
+        let Some(transform) = app.world().get::<Transform>(e) else {
+            continue;
+        };
+        let at = transform.translation.truncate();
         app.world_mut().spawn(projectile(
             Layer::HeroShot,
             at,
@@ -460,7 +459,9 @@ fn enemy_events_play_their_sounds() {
         .iter()
         .map(|s| s.0)
         .collect();
-    for _ in 0..60 {
+    // Well over a shuttle's HP: a shot can land on another enemy first,
+    // depending on the order the enemies are stored in.
+    for _ in 0..2 * tuning().vertical_shooter.enemies.loom.shuttle_hp {
         shoot(&mut app, &shuttles);
     }
     run(&mut app, 3.0);
