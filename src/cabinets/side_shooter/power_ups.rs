@@ -12,15 +12,14 @@
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use super::palette;
 use super::tuning::{SideShooterTuning, vec2};
 use crate::audio::{PlaySfx, Sfx};
 use crate::cabinets::ScoreGained;
 use crate::display::{HALF_H, HALF_W};
 use crate::flow::Screen;
-use crate::font::{PixelText, text_at};
-use crate::kit::{DespawnOffscreen, Hitbox, Layer, Pickup, PickupCollected};
+use crate::kit::{DespawnOffscreen, Hitbox, Layer, Pickup, PickupCollected, capsule_visual};
 use crate::screens::hud::{PowerUpReadout, PowerUpSlot};
+use crate::sprites::Sprites;
 use crate::tuning::Tuning;
 
 /// Spawn and pickup kinds for capsules start with this.
@@ -211,28 +210,10 @@ pub fn capsule_position(at: Vec2, t: &SideShooterTuning) -> Vec2 {
     )
 }
 
-/// The capsule's look: a Spark rim and a Foam letter on Night.
-/// Swap this for the sprite from #4 when it lands.
-fn capsule_visual(size: Vec2, letter: char) -> impl Bundle {
-    (
-        Sprite::from_color(palette::SPARK, size),
-        children![
-            (
-                Sprite::from_color(palette::NIGHT, size - 2.0),
-                Transform::from_xyz(0.0, 0.0, 0.1),
-            ),
-            text_at(
-                PixelText::new(letter.to_string(), palette::FOAM),
-                0.0,
-                0.0,
-                1
-            ),
-        ],
-    )
-}
-
 pub(super) fn spawn_capsule(
     commands: &mut Commands,
+    sprites: &Sprites,
+    frame_seconds: f32,
     power_up: PowerUp,
     at: Vec2,
     t: &SideShooterTuning,
@@ -244,7 +225,7 @@ pub(super) fn spawn_capsule(
     // pickup box around the Wren.
     let hitbox = size + vec2(t.power_up.pickup_box) - vec2(t.hero.hitbox);
     commands.spawn((
-        capsule_visual(size, power_up.letter()),
+        capsule_visual(sprites, super::CABINET, power_up.letter(), frame_seconds),
         Transform::from_translation(at.extend(6.0)),
         Pickup {
             kind: power_up.kind(),

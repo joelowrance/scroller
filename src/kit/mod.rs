@@ -27,6 +27,7 @@
 
 use bevy::prelude::*;
 
+pub mod capsule;
 pub mod clock;
 pub mod collision;
 pub mod combat;
@@ -37,6 +38,7 @@ pub mod scenery;
 pub mod stage;
 pub mod timeline;
 
+pub use capsule::capsule_visual;
 pub use clock::StageClock;
 pub use collision::TerrainHitbox;
 pub use collision::{Contact, Hitbox, Layer};

@@ -11,7 +11,6 @@ use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use super::WorldX;
-use super::palette;
 use super::terrain::{Terrain, screen_x, world_x};
 use super::tuning::{RunAndGunTuning, vec2};
 use crate::audio::{PlaySfx, Sfx};
@@ -19,9 +18,11 @@ use crate::cabinets::ScoreGained;
 use crate::cabinets::side_shooter::power_ups::{KIND_PREFIX, PLAY_TOP};
 use crate::display::{HALF_H, HALF_W};
 use crate::flow::Screen;
-use crate::font::{PixelText, text_at};
-use crate::kit::{DespawnOffscreen, Hitbox, Layer, Pickup, PickupCollected, StageRun};
+use crate::kit::{
+    DespawnOffscreen, Hitbox, Layer, Pickup, PickupCollected, StageRun, capsule_visual,
+};
 use crate::screens::hud::{PowerUpReadout, PowerUpSlot};
+use crate::sprites::Sprites;
 use crate::tuning::Tuning;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -205,27 +206,11 @@ pub(super) struct Capsule {
     age: f32,
 }
 
-fn capsule_visual(size: Vec2, letter: char) -> impl Bundle {
-    (
-        Sprite::from_color(palette::SPROUT, size),
-        children![
-            (
-                Sprite::from_color(palette::UMBER, size - 2.0),
-                Transform::from_xyz(0.0, 0.0, 0.1),
-            ),
-            text_at(
-                PixelText::new(letter.to_string(), palette::FOAM),
-                0.0,
-                0.0,
-                1
-            ),
-        ],
-    )
-}
-
 /// Spawns a capsule at screen position `at` (kept inside the screen).
 pub(super) fn spawn_capsule(
     commands: &mut Commands,
+    sprites: &Sprites,
+    frame_seconds: f32,
     power_up: PowerUp,
     at: Vec2,
     camera: f32,
@@ -237,7 +222,7 @@ pub(super) fn spawn_capsule(
     // Collected by the Hero's body box rather than its small hitbox.
     let hitbox = size + vec2(t.hero.body) - vec2(t.hero.hitbox);
     commands.spawn((
-        capsule_visual(size, power_up.letter()),
+        capsule_visual(sprites, super::CABINET, power_up.letter(), frame_seconds),
         Transform::from_xyz(x, y, 6.0),
         WorldX(world_x(x, camera)),
         Pickup {
