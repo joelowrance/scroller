@@ -289,6 +289,18 @@ pub fn frame_at(age: f32) -> usize {
 #[derive(Component, Default)]
 pub struct MarqueeLights {
     age: f32,
+    /// Where `age` starts each time the marquee shows.
+    start: f32,
+}
+
+impl MarqueeLights {
+    /// Lights that are already on when the marquee shows: no power-on
+    /// flicker, straight into the chase. For a machine that has been
+    /// running all along, such as the Cabinet just cleared.
+    pub fn already_on() -> Self {
+        let start = POWER_ON.len() as f32 * FLICKER_SECONDS;
+        Self { age: start, start }
+    }
 }
 
 fn strip(w: usize, h: usize, text: Option<&str>, style: Style, accent: Color) -> Vec<u8> {
@@ -373,13 +385,9 @@ fn light(
         if visible.get() {
             lights.age += time.delta_secs();
         } else {
-            lights.age = 0.0;
+            lights.age = lights.start;
         }
-        let frame = if visible.get() {
-            frame_at(lights.age)
-        } else {
-            0
-        };
+        let frame = frame_at(lights.age);
         if let Some(atlas) = sprite.texture_atlas.as_mut()
             && atlas.index != frame
         {
@@ -498,6 +506,15 @@ mod tests {
         // An empty frame has no letters.
         let empty = pixels(w, h, None, style, CABINETS[1].accent, Some(0));
         assert!(empty[((ty * w + tx) * 4)..][..3].iter().all(|c| *c < 120));
+    }
+
+    #[test]
+    fn lights_already_on_skip_the_flicker() {
+        let lights = MarqueeLights::already_on();
+        for i in 0..20 {
+            assert_ne!(frame_at(lights.start + i as f32 * 0.03), 0);
+        }
+        assert_eq!(frame_at(MarqueeLights::default().start), 0);
     }
 
     #[test]

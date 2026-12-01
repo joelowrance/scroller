@@ -7,7 +7,8 @@
 //!
 //! - [`GLIDE`]: overhead, in Cabinet 2's colours. The Wren eases from where
 //!   Stage 2-2 left it to the eject spot over the cloud sea, and a flak
-//!   crosshair closes on it ([`LOCK`]). "UPDRAFT CLEAR!" ([`CAPTION_1`]).
+//!   crosshair closes on it ([`LOCK`]). UPDRAFT's lit marquee over
+//!   "CLEAR!" ([`CAPTION_1`]).
 //! - [`HIT`]: the burst ([`Sfx::FinalHit`]), and the Wren shakes.
 //! - [`EJECT`]: the Hero pops out and up, toward the camera. The Wren spins
 //!   away below, trailing smoke, and is lost in the clouds ([`FALL`]).
@@ -36,10 +37,11 @@ use crate::cabinets::vertical_shooter::palette as two;
 use crate::display::{Backdrop, HALF_H, HALF_W};
 use crate::flow::{CardReason, Screen};
 use crate::font::{CELL_H, CELL_W, PixelText, text_at};
+use crate::presentation::marquee::MarqueeLights;
 use crate::sprites::Sprites;
 use crate::sprites::palette::{EXTRA, PALETTES, SHADE};
 
-use super::{Span, cleared, marquee, noise, subtitle};
+use super::{CLEARED, Span, marquee, noise, subtitle};
 
 /// Length of the whole sequence, in seconds.
 pub(super) const SECONDS: f32 = 6.0;
@@ -414,12 +416,19 @@ fn spawn(
             DespawnOnExit(Screen::CabinetTransition),
         ));
     };
-    caption(&cleared(1), CABINETS[1].accent, 44.0, 2, CAPTION_1);
+    caption(CLEARED, CABINETS[1].accent, 22.0, 2, CAPTION_1);
     caption(&subtitle(2), CABINETS[2].accent, 24.0, 1, CAPTION_2);
     commands.spawn((
         marquee(2, 52.0, &mut images, &mut layouts),
         Caption(CAPTION_2),
     ));
+    // The machine just cleared signs off, already lit.
+    commands
+        .spawn((
+            marquee(1, 52.0, &mut images, &mut layouts),
+            Caption(CAPTION_1),
+        ))
+        .insert(MarqueeLights::already_on());
 }
 
 fn set_at(transform: &mut Transform, at: Vec2) {

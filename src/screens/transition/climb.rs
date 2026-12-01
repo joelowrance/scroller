@@ -5,8 +5,8 @@
 //! constants below:
 //!
 //! - [`WALK`]: side-on, in Cabinet 3's colours. The Hero runs right along the
-//!   ground to the wall that fills the right of the screen. "UNDERFIELD
-//!   CLEAR!" ([`CAPTION_1`]).
+//!   ground to the wall that fills the right of the screen. UNDERFIELD's
+//!   lit marquee over "CLEAR!" ([`CAPTION_1`]).
 //! - [`JUMP`]: the Hero leaps onto the wall and grabs hold.
 //! - [`PAN`]: the Hero climbs and the view pans upward. The ground drops away
 //!   below; the wall, the Hero and the backdrop cross-fade into Cabinet 4's
@@ -25,9 +25,10 @@ use crate::cabinets::CABINETS;
 use crate::display::{Backdrop, HALF_W};
 use crate::flow::{CardReason, Screen};
 use crate::font::{CELL_H, CELL_W, PixelText, text_at};
+use crate::presentation::marquee::MarqueeLights;
 use crate::sprites::Sprites;
 
-use super::{Span, cleared, marquee, subtitle};
+use super::{CLEARED, Span, marquee, subtitle};
 
 /// Length of the whole sequence, in seconds.
 pub(super) const SECONDS: f32 = 5.5;
@@ -216,12 +217,19 @@ fn spawn(
             DespawnOnExit(Screen::CabinetTransition),
         ));
     };
-    caption(&cleared(FROM), CABINETS[FROM].accent, 70.0, 2, CAPTION_1);
+    caption(CLEARED, CABINETS[FROM].accent, 44.0, 2, CAPTION_1);
     caption(&subtitle(TO), CABINETS[TO].accent, 46.0, 1, CAPTION_2);
     commands.spawn((
         marquee(TO, 74.0, &mut images, &mut layouts),
         Caption(CAPTION_2),
     ));
+    // The machine just cleared signs off, already lit.
+    commands
+        .spawn((
+            marquee(FROM, 74.0, &mut images, &mut layouts),
+            Caption(CAPTION_1),
+        ))
+        .insert(MarqueeLights::already_on());
 }
 
 fn update(
