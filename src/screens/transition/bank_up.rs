@@ -315,13 +315,13 @@ fn spawn(
     caption(CLEARED, one::SPARK, 10.0, 2, CAPTION_1);
     caption(&subtitle(1), two::ORCHID, 24.0, 1, CAPTION_2);
     commands.spawn((
-        marquee(1, 52.0, &mut images, &mut layouts),
+        marquee(1, 0.0, 52.0, &mut images, &mut layouts),
         Caption(CAPTION_2),
     ));
     // The machine just cleared signs off, already lit.
     commands
         .spawn((
-            marquee(0, 40.0, &mut images, &mut layouts),
+            marquee(0, 0.0, 40.0, &mut images, &mut layouts),
             Caption(CAPTION_1),
         ))
         .insert(MarqueeLights::already_on());

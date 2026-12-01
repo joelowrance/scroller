@@ -39,13 +39,14 @@ fn subtitle(cabinet: usize) -> String {
     format!("CABINET {}  {}", cabinet + 1, CABINETS[cabinet].genre)
 }
 
-/// A Cabinet's lit marquee, centred at `y` over everything else and hidden
+/// A Cabinet's lit marquee, centred at (`x`, `y`) over everything else and hidden
 /// until its caption span shows it. It flickers on, for the incoming
 /// Cabinet; the one just cleared also gets
 /// [`MarqueeLights::already_on`](crate::presentation::marquee::MarqueeLights::already_on),
 /// since that machine has been running all along.
 fn marquee(
     cabinet: usize,
+    x: f32,
     y: f32,
     images: &mut Assets<Image>,
     layouts: &mut Assets<TextureAtlasLayout>,
@@ -58,7 +59,7 @@ fn marquee(
             images,
             layouts,
         ),
-        Transform::from_xyz(0.0, y.round(), 9.6),
+        Transform::from_xyz(x.round(), y.round(), 9.6),
         Visibility::Hidden,
         DespawnOnExit(crate::flow::Screen::CabinetTransition),
     )
