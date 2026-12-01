@@ -1,5 +1,6 @@
 #! background
-# Stage 1 ground under the top, 8x8: Bark-shot Ochre. Frames: plain, left lip, right lip.
+# Stage 1 ground under the top, 8x8: Bark-shot Ochre. Frames: plain, left lip, right lip,
+# 3-5 plain variants (terrain.rs picks one per tile).
 # Format: see README.md in this folder.
 
 22321223
@@ -28,3 +29,30 @@
 22222222
 22222222
 22122222
+
+22222222
+22232222
+22222222
+22221122
+22211222
+22222222
+32222222
+22222222
+
+22222222
+21222222
+22222232
+22222222
+22222222
+22112222
+22222222
+22223222
+
+22222222
+22222222
+22888222
+22811822
+22288222
+22222222
+22222212
+22222222

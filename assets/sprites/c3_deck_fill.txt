@@ -1,5 +1,6 @@
 #! background
-# Stage 2 under the deck, 8x8: Bark trench wall with Iron ribs. Frames: plain, left lip, right lip.
+# Stage 2 under the deck, 8x8: Bark trench wall with Iron ribs. Frames: plain, left lip, right lip,
+# 3-5 plain variants (terrain.rs picks one per tile).
 # Format: see README.md in this folder.
 
 22222222
@@ -27,4 +28,31 @@
 21812122
 21812122
 21812182
+22222222
+
+22222222
+21812181
+21812181
+21111181
+21812181
+21812181
+21812181
+22222222
+
+22222222
+21812181
+21812181
+23333332
+21812181
+21812181
+21812181
+22222222
+
+22222222
+21812181
+21812181
+21812181
+21812181
+21112181
+21812181
 22222222

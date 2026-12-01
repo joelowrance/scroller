@@ -193,11 +193,33 @@ impl StageTerrain {
                     } else {
                         &self.tiles.fill
                     };
-                    tile(at, row, sprite, lip);
+                    let frame = if lip == 0 { plain_frame(at, row) } else { lip };
+                    tile(at, row, sprite, frame);
                 }
             }
         }
         out
+    }
+}
+
+/// The plain frames of a terrain tile sprite: 0, then the variants 3-5
+/// after the two lips.
+const PLAIN_FRAMES: [usize; 4] = [0, 3, 4, 5];
+
+/// Which plain frame the tile at scroll position `at`, tile row `row`
+/// shows: half the tiles the base frame, the rest one of the three variants,
+/// picked by a hash of the position so a long flat stretch doesn't repeat
+/// and every replay of the Stage looks the same.
+fn plain_frame(at: f32, row: u32) -> usize {
+    let column = (at / TILE).round() as i64 as u64;
+    let mut h = column.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        ^ u64::from(row).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
+    h ^= h >> 29;
+    h = h.wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    h ^= h >> 32;
+    match h % 6 {
+        0..=2 => PLAIN_FRAMES[0],
+        v => PLAIN_FRAMES[v as usize - 2],
     }
 }
 
@@ -457,6 +479,26 @@ mod tests {
         let at = pieces[0].place(0.0, crate::cabinets::Scroll::Sideways);
         assert_eq!(at.x, -HALF_W + 4.0);
         assert_eq!(pieces[0].frame, 1, "a lip at the ground's start");
+    }
+
+    #[test]
+    fn plain_tiles_mix_the_base_and_its_variants_the_same_every_time() {
+        let frames: Vec<_> = (0..400).map(|c| plain_frame(c as f32 * TILE, 2)).collect();
+        for f in PLAIN_FRAMES {
+            let n = frames.iter().filter(|&&x| x == f).count();
+            assert!(n > 20, "frame {f} shows on {n} of 400 tiles");
+        }
+        assert!(frames.iter().all(|f| PLAIN_FRAMES.contains(f)));
+        assert_eq!(plain_frame(-320.0, 1), plain_frame(-320.0, 1));
+        // Every terrain tile sprite has the variant frames.
+        for name in ["c3_ground_top", "c3_ground_fill", "c3_deck", "c3_deck_fill"] {
+            let text = crate::sprites::sprite_text(name).unwrap();
+            let frames = text
+                .split("\n\n")
+                .filter(|f| f.lines().any(|l| !l.starts_with('#') && !l.is_empty()))
+                .count();
+            assert_eq!(frames, 6, "{name}");
+        }
     }
 
     fn terrain() -> Terrain {
