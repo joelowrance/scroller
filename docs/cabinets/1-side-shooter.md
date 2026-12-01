@@ -826,3 +826,7 @@ Decisions from the graphics pass. Gameplay, sizes and hitboxes are unchanged.
   (frames 4-5) pairs, chosen from the vertical steer. The Wren is level while
   it flies in. Other Cabinets keep using frames 0-1, so the shared sprite is
   unchanged for them.
+- **Terrain steps.** Where a terrain column stands taller than its neighbour,
+  its exposed side gets a 1 px Rust edge to match the Rust lip on top, so
+  steps read as edges rather than one flat Slate mass. It's drawn only, with
+  no collision.

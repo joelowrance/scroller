@@ -11,7 +11,7 @@ use crate::kit::{Hitbox, KitSet, Layer, StageRun, StageTimeline, stage_live};
 use crate::run::Session;
 use crate::tuning::Tuning;
 
-use super::palette::SLATE;
+use super::palette::{RUST, SLATE};
 use crate::sprites::Sprites;
 
 pub mod scenery;
@@ -96,6 +96,19 @@ fn spawn_stage(
                 Layer::Terrain,
                 DespawnOnExit(Screen::Playing),
             ));
+            for right in [false, true] {
+                commands.spawn((
+                    Side {
+                        slot,
+                        ceiling,
+                        right,
+                    },
+                    Sprite::from_color(RUST, Vec2::ONE),
+                    Transform::from_xyz(0.0, 0.0, 3.15),
+                    Visibility::Hidden,
+                    DespawnOnExit(Screen::Playing),
+                ));
+            }
             for depth in 0..DETAIL_DEPTH {
                 let name = DETAIL_SPRITES[usize::from(depth)];
                 let mut tile = sprites.sprite(name, CABINET);
@@ -131,6 +144,72 @@ fn scroll_scenery(
     scenery::rise(position, specks);
 }
 
+/// Where column `c` is drawn at a scroll position: its screen x, and the
+/// bottom and top of its floor or ceiling block.
+fn column_span(terrain: &Terrain, c: i32, ceiling: bool, position: f32) -> (f32, f32, f32) {
+    let s = c as f32 * TILE + TILE / 2.0;
+    let x = terrain::screen_x(s, position).round();
+    let (floor, roof) = terrain.heights_at(s);
+    let (from, to) = if ceiling {
+        (roof, super::enemies::brain::PLAY_TOP)
+    } else {
+        (super::enemies::brain::PLAY_BOTTOM, floor)
+    };
+    (x, from, to)
+}
+
+/// How much of a column's side shows past its neighbour, as the bottom and
+/// top of the exposed strip, or `None` where the neighbour is as tall.
+/// `mine` and `theirs` are `(from, to)` spans from [`column_span`].
+fn exposed_side(ceiling: bool, mine: (f32, f32), theirs: (f32, f32)) -> Option<(f32, f32)> {
+    let (from, to) = if ceiling {
+        // A ceiling hangs down to `from`; its side shows below the neighbour's.
+        (mine.0, theirs.0.min(mine.1))
+    } else {
+        // A floor rises to `to`; its side shows above the neighbour's.
+        (theirs.1.max(mine.0), mine.1)
+    };
+    (to - from >= 1.0).then_some((from, to))
+}
+
+/// A 1 px Rust edge down the side of a terrain column where it stands
+/// taller than its neighbour, so steps read as edges, not flat Slate.
+#[derive(Component, Clone, Copy)]
+struct Side {
+    slot: i32,
+    ceiling: bool,
+    /// The right side (toward the next column) or the left.
+    right: bool,
+}
+
+/// Places the side edges of every terrain column.
+fn place_terrain_sides(
+    stage: Res<StageRun>,
+    terrain: Res<Terrain>,
+    mut sides: Query<(&Side, &mut Transform, &mut Sprite, &mut Visibility)>,
+) {
+    let position = stage.cursor.position;
+    for (side, mut t, mut sprite, mut vis) in &mut sides {
+        let c = terrain::column_for_slot(side.slot, position);
+        let (x, from, to) = column_span(&terrain, c, side.ceiling, position);
+        let next = if side.right { c + 1 } else { c - 1 };
+        let (_, n_from, n_to) = column_span(&terrain, next, side.ceiling, position);
+        let Some((low, high)) = exposed_side(side.ceiling, (from, to), (n_from, n_to)) else {
+            vis.set_if_neq(Visibility::Hidden);
+            continue;
+        };
+        let edge = if side.right {
+            TILE / 2.0 - 0.5
+        } else {
+            0.5 - TILE / 2.0
+        };
+        t.translation.x = x + edge;
+        t.translation.y = (low + high) / 2.0;
+        sprite.custom_size = Some(Vec2::new(1.0, high - low));
+        vis.set_if_neq(Visibility::Inherited);
+    }
+}
+
 /// Places every terrain column for the current scroll position.
 #[allow(clippy::type_complexity)]
 fn place_terrain(
@@ -149,22 +228,9 @@ fn place_terrain(
     mut lips: Query<(&Lip, &mut Transform, &mut Sprite, &mut Visibility), Without<Column>>,
 ) {
     let position = stage.cursor.position;
-    let top = super::enemies::brain::PLAY_TOP;
-    let bottom = super::enemies::brain::PLAY_BOTTOM;
-    let place_column = |c: i32, ceiling: bool| {
-        let s = c as f32 * TILE + TILE / 2.0;
-        let x = terrain::screen_x(s, position).round();
-        let (floor, roof) = terrain.heights_at(s);
-        let (from, to) = if ceiling {
-            (roof, top)
-        } else {
-            (bottom, floor)
-        };
-        (x, from, to)
-    };
     let place = |slot: i32, ceiling: bool| {
         let c = terrain::column_for_slot(slot, position);
-        (c, place_column(c, ceiling))
+        (c, column_span(&terrain, c, ceiling, position))
     };
     for (column, mut t, mut sprite, mut hitbox, mut vis) in &mut columns {
         let (_, (x, from, to)) = place(column.slot, column.ceiling);
@@ -246,7 +312,7 @@ impl Plugin for StagesPlugin {
             (
                 (
                     scroll_scenery,
-                    place_terrain.run_if(resource_exists::<Terrain>),
+                    (place_terrain, place_terrain_sides).run_if(resource_exists::<Terrain>),
                 )
                     .after(KitSet::Timeline)
                     .before(KitSet::Move),
