@@ -33,9 +33,12 @@ marquee name big, it draws a lit marquee instead of plain text
 
 Where they show:
 
-- **Cabinet Transitions:** the incoming Cabinet's marquee replaces the old
-  plain caption. The "CABINET N  GENRE" line sits under it. The outgoing
-  "<MARQUEE> CLEAR!" line stays as text.
+- **Cabinet Transitions:** each one opens with the cleared Cabinet's
+  marquee signing off over "CLEAR!". It is already lit and chasing, with no
+  power-on flicker, because that machine has been running all along. Then
+  the incoming Cabinet's marquee flickers on over the "CABINET N  GENRE"
+  line. Every Transition reads as one machine finishing and the next one
+  switching on.
 - **Title:** a lit marquee in the logo's hot pink frames "ONE MORE CREDIT"
   and its tagline. Between the menu and "PRESS A" sits a row of the four
   Cabinets' marquees, small, as if the arcade's machines stood in a line.

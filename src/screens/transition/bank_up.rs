@@ -5,7 +5,7 @@
 //!
 //! - [`GLIDE`]: the Wren eases from where Stage 1-2 left it to the cruise
 //!   spot, the shaft's walls close in from above and below, and speed streaks
-//!   fade in. "STATIC TIDE CLEAR!" ([`CAPTION_1`]).
+//!   fade in. STATIC TIDE's lit marquee over "CLEAR!" ([`CAPTION_1`]).
 //! - [`BANK`]: the Wren pitches its nose up and settles again.
 //! - [`TURN`]: the scene turns 90°. Ceiling and floor become the shaft's side
 //!   walls, and the scroll runs downward.
@@ -27,7 +27,7 @@ use std::f32::consts::{FRAC_PI_2, PI};
 use bevy::color::Mix;
 use bevy::prelude::*;
 
-use super::{Span, cleared, into_cabinet_2, marquee, noise, subtitle};
+use super::{CLEARED, Span, into_cabinet_2, marquee, noise, subtitle};
 use crate::audio::{Song, TransitionMusic};
 use crate::cabinets::CABINETS;
 use crate::cabinets::side_shooter::WrenLastSeen;
@@ -37,6 +37,7 @@ use crate::cabinets::vertical_shooter::palette as two;
 use crate::display::{Backdrop, HALF_H, HALF_W};
 use crate::flow::{CardReason, Screen};
 use crate::font::{CELL_H, CELL_W, PixelText, text_at};
+use crate::presentation::marquee::MarqueeLights;
 use crate::sprites::Sprites;
 
 /// Length of the whole sequence, in seconds.
@@ -311,12 +312,19 @@ fn spawn(
             DespawnOnExit(Screen::CabinetTransition),
         ));
     };
-    caption(&cleared(0), one::SPARK, 44.0, 2, CAPTION_1);
+    caption(CLEARED, one::SPARK, 10.0, 2, CAPTION_1);
     caption(&subtitle(1), two::ORCHID, 24.0, 1, CAPTION_2);
     commands.spawn((
         marquee(1, 52.0, &mut images, &mut layouts),
         Caption(CAPTION_2),
     ));
+    // The machine just cleared signs off, already lit.
+    commands
+        .spawn((
+            marquee(0, 40.0, &mut images, &mut layouts),
+            Caption(CAPTION_1),
+        ))
+        .insert(MarqueeLights::already_on());
 }
 
 #[allow(clippy::too_many_arguments)]
