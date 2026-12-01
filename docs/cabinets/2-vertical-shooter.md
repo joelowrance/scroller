@@ -995,6 +995,17 @@ A second art pass over the #15 sprites, decided during #102.
 - Every background sprite still uses only Dusk, Plum, Steel and Clay, and
   carries the `#! background` mark.
 
+### Props and the Loom's damage (#102)
+
+- **Yard props:** the crane's boom is a truss (two Steel chords, Plum
+  diagonals, cross bars) with a hook block at its tip and a Dusk shadow on
+  the floor beside it. Scaffolds have Steel corner posts and two Clay plank
+  decks. The yard's far edge has the same striated cliff as the mesas.
+- **The Loom core cracks below half HP:** frames 4–5 are the open core with
+  Dusk cracks and Plum scorch across the armour, so the player can see the
+  set piece is going down. Each enemy now keeps the HP it spawned with to
+  tell. Nothing else about the Loom changes.
+
 ## Revisit after the Cabinet 1 playtest
 
 These numbers were copied from Cabinet 1, or set relative to it, before

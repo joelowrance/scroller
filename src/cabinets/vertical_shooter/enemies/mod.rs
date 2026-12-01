@@ -99,6 +99,8 @@ pub struct Enemy {
     on_screen: f32,
     /// Seconds alive, for blinking.
     clock: f32,
+    /// HP at spawn, so the look can show damage.
+    max_hp: u32,
 }
 
 #[derive(Component, Debug)]
@@ -336,6 +338,7 @@ fn spawn_enemy(
             kind,
             on_screen: 0.0,
             clock: 0.0,
+            max_hp: hp.max(1),
         },
         EnemyBrain(brain),
         EnemyPart,
@@ -721,6 +724,7 @@ fn show_parts(
         &Enemy,
         &EnemyBrain,
         Has<Immune>,
+        Option<&Health>,
         &mut Sprite,
         &mut Transform,
     )>,
@@ -739,9 +743,10 @@ fn show_parts(
 ) {
     let tt = &tuning.vertical_shooter;
     let t = &tt.enemies;
-    for (enemy, brain, immune, mut sprite, mut transform) in &mut enemies {
+    for (enemy, brain, immune, health, mut sprite, mut transform) in &mut enemies {
+        let damaged = health.is_some_and(|h| h.0 * 2 < enemy.max_hp);
         if let (Some(frame), Some(atlas)) = (
-            look::frame(enemy.kind, &brain.0, immune, t, enemy.clock),
+            look::frame(enemy.kind, &brain.0, immune, damaged, t, enemy.clock),
             &mut sprite.texture_atlas,
         ) {
             atlas.index = frame;
