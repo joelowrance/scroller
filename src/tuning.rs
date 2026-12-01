@@ -19,6 +19,8 @@ const EMBEDDED: &str = include_str!("../assets/tuning.ron");
 #[serde(default)]
 pub struct Tuning {
     pub starting_lives: u32,
+    /// The HUD draws at most 5 life diamonds (`LIFE_SLOTS` in
+    /// `screens/hud.rs`); raising this past 5 needs room made there.
     pub max_lives: u32,
     pub first_extra_life: u64,
     pub extra_life_every: u64,

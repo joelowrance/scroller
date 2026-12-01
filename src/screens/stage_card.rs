@@ -71,9 +71,12 @@ enum MapStage {
 }
 
 /// Where `(cabinet, stage)` stands, given the Stage about to be played.
+/// Only a Run has cleared anything: in Practice (or the Demo) the earlier
+/// Stages stay dark, so the map shows where the Stage sits, not progress.
 fn map_stage(cabinet: usize, stage: usize, session: &Session) -> MapStage {
     match (cabinet, stage).cmp(&(session.cabinet, session.stage)) {
-        std::cmp::Ordering::Less => MapStage::Cleared,
+        std::cmp::Ordering::Less if session.mode == Mode::Run => MapStage::Cleared,
+        std::cmp::Ordering::Less => MapStage::Ahead,
         std::cmp::Ordering::Equal => MapStage::Next,
         std::cmp::Ordering::Greater => MapStage::Ahead,
     }
@@ -319,6 +322,14 @@ mod tests {
         assert_eq!(map_stage(1, 0, &session), MapStage::Cleared);
         assert_eq!(map_stage(1, 1, &session), MapStage::Next);
         assert_eq!(map_stage(2, 0, &session), MapStage::Ahead);
+    }
+
+    #[test]
+    fn practice_marks_nothing_cleared() {
+        let session = Session::new_practice(2, &crate::tuning::Tuning::default());
+        assert_eq!(map_stage(0, 0, &session), MapStage::Ahead);
+        assert_eq!(map_stage(1, 1, &session), MapStage::Ahead);
+        assert_eq!(map_stage(2, 0, &session), MapStage::Next);
     }
 
     #[test]

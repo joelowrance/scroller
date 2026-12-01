@@ -217,8 +217,8 @@ fn stage_bonus(
 }
 
 /// Keeps `Session.power_ups` up to date, so a Save at the Stage clear
-/// records the Power-ups.
-/// Also keeps the HUD's Power-up readout up to date (when there is a HUD).
+/// records the Power-ups, and the HUD's Power-up readout
+/// (when there is a HUD) in step with them.
 fn save_power_ups(
     power: Res<PowerUps>,
     tuning: Res<Tuning>,
