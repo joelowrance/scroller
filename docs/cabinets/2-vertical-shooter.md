@@ -970,6 +970,31 @@ A second art pass over the #15 sprites, decided during #102.
   that sprite belongs to Cabinet 1's graphics pass (#101), so Cabinet 2 picks
   up any change there.
 
+### Backgrounds and terrain (#102)
+
+- **Cloud sea:** the puffs are drawn as overlapping lobes lit from the top
+  left, Steel with Plum on each lobe's lower right and a Plum seam where one
+  lobe sits in front of another, and a dithered Dusk underside. The mid
+  layer (depth 0.6) uses its own darker set, `c2_cloud_mid_a`/`_b` (Plum
+  with a Steel crest), so it reads as farther away than the cloud sea. The
+  far banks are long Plum lobes with a faint Steel crest.
+- **Far sky:** Stage 1 opens under the last stars (`c2_stars`, depth 0.1),
+  which sink away as the dawn comes. Both Stages have stratus streaks
+  (`c2_stratus_a`/`_b`, depth 0.15) as the farthest cloud layer, so there are
+  four depths of parallax.
+- **The Spire** now shows in Stage 1's last half minute (`c2_spire_far`
+  from scroll 3000), as the Stage table always said. It was missing.
+- **Mesas** have a striated cliff face along their south side (Plum ribs,
+  Dusk cracks, a Clay lip) and rocks on top, so they read as plateaus.
+- **Yard floor:** the same 24×16 plate grid, now bevelled (Plum seams,
+  dithered shade on each plate's lower right) with Steel rivets. Some plates
+  carry a Plum vent grille, hazard stripes, a cable trench, scuffs or an oil
+  stain, so long runs of floor don't repeat visibly. Nothing on the floor
+  is round or Steel-framed, so it can't be mistaken for a Silo or a Riser
+  pad, and most plates stay plain so ground targets stand out.
+- Every background sprite still uses only Dusk, Plum, Steel and Clay, and
+  carries the `#! background` mark.
+
 ## Revisit after the Cabinet 1 playtest
 
 These numbers were copied from Cabinet 1, or set relative to it, before
