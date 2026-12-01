@@ -11,7 +11,7 @@
 use bevy::prelude::*;
 
 use super::Kind;
-use super::brain::{Brain, Clam};
+use super::brain::{Brain, Clam, FerryPhase};
 use crate::cabinets::side_shooter::CABINET;
 use crate::cabinets::side_shooter::tuning::EnemyTypes;
 use crate::sprites::{SpriteAnimation, Sprites};
@@ -116,6 +116,8 @@ pub struct FlashOverlay;
 pub struct Look {
     full_hp: u32,
     last_x: f32,
+    /// Seconds a Ferry has been sinking, for its tilt.
+    sinking: f32,
 }
 
 /// The glowing eye or core that lights up as a warning (and, on a Clam,
@@ -175,6 +177,7 @@ pub fn body(entity: &mut EntityCommands, kind: Kind, flipped: bool, hp: u32, spr
             Look {
                 full_hp: hp,
                 last_x: f32::NAN,
+                sinking: 0.0,
             },
         ))
         .with_children(|c| {
@@ -208,6 +211,23 @@ pub fn body(entity: &mut EntityCommands, kind: Kind, flipped: bool, hp: u32, spr
         });
 }
 
+/// A Ferry rocks gently on station and tips bow-up as it sinks. Looks
+/// only: collision ignores rotation.
+const FERRY_ROCK_RADIANS: f32 = 0.025;
+const FERRY_ROCK_SECONDS: f32 = 3.0;
+const FERRY_SINK_TILT_PER_SECOND: f32 = 0.12;
+const FERRY_SINK_TILT_MAX: f32 = 0.2;
+
+/// A Ferry's tilt in radians: a slow rock at `clock` seconds, or, once it
+/// has been sinking for `sinking` seconds, its bow (on the left) rising.
+pub fn ferry_tilt(sinking_now: bool, clock: f32, sinking: f32) -> f32 {
+    if sinking_now {
+        -(sinking * FERRY_SINK_TILT_PER_SECOND).min(FERRY_SINK_TILT_MAX)
+    } else {
+        FERRY_ROCK_RADIANS * (clock * std::f32::consts::TAU / FERRY_ROCK_SECONDS).sin()
+    }
+}
+
 /// The Clam frame for a shell of this age.
 pub fn clam_frame(age: f32, t: &EnemyTypes) -> usize {
     if Clam::open_at(age, t) {
@@ -223,12 +243,13 @@ pub fn clam_frame(age: f32, t: &EnemyTypes) -> usize {
 /// and shows the white silhouette while the kit flashes the enemy.
 #[allow(clippy::type_complexity)]
 pub fn show_skins(
+    time: Res<Time>,
     tuning: Res<crate::tuning::Tuning>,
     mut enemies: Query<(
         &super::Enemy,
         &super::EnemyBrain,
         &crate::kit::Health,
-        &Transform,
+        &mut Transform,
         &Sprite,
         &mut Look,
         &Children,
@@ -244,7 +265,14 @@ pub fn show_skins(
     mut cores: Query<&mut Transform, (With<Core>, Without<super::Enemy>)>,
 ) {
     let t = &tuning.side_shooter.enemies;
-    for (enemy, brain, health, transform, hull, mut look, children) in &mut enemies {
+    for (enemy, brain, health, mut transform, hull, mut look, children) in &mut enemies {
+        if let Brain::Ferry(ferry) = &brain.0 {
+            if ferry.phase == FerryPhase::Sink {
+                look.sinking += time.delta_secs();
+            }
+            let tilt = ferry_tilt(ferry.phase == FerryPhase::Sink, enemy.clock, look.sinking);
+            transform.rotation = Quat::from_rotation_z(tilt);
+        }
         let x = transform.translation.x;
         let moved = x - look.last_x;
         look.last_x = x;
@@ -436,6 +464,16 @@ mod tests {
         assert_eq!(clam_frame(0.0, &t), CLAM_SHUT);
         assert_eq!(clam_frame(closed - 0.1, &t), CLAM_CRACKING);
         assert_eq!(clam_frame(closed + 0.1, &t), CLAM_OPEN);
+    }
+
+    #[test]
+    fn a_sinking_ferry_tips_bow_up_and_stops_tipping() {
+        let rock = (0..60).map(|i| ferry_tilt(false, i as f32 * 0.1, 0.0).abs());
+        assert!(rock.fold(0.0, f32::max) <= FERRY_ROCK_RADIANS + 1e-6);
+        // Clockwise is negative: the bow on the left rises.
+        assert!(ferry_tilt(true, 0.0, 1.0) < 0.0);
+        assert!(ferry_tilt(true, 0.0, 2.0) < ferry_tilt(true, 0.0, 1.0));
+        assert_eq!(ferry_tilt(true, 0.0, 60.0), -FERRY_SINK_TILT_MAX);
     }
 
     #[test]
