@@ -121,7 +121,7 @@ impl Plugin for SideShooterPlugin {
                 (
                     hero::fly_in,
                     hero::steer,
-                    hero::bank,
+                    hero::pose,
                     hero::fire,
                     hero::bomb,
                     hero::sync_equipment,

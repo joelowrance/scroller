@@ -16,6 +16,7 @@ use super::tuning::{VerticalShooterTuning, vec2};
 use crate::audio::{PlaySfx, Sfx};
 use crate::cabinets::ScoreGained;
 use crate::cabinets::shooter::pattern::turn_toward;
+use crate::cabinets::side_shooter::hero::wren_frames;
 use crate::cabinets::side_shooter::power_ups::PLAY_TOP;
 use crate::display::{HALF_H, HALF_W};
 use crate::flow::Screen;
@@ -82,6 +83,15 @@ pub(super) struct SquallEdge(f32);
 
 #[derive(Component)]
 pub(super) struct BombIcon(u32);
+
+/// The Wren's ship sprite, a child of the [`Wren`] so it can turn and bank
+/// on its own.
+#[derive(Component)]
+pub(super) struct WrenLook;
+
+/// The Wren's own shadow (the other [`Shadow`]s are Pods' and enemies').
+#[derive(Component)]
+pub(super) struct WrenShadow;
 
 /// A shadow cast on the ground by an air sprite (the Wren, a Pod, an air
 /// enemy). It is a child, so it follows its owner.
@@ -169,13 +179,15 @@ fn wren_visual(sprites: &Sprites, t: &VerticalShooterTuning) -> impl Bundle {
         Visibility::default(),
         children![
             (
+                WrenLook,
                 sprites.sprite("hero", CABINET),
                 SpriteAnimation::looping([0, 1], ENGINE_FLICKER_SECONDS),
                 Transform::from_rotation(Quat::from_rotation_z(FRAC_PI_2)),
             ),
             (
-                Shadow,
+                (Shadow, WrenShadow),
                 sprites.shadow("hero", 0, palette::DUSK.with_alpha(0.85)),
+                SpriteAnimation::looping([0, 1], ENGINE_FLICKER_SECONDS),
                 Transform::from_xyz(t.look.shadow_offset.0, t.look.shadow_offset.1, 1.5 - 5.0,)
                     .with_rotation(Quat::from_rotation_z(FRAC_PI_2)),
             ),
@@ -325,6 +337,31 @@ pub fn nearest_ground_target(
         .filter(|(_, at)| rocket_can_target(from, *at))
         .min_by(|a, b| from.distance(a.1).total_cmp(&from.distance(b.1)))
         .map(|(e, _)| e)
+}
+
+/// Banks the Wren as it slides sideways (nose up, its left wing is the
+/// sprite's top, so sliding left is Cabinet 1's "banking up") and flashes
+/// its gun while A is held; level and quiet while it flies in. Its shadow
+/// banks with it.
+pub(super) fn pose(
+    controls: Res<Controls>,
+    wren: Single<Has<Entry>, With<Wren>>,
+    mut look: Single<&mut SpriteAnimation, (With<WrenLook>, Without<WrenShadow>)>,
+    mut shadow: Single<&mut SpriteAnimation, With<WrenShadow>>,
+) {
+    let (bank, firing) = if *wren {
+        (0.0, false)
+    } else {
+        (-controls.direction().x, controls.held(Button::A))
+    };
+    for (animation, frames) in [
+        (&mut **look, wren_frames(bank, firing)),
+        (&mut **shadow, wren_frames(bank, false)),
+    ] {
+        if animation.frames != frames {
+            animation.frames = frames.to_vec();
+        }
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
