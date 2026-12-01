@@ -943,6 +943,33 @@ What #15 built, and the contract #14's code keeps with it.
   invincible Hero and a faster clock, and fails unless each one clears in
   about its designed time. `scripts/smoke-web.sh` runs it too.
 
+## Graphics pass (#102)
+
+A second art pass over the #15 sprites, decided during #102.
+
+- **Shading, lit from the top left.** Every enemy keeps its 1 px Foam
+  outline and Volt eye or core. Inside the outline, the lower-right edge of
+  the hull is Plum, so each enemy reads as a solid shape against Steel
+  clouds and the Clay floor. Rivets and seams are Foam or Dusk specks. No
+  new colours: enemies still use only Dusk, Plum, Steel, Foam, Volt and Clay.
+- **Idle loops.** The Wisp's tail sways (4 frames), the Swift's exhaust
+  flickers, the Crawler's treads roll, the Tether balloon's node blinks and
+  the Mote flickers (2 frames each). Kinds with state frames loop inside
+  each state: the Bellows has two frames idle (its louvres roll) and two
+  glowing, and the Loom core two shielded (the hatch turns) and two open
+  (the core pulses). Each enemy runs on its own clock, so a Formation
+  doesn't animate in lockstep.
+- **The Loom shuttle warns before it fires:** its eyes flare Volt (frame 1).
+  The burning-wreck frame stays as frame 2.
+- **Ground targets cast a contact shadow,** a Dusk silhouette offset by
+  `vertical_shooter.look.ground_shadow_offset: (2.0, -2.0)`, so they sit on the Clay instead
+  of floating on it. Air enemies keep their long shadow.
+- **Sizes and hitboxes are unchanged:** every sprite keeps the size in the
+  enemy table, and hitboxes still come from that table, not the art.
+- **The Wren is left alone here.** It shares Cabinet 1's `hero` sprite, and
+  that sprite belongs to Cabinet 1's graphics pass (#101), so Cabinet 2 picks
+  up any change there.
+
 ## Revisit after the Cabinet 1 playtest
 
 These numbers were copied from Cabinet 1, or set relative to it, before
@@ -970,7 +997,7 @@ For #14 to copy. The values are the ones above.
 ```ron
 vertical_shooter: (
     stage2_bullet_speed_scale: 1.15,
-    look: (shadow_offset: (6.0, -6.0)),
+    look: (shadow_offset: (6.0, -6.0), ground_shadow_offset: (2.0, -2.0)),
     hero: (
         hitbox: (4.0, 4.0), speed: 100.0, speed_step: 20.0, edge_margin: 4.0,
         start: (0.0, -80.0), entry_from_y: -136.0, entry_seconds: 1.0,

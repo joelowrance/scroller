@@ -45,6 +45,9 @@ tuning_struct!(VerticalShooterTuning {
 tuning_struct!(LookTuning {
     /// Where air sprites' shadows fall, relative to the sprite.
     shadow_offset: (f32, f32) = (6.0, -6.0),
+    /// Where ground targets' contact shadows fall, so they sit on the
+    /// Clay instead of floating in it.
+    ground_shadow_offset: (f32, f32) = (2.0, -2.0),
 });
 
 tuning_struct!(HeroTuning {
