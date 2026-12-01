@@ -63,6 +63,10 @@ fn horizon_prop(sprites: &Sprites, i: usize) -> (Sprite, f32) {
     }
 }
 
+/// Centre height of the Foundry furnaces (120 px tall): their feet are on
+/// the bottom edge, so they never float where the floor is open.
+const FURNACE_Y: f32 = 60.0 - HALF_H;
+
 fn piece(commands: &mut Commands, color: Color, size: Vec2, at: Vec2, z: f32, p: Parallax) {
     commands.spawn((
         Sprite::from_color(color, size),
@@ -228,8 +232,8 @@ pub fn spawn_low_tide(commands: &mut Commands, sprites: &Sprites, length: f32) {
     }
 }
 
-/// The Foundry: furnace glow in Rust bands, Slate gantries, then chains
-/// and pipes. The terrain is drawn separately.
+/// The Foundry: furnace glow in Rust bands, distant furnaces, Slate
+/// gantries, then chains and pipes. The terrain is drawn separately.
 pub fn spawn_foundry(commands: &mut Commands, sprites: &Sprites, runout_from: f32) {
     let full = 2.0 * HALF_W;
     // Furnace glow: Rust lines, thinning upward.
@@ -239,6 +243,17 @@ pub fn spawn_foundry(commands: &mut Commands, sprites: &Sprites, runout_from: f3
         fixed(commands, RUST, Vec2::new(full, 1.0), Vec2::new(0.0, y), 0.1);
         y += gap;
         gap += 1.5;
+    }
+    // Furnaces far behind the gantries, standing on the bottom edge, barely
+    // moving.
+    for (i, x) in [-150.0, -10.0, 140.0, 260.0, 400.0].into_iter().enumerate() {
+        let p = Parallax {
+            base_x: x,
+            factor: 0.15,
+            wrap: 700.0,
+        };
+        let furnace = sprites.frame("c1_furnace", 0, i % 2);
+        sprite_piece(commands, furnace, Vec2::new(x, FURNACE_Y), 0.15, p);
     }
     // Gantries: girders and cross-beams.
     let wrap = full + 160.0;

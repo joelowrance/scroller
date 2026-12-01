@@ -1,0 +1,41 @@
+#! background
+# Stage 1-2 terrain detail just under the surface tile: riveted plate with a
+# seam along its foot, 8x8, four variants (frames) picked per column, so the
+# seams join into one line. Drawn for the floor; flipped for the ceiling. A
+# background sprite: roles 1, 2, 3 and 8 only. Format in README.md.
+
+22222222
+22222222
+21222222
+22222222
+22222222
+22222222
+22222222
+11111111
+
+22222222
+22222222
+22222222
+22222122
+22222222
+22222222
+22222222
+11111111
+
+22222222
+22222222
+22222222
+22222222
+22222222
+22222222
+22222222
+11111111
+
+22222222
+22222222
+22222122
+22221122
+22222222
+22222222
+22222222
+11111111

@@ -1,6 +1,7 @@
 #! background
 # The surface tile of the Stage 1-2 terrain: a Rust lip over riveted Slate.
-# Drawn for the floor; flipped for the ceiling. A background sprite: roles
+# Drawn for the floor; flipped for the ceiling. Three variants (frames),
+# picked per column so the surface doesn't repeat. A background sprite: roles
 # 1, 2, 3 and 8 only. Format in README.md.
 
 88888888
@@ -11,3 +12,21 @@
 22222222
 22122222
 22222222
+
+88888888
+28822828
+22222222
+22222212
+21222222
+22222222
+22222122
+22222222
+
+88888888
+82888828
+22222222
+22122222
+22222222
+22222212
+22222222
+21222222

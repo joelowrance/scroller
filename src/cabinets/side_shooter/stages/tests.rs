@@ -432,3 +432,23 @@ fn extra_lives_land_where_the_design_doc_says() {
     assert!(core(&one) + core(&two) < second);
     assert!(one.total() + two.total() >= second);
 }
+
+/// Terrain detail tiles: each column keeps its variant as it scrolls, and a
+/// run of columns uses every variant rather than one repeating tile.
+#[test]
+fn terrain_detail_varies_by_column_but_holds_still() {
+    use super::variant;
+    for depth in 0..3 {
+        let picks: Vec<usize> = (0..48).map(|c| variant(c, depth, 6)).collect();
+        assert!(picks.iter().all(|&v| v < 6));
+        for v in 0..6 {
+            assert!(picks.contains(&v), "depth {depth}: variant {v} never used");
+        }
+        assert_eq!(
+            picks,
+            (0..48).map(|c| variant(c, depth, 6)).collect::<Vec<_>>()
+        );
+    }
+    assert_eq!(variant(5, 1, 1), 0);
+    assert_eq!(variant(5, 1, 0), 0);
+}
