@@ -55,6 +55,13 @@
         (at: 0.0, kind: "scenery:c3_lid_c", pos: (505.16, 103.0), params: {"depth": 0.08, "flip": true}),
         (at: 0.0, kind: "scenery:c3_lid_c", pos: (639.91, 103.0), params: {"depth": 0.08, "flip": true}),
         (at: 0.0, kind: "scenery:c3_spire_line", pos: (130.0, -2.0), params: {"depth": 0.02, "until": 3936.0}),
+        // The cavern's back wall (1/16) and a far ridge (1/8), each tiling end to
+        // end: one copy every `every` scroll px is one 160 px sprite width on screen.
+        (at: -7680.0, kind: "scenery:c3_cliff_a", pos: (240.0, -44.0), params: {"depth": 0.0625, "repeat": 2, "every": 5120.0}),
+        (at: -5120.0, kind: "scenery:c3_cliff_b", pos: (240.0, -44.0), params: {"depth": 0.0625, "repeat": 2, "every": 5120.0}),
+        (at: -3840.0, kind: "scenery:c3_ridge_a", pos: (240.0, -70.0), params: {"depth": 0.125, "repeat": 2, "every": 3840.0}),
+        (at: -2560.0, kind: "scenery:c3_ridge_b", pos: (240.0, -70.0), params: {"depth": 0.125, "repeat": 1, "every": 3840.0}),
+        (at: -1280.0, kind: "scenery:c3_ridge_c", pos: (240.0, -70.0), params: {"depth": 0.125, "repeat": 1, "every": 3840.0}),
         (at: 81.47, kind: "scenery:c3_heap_a", pos: (200.91, -85.0), params: {"depth": 0.5}),
 
         // 0:04 teach: one Skitter line from the right on flat ground -> G
