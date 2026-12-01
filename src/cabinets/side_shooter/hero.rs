@@ -285,31 +285,35 @@ pub(super) fn steer(
     wren.translation.y = at.y;
 }
 
-/// The Wren's frames for a vertical steer: level, banking up while it
-/// climbs, banking down while it dives (`hero.txt` frames 0-1, 2-3, 4-5).
-/// Each pair is the engine flicker.
-pub fn bank_frames(steer_y: f32) -> [usize; 2] {
-    if steer_y > 0.0 {
-        [2, 3]
-    } else if steer_y < 0.0 {
-        [4, 5]
+/// The Wren's frames for a bank and whether it is firing: level, banking up
+/// (`bank > 0`), banking down (`bank < 0`) in `hero.txt` frames 0-1, 2-3,
+/// 4-5; firing shows the same pair with the muzzle flash, frames 6-11. Each
+/// pair is the engine flicker. Cabinet 2 uses it too, banking on its
+/// sideways steer.
+pub fn wren_frames(bank: f32, firing: bool) -> [usize; 2] {
+    let level = if bank > 0.0 {
+        2
+    } else if bank < 0.0 {
+        4
     } else {
-        [0, 1]
-    }
+        0
+    };
+    let first = level + if firing { 6 } else { 0 };
+    [first, first + 1]
 }
 
-/// Banks the Wren the way the player steers it; level while it flies in.
-pub(super) fn bank(
+/// Banks the Wren the way the player steers it and flashes its gun while A
+/// is held; level and quiet while it flies in.
+pub(super) fn pose(
     controls: Res<Controls>,
     mut wren: Single<(&mut SpriteAnimation, Has<Entry>), With<Wren>>,
 ) {
     let (animation, entering) = &mut *wren;
-    let steer_y = if *entering {
-        0.0
+    let frames = if *entering {
+        wren_frames(0.0, false)
     } else {
-        controls.direction().y
+        wren_frames(controls.direction().y, controls.held(Button::A))
     };
-    let frames = bank_frames(steer_y);
     if animation.frames != frames {
         animation.frames = frames.to_vec();
     }
@@ -686,16 +690,22 @@ mod tests {
     }
 
     #[test]
-    fn the_wren_banks_the_way_it_steers() {
-        assert_eq!(bank_frames(0.0), [0, 1]);
-        assert_eq!(bank_frames(1.0), [2, 3]);
-        assert_eq!(bank_frames(-0.7), [4, 5]);
+    fn the_wren_banks_the_way_it_steers_and_flashes_as_it_fires() {
+        assert_eq!(wren_frames(0.0, false), [0, 1]);
+        assert_eq!(wren_frames(1.0, false), [2, 3]);
+        assert_eq!(wren_frames(-0.7, false), [4, 5]);
+        assert_eq!(wren_frames(0.0, true), [6, 7]);
+        assert_eq!(wren_frames(1.0, true), [8, 9]);
+        assert_eq!(wren_frames(-0.7, true), [10, 11]);
         let frames = crate::sprites::sprite_text("hero")
             .unwrap()
             .split("\n\n")
             .filter(|f| f.lines().any(|l| !l.starts_with('#') && !l.is_empty()))
             .count();
-        assert_eq!(frames, 6, "hero.txt has level, up and down pairs");
+        assert_eq!(
+            frames, 12,
+            "hero.txt has level, up and down pairs, quiet and firing"
+        );
     }
 
     #[test]

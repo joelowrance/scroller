@@ -151,6 +151,7 @@ impl Plugin for VerticalShooterPlugin {
                     (
                         hero::fly_in,
                         hero::steer,
+                        hero::pose,
                         hero::fire,
                         hero::steer_rockets,
                         hero::bomb,

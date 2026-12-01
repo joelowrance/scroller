@@ -101,6 +101,30 @@ fn the_wren_moves_at_its_speed_and_stays_on_screen() {
 }
 
 #[test]
+fn the_wren_banks_as_it_slides_and_flashes_as_it_fires() {
+    use super::hero::{WrenLook, WrenShadow};
+    use crate::sprites::SpriteAnimation;
+    fn frames<M: Component>(app: &mut App) -> Vec<usize> {
+        let mut q = app
+            .world_mut()
+            .query_filtered::<&SpriteAnimation, With<M>>();
+        q.single(app.world()).unwrap().frames.clone()
+    }
+    let mut app = app();
+    for (buttons, look, shadow) in [
+        (&[][..], [0, 1], [0, 1]),
+        (&[Button::Left][..], [2, 3], [2, 3]),
+        (&[Button::Right, Button::A][..], [10, 11], [4, 5]),
+        (&[Button::A][..], [6, 7], [0, 1]),
+    ] {
+        press(&mut app, buttons);
+        app.update();
+        assert_eq!(frames::<WrenLook>(&mut app), look, "{buttons:?}");
+        assert_eq!(frames::<WrenShadow>(&mut app), shadow, "{buttons:?}");
+    }
+}
+
+#[test]
 fn collected_power_ups_are_written_to_the_session() {
     let mut app = app();
     let at = wren_at(&mut app);
