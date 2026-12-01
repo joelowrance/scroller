@@ -20,6 +20,7 @@ use crate::display::HALF_H;
 use crate::flow::Screen;
 use crate::font::{PixelText, text_at};
 use crate::kit::{DespawnOffscreen, Hitbox, Layer, Pickup, PickupCollected, StageRun};
+use crate::screens::hud::{PowerUpReadout, PowerUpSlot};
 use crate::tuning::Tuning;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -130,6 +131,19 @@ impl PowerUps {
             gun: read.gun.clamp(1, t.power_up.gun_max),
             ..read
         }
+    }
+
+    /// The HUD's Power-up readout, in capsule order. Bombs have their own
+    /// icons, so they are left out.
+    pub fn readout(&self, t: &ClimberTuning) -> PowerUpReadout {
+        let p = &t.power_up;
+        PowerUpReadout(vec![
+            PowerUpSlot::levels('G', self.gun, p.gun_max),
+            PowerUpSlot::flag('W', self.ward),
+            PowerUpSlot::flag('J', self.jet),
+            PowerUpSlot::flag('C', self.canopy),
+            PowerUpSlot::flag('M', self.mag),
+        ])
     }
 
     pub fn to_json(self) -> serde_json::Value {

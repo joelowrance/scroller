@@ -88,8 +88,30 @@ as a smooth change and every screen switch stays instant underneath.
 
 One HUD for every Cabinet (`src/screens/hud.rs`): a dark strip across the
 12 pixels above each Cabinet's play area (`PLAY_TOP`), edged underneath with
-a 1-pixel line in the Cabinet's accent colour; grey `SCORE` and `LIVES`
-labels with white numbers; the Stage (`1-2`, `PRACTICE 3-1`, `DEMO`) in the
-accent colour in the middle. The strip is slightly see-through, so a
-bullet passing behind it is still visible. Each Cabinet's own indicators
-(bomb stock) stay where the Cabinet puts them.
+a 1-pixel line in the Cabinet's accent colour and a soft shadow line below
+that. The strip is slightly see-through, so a bullet passing behind it is
+still visible. Left to right:
+
+- `SCORE` in grey, then six digits: leading zeros dimmed, the rest white.
+  The shown score rolls up to the real one in about a quarter second.
+- The Stage (`STATIC TIDE 1-2`, `PRACTICE 3-1`, `DEMO UPDRAFT`) in the
+  accent colour, centred.
+- The Power-up readout: one capsule letter per Power-up the Cabinet offers,
+  white once owned and dim until then, with a 2-pixel pip gauge beside the
+  ones that level up (Gun, Drones, Pods, Speed). A slot flashes when it goes
+  up. Each Cabinet fills `PowerUpReadout` from its Power-up state; the HUD
+  only draws it. Bomb stock is not in it: the Cabinets keep their own bomb
+  icons where they put them.
+- One diamond per life, up to `max_lives` (5), lit in the accent colour for
+  each life left.
+
+## Stage Card
+
+The Stage Card (`src/screens/stage_card.rs`) is framed like a marquee: dark
+bands top and bottom edged in the Cabinet's accent, the Cabinet's name and
+genre in an outlined panel, the Stage number large, and a Run map of all
+eight Stages, each Cabinet's two in its own accent colour: cleared ones lit,
+the next one blinking white under a pointer, the rest dark. The headline,
+the panel and the Stage number slide in over about half a second (real
+time) and settle on whole pixels. All its text has a 1-pixel drop shadow
+(`PixelText::shadowed`).

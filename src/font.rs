@@ -96,6 +96,9 @@ pub struct PixelText {
     pub text: String,
     pub color: Color,
     pub align: Align,
+    /// Colour of a one-pixel drop shadow (down and right), if any, so text
+    /// stays readable over busy backgrounds.
+    pub shadow: Option<Color>,
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -112,11 +115,18 @@ impl PixelText {
             text: text.into(),
             color,
             align: Align::Center,
+            shadow: None,
         }
     }
 
     pub fn aligned(mut self, align: Align) -> Self {
         self.align = align;
+        self
+    }
+
+    /// Adds a one-pixel drop shadow in `color`.
+    pub fn shadowed(mut self, color: Color) -> Self {
+        self.shadow = Some(color);
         self
     }
 }
@@ -190,12 +200,54 @@ fn setup_font(
     });
 }
 
+/// The glyph sprites a [`PixelText`] was last drawn with, so a change of
+/// characters alone (a score ticking up) re-points them at new glyphs
+/// instead of despawning and spawning them.
+#[derive(Component)]
+struct DrawnText {
+    /// Which characters are spaces (they get no sprite), and how many.
+    spaces: Vec<bool>,
+    color: Color,
+    shadow: Option<Color>,
+    align: Align,
+    /// Per drawn character: its shadow sprite (if any), then its glyph.
+    glyphs: Vec<Entity>,
+}
+
+impl DrawnText {
+    fn fits(&self, text: &PixelText) -> bool {
+        self.color == text.color
+            && self.shadow == text.shadow
+            && self.align == text.align
+            && self
+                .spaces
+                .iter()
+                .copied()
+                .eq(text.text.chars().map(|c| c == ' '))
+    }
+}
+
 fn rebuild_text(
     mut commands: Commands,
     font: Res<Font>,
-    texts: Query<(Entity, &PixelText), Changed<PixelText>>,
+    texts: Query<(Entity, &PixelText, Option<&DrawnText>), Changed<PixelText>>,
+    mut sprites: Query<&mut Sprite>,
 ) {
-    for (entity, text) in &texts {
+    for (entity, text, drawn) in &texts {
+        if let Some(drawn) = drawn.filter(|d| d.fits(text)) {
+            let per_char = if text.shadow.is_some() { 2 } else { 1 };
+            let chars = text.text.chars().filter(|&c| c != ' ');
+            for (c, glyphs) in chars.zip(drawn.glyphs.chunks(per_char)) {
+                for &glyph in glyphs {
+                    if let Ok(mut sprite) = sprites.get_mut(glyph)
+                        && let Some(atlas) = sprite.texture_atlas.as_mut()
+                    {
+                        atlas.index = glyph_index(c);
+                    }
+                }
+            }
+            continue;
+        }
         let count = text.text.chars().count() as f32;
         let width = count * CELL_W as f32;
         let start = match text.align {
@@ -203,6 +255,7 @@ fn rebuild_text(
             Align::Center => (-width / 2.0).floor(),
             Align::Right => -width,
         };
+        let mut glyphs = Vec::new();
         let mut e = commands.entity(entity);
         e.despawn_related::<Children>();
         e.with_children(|parent| {
@@ -210,17 +263,38 @@ fn rebuild_text(
                 if c == ' ' {
                     continue;
                 }
-                let mut sprite = Sprite::from_atlas_image(
-                    font.image.clone(),
-                    TextureAtlas {
-                        layout: font.layout.clone(),
-                        index: glyph_index(c),
-                    },
-                );
-                sprite.color = text.color;
+                let glyph = |color: Color| {
+                    let mut sprite = Sprite::from_atlas_image(
+                        font.image.clone(),
+                        TextureAtlas {
+                            layout: font.layout.clone(),
+                            index: glyph_index(c),
+                        },
+                    );
+                    sprite.color = color;
+                    sprite
+                };
                 let x = start + i as f32 * CELL_W as f32 + CELL_W as f32 / 2.0;
-                parent.spawn((sprite, Transform::from_xyz(x, 0.0, 0.0)));
+                if let Some(shadow) = text.shadow {
+                    glyphs.push(
+                        parent
+                            .spawn((glyph(shadow), Transform::from_xyz(x + 1.0, -1.0, -0.01)))
+                            .id(),
+                    );
+                }
+                glyphs.push(
+                    parent
+                        .spawn((glyph(text.color), Transform::from_xyz(x, 0.0, 0.0)))
+                        .id(),
+                );
             }
+        });
+        e.insert(DrawnText {
+            spaces: text.text.chars().map(|c| c == ' ').collect(),
+            color: text.color,
+            shadow: text.shadow,
+            align: text.align,
+            glyphs,
         });
     }
 }
@@ -272,5 +346,53 @@ mod tests {
     fn lowercase_and_unknown_characters_map_sensibly() {
         assert_eq!(glyph_index('a'), glyph_index('A'));
         assert_eq!(glyph_index('é'), glyph_index('?'));
+    }
+
+    fn app() -> App {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+            .init_asset::<Image>()
+            .init_asset::<TextureAtlasLayout>()
+            .add_plugins(FontPlugin);
+        app
+    }
+
+    fn glyphs(app: &mut App, text: Entity) -> Vec<(Entity, usize)> {
+        let children: Vec<Entity> = app.world().get::<Children>(text).unwrap().to_vec();
+        children
+            .into_iter()
+            .map(|c| {
+                let sprite = app.world().get::<Sprite>(c).unwrap();
+                (c, sprite.texture_atlas.as_ref().unwrap().index)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn changing_only_characters_reuses_the_glyph_sprites() {
+        let mut app = app();
+        let text = app
+            .world_mut()
+            .spawn(PixelText::new("0120", Color::WHITE).shadowed(Color::BLACK))
+            .id();
+        app.update();
+        let before = glyphs(&mut app, text);
+        assert_eq!(before.len(), 8);
+
+        app.world_mut().get_mut::<PixelText>(text).unwrap().text = "0450".into();
+        app.update();
+        let after = glyphs(&mut app, text);
+        let ids = |g: &[(Entity, usize)]| g.iter().map(|(e, _)| *e).collect::<Vec<_>>();
+        assert_eq!(ids(&before), ids(&after));
+        assert_eq!(after[2].1, glyph_index('4'));
+        assert_eq!(after[3].1, glyph_index('4'));
+        assert_eq!(after[5].1, glyph_index('5'));
+
+        // A different length is laid out afresh.
+        app.world_mut().get_mut::<PixelText>(text).unwrap().text = "12345".into();
+        app.update();
+        let longer = glyphs(&mut app, text);
+        assert_eq!(longer.len(), 10);
+        assert_eq!(longer[9].1, glyph_index('5'));
     }
 }
