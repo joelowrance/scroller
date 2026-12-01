@@ -285,6 +285,36 @@ pub(super) fn steer(
     wren.translation.y = at.y;
 }
 
+/// The Wren's frames for a vertical steer: level, banking up while it
+/// climbs, banking down while it dives (`hero.txt` frames 0-1, 2-3, 4-5).
+/// Each pair is the engine flicker.
+pub fn bank_frames(steer_y: f32) -> [usize; 2] {
+    if steer_y > 0.0 {
+        [2, 3]
+    } else if steer_y < 0.0 {
+        [4, 5]
+    } else {
+        [0, 1]
+    }
+}
+
+/// Banks the Wren the way the player steers it; level while it flies in.
+pub(super) fn bank(
+    controls: Res<Controls>,
+    mut wren: Single<(&mut SpriteAnimation, Has<Entry>), With<Wren>>,
+) {
+    let (animation, entering) = &mut *wren;
+    let steer_y = if *entering {
+        0.0
+    } else {
+        controls.direction().y
+    };
+    let frames = bank_frames(steer_y);
+    if animation.frames != frames {
+        animation.frames = frames.to_vec();
+    }
+}
+
 pub(super) fn fire(
     mut commands: Commands,
     time: Res<Time>,
@@ -653,6 +683,19 @@ mod tests {
         let per_second: usize = (0..8).map(|v| volley(&p, v, &t).len()).sum();
         let lifetime = (HALF_W * 2.0) / t.shot.speed;
         assert!((per_second as f32 * lifetime) < t.shot.max_on_screen as f32);
+    }
+
+    #[test]
+    fn the_wren_banks_the_way_it_steers() {
+        assert_eq!(bank_frames(0.0), [0, 1]);
+        assert_eq!(bank_frames(1.0), [2, 3]);
+        assert_eq!(bank_frames(-0.7), [4, 5]);
+        let frames = crate::sprites::sprite_text("hero")
+            .unwrap()
+            .split("\n\n")
+            .filter(|f| f.lines().any(|l| !l.starts_with('#') && !l.is_empty()))
+            .count();
+        assert_eq!(frames, 6, "hero.txt has level, up and down pairs");
     }
 
     #[test]
