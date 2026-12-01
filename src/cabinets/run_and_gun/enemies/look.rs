@@ -89,10 +89,18 @@ pub fn frame_for(
     t: &EnemyTypes,
 ) -> (usize, bool) {
     let warn = usize::from(warning);
+    // A looping animation of `frames` frames at `fps`, then the warning
+    // copies of those frames after them.
+    let cycle = |fps: f32, frames: usize| (clock * fps) as usize % frames;
+    let looped = |fps: f32, frames: usize| warn * frames + cycle(fps, frames);
     match brain {
-        Brain::Skitter(b) => ((clock * 8.0) as usize % 2, b.dir > 0.0),
-        Brain::Tick(b) => (usize::from(!warning), b.dir > 0.0),
-        Brain::Kite(b) => (warn, b.dir > 0.0),
+        Brain::Skitter(b) => (cycle(12.0, 4), b.dir > 0.0),
+        // Squatting is the telegraph; otherwise it bounces on its legs.
+        Brain::Tick(b) => (
+            if warning { 0 } else { 1 + cycle(4.0, 2) },
+            b.dir > 0.0,
+        ),
+        Brain::Kite(b) => (looped(8.0, 2), b.dir > 0.0),
         Brain::Sentry(b) => (
             match b.phase(t) {
                 SentryPhase::Down => 0,
@@ -105,8 +113,9 @@ pub fn frame_for(
             usize::from(b.risen() || matches!(b.phase, BurrowPhase::Down(_))),
             false,
         ),
-        Brain::Dropper(_) | Brain::Turret(_) => (warn, false),
-        Brain::Hauler(b) => (warn, b.dir_x() > 0.0),
+        Brain::Dropper(_) => (looped(4.0, 2), false),
+        Brain::Turret(_) => (warn, false),
+        Brain::Hauler(b) => (looped(6.0, 2), b.dir_x() > 0.0),
         Brain::Strider(b) => (warn, b.dir > 0.0),
         Brain::Mote(_) => (0, false),
     }

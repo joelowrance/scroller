@@ -459,7 +459,7 @@ fn conveyors_carry_walkers_standing_on_them() {
 
 #[test]
 fn enemy_frames_follow_their_state() {
-    use super::brain::{Sentry, Skitter};
+    use super::brain::{Sentry, Skitter, Tick};
     let t = Tuning::default().run_and_gun.enemies;
     let sentry = Brain::Sentry(Sentry::default());
     // Down and hidden: frame 0, turned toward a Hero on its right.
@@ -471,19 +471,23 @@ fn enemy_frames_follow_their_state() {
         look::frame_for(&sentry, 0.0, false, -50.0, 0.0, &t),
         (0, false)
     );
-    // A Skitter runs its two leg frames, and mirrors when it heads right.
+    // A Skitter runs its four-step walk, and mirrors when it heads right.
     let skitter = Brain::Skitter(Skitter::new(1.0));
-    assert_eq!(
-        look::frame_for(&skitter, 0.0, false, 0.0, 0.0, &t),
-        (0, true)
-    );
-    assert_eq!(
-        look::frame_for(&skitter, 0.13, false, 0.0, 0.0, &t),
-        (1, true)
-    );
-    // A warning shows the second frame.
+    let walk: Vec<_> = [0.0, 0.1, 0.2, 0.3, 0.34]
+        .map(|c| look::frame_for(&skitter, c, false, 0.0, 0.0, &t))
+        .into();
+    assert_eq!(walk, [(0, true), (1, true), (2, true), (3, true), (0, true)]);
+    // A Dropper hovers on frames 0-1; its warning shows the same two
+    // frames lit, 2-3.
     let dropper = Brain::Dropper(Dropper::new(&t));
-    assert_eq!(look::frame_for(&dropper, 0.0, true, 0.0, 0.0, &t).0, 1);
+    let at = |c, w| look::frame_for(&dropper, c, w, 0.0, 0.0, &t).0;
+    assert_eq!([at(0.0, false), at(0.3, false)], [0, 1]);
+    assert_eq!([at(0.0, true), at(0.3, true)], [2, 3]);
+    // A Tick squats (frame 0) only for its telegraph, else bounces on 1-2.
+    let tick = Brain::Tick(Tick::new(0, &t));
+    let at = |c, w| look::frame_for(&tick, c, w, 0.0, 0.0, &t).0;
+    assert_eq!([at(0.0, true), at(0.3, true)], [0, 0]);
+    assert_eq!([at(0.0, false), at(0.3, false)], [1, 2]);
 }
 
 #[test]
@@ -505,7 +509,11 @@ fn every_enemy_sprite_exists_and_has_the_frames_its_look_uses() {
             .split("\n\n")
             .filter(|f| f.lines().any(|l| !l.starts_with('#') && !l.is_empty()))
             .count();
-        let needed = if kind == Kind::Sentry { 3 } else { 2 };
+        let needed = match kind {
+            Kind::Skitter | Kind::Kite | Kind::Dropper | Kind::Hauler => 4,
+            Kind::Sentry | Kind::Tick => 3,
+            _ => 2,
+        };
         assert!(frames >= needed, "{name} has {frames} frames");
     }
 }
