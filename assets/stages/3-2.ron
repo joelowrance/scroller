@@ -36,6 +36,11 @@
 
         // 0:00 calm: Restart Point. The first deck plates, past the cable trench.
         (at: 0.0, kind: "scenery:c3_spire_mid", pos: (70.0, 18.0), params: {"depth": 0.02, "until": 2248.0}),
+        // The machine works round the Spire's foot (1/16), tiling end to end: one
+        // copy every `every` scroll px is one 160 px sprite width on screen. Drawn
+        // behind the Spire (z) so the tower stays solid over them.
+        (at: -7680.0, kind: "scenery:c3_works_a", pos: (240.0, -44.0), params: {"depth": 0.0625, "repeat": 3, "every": 5120.0, "z": -99.6}),
+        (at: -5120.0, kind: "scenery:c3_works_b", pos: (240.0, -44.0), params: {"depth": 0.0625, "repeat": 2, "every": 5120.0, "z": -99.6}),
         (at: 0.0, kind: "scenery:c3_lid_b", pos: (-200.0, 109.0), params: {"depth": 0.08, "flip": true}),
         (at: 0.0, kind: "scenery:c3_lid_b", pos: (39.41, 109.0), params: {"depth": 0.08, "flip": false}),
         (at: 0.0, kind: "scenery:c3_lid_b", pos: (254.62, 109.0), params: {"depth": 0.08, "flip": true}),
