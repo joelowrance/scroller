@@ -110,8 +110,9 @@ still visible. Left to right:
 The Stage Card (`src/screens/stage_card.rs`) is framed like a marquee: dark
 bands top and bottom edged in the Cabinet's accent, the Cabinet's name and
 genre in an outlined panel, the Stage number large, and a Run map of all
-eight Stages, each Cabinet's two in its own accent colour: cleared ones lit,
-the next one blinking white under a pointer, the rest dark. The headline,
+eight Stages, each Cabinet's two in its own accent colour: the next one
+blinking white under a pointer, the cleared ones lit (only in a Run;
+Practice has cleared nothing), the rest dark. The headline,
 the panel and the Stage number slide in over about half a second (real
 time) and settle on whole pixels. All its text has a 1-pixel drop shadow
 (`PixelText::shadowed`).
