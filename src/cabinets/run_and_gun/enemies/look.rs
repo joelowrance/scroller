@@ -96,10 +96,7 @@ pub fn frame_for(
     match brain {
         Brain::Skitter(b) => (cycle(12.0, 4), b.dir > 0.0),
         // Squatting is the telegraph; otherwise it bounces on its legs.
-        Brain::Tick(b) => (
-            if warning { 0 } else { 1 + cycle(4.0, 2) },
-            b.dir > 0.0,
-        ),
+        Brain::Tick(b) => (if warning { 0 } else { 1 + cycle(4.0, 2) }, b.dir > 0.0),
         Brain::Kite(b) => (looped(8.0, 2), b.dir > 0.0),
         Brain::Sentry(b) => (
             match b.phase(t) {

@@ -476,7 +476,10 @@ fn enemy_frames_follow_their_state() {
     let walk: Vec<_> = [0.0, 0.1, 0.2, 0.3, 0.34]
         .map(|c| look::frame_for(&skitter, c, false, 0.0, 0.0, &t))
         .into();
-    assert_eq!(walk, [(0, true), (1, true), (2, true), (3, true), (0, true)]);
+    assert_eq!(
+        walk,
+        [(0, true), (1, true), (2, true), (3, true), (0, true)]
+    );
     // A Dropper hovers on frames 0-1; its warning shows the same two
     // frames lit, 2-3.
     let dropper = Brain::Dropper(Dropper::new(&t));
