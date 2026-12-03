@@ -1,0 +1,41 @@
+# Cabinet 2 Miner, 5x8: Orchid helmet with its lamp, Foam face and hands,
+# Steel overalls (Plum ones vanish against the Dusk void), Plum sleeves and
+# boots. Frames 0-1 wave from a Pad; frames 2-3 run (facing right; code
+# mirrors them to run left).
+# Format: see README.md in this folder.
+
+.444.
+44445
+.55.2
+.3332
+.333.
+.333.
+.3.3.
+.2.2.
+
+.444.
+4444.
+.55.5
+.3332
+.333.
+.333.
+.3.3.
+.2.2.
+
+.444.
+.4444
+..55.
+.333.
+5332.
+.333.
+.3.3.
+2...2
+
+.444.
+.4444
+..55.
+.333.
+.3325
+.333.
+..3..
+..22.

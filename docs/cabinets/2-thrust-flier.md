@@ -98,7 +98,7 @@ Cabinet 2's palette stays as it is (#4, `PALETTES[1]`), with new roles:
 |---|---|---|---|
 | 1 | Dusk | `#140019` | backdrop, cavern void |
 | 2 | Plum | `#3A1F4F` | far rock layer, rock shading |
-| 3 | Steel | `#5A6E8C` | Pads, vent grilles, wind streaks |
+| 3 | Steel | `#5A6E8C` | Pads, vent grilles, wind streaks, Miners' overalls |
 | 4 | Orchid | `#FF66CC` | accent, Hero canopy, Pad lights, Miner helmets, Power-up rims |
 | 5 | Foam | `#F4F4F0` | Hero body, enemy outlines, Miners' faces, text |
 | 6 | Ember | `#FFB43C` | Hero engine flame, Hero shots, explosions |
@@ -204,7 +204,7 @@ cavern. Pads are the only safe surfaces.
 
 ## Miners
 
-A Miner is a small figure (5×8: Orchid helmet, Foam face, Plum overalls)
+A Miner is a small figure (5×8: Orchid helmet, Foam face, Steel overalls)
 waiting on a Pad and waving. Land on that Pad and the Miner runs aboard
 (0.6 s, `thrust_flier.miner.board_seconds: 0.6`); taking off earlier leaves
 them waiting. Once aboard they are rescued for good, even if the Wren is

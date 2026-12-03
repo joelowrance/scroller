@@ -1,0 +1,13 @@
+# Cabinet 2 Crusher head, 8x8: the piston's striking face, Clay rock with
+# Plum shading and a ridged face, facing right (code mirrors it). It is rock,
+# so it is Clay, not Volt.
+# Format: see README.md in this folder.
+
+888888..
+8888882.
+82888828
+88888882
+88828828
+88888882
+82888828
+222222..

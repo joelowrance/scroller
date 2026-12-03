@@ -1,0 +1,14 @@
+#! background
+# Cabinet 2 wind streak, 1x4: a thin Steel dash moving with the air in a
+# vent (up, down or, turned, sideways). Two frames: solid, then breaking up.
+# Format: see README.md in this folder.
+
+3
+3
+3
+3
+
+3
+.
+3
+3

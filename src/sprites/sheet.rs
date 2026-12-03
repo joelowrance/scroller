@@ -383,6 +383,59 @@ mod tests {
         }
     }
 
+    /// Cabinet 2's flier art (docs/cabinets/2-thrust-flier.md, Palette):
+    /// the sizes slice A and E of #135 draw with, anything Clay is rock and
+    /// anything Volt is the Static.
+    #[test]
+    fn thrust_flier_sprites_keep_their_sizes_and_palette_rules() {
+        use super::super::palette::{DANGER, EXTRA};
+        // (name, width, height, frames, is rock, is the Static)
+        let art = [
+            ("c2_rock", 8, 8, 16, true, false),
+            ("c2_pad", 32, 6, 2, false, false),
+            ("c2_pad_exit", 32, 6, 2, false, false),
+            ("c2_miner", 5, 8, 4, false, false),
+            ("c2_wren_heading", 16, 16, 5, false, false),
+            ("c2_wren_flame", 16, 16, 10, false, false),
+            ("c2_shot", 4, 4, 2, false, false),
+            ("c2_bolt", 5, 5, 2, false, true),
+            ("c2_bloom", 12, 12, 3, false, true),
+            ("c2_bloom_big", 18, 18, 3, false, true),
+            ("c2_drifter", 8, 8, 2, false, true),
+            ("c2_spitter", 14, 10, 3, false, true),
+            ("c2_veil", 8, 8, 2, false, true),
+            ("c2_veil_core", 8, 8, 2, false, true),
+            ("c2_crusher_head", 8, 8, 1, true, false),
+            ("c2_crusher_body", 8, 8, 1, true, false),
+            ("c2_shale", 8, 8, 2, true, false),
+            ("c2_dust", 4, 4, 3, false, false),
+            ("c2_wind", 1, 4, 2, false, false),
+            ("c2_cave_far_a", 160, 120, 1, false, false),
+            ("c2_cave_far_b", 160, 120, 1, false, false),
+        ];
+        for (name, w, h, frames, rock, the_static) in art {
+            let source = SOURCES.iter().find(|s| s.name == name);
+            let grid = parse(
+                source
+                    .and_then(|s| s.text)
+                    .unwrap_or_else(|| panic!("{name}")),
+            )
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(
+                (grid.width, grid.height, grid.frames.len()),
+                (w, h, frames),
+                "{name}"
+            );
+            let roles: Vec<u8> = grid.frames.iter().flatten().flatten().copied().collect();
+            assert_eq!(roles.contains(&EXTRA), rock, "{name}: Clay is rock only");
+            assert_eq!(
+                roles.contains(&DANGER),
+                the_static,
+                "{name}: Volt is the Static only"
+            );
+        }
+    }
+
     #[test]
     fn every_embedded_sprite_builds() {
         assert!(!SOURCES.is_empty());

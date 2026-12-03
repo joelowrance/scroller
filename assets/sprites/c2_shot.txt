@@ -1,0 +1,13 @@
+# Cabinet 2 Hero shot, 4x4: an Ember pellet with a Foam core, round so it
+# reads the same at every heading. Two frames: it flickers.
+# Format: see README.md in this folder.
+
+.66.
+6556
+6556
+.66.
+
+.66.
+6656
+6566
+.66.
