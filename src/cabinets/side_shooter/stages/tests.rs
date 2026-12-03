@@ -22,12 +22,13 @@ fn under(at: f32, x: f32) -> f32 {
 }
 
 #[test]
-fn both_stages_last_two_to_two_and_a_half_minutes() {
-    // #97: every Cabinet's Stages run 2:00 to 2:30 (was 2:30 to 3:00 from #88).
+fn both_stages_last_just_under_two_minutes() {
+    // #134: STATIC TIDE's scroll is about 1:56 (2:00 to 2:30 after #97); a
+    // decent player's lost lives replay a Restart Point's worth on top.
     let one = timeline(0).duration();
     let two = timeline(1).duration();
-    assert!((120.0..=150.0).contains(&one), "Stage 1 takes {one} s");
-    assert!((120.0..=150.0).contains(&two), "Stage 2 takes {two} s");
+    assert!((110.0..=120.0).contains(&one), "Stage 1 takes {one} s");
+    assert!((110.0..=120.0).contains(&two), "Stage 2 takes {two} s");
 }
 
 #[test]
@@ -72,8 +73,8 @@ fn restart_points_match_the_pacing_outline() {
             })
             .collect()
     };
-    assert_eq!(at(0), [0.0, 40.0, 86.0]);
-    assert_eq!(at(1), [0.0, 43.8, 84.0, 114.1]);
+    assert_eq!(at(0), [0.0, 32.0, 68.0]);
+    assert_eq!(at(1), [0.0, 29.8, 63.4, 93.6]);
 }
 
 #[test]
@@ -256,7 +257,7 @@ mod playthrough {
     fn both_stages_play_through_at_normal_speed() {
         // Measured, not computed: the clear comes when the designed length
         // is up, within a couple of frames.
-        for (stage, length) in [(0, 146.0), (1, 144.3)] {
+        for (stage, length) in [(0, 116.0), (1, 115.5)] {
             let (score, seconds) = play(stage, 1.0 / 60.0, 1.0);
             assert!(score >= 3000, "Stage {} scored {score}", stage + 1);
             assert!(

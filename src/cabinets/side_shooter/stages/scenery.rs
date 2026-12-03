@@ -375,7 +375,7 @@ mod tests {
     #[test]
     fn the_headland_arrives_only_at_the_end() {
         let mut app = App::new();
-        let length = 4740.0;
+        let length = 3768.0;
         let mut commands_app = app.world_mut().commands();
         spawn_low_tide(&mut commands_app, &Sprites::default(), length);
         app.world_mut().flush();

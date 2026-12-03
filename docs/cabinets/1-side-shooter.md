@@ -242,9 +242,9 @@ missed and one life lost):
 
 | When | Perfect | Typical |
 |---|---|---|
-| Stage 1, 0:44 (first Lamplighter) | Gun 2 + 1 Drone: narrow 13.3, large 16.7 | Gun 2: narrow 13.3, large 13.3 |
-| Stage 1, 1:14 (first Ferry) | Gun 3 + 1 Drone: narrow 13.3, large 30 | Gun 2 + 1 Drone: narrow 13.3, large 16.7 |
-| Stage 1, 2:00 (finale Ferry) | Gun 3 + 2 Drones: narrow 13.3, large 33.3 | Gun 3 + 1 Drone: narrow 13.3, large 30 |
+| Stage 1, 0:34 (first Lamplighter) | Gun 2 + 1 Drone: narrow 13.3, large 16.7 | Gun 2: narrow 13.3, large 13.3 |
+| Stage 1, 0:56 (first Ferry) | Gun 3 + 1 Drone: narrow 13.3, large 30 | Gun 2 + 1 Drone: narrow 13.3, large 16.7 |
+| Stage 1, 1:33 (finale Ferry) | Gun 3 + 2 Drones: narrow 13.3, large 33.3 | Gun 3 + 1 Drone: narrow 13.3, large 30 |
 | Stage 2 | Gun 4 + 2 Drones: narrow 26.7, large 46.7 | Gun 3 + 1 Drone: narrow 13.3, large 30 |
 
 Time-to-kill targets by role, and the HP that follows from them:
@@ -256,7 +256,7 @@ Time-to-kill targets by role, and the HP that follows from them:
 | Gunner | Lamplighter | about 2.5 s, so it gets two shots off | 36 | 2.7 s at narrow 13.3 (typical in both Stages), 1.35 s at gun 4 |
 | Timing lock | Clam | dies inside one 1.0 s opening at typical power | 12 (14 before #97, 16 before #65) | 0.9 s at narrow 13.3; two openings at gun 1 |
 | Power check | Arc Gate pylon | about 3 s at typical power; long but possible at gun 1 | 40 | 3 s at narrow 13.3; 6 s at gun 1 (a pylon is on screen for about 10 s) |
-| Set piece | Ferry | about 10 s at perfect power: at least two launch and ring cycles | 300 in Stage 1 (360 before #97, 400 before #65), 540 in Stage 2 (640 before #97) | Stage 1: 10 s perfect and 18 s typical at 1:14, 9 s / 10 s at 2:00. Stage 2: 11.6 s perfect, 18 s typical |
+| Set piece | Ferry | about 10 s at perfect power: at least two launch and ring cycles | 300 in Stage 1 (360 before #97, 400 before #65), 540 in Stage 2 (640 before #97) | Stage 1: 10 s perfect and 18 s typical at 0:56, 9 s / 10 s at 1:33. Stage 2: 11.6 s perfect, 18 s typical |
 
 A typical player can take up to 18 s on a Ferry: it holds position for that
 long before leaving (see Ferry).
@@ -493,9 +493,9 @@ the player is.
   (Night to Slate). Mid layer: distant sea stacks and a lighthouse silhouette
   (Slate). Near layer: a wave crest strip along the bottom 16 px (Sea and
   Slate). The waves are scenery only, with no collision.
-- **Scroll:** 30 px/s, rising to 36 px/s for the final minute (Stage file).
-- **Length:** about 146 s (2:26) at normal speed; 2:52 before #97, 3:30 before #65.
-- **Restart Points:** 0:00, 0:40, 1:26.
+- **Scroll:** 30 px/s, rising to 36 px/s for the final 48 s (Stage file).
+- **Length:** about 116 s (1:56) at normal speed; 2:26 before #134, 2:52 before #97, 3:30 before #65.
+- **Restart Points:** 0:00, 0:32, 1:08.
 - **New ideas:** every enemy from 1 to 6 is introduced here, one at a time.
 
 Pacing outline (times at normal speed; "→ X" means the Formation drops
@@ -504,26 +504,26 @@ Power-up X):
 | Time | Beat | What happens |
 |---|---|---|
 | 0:00 | calm | Restart Point. Open water, music starts, the Wren flies in. |
-| 0:04 | test | Skiff Vs high and low, then middle → **G** (gun 2). The first V is the teach. |
-| 0:16 | teach | Gull snake, top to bottom. |
-| 0:22 | twist | Two Gull snakes crossing in opposite phase → **D**. |
-| 0:28 | teach | First Bellbuoys on the wave line, three in a row, nothing else. |
-| 0:33 | test | Skiff V over the Bellbuoys → Formation bonus. |
-| 0:36 | breathe | Quiet sea. The lighthouse passes. |
-| 0:40 | calm | **Restart Point.** |
-| 0:44 | teach | One Lamplighter alone. |
-| 0:52 | test | Lamplighter pair plus a Gull snake → **S**. |
-| 1:02 | test | Skiff Vs from alternating sides of centre, Bellbuoys below, a Gull snake through them → **G** (gun 3). |
-| 1:14 | set piece | **Ferry** with Skiff launches → **B**. |
-| 1:26 | calm | **Restart Point.** Scroll rises to 36 px/s. |
-| 1:28 | teach | Hook warning chevron, then one Hook pair from behind. |
-| 1:35 | twist | Hooks behind while a Lamplighter holds the front, then a Skiff V → **W**. |
-| 1:48 | test | Gull snakes, Bellbuoys, a Lamplighter and a Skiff V → **D** (second drone). |
-| 2:00 | set piece | **Ferry** with Hook pairs and a Gull snake. The finale → **G** (gun 4). |
-| 2:26 | end | The sea stacks close in toward cliffs ahead (a hint of Stage 2). The scroll ends: Stage clear. |
+| 0:03 | test | Skiff Vs high and low, then middle → **G** (gun 2). The first V is the teach. |
+| 0:14 | teach | Gull snake, top to bottom. |
+| 0:18 | twist | Two Gull snakes crossing in opposite phase → **D**. |
+| 0:24 | teach | First Bellbuoys on the wave line, two in a row, nothing else. |
+| 0:27 | test | Skiff V over a Bellbuoy → Formation bonus. |
+| 0:30 | breathe | Quiet sea. The lighthouse passes. |
+| 0:32 | calm | **Restart Point.** |
+| 0:34 | teach | One Lamplighter alone. |
+| 0:39 | test | Lamplighter pair plus a Gull snake → **S**. |
+| 0:46 | test | Skiff Vs from alternating sides of centre, Bellbuoys below, a Gull snake through them → **G** (gun 3). |
+| 0:56 | set piece | **Ferry** with Skiff launches → **B**. |
+| 1:08 | calm | **Restart Point.** Scroll rises to 36 px/s. |
+| 1:10 | teach | Hook warning chevron, then one Hook pair from behind. |
+| 1:15 | twist | Hooks behind while a Lamplighter holds the front, then a Skiff V → **W**. |
+| 1:24 | test | Gull snakes, Bellbuoys, a Lamplighter and a Skiff V → **D** (second drone). |
+| 1:33 | set piece | **Ferry** with Hook pairs and a Gull snake. The finale → **G** (gun 4). |
+| 1:56 | end | The sea stacks close in toward cliffs ahead (a hint of Stage 2). The scroll ends: Stage clear. |
 
-The Ferry beats (1:14 and 2:00) leave about 24 s for the Ferry to come in,
-hold and sink. Nothing else is scheduled over a Ferry except its named escorts.
+The Ferry beats (0:56 and 1:33) leave 23 or 24 s for the Ferry to come in
+and hold its full 18 s. Nothing else is scheduled over a Ferry except its named escorts.
 
 A player who clears everything leaves Stage 1 with gun 4, 2 drones, Speed 1,
 Ward, and 3 bombs. That is near full power, which Stage 2's new threats then
@@ -549,32 +549,32 @@ or two drones.
   - Shorter breathers (about 4 s instead of 6 s).
 - **Scroll:** 32 px/s, dropping to 26 px/s in the narrow passages so the
   terrain stays fair, and rising to 40 px/s for the run-out (Stage file).
-- **Length:** about 144 s (2:24) at normal speed; 2:58 before #97, 3:45 before #65.
-- **Restart Points:** 0:00, 0:44, 1:24, 1:54. There are more than in Stage 1
+- **Length:** about 116 s (1:56) at normal speed; 2:24 before #134, 2:58 before #97, 3:45 before #65.
+- **Restart Points:** 0:00, 0:30, 1:03, 1:34. There are more than in Stage 1
   because terrain deaths come in clusters.
 
 | Time | Beat | What happens |
 |---|---|---|
 | 0:00 | calm | Restart Point. Cliff mouth: terrain rises from the floor only. |
-| 0:04 | teach | Floor Barnacles, one at a time. |
-| 0:14 | test | Ceiling appears. Barnacles above and below, plus a Skiff V → **T**. |
-| 0:28 | twist | Firing Gulls (Stage 2 variant) in an open hall. |
-| 0:40 | teach | One Clam pair in open space. |
-| 0:44 | breathe | Wide chamber, gantries in the background. |
-| 0:44 | calm | **Restart Point.** |
-| 0:46 | teach | First Mote cloud, open space → **S**. |
-| 0:53 | test | The corridor narrows to 100 px (the nearest the tile grid allows to 96). Barnacles plus a Lamplighter. Scroll 26 px/s. |
-| 1:07 | teach | First Arc Gate, alone, in a straight corridor. |
-| 1:12 | test | Two Arc Gates 80 px apart with a Mote cloud → **G**. |
-| 1:20 | breathe | The corridor opens out. |
-| 1:24 | calm | **Restart Point.** |
-| 1:32 | twist | Hooks from behind in a 132 px corridor (the Tail pays off), a Skiff V ahead → **W**. |
-| 1:37 | set piece | **Ferry** in the great furnace hall, with Barnacles on the floor and a firing Gull snake → **D**. |
-| 1:50 | breathe | Short. Steam vents (scenery only). |
-| 1:54 | calm | **Restart Point.** |
-| 1:57 | test | The gauntlet: a 76 px corridor (the narrowest in the Stage) with an Arc Gate, Barnacles, then a Mote cloud → **B**. |
-| 2:15 | run-out | Scroll rises to 40 px/s. The ceiling lifts away and the terrain ramps up into a vertical shaft full of rising Motes (no collision, scenery). |
-| 2:24 | end | The scroll ends at the shaft. Stage clear, then the Cabinet Transition (the Wren banks upward). |
+| 0:04 | teach | Floor Barnacles, one at a time (two). |
+| 0:11 | test | Ceiling appears. Barnacles above and below, plus a Skiff V → **T**. |
+| 0:23 | twist | Firing Gulls (Stage 2 variant) in an open hall, 2.5 s apart. |
+| 0:28 | teach | One Clam pair in open space. |
+| 0:29 | breathe | Wide chamber, gantries in the background. |
+| 0:30 | calm | **Restart Point.** |
+| 0:32 | teach | First Mote cloud, open space → **S**. |
+| 0:39 | test | The corridor narrows to 100 px (the nearest the tile grid allows to 96). Barnacles plus a Lamplighter. Scroll 26 px/s. |
+| 0:48 | teach | First Arc Gate, alone, in a straight corridor. |
+| 0:51 | test | Two Arc Gates 80 px apart with a Mote cloud → **G**. |
+| 0:57 | breathe | The corridor opens out. |
+| 1:03 | calm | **Restart Point.** |
+| 1:11 | twist | Hooks from behind in a 132 px corridor (the Tail pays off), a Skiff V ahead → **W**. |
+| 1:16 | set piece | **Ferry** in the great furnace hall, with Barnacles on the floor and a firing Gull snake → **D**. |
+| 1:29 | breathe | Short. Steam vents (scenery only). |
+| 1:34 | calm | **Restart Point.** |
+| 1:36 | test | The gauntlet: a 76 px corridor (the narrowest in the Stage) with an Arc Gate, Barnacles, then a Mote cloud → **B**. |
+| 1:50 | run-out | Scroll rises to 40 px/s. The ceiling lifts away and the terrain ramps up into a vertical shaft full of rising Motes (no collision, scenery). |
+| 1:56 | end | The scroll ends at the shaft. Stage clear, then the Cabinet Transition (the Wren banks upward). |
 
 #65 cut the second Clam beat (Clams high in an open hall) and shortened the
 breathers and the run-out.
@@ -605,14 +605,14 @@ files and tuning). A perfect Stage, bombed bullets left out:
 
 | | Enemies | Formation bonus | Clear + no miss | Core total | Every Power-up already maxed | Ferries left to launch every Skiff | Most |
 |---|---|---|---|---|---|---|---|
-| Stage 1 | 19,200 | 6,600 | 8,000 | 33,800 | +8,000 | +3,200 | 45,000 |
-| Stage 2 | 18,800 | 2,500 | 8,000 | 29,300 | +6,000 | +1,600 | 36,900 |
+| Stage 1 | 18,900 | 6,600 | 8,000 | 33,500 | +8,000 | +3,200 | 44,700 |
+| Stage 2 | 18,400 | 2,500 | 8,000 | 28,900 | +6,000 | +1,600 | 36,500 |
 
 The shorter Stages lost some enemies, but the denser second halves added
 others, so the totals barely moved. The extra lives still land where they
-should. A flawless Stage 1 earns 25,800 before its clear bonus, so it passes
+should. A flawless Stage 1 earns 25,500 before its clear bonus, so it passes
 the first extra life (20,000) in the second half. The second (70,000) needs
-more than both core totals (63,100), so only a player squeezing out the
+more than both core totals (62,400), so only a player squeezing out the
 extras gets it before Cabinet 2.
 
 ## Playtest changes (#65)
@@ -623,8 +623,8 @@ scrolling "great". So the scroll speeds are unchanged, and:
 
 | Change | Before | After | Key |
 |---|---|---|---|
-| Stage 1 length | 3:30 | 2:52 (2:26 after #97) | Stage file |
-| Stage 2 length | 3:45 | 2:58 (2:24 after #97) | Stage file |
+| Stage 1 length | 3:30 | 2:52 (2:26 after #97, 1:56 after #134) | Stage file |
+| Stage 2 length | 3:45 | 2:58 (2:24 after #97, 1:56 after #134) | Stage file |
 | Fire rate | 10 volleys/s | 8 volleys/s (6.7 after #97) | `shot.fire_interval` |
 | Drone shots | every volley | every second volley | `shot.drone_every` |
 | Full power DPS (narrow / large) | 40 / 80 | 32 / 56 (26.7 / 46.7 after #97) | (follows) |
@@ -654,6 +654,22 @@ scrolling "great". So the scroll speeds are unchanged, and:
   still a little long. Each Stage lost the quiet scroll between beats (the
   teach and test beats and the set pieces are all still there; the scroll
   speeds are as they were). The Stages now last 2:26 and 2:24.
+- **Then to about 1:56 (#134).** The fourth playtest still found them "a
+  little long", so each Stage lost about 20% (Stage 1 146 → 116 s, Stage 2
+  144 → 116 s), again by cutting and tightening beats with the scroll
+  speeds untouched. Every teach, test and set piece is still there, and so
+  is every Power-up in the same order. Stage 1 lost one of its three teach
+  Bellbuoys and the dead air between beats. Stage 2 lost its third lone
+  floor Barnacle, the empty halls around the firing Gulls and the Clam,
+  slack inside the narrow corridor and the gauntlet, and part of the
+  run-out. What was kept on purpose: each Ferry still gets 23 s or more to
+  come in and hold its full 18 s, the Hooks still enter at least a screen
+  after the narrow corridor ends (the `hook_min_gap` rule), the first Arc
+  Gate is still alone (100 px ahead of the pair), and the Ferry still
+  meets the gauntlet no sooner than before. This is under DESIGN.md's
+  2–2.5 minutes of scroll; a decent player who loses a life or two replays
+  a Restart Point's worth and lands near 2 minutes. #139 asks the user
+  whether DESIGN.md should say so.
 
 ## Sound and music (for #10)
 
