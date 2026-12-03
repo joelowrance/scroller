@@ -8,6 +8,9 @@ doc. UNDERFIELD became a tunneler in #136, but that doc's on-foot rules still
 hold here. The Hero is still on foot, so where this doc says "as in Cabinet
 3", the rule in the retired doc
 applies unchanged, with its key moved from `run_and_gun.` to `climber.`. The
+retired sections that still apply here are "What makes it feel good", "The
+Hero on foot", "Power-ups" (gun levels, damage budget, losing a life),
+"Terrain", "Standoffs" and the shooting-height rules under "Enemies". The
 user can override anything here by commenting on issue #23.
 
 **Where the numbers live.** Every number names its key.

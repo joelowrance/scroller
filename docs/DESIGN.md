@@ -88,8 +88,8 @@ controls in version 1.
 | B (`;`, X)         | bomb / special  | fire             |
 | Start (Enter, Esc) | pause           | pause            |
 
-UNDERFIELD (Cabinet 3) has no jump: there A shoves a boulder and B is the
-Jolt, its short-range tool.
+UNDERFIELD (Cabinet 3) has no jump and no gun: there A sets a prop and B is
+the Jolt, its short-range tool (#136; for the user's call in #140).
 
 ## Look and sound
 
