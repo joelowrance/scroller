@@ -28,6 +28,7 @@ struct Log {
     restarts: Vec<Vec2>,
     blasts: Vec<BlastSize>,
     sparks: usize,
+    pops: usize,
 }
 
 fn collect(
@@ -39,6 +40,7 @@ fn collect(
     mut restarts: MessageReader<StageRestarted>,
     mut blasts: MessageReader<Blast>,
     mut sparks: MessageReader<Spark>,
+    mut pops: MessageReader<Explode>,
 ) {
     log.score.extend(score.read().map(|s| s.0));
     log.lives_lost += lost.read().count();
@@ -47,6 +49,7 @@ fn collect(
     log.restarts.extend(restarts.read().map(|r| r.hero));
     log.blasts.extend(blasts.read().map(|b| b.size));
     log.sparks += sparks.read().count();
+    log.pops += pops.read().count();
 }
 
 /// An App playing a Stage, with a frame step of `dt` seconds.
@@ -444,4 +447,19 @@ fn hits_spark_and_kills_explode_sized_by_score() {
     let mut blasts = app.world().resource::<Log>().blasts.clone();
     blasts.sort_by_key(|b| *b as u8);
     assert_eq!(blasts, [BlastSize::Small, BlastSize::Medium]);
+}
+
+#[test]
+fn the_hero_goes_down_in_one_large_blast_and_no_particle_pop() {
+    let mut app = app(0.0, quiet_tuning());
+    // With sprites loaded, a Blast draws its fireball rather than falling
+    // back to the particle pop, so any pop counted here is the death's own.
+    app.init_resource::<crate::sprites::Sprites>();
+    spawn_hero(&mut app, Vec2::new(-50.0, 0.0));
+    spawn_shot(&mut app, Layer::EnemyShot, Vec2::new(-50.0, 0.0));
+    app.update();
+    let log = app.world().resource::<Log>();
+    assert_eq!(log.lives_lost, 1);
+    assert_eq!(log.blasts, [BlastSize::Large]);
+    assert_eq!(log.pops, 0, "no particle pop on top of the Blast");
 }

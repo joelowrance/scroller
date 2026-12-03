@@ -5,7 +5,7 @@ use bevy::prelude::*;
 
 use super::collision::Layer;
 use super::combat::{Hero, HeroStruck, HitStop, Invulnerable, Shield, ShieldAbsorbed};
-use super::effects::{Blast, BlastSize, Explode, Shake};
+use super::effects::{Blast, BlastSize, Shake};
 use super::timeline::{SpawnRequested, StageRun};
 use crate::cabinets::{LifeLost, ScoreGained, StageCleared};
 use crate::flow::{Paused, Screen};
@@ -78,7 +78,6 @@ pub(super) fn restart_after_hit(
             &mut Invulnerable,
             Option<&mut Shield>,
             Option<&HitStop>,
-            Option<&Sprite>,
         ),
         With<Hero>,
     >,
@@ -86,11 +85,10 @@ pub(super) fn restart_after_hit(
     mut lost: MessageWriter<LifeLost>,
     mut absorbed: MessageWriter<ShieldAbsorbed>,
     mut restarted: MessageWriter<StageRestarted>,
-    mut explode: MessageWriter<Explode>,
     mut blast: MessageWriter<Blast>,
     mut shake: MessageWriter<Shake>,
 ) {
-    let (transform, invulnerable, shield, stop, sprite) = &mut *hero;
+    let (transform, invulnerable, shield, stop) = &mut *hero;
     // One hit per frame at most, however many things hit at once.
     let hit = struck.read().last().copied();
     match hit_stop.0 {
@@ -122,14 +120,11 @@ pub(super) fn restart_after_hit(
     }
 
     lost.write_default();
-    let at = transform.translation.truncate();
+    // The Hero goes up in a large Blast in the Cabinet's palette, the same
+    // effect as the biggest enemies, with no particle pop on top.
     blast.write(Blast {
-        at,
+        at: transform.translation.truncate(),
         size: BlastSize::Large,
-    });
-    explode.write(Explode {
-        at,
-        color: sprite.map_or(Color::WHITE, |s| s.color),
     });
     shake.write(Shake(tuning.kit.shake_on_hero_down));
 
