@@ -406,7 +406,9 @@ the seams, and the Gate's pips, which are danger in the sense of "not yet".
   routes to the nearest core by a cheapest path (tunnel 1, rubble 1.5,
   soil and seam 2, clay 4 per tile), then to the Gate. It Jolts an enemy in
   reach ahead, and Jolts a strut when an enemy is in its span and the Hero
-  isn't.
+  can step back out of it in under ¾ of the rumble (the Jolt reaches 2
+  tiles and a span 2 each side, so springing a strut along your own tunnel
+  always means stepping back out).
 - **The genre string** in `CABINETS` becomes "DIG-AND-TRAP TUNNELER".
 
 ## Saved state

@@ -10,6 +10,7 @@ use serde::Deserialize;
 use crate::cabinets::climber::tuning::ClimberTuning;
 use crate::cabinets::run_and_gun::tuning::RunAndGunTuning;
 use crate::cabinets::side_shooter::tuning::SideShooterTuning;
+use crate::cabinets::tunneler::tuning::TunnelerTuning;
 use crate::cabinets::vertical_shooter::tuning::VerticalShooterTuning;
 use crate::presentation::PresentationTuning;
 
@@ -46,6 +47,7 @@ pub struct Tuning {
     pub side_shooter: SideShooterTuning,
     pub vertical_shooter: VerticalShooterTuning,
     pub run_and_gun: RunAndGunTuning,
+    pub tunneler: TunnelerTuning,
     pub climber: ClimberTuning,
 }
 
@@ -166,6 +168,7 @@ impl Default for Tuning {
             side_shooter: SideShooterTuning::default(),
             vertical_shooter: VerticalShooterTuning::default(),
             run_and_gun: RunAndGunTuning::default(),
+            tunneler: TunnelerTuning::default(),
             climber: ClimberTuning::default(),
         }
     }
@@ -240,6 +243,7 @@ impl Tuning {
                 "autopilot" => {
                     let on = value != "0" && value != "false";
                     self.run_and_gun.debug_autopilot = on;
+                    self.tunneler.debug_autopilot = on;
                     self.climber.debug_autopilot = on;
                 }
                 "time_scale" => {
