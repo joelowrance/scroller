@@ -667,8 +667,11 @@ scrolling "great". So the scroll speeds are unchanged, and:
   after the narrow corridor ends (the `hook_min_gap` rule), the first Arc
   Gate is still alone (100 px ahead of the pair), and the Ferry still
   meets the gauntlet no sooner than before. This is under DESIGN.md's
-  2–2.5 minutes of scroll; a decent player who loses a life or two replays
-  a Restart Point's worth and lands near 2 minutes. #139 asks the user
+  2–2.5 minutes of scroll. Each lost life replays from the last Restart
+  Point: on average half a section, about 6–9 s in Stage 1 (sections of
+  32, 36 and 48 s) and 7–8 s in Stage 2 (30, 34, 30 and 22 s), plus about
+  3 s for the fly-in. So a decent player who loses one or two lives plays
+  about 2:05 to 2:20. #139 asks the user
   whether DESIGN.md should say so.
 
 ## Sound and music (for #10)

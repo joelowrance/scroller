@@ -25,6 +25,7 @@ fn under(at: f32, x: f32) -> f32 {
 fn both_stages_last_just_under_two_minutes() {
     // #134: STATIC TIDE's scroll is about 1:56 (2:00 to 2:30 after #97); a
     // decent player's lost lives replay a Restart Point's worth on top.
+    // Provisional: below DESIGN.md's 2:00-2:30 until the user answers #139.
     let one = timeline(0).duration();
     let two = timeline(1).duration();
     assert!((110.0..=120.0).contains(&one), "Stage 1 takes {one} s");
