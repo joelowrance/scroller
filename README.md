@@ -6,7 +6,7 @@ a marquee name, in a classic arcade genre:
 
 1. STATIC TIDE: side-scrolling shooter
 2. UPDRAFT: vertical shooter
-3. UNDERFIELD: run-and-gun platformer
+3. UNDERFIELD: dig-and-trap tunneler
 4. HIGHWIRE: vertical climber
 
 Each Cabinet has two Stages. One score and one set of lives carry through

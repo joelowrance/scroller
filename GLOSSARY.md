@@ -25,6 +25,18 @@ _Avoid_: Level
 The showpiece sequence that plays between one Cabinet and the next.
 _Avoid_: Level transition, cutscene
 
+**Field**:
+One screen-sized dig area of an UNDERFIELD Stage; a Stage is three Fields, played in order.
+_Avoid_: Room, screen, level
+
+**Core**:
+A charged pickup buried in an UNDERFIELD Field; taking every core in a Field opens its Gate.
+_Avoid_: Gem, crystal, collectible
+
+**Gate**:
+The exit in an UNDERFIELD Field's edge; it opens once the Field's cores are taken, and walking through it clears the Field.
+_Avoid_: Door, exit, hatch
+
 **Stage Card**:
 The brief interstitial between a Cabinet's two Stages.
 _Avoid_: Loading screen, Stage transition

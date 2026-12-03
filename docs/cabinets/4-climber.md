@@ -1,10 +1,16 @@
 # Cabinet 4: HIGHWIRE (vertical climber)
 
 The design that issues #24–#27 build. Terms are from [GLOSSARY.md](../../GLOSSARY.md);
-the settled design is [DESIGN.md](../DESIGN.md). The Cabinet 3 design,
-[3-run-and-gun.md](3-run-and-gun.md), is the model for this doc. The Hero is
-still on foot, so where this doc says "as in Cabinet 3", the Cabinet 3 rule
+the settled design is [DESIGN.md](../DESIGN.md). Cabinet 3's first design,
+the run-and-gun platformer in
+[retired/3-run-and-gun.md](retired/3-run-and-gun.md), is the model for this
+doc. UNDERFIELD became a tunneler in #136, but that doc's on-foot rules still
+hold here. The Hero is still on foot, so where this doc says "as in Cabinet
+3", the rule in the retired doc
 applies unchanged, with its key moved from `run_and_gun.` to `climber.`. The
+retired sections that still apply here are "What makes it feel good", "The
+Hero on foot", "Power-ups" (gun levels, damage budget, losing a life),
+"Terrain", "Standoffs" and the shooting-height rules under "Enemies". The
 user can override anything here by commenting on issue #23.
 
 **Where the numbers live.** Every number names its key.

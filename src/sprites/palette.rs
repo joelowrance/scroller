@@ -94,7 +94,7 @@ mod tests {
         let docs = [
             include_str!("../../docs/cabinets/1-side-shooter.md"),
             include_str!("../../docs/cabinets/2-vertical-shooter.md"),
-            include_str!("../../docs/cabinets/3-run-and-gun.md"),
+            include_str!("../../docs/cabinets/3-tunneler.md"),
             include_str!("../../docs/cabinets/4-climber.md"),
         ];
         for (cabinet, doc) in docs.iter().enumerate() {

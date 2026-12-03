@@ -1,5 +1,5 @@
-//! The Standoff clock the on-foot Cabinets share (docs/cabinets/3-run-and-gun.md
-//! and 4-climber.md, "Standoffs"): the scroll stops and waves come on their
+//! The Standoff clock the on-foot Cabinets share (docs/cabinets/4-climber.md
+//! and retired/3-run-and-gun.md, "Standoffs"): the scroll stops and waves come on their
 //! own clock. Clearing every wave early pays a time bonus and the Standoff's
 //! drop; at the time-out the survivors leave. Each Cabinet runs it with its
 //! own systems, since what the waves spawn is its own.

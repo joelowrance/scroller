@@ -1,9 +1,14 @@
-# Cabinet 3: UNDERFIELD (run-and-gun platformer)
+# Retired: Cabinet 3 as a run-and-gun platformer
 
-The design that issues #19–#22 build. Terms are from [GLOSSARY.md](../../GLOSSARY.md);
-the settled design is [DESIGN.md](../DESIGN.md). The Cabinet 1 and 2 designs,
-[1-side-shooter.md](1-side-shooter.md) and
-[2-vertical-shooter.md](2-vertical-shooter.md), set the standard. Where this
+> **Retired by #136.** UNDERFIELD is now a dig-and-trap tunneler,
+> designed in [3-tunneler.md](../3-tunneler.md). This doc stays because
+> Cabinet 4 ([4-climber.md](../4-climber.md)) still inherits its on-foot
+> rules ("as in Cabinet 3"). Read it for those rules only.
+
+The design that issues #19–#22 build. Terms are from [GLOSSARY.md](../../../GLOSSARY.md);
+the settled design is [DESIGN.md](../../DESIGN.md). The Cabinet 1 and 2 designs,
+[1-side-shooter.md](../1-side-shooter.md) and
+[2-vertical-shooter.md](../2-vertical-shooter.md), set the standard. Where this
 doc says "as in Cabinet 1", the Cabinet 1 rule applies unchanged. The user
 can override anything here by commenting on issue #18.
 
