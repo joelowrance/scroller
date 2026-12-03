@@ -16,7 +16,7 @@ renamed.
 - Four Cabinets in a fixed order, two Stages each:
   1. Side-scrolling shooter (ship)
   2. Vertical shooter (ship, scrolls upward)
-  3. Run-and-gun platformer (on foot, side-scrolling)
+  3. Dig-and-trap tunneler (on foot, underground, one screen at a time)
   4. Vertical climber (on foot, scrolls upward)
 - One Hero for the whole Run: pilots the ship in Cabinets 1–2, ejects, and is
   on foot for 3–4.
@@ -34,7 +34,9 @@ renamed.
 - A Stage takes a decent player 2–2.5 minutes, in every Cabinet, so a Run is
   about 20. Anything longer gets boring (the user, #67, then #98). A Stage is
   trimmed by cutting or tightening beats, never by speeding up the scroll.
-- No bosses. A Stage ends when the Hero reaches the end of its scroll.
+- No bosses. A Stage ends when the Hero reaches the end of its scroll. In
+  UNDERFIELD, which doesn't scroll, it ends when the Hero leaves the
+  Stage's third Field through its Gate.
 - A Stage Card plays between a Cabinet's two Stages.
 
 ## Save
@@ -56,8 +58,8 @@ Each is its own unique sequence that connects the two Cabinets as one story:
 1. **1 → 2:** the ship banks upward and the camera rotates 90°.
 2. **2 → 3:** the ship takes a hit, the Hero ejects, the ship crashes and the
    Hero parachutes down.
-3. **3 → 4:** the Hero reaches a huge tower and starts climbing; the view pans
-   upward.
+3. **3 → 4:** the Hero breaks out of the ground at the foot of a huge tower
+   and starts climbing; the view pans upward.
 
 ## Practice
 
@@ -86,6 +88,9 @@ controls in version 1.
 | B (`;`, X)         | bomb / special  | fire             |
 | Start (Enter, Esc) | pause           | pause            |
 
+UNDERFIELD (Cabinet 3) has no jump: there A shoves a boulder and B is the
+Jolt, its short-range tool.
+
 ## Look and sound
 
 - 320×240 internal resolution, integer-scaled with crisp pixels, 4:3.
@@ -109,5 +114,5 @@ Transitions, the HUD, Practice, the Attract Mode demo and the Ending):
 
 1. **STATIC TIDE**, the side-scrolling shooter
 2. **UPDRAFT**, the vertical shooter
-3. **UNDERFIELD**, the run-and-gun platformer
+3. **UNDERFIELD**, the dig-and-trap tunneler
 4. **HIGHWIRE**, the vertical climber
