@@ -301,7 +301,7 @@ mod tests {
     /// The doc's proposed section parses to exactly these defaults too.
     #[test]
     fn the_design_doc_section_matches_the_defaults() {
-        let doc = include_str!("../../../docs/cabinets/2-vertical-shooter.md");
+        let doc = include_str!("../../../docs/cabinets/retired/2-vertical-shooter.md");
         let start = doc
             .find("vertical_shooter: (")
             .expect("tuning block in the doc");
