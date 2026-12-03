@@ -1,5 +1,6 @@
 //! How enemies look: the `c1_*` sprites in `assets/sprites/`, each with a
-//! 1 px Foam outline, top-lit shading and a Signal eye or core
+//! 1 px Foam outline (rim-lit, Foam above and Sea below, on the big ships),
+//! top-lit shading and a Signal eye or core
 //! (docs/cabinets/1-side-shooter.md, Palette). Nothing else draws enemies.
 //!
 //! The enemy entity itself keeps an invisible hull-coloured sprite, so the
@@ -68,7 +69,7 @@ pub fn core_rect(kind: Kind) -> (u32, u32, u32, u32) {
         Kind::Bellbuoy => (5, 5, 2, 2),
         Kind::Lamplighter => (1, 5, 3, 3),
         Kind::Hook => (3, 3, 2, 2),
-        Kind::Ferry => (16, 7, 6, 4),
+        Kind::Ferry => (32, 5, 4, 2),
         Kind::Barnacle => (4, 2, 4, 2),
         Kind::Clam => (6, 5, 4, 4),
         Kind::Mote => (1, 1, 1, 1),
