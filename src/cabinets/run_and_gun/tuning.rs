@@ -347,7 +347,7 @@ mod tests {
     /// The doc's proposed section parses to exactly these defaults too.
     #[test]
     fn the_design_doc_section_matches_the_defaults() {
-        let doc = include_str!("../../../docs/cabinets/3-run-and-gun.md");
+        let doc = include_str!("../../../docs/cabinets/retired/3-run-and-gun.md");
         let start = doc.find("run_and_gun: (").expect("tuning block in the doc");
         let end = start + doc[start..].find("\n```").expect("end of the block");
         let block = &doc[start + "run_and_gun: ".len()..end].trim_end();

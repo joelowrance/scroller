@@ -316,8 +316,21 @@ Tests over both Stage files, as the other Cabinets have:
 
 ## Palette
 
-Cabinet 3's palette is unchanged (Umber, Bark, Ochre, Sprout, Foam, Ember,
-Ice, Iron; see the retired doc's table). It suits the ground. The roles:
+Cabinet 3's palette is unchanged; its earth tones suit the ground. Foam and
+Ember match Cabinets 1 and 2, so the Hero looks the same across the Run.
+
+| # | Name | Hex |
+|---|---|---|
+| 1 | Umber | `#1A0D00` |
+| 2 | Bark | `#4A2A10` |
+| 3 | Ochre | `#8C5A2B` |
+| 4 | Sprout | `#9CE65A` |
+| 5 | Foam | `#F4F4F0` |
+| 6 | Ember | `#FFB43C` |
+| 7 | Ice | `#66D9FF` |
+| 8 | Iron | `#6B6F7A` |
+
+The roles:
 
 | Thing | Colours |
 |---|---|
