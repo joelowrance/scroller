@@ -5,7 +5,7 @@ Hero plays through four original Cabinets, each its own arcade machine with
 a marquee name, in a classic arcade genre:
 
 1. STATIC TIDE: side-scrolling shooter
-2. UPDRAFT: vertical shooter
+2. UPDRAFT: thrust-and-gravity flier
 3. UNDERFIELD: dig-and-trap tunneler
 4. HIGHWIRE: vertical climber
 

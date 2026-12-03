@@ -61,6 +61,14 @@ _Avoid_: Player (that's the human), protagonist, character
 A place within a Stage where the Hero reappears after losing a life (but not the last one).
 _Avoid_: Checkpoint, respawn
 
+**Pad**:
+A landing platform in UPDRAFT, the only safe surface in its caverns; landing on one refuels the Wren and makes it the Restart Point. The Launch Pad starts a Stage and the Exit Pad ends it.
+_Avoid_: Platform, base, helipad
+
+**Miner**:
+A person stranded on a Pad in UPDRAFT's caverns; landing on their Pad rescues them, for score.
+_Avoid_: Survivor, hostage, passenger
+
 **Run**:
 One playthrough of the Cabinets, starting from the first.
 _Avoid_: Playthrough, session, campaign
