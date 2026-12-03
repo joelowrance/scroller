@@ -1,8 +1,13 @@
-# Cabinet 2: UPDRAFT (vertical shooter)
+# Retired: Cabinet 2 as a vertical shooter
 
-The design that issues #14–#17 build. Terms are from [GLOSSARY.md](../../GLOSSARY.md);
-the settled design is [DESIGN.md](../DESIGN.md). The Cabinet 1 design,
-[1-side-shooter.md](1-side-shooter.md), is the model for this doc: where this
+> **Retired by #135.** UPDRAFT is now a thrust-and-gravity flier, designed
+> in [2-thrust-flier.md](../2-thrust-flier.md). This doc stays as the record
+> of the old design and of the code it describes until that code is removed.
+
+
+The design that issues #14–#17 build. Terms are from [GLOSSARY.md](../../../GLOSSARY.md);
+the settled design is [DESIGN.md](../../DESIGN.md). The Cabinet 1 design,
+[1-side-shooter.md](../1-side-shooter.md), is the model for this doc: where this
 doc says "as in Cabinet 1", the Cabinet 1 rule applies unchanged. The user can
 override anything here by commenting on issue #13.
 

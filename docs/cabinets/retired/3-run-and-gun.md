@@ -8,7 +8,7 @@
 The design that issues #19–#22 build. Terms are from [GLOSSARY.md](../../../GLOSSARY.md);
 the settled design is [DESIGN.md](../../DESIGN.md). The Cabinet 1 and 2 designs,
 [1-side-shooter.md](../1-side-shooter.md) and
-[2-vertical-shooter.md](../2-vertical-shooter.md), set the standard. Where this
+[2-vertical-shooter.md](2-vertical-shooter.md), set the standard. Where this
 doc says "as in Cabinet 1", the Cabinet 1 rule applies unchanged. The user
 can override anything here by commenting on issue #18.
 

@@ -1,0 +1,424 @@
+# Cabinet 2: UPDRAFT (thrust-and-gravity flier)
+
+The design that issue #135 builds. It replaces the vertical shooter that
+used to be Cabinet 2 (the old design is kept in
+[retired/2-vertical-shooter.md](retired/2-vertical-shooter.md)). Terms are from
+[GLOSSARY.md](../../GLOSSARY.md); the settled design is
+[DESIGN.md](../DESIGN.md). Where this doc says "as in Cabinet 1", the
+[Cabinet 1](1-side-shooter.md) rule applies unchanged. The user can override
+anything here by commenting on #135.
+
+**Why it changed.** The user, 2026-12-03: Cabinet 2 "is kind of derivative",
+and by Cabinet 3 the Run is "the same mechanics with different sprites".
+UPDRAFT is now a piloting game: the Wren has weight and inertia, the threat is
+mostly the cavern itself, and shooting is rare and costs fuel.
+
+**Where the numbers live.**
+
+- Keys starting `thrust_flier.` go in `assets/tuning.ron`. The proposed
+  section is at the end of this doc.
+- The caverns, Pads, Miners, vents, enemies and Power-ups go in the Stage
+  files (`assets/stages/2-1.ron` and `2-2.ron`).
+- Sprite sizes are given here so the sprite files match. They live in the
+  sprite files, not in tuning.
+
+## Premise
+
+> The swarm hauls what it has taken up the shaft and into the Flue, a
+> hollow mountain where hot air from deep vents roars upward. Miners from
+> the old workings are stranded on its ledges. The Wren climbs the Flue
+> after the swarm, picking up Miners on the way, then follows it over the
+> crest and down the Sink, the pit that drops to the Underfield, where the
+> Static grows the roots of the Spire. At the bottom of the Sink the Static
+> finally hits the Wren.
+
+- **1 → 2 (DESIGN.md: the ship banks upward and the camera rotates 90°).**
+  This still fits as written. Cabinet 1's level shaft turns 90° into the
+  vertical shaft at the foot of the Flue, the Wren's nose points up, and the
+  Transition ends with the Wren standing on Stage 1's Launch Pad. The
+  overhead cloud-sea ending of the old Transition goes.
+- **2 → 3 (DESIGN.md: hit, eject, crash, parachute).** Also kept as
+  written. Stage 2 ends when the Wren lands on the Exit Pad at the bottom of
+  the Sink. A Static bolt hits it on the Pad, the Pad gives way, the Hero
+  ejects, and the Wren tumbles away to crash in the dark below. The Hero
+  parachutes down the last of the shaft into the Underfield, so Cabinet 3
+  starts on foot, underground (#136 owns what happens next).
+- **Stage 1 climbs, Stage 2 descends.** Climbing is a fight against gravity
+  and fuel; descending is a fight to brake. The same controls, two different
+  feels.
+
+## What makes it feel good (the rules behind the numbers)
+
+1. **The cavern is the enemy, so it must be fair.**
+   - Every passage on the route is at least 5 tiles (40 px) wide; the Wren's
+     hitbox is 10 px across. Only optional side passages to Miners go down
+     to 4 tiles (32 px). A Stage test checks this.
+   - Nothing kills on sight: every hazard is visible, or announced, before
+     it can reach the Wren.
+2. **The Wren obeys simple physics, every time.** Gravity, thrust along the
+   nose, a little drag, wind from vents. No hidden assists, except that a
+   tap of left or right turns exactly one step, and Down levels the Wren.
+3. **Fuel is the clock.** There is no timer. Thrust and every shot burn
+   fuel, and Pads refill it. A player who dawdles runs dry; a player who
+   rides the updrafts flies further on a tank.
+4. **Running dry is a crisis, not a death.** With an empty tank the engine
+   still gives a quarter of its thrust: not enough to hover, enough to slow
+   a fall onto a Pad.
+5. **Shots are a tool, not the game.** One shot at a time, slow to repeat,
+   each costing fuel. Most threats can be flown around; some are quicker to
+   shoot, and Veils have to be shot.
+6. **Landing is the skill check, and it is generous.** A landing counts when
+   the Wren is about upright and slow (see [Landing](#landing)). The gentle
+   ones score more.
+7. **Teach, test, twist,** as in Cabinet 1: each Stage meets a new hazard
+   alone and safely, then in a tight spot, then combined.
+8. **A lost life dents.** The Wren returns landed on the last Pad it
+   touched, with a full tank. Miners already picked up stay rescued.
+
+## Screen and camera
+
+- 320×240, play area y ∈ [−120, +108] under the shared HUD, as in Cabinet 1.
+- **Each Stage is a shaft one screen wide** (40 tiles of 8 px) and much
+  taller than the screen. The camera only moves vertically, so there is no
+  sideways scroll to manage.
+- The camera keeps the Wren within ±40 px of the play area's centre and leads
+  it by its vertical speed × 0.4 s (at most 56 px), so the player sees more
+  of where they are falling or climbing to
+  (`thrust_flier.camera.dead_zone: 40.0`, `lead_seconds: 0.4`,
+  `max_lead: 56.0`).
+- The camera stops at the top and bottom of the cavern.
+- **HUD additions:** a fuel gauge (bar, bottom-left of the play area, where
+  Cabinet 1 shows bombs) that flashes under 20%, and "MINERS n/m" beside it.
+
+## Palette
+
+Cabinet 2's palette stays as it is (#4, `PALETTES[1]`), with new roles:
+
+| # | Name | Hex | Used for |
+|---|---|---|---|
+| 1 | Dusk | `#140019` | backdrop, cavern void |
+| 2 | Plum | `#3A1F4F` | far rock layer, rock shading |
+| 3 | Steel | `#5A6E8C` | Pads, vent grilles, wind streaks |
+| 4 | Orchid | `#FF66CC` | accent, Hero canopy, Pad lights, Miner helmets, Power-up rims |
+| 5 | Foam | `#F4F4F0` | Hero body, enemy outlines, Miners' faces, text |
+| 6 | Ember | `#FFB43C` | Hero engine flame, Hero shots, explosions |
+| 7 | Volt | `#C8FF3C` | **the Static only**: Blooms, Drifters, Spitters, Veils and their bolts |
+| 8 | Clay | `#8C5A3C` | cavern rock |
+
+- **Solid rock is Clay with Plum shading; nothing else is Clay.** Anything
+  Clay is a wall.
+- **Anything Volt is the Static and kills on touch.**
+- Wind streaks are thin Steel dashes moving with the air: up in an updraft,
+  down in a downdraft, sideways in a crosswind.
+
+## Controls
+
+| Input | UPDRAFT |
+|---|---|
+| Left / Right | turn the Wren one step (22.5°) per tap; hold to keep turning |
+| Up | thrust (same as A) |
+| Down | level out: turn back toward upright, twice as fast |
+| A (Space, Z) | thrust (hold) |
+| B (`;`, X) | fire one shot along the nose (costs fuel) |
+| Start | pause |
+
+Up thrusts as well as A so the game can be flown with the stick alone; A is
+there because a button is easier to feather than a stick.
+
+## The Wren
+
+The same craft as Cabinet 1, side-on, nose up at rest. The sprite is the
+existing Cabinet 2 nose-up Wren (10×16, Foam body, Orchid canopy), with an
+Ember flame under the tail that flickers only while thrusting. It has 16
+headings; heading 0 is nose up.
+
+| Property | Value | Key |
+|---|---|---|
+| Gravity | 45 px/s² down | `thrust_flier.wren.gravity: 45.0` |
+| Thrust | 120 px/s² along the nose | `thrust_flier.wren.thrust: 120.0` |
+| Thrust when the tank is empty | 25% | `thrust_flier.wren.empty_thrust: 0.25` |
+| Drag | velocity × (1 − 0.15 per s) | `thrust_flier.wren.drag: 0.15` |
+| Top speed | 140 px/s | `thrust_flier.wren.max_speed: 140.0` |
+| Turn | one 22.5° step per tap; repeats every 0.08 s when held, after 0.18 s | `turn_repeat_seconds: 0.08`, `turn_first_repeat_seconds: 0.18` |
+| Hitbox vs rock and the Static | circle, radius 5, centred on the sprite | `thrust_flier.wren.hitbox_radius: 5.0` |
+| Hitbox vs bolts | circle, radius 3 | `thrust_flier.wren.bolt_hitbox_radius: 3.0` |
+| Invulnerability after a lost life | 2.0 s from the first thrust, blinking; rock still counts | `thrust_flier.wren.respawn_invulnerable_seconds: 2.0` |
+| Hit-stop on losing a life | 0.15 s | `thrust_flier.wren.hit_stop_seconds: 0.15` |
+
+### Fuel
+
+| Property | Value | Key |
+|---|---|---|
+| Tank | 100 | `thrust_flier.fuel.tank: 100.0` |
+| Burn while thrusting | 7 per s (about 14 s of thrust a tank) | `thrust_flier.fuel.burn: 7.0` |
+| Cost of a shot | 4 | `thrust_flier.fuel.shot_cost: 4.0` |
+| Refill while landed on a Pad | 60 per s | `thrust_flier.fuel.refill: 60.0` |
+
+Hovering takes thrust about 40% of the time, so a tank lasts about 35 s of
+hovering, and much longer when riding updrafts. Pads on the route are at
+most about 25 s of flying apart.
+
+### Landing
+
+The Wren lands when its underside touches the top of a Pad and all of these
+hold; otherwise touching a Pad is a crash, like touching rock:
+
+- heading 0 or one step either side (`thrust_flier.landing.max_heading_steps: 1`),
+- falling at 45 px/s or less (`max_fall_speed: 45.0`),
+- moving sideways at 30 px/s or less (`max_side_speed: 30.0`),
+- the Wren's centre over the Pad's top (Pads are 4 tiles, 32 px, wide).
+
+Once landed it snaps upright and stops, and refuels. Thrust takes off.
+Landing at 15 px/s or less is a **soft landing** and scores (once per Pad).
+
+### Shots
+
+| Property | Value | Key |
+|---|---|---|
+| Speed | 200 px/s along the nose, plus the Wren's velocity | `thrust_flier.shot.speed: 200.0` |
+| Range | 0.6 s, then it fizzles | `thrust_flier.shot.life_seconds: 0.6` |
+| Repeat | one shot on screen, and at least 0.35 s apart | `thrust_flier.shot.cooldown_seconds: 0.35` |
+| Damage | 1 | `thrust_flier.shot.damage: 1` |
+
+Shots stop at rock.
+
+### Losing a life
+
+Touching rock, a Pad badly, or anything Volt costs a life, unless the Shield
+takes it (see [Power-ups](#power-ups)). The Wren bursts, hit-stop, then it
+reappears landed on its Restart Point with a full tank. If that was the last
+life, it is Game Over as in Cabinet 1.
+
+## Pads and Restart Points
+
+A **Pad** is a flat Steel platform with two Orchid lights, built into the
+cavern. Pads are the only safe surfaces.
+
+- **Landing on a Pad makes it the Restart Point** (DESIGN.md: "the nearest
+  Restart Point in the current Stage"). Its lights turn from blinking to
+  steady. Until the first landing, the Restart Point is the Launch Pad.
+- **The Launch Pad** starts each Stage; the Wren starts landed on it.
+- **The Exit Pad** ends the Stage: landing on it is the Stage clear. In
+  Stage 1 it is at the top of the Flue, in Stage 2 at the bottom of the Sink.
+- Each Stage has 4–5 Pads between Launch and Exit.
+
+## Miners
+
+A Miner is a small figure (5×8: Orchid helmet, Foam face, Plum overalls)
+waiting on a Pad and waving. Land on that Pad and the Miner runs aboard
+(0.6 s, `thrust_flier.miner.board_seconds: 0.6`); taking off earlier leaves
+them waiting. Once aboard they are rescued for good, even if the Wren is
+lost later.
+
+- Stage 1 has 5 Miners, Stage 2 has 6. About half are on the route; the
+  rest are up side passages that cost fuel and nerve.
+- Miners are the Stage's goal for score, not to clear it: the Exit Pad
+  always ends the Stage.
+
+## Air: updrafts, downdrafts and crosswinds
+
+Vents are tile regions in the Stage file. Inside one, the air pushes the
+Wren as an extra acceleration, shown by the Steel streaks:
+
+| Air | Push | Key |
+|---|---|---|
+| Updraft | 70 px/s² up (more than gravity: the Wren rises without thrust) | `thrust_flier.air.updraft: 70.0` |
+| Downdraft | 55 px/s² down | `thrust_flier.air.downdraft: 55.0` |
+| Crosswind (Stage 2) | 45 px/s² sideways | `thrust_flier.air.crosswind: 45.0` |
+
+Some vents **gust**: on for 3 s, off for 2 s, and they sputter for 0.6 s
+before switching (per vent in the Stage file; defaults
+`thrust_flier.air.gust_on_seconds: 3.0`, `gust_off_seconds: 2.0`,
+`gust_warn_seconds: 0.6`).
+
+## The Static (enemies and hazards)
+
+Few, slow, and placed by hand. All are Volt with a 1 px Foam outline.
+Contact with any of them costs a life.
+
+| Name | What it does | Size | HP | Score | Stage |
+|---|---|---|---|---|---|
+| **Bloom** | A crackling growth on rock. Pulse Blooms swell by 6 px every 2.5 s, flickering 0.5 s first. | 12×12 | 2 | 100 | 1, 2 |
+| **Drifter** | A spore that floats toward the Wren at 18 px/s once within 120 px, and stops at rock. | 8×8 | 1 | 150 | 1, 2 |
+| **Spitter** | Set in rock. When it can see the Wren it glows for 0.8 s, then spits one bolt at it; every 2.5 s. Bolts: 60 px/s in Stage 1, 70 in Stage 2. | 14×10 | 3 | 400 | 1, 2 |
+| **Veil** | A crackling sheet across a passage with a Volt core at one end. Shoot the core to drop the whole sheet. | passage-wide, core 8×8 | 3 | 500 | 1, 2 |
+| **Crusher** | A rock piston that slams across a passage and back on a 4 s cycle, shedding dust for 0.6 s before it moves. Can't be destroyed. | 2–3 tiles deep | — | — | 2 |
+| **Shale** | Loose rock on the ceiling. When the Wren passes below, it shakes for 0.6 s and falls under gravity. Can't be destroyed. | 8×8 | — | — | 2 |
+
+Crusher and Shale are rock, so they are Clay, not Volt; their dust is Steel.
+Keys: `thrust_flier.enemies.<name>.<property>`, as in the proposed section.
+
+## Power-ups
+
+Power-ups float in the cavern (a 10×10 Orchid-rimmed capsule with a Foam
+letter); fly through one to take it. They carry from Stage 1 to Stage 2 in the
+Save and clear at the Cabinet Transition, as DESIGN.md says.
+
+| Letter | Power-up | Effect | Max |
+|---|---|---|---|
+| F | Fuel tank | tank +25 | 2 (tank 150) |
+| T | Thrust | thrust +15 px/s² | 2 (thrust 150) |
+| S | Shield | the next crash is absorbed: the Wren bounces off at 60 px/s with 1 s of blinking, and the Shield is gone | 1 at a time |
+
+A Power-up taken when already at its max scores 1,000. Stage 1 places T, S, F
+in that order; Stage 2 places F, S, T. One of each Stage's three is on a side
+passage.
+
+## Stage 1: The Flue (climb)
+
+About 2,400 px tall (300 rows), 2:00–2:30 for a decent player. Rows count up
+from the Launch Pad.
+
+| Beat | Rows | What happens |
+|---|---|---|
+| Launch | 0–30 | A wide, calm chamber: learn thrust, turning, landing. A Miner on a Pad a short hop up and left. |
+| First updraft | 30–70 | A tall chimney with a steady updraft: ride it up. Power-up T at the top. Pad. |
+| Blooms | 70–110 | A dogleg lined with Blooms, then a Pulse Bloom pair. A side passage to a Miner. |
+| Drifters | 110–150 | A wide hall where Drifters wake: fly round them or spend a shot. Power-up S. Pad with a Miner. |
+| Downdraft | 150–190 | A downdraft shaft that eats fuel; a side route through a gusting updraft is cheaper if timed. Power-up F up a side passage. |
+| Spitters | 190–235 | A gallery with two Spitters covering a narrow climb. Pad with a Miner. |
+| Veil | 235–265 | A Veil across the way on; a Spitter covers it. |
+| Final climb | 265–300 | A last updraft, with Blooms at its edges, to the Exit Pad. One Miner on a ledge Pad near the top. |
+
+## Stage 2: The Sink (descent)
+
+About 2,300 px deep (285 rows), 2:00–2:30. Gravity now helps, so the skill
+is braking, and the twist is moving rock.
+
+| Beat | Rows (from the top) | What happens |
+|---|---|---|
+| Launch | 0–25 | The Launch Pad over the drop. A Miner on a Pad off to the right. |
+| Free fall | 25–70 | A long open drop with Pads at the walls: learn to brake. Power-up F. |
+| Crosswinds | 70–115 | Crosswind bands push across a staggered descent. Pad with a Miner. |
+| Shale | 115–150 | A low-ceilinged run under Shale. Power-up S. |
+| Crushers | 150–195 | Two Crushers out of step across a narrowing pit. Pad with a Miner up a side passage. |
+| Updraft brake | 195–235 | An updraft rising out of the depths: dive through it, or ride it to hover. Drifters. Power-up T. Pad with a Miner. |
+| The roots | 235–285 | Static everywhere: Blooms, two Spitters and a Veil above the Exit Pad. A last Miner beside it. |
+
+The Stage ends on the Exit Pad, which starts the 2 → 3 Transition.
+
+## Stage files
+
+Each Stage file holds the cavern as rows of 40 characters, top row first,
+one character per 8 px tile, plus lists of placed things:
+
+- tiles: `#` rock, `.` air, `^` updraft, `v` downdraft, `<` `>`
+  crosswind (on air tiles), `=` Pad top (4 in a row);
+- `pads`: each Pad's tile position, and whether it is the Launch Pad, the
+  Exit Pad, or has a Miner;
+- `vents`: gusting settings for vents that gust;
+- `spawns`: enemies, Power-ups and scenery, by tile position.
+
+**Stage tests** check that every passage on the route between Pads is at
+least 5 tiles wide (side passages to Miners and Power-ups at least 4), that
+Pads on the route are at most 25 s apart at a reference speed of 30 px/s along
+the route, that every Pad top has air above it, and that the route's total
+time estimate is 120–150 s.
+
+## Scoring
+
+| Event | Points | Key |
+|---|---|---|
+| Miner rescued | 2,000 | `thrust_flier.score.miner: 2000` |
+| Every Miner in the Stage | 5,000 | `thrust_flier.score.all_miners: 5000` |
+| The Static destroyed | its score (enemy table) | `thrust_flier.enemies.<name>.score` |
+| Soft landing (once per Pad) | 200 | `thrust_flier.score.soft_landing: 200` |
+| Fuel left on the Exit Pad | 20 per unit | `thrust_flier.score.fuel_per_unit: 20` |
+| Power-up taken at its max | 1,000 | `thrust_flier.score.maxed_power_up: 1000` |
+| Stage clear | 3,000 | `thrust_flier.score.stage_clear: 3000` |
+| No-miss bonus | 5,000 | `thrust_flier.score.no_miss: 5000` |
+
+A perfect Stage should come to about 30,000 (Stage 1) and 34,000 (Stage 2),
+so the third extra life (120,000) still lands around the end of Cabinet 2 for
+a perfect player and early in Cabinet 3 for a decent one, as before. A
+balance test recomputes the totals from the Stage files and tuning.
+
+## Sound and music
+
+- **Stage 1:** about 120 BPM, airy and rising, a square lead that climbs.
+  Quieter than a shooter's tracks: the engine is part of the music.
+- **Stage 2:** about 100 BPM, low and heavy, with noise percussion that
+  thickens toward the bottom.
+- **Effects:** engine (a looped noise rumble while thrusting, rougher when
+  empty), turn tick, shot, landing clunk and soft-landing chime, refuel
+  burble, low-fuel beep, Miner boarding chirp, wind hiss in vents, Bloom
+  crackle, Spitter glow and spit, Veil break, Crusher dust and slam, Shale
+  rumble, Shield break, crash, Power-up chirps, the "STAGE CLEAR" sting, and
+  the final hit (the 2 → 3 Transition's first sound).
+
+## Attract Mode demo and Practice
+
+- **Demo script:** the Wren takes off from the Launch Pad, rides the first
+  updraft and lands on the next Pad. The script is button timings, as for
+  Cabinets 1 and 2 now. It must land safely with the default tuning; a test
+  runs it.
+- **Practice:** unchanged. Practice starts Stage 1 with fresh lives.
+
+## Proposed `tuning.ron` section
+
+```ron
+thrust_flier: (
+    camera: (dead_zone: 40.0, lead_seconds: 0.4, max_lead: 56.0),
+    wren: (
+        gravity: 45.0, thrust: 120.0, empty_thrust: 0.25, drag: 0.15,
+        max_speed: 140.0, turn_repeat_seconds: 0.08,
+        turn_first_repeat_seconds: 0.18, hitbox_radius: 5.0,
+        bolt_hitbox_radius: 3.0, respawn_invulnerable_seconds: 2.0,
+        hit_stop_seconds: 0.15,
+    ),
+    fuel: (tank: 100.0, burn: 7.0, shot_cost: 4.0, refill: 60.0),
+    landing: (max_heading_steps: 1, max_fall_speed: 45.0, max_side_speed: 30.0,
+              soft_speed: 15.0),
+    shot: (speed: 200.0, life_seconds: 0.6, cooldown_seconds: 0.35, damage: 1),
+    miner: (board_seconds: 0.6),
+    air: (updraft: 70.0, downdraft: 55.0, crosswind: 45.0,
+          gust_on_seconds: 3.0, gust_off_seconds: 2.0, gust_warn_seconds: 0.6),
+    power_ups: (tank_step: 25.0, tank_max_steps: 2, thrust_step: 15.0,
+                thrust_max_steps: 2, shield_bounce_speed: 60.0,
+                shield_blink_seconds: 1.0),
+    enemies: (
+        bloom: (hp: 2, score: 100, pulse_grow: 6.0, pulse_seconds: 2.5,
+                pulse_warn_seconds: 0.5),
+        drifter: (hp: 1, score: 150, speed: 18.0, wake_range: 120.0),
+        spitter: (hp: 3, score: 400, glow_seconds: 0.8, interval_seconds: 2.5,
+                  bolt_speed: [60.0, 70.0]),
+        veil: (core_hp: 3, score: 500),
+        crusher: (period_seconds: 4.0, warn_seconds: 0.6),
+        shale: (warn_seconds: 0.6, trigger_width: 24.0),
+    ),
+    score: (miner: 2000, all_miners: 5000, soft_landing: 200,
+            fuel_per_unit: 20, maxed_power_up: 1000, stage_clear: 3000,
+            no_miss: 5000),
+)
+```
+
+## Decisions and reasons
+
+- **Rotate-and-thrust, not eight-way thrust.** Turning the nose is what makes
+  it piloting; eight-way thrust would play like the old shooter's movement
+  with gravity added. Tap-to-step turning and Down-to-level keep it fair on
+  keys and a pad.
+- **No time limit; fuel is the pressure.** A timer would fight the careful
+  flying the Cabinet is about. Fuel rewards flying well (riding updrafts)
+  instead of fast.
+- **Screen-wide shafts, vertical camera only.** Keeps the camera simple and
+  readable at 320×240, and keeps each Stage a single route with side
+  passages instead of a maze.
+- **Rock kills, at any speed.** The genre's tension comes from walls that
+  matter. The generous hitbox (radius 5 on a 10×16 sprite), 5-tile passages
+  and the Shield make it fair.
+- **Pads are the Restart Points.** Landing is the core skill, so progress is
+  saved by landing, and a lost life puts the Wren back somewhere safe and
+  still, with no entry animation needed.
+- **Miners for score, not to clear.** Making them required would force
+  backtracking and push Stages past 2.5 minutes.
+- **Same palette and Wren sprite.** The look of Cabinet 2 doesn't change
+  colours, so the Transitions keep their recolour step and the Wren stays
+  recognisable. Rock takes over Clay.
+- **Both DESIGN.md Transitions kept as written.** Only their scenery
+  changes: 1 → 2 ends on the Launch Pad instead of over clouds; 2 → 3 starts
+  on the Exit Pad at the bottom of the Sink instead of over the yard.
+- **Originality.** Thrust-against-gravity flying, fuel and landing pads are
+  genre conventions. Nothing here copies a specific game: no towed cargo on a
+  line, no planets to pick from, no score multipliers on pads; the vents,
+  Miners, the Static's growths and the two Stages are original.

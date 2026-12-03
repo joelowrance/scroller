@@ -15,7 +15,7 @@ renamed.
 
 - Four Cabinets in a fixed order, two Stages each:
   1. Side-scrolling shooter (ship)
-  2. Vertical shooter (ship, scrolls upward)
+  2. Thrust-and-gravity flier (ship, flies a cavern under gravity)
   3. Dig-and-trap tunneler (on foot, underground, one screen at a time)
   4. Vertical climber (on foot, scrolls upward)
 - One Hero for the whole Run: pilots the ship in Cabinets 1–2, ejects, and is
@@ -35,8 +35,9 @@ renamed.
   about 20. Anything longer gets boring (the user, #67, then #98). A Stage is
   trimmed by cutting or tightening beats, never by speeding up the scroll.
 - No bosses. A Stage ends when the Hero reaches the end of its scroll. In
-  UNDERFIELD, which doesn't scroll, it ends when the Hero leaves the
-  Stage's third Field through its Gate.
+  UPDRAFT it ends when the Hero lands on the Exit Pad. In UNDERFIELD, which
+  doesn't scroll, it ends when the Hero leaves the Stage's third Field
+  through its Gate.
 - A Stage Card plays between a Cabinet's two Stages.
 
 ## Save
@@ -81,12 +82,12 @@ Any button returns to the title menu.
 Two buttons plus Start, the same everywhere, plus gamepad support. No touch
 controls in version 1.
 
-| Input              | Ship Cabinets   | On-foot Cabinets |
-|--------------------|-----------------|------------------|
-| Move (WASD/arrows) | move            | move / climb     |
-| A (Space, Z)       | fire            | jump             |
-| B (`;`, X)         | bomb / special  | fire             |
-| Start (Enter, Esc) | pause           | pause            |
+| Input              | STATIC TIDE     | UPDRAFT                                   | On-foot Cabinets |
+|--------------------|-----------------|-------------------------------------------|------------------|
+| Move (WASD/arrows) | move            | left/right turn, up thrust, down level out | move / climb     |
+| A (Space, Z)       | fire            | thrust                                    | jump             |
+| B (`;`, X)         | bomb / special  | fire (costs fuel)                         | fire             |
+| Start (Enter, Esc) | pause           | pause                                     | pause            |
 
 UNDERFIELD (Cabinet 3) has no jump and no gun: there A sets a prop and B is
 the Jolt, its short-range tool (#136; for the user's call in #140).
@@ -113,6 +114,7 @@ name, shown wherever the game names the Cabinet (Stage Cards, Cabinet
 Transitions, the HUD, Practice, the Attract Mode demo and the Ending):
 
 1. **STATIC TIDE**, the side-scrolling shooter
-2. **UPDRAFT**, the vertical shooter
+2. **UPDRAFT**, the thrust-and-gravity flier (reworked from a vertical
+   shooter in #135)
 3. **UNDERFIELD**, the dig-and-trap tunneler
 4. **HIGHWIRE**, the vertical climber
