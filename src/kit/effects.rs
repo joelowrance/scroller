@@ -25,7 +25,7 @@ use crate::flow::Screen;
 use crate::run::Session;
 use crate::sprites::palette::{self, PALETTES};
 use crate::sprites::{SpriteAnimation, Sprites};
-use crate::tuning::{KitTuning, Tuning};
+use crate::tuning::{KitTuning, ShotFxTuning, Tuning};
 
 /// How big an explosion is, from what the enemy was worth.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -449,6 +449,42 @@ pub(super) fn spawn_muzzle_flashes(
     }
 }
 
+/// Where one [`Trail`] segment sits and how it looks, in the shot's frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct SegmentLayout {
+    /// Centre x, behind the shot (negative).
+    x: f32,
+    size: Vec2,
+    alpha: f32,
+    /// How far the shot must travel before the segment shows: far enough
+    /// that its far end is clear of where the shot started.
+    shows_after: f32,
+}
+
+/// Lays out a shot's trail: `trail_segments` pieces end to end behind the
+/// shot's tail, the nearest as thick as the shot and at `trail_alpha`, the
+/// rest thinner and fading toward zero.
+fn trail_layout(shot: Vec2, f: &ShotFxTuning) -> Vec<SegmentLayout> {
+    let n = f.trail_segments.max(1) as f32;
+    let len = f.trail_segment_length;
+    (0..f.trail_segments)
+        .map(|i| {
+            let behind = len * (i as f32 + 0.5);
+            let thick = if i == 0 {
+                shot.y
+            } else {
+                (shot.y - 1.0).max(1.0)
+            };
+            SegmentLayout {
+                x: -(shot.x / 2.0 + behind),
+                size: Vec2::new(len, thick),
+                alpha: f.trail_alpha * (1.0 - i as f32 / n),
+                shows_after: shot.x / 2.0 + behind + len / 2.0,
+            }
+        })
+        .collect()
+}
+
 /// Gives each new [`Trail`] shot its segments, hidden until the shot has
 /// travelled clear of them.
 pub(super) fn add_trails(
@@ -456,29 +492,16 @@ pub(super) fn add_trails(
     tuning: Res<Tuning>,
     shots: Query<(Entity, &Sprite), Added<Trail>>,
 ) {
-    let f = &tuning.kit.shot_fx;
     for (shot, sprite) in &shots {
         let size = sprite.custom_size.unwrap_or(Vec2::splat(2.0));
-        let n = f.trail_segments.max(1) as f32;
-        for i in 0..f.trail_segments {
-            let behind = f.trail_segment_length * (i as f32 + 0.5);
-            let alpha = f.trail_alpha * (1.0 - i as f32 / n);
-            // The nearest segment is as thick as the shot; the rest thin out.
-            let thick = if i == 0 {
-                size.y
-            } else {
-                (size.y - 1.0).max(1.0)
-            };
+        for l in trail_layout(size, &tuning.kit.shot_fx) {
             let segment = commands
                 .spawn((
-                    Sprite::from_color(
-                        sprite.color.with_alpha(alpha),
-                        Vec2::new(f.trail_segment_length, thick),
-                    ),
-                    Transform::from_xyz(-(size.x / 2.0 + behind), 0.0, -0.1),
+                    Sprite::from_color(sprite.color.with_alpha(l.alpha), l.size),
+                    Transform::from_xyz(l.x, 0.0, -0.1),
                     Visibility::Hidden,
                     TrailSegment {
-                        behind: size.x / 2.0 + behind + f.trail_segment_length / 2.0,
+                        behind: l.shows_after,
                     },
                 ))
                 .id();
@@ -487,8 +510,14 @@ pub(super) fn add_trails(
     }
 }
 
-/// Shows each trail segment once the shot has flown past where it would be,
-/// so a fresh shot's trail never pokes back through the gun.
+/// Whether a trail segment shows yet: only once the shot has flown past
+/// where the segment would be, so a fresh shot's trail never pokes back
+/// through the gun.
+fn segment_shows(travelled: f32, segment: &TrailSegment) -> bool {
+    travelled >= segment.behind
+}
+
+/// Shows each trail segment once [`segment_shows`] says so.
 pub(super) fn grow_trails(
     time: Res<Time>,
     mut shots: Query<(&mut Trail, &Velocity, &Children)>,
@@ -498,7 +527,7 @@ pub(super) fn grow_trails(
         trail.travelled += velocity.0.length() * time.delta_secs();
         for child in children {
             if let Ok((segment, mut visibility)) = segments.get_mut(*child) {
-                let wanted = if trail.travelled >= segment.behind {
+                let wanted = if segment_shows(trail.travelled, segment) {
                     Visibility::Inherited
                 } else {
                     Visibility::Hidden
@@ -649,6 +678,63 @@ mod tests {
         let at: Vec<Vec2> = flashes.iter().map(|f| f.offset).collect();
         assert_eq!(at, [shots[0].0, shots[1].0, nose, -nose]);
         assert_eq!(flashes[3].direction, Vec2::NEG_X);
+    }
+
+    fn fx(segments: u32) -> ShotFxTuning {
+        ShotFxTuning {
+            trail_segments: segments,
+            trail_segment_length: 3.0,
+            trail_alpha: 0.6,
+            ..ShotFxTuning::default()
+        }
+    }
+
+    #[test]
+    fn a_trail_runs_end_to_end_behind_the_shot_and_fades() {
+        let shot = Vec2::new(6.0, 2.0);
+        let t = trail_layout(shot, &fx(3));
+        assert_eq!(t.len(), 3);
+        // The first segment starts at the shot's tail; each follows the last.
+        assert_eq!(t[0].x + t[0].size.x / 2.0, -shot.x / 2.0);
+        for w in t.windows(2) {
+            assert_eq!(w[1].x + w[1].size.x / 2.0, w[0].x - w[0].size.x / 2.0);
+        }
+        // The nearest is as thick as the shot, the rest a pixel thinner.
+        assert_eq!(t[0].size.y, 2.0);
+        assert!(t[1..].iter().all(|s| s.size.y == 1.0));
+        // Alpha starts at trail_alpha and fades, but every segment is seen.
+        assert_eq!(t[0].alpha, 0.6);
+        assert!(t.windows(2).all(|w| w[1].alpha < w[0].alpha));
+        assert!(t[2].alpha > 0.0);
+    }
+
+    #[test]
+    fn a_trail_segment_waits_until_the_shot_is_clear_of_it() {
+        let t = trail_layout(Vec2::new(6.0, 2.0), &fx(3));
+        for s in &t {
+            // Travelling `d` puts the gun `d` behind the shot's centre; the
+            // segment's far end must be in front of that.
+            let far_end = -(s.x - s.size.x / 2.0);
+            assert_eq!(s.shows_after, far_end);
+            let seg = TrailSegment {
+                behind: s.shows_after,
+            };
+            assert!(!segment_shows(far_end - 0.1, &seg));
+            assert!(segment_shows(far_end, &seg));
+        }
+        assert!(!segment_shows(
+            0.0,
+            &TrailSegment {
+                behind: t[0].shows_after
+            }
+        ));
+    }
+
+    #[test]
+    fn a_thin_shot_keeps_a_visible_trail_and_zero_segments_means_none() {
+        let t = trail_layout(Vec2::new(4.0, 1.0), &fx(2));
+        assert!(t.iter().all(|s| s.size.y >= 1.0));
+        assert!(trail_layout(Vec2::new(4.0, 1.0), &fx(0)).is_empty());
     }
 
     #[test]
