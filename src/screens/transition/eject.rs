@@ -1,120 +1,91 @@
-//! The 2 → 3 Cabinet Transition: flak hits the Wren, the Hero ejects, the
-//! view drops through the cloud line into the Underfield, the Wren crashes in
-//! the distance, and the Hero parachutes down to land on foot
-//! (`docs/cabinets/2-vertical-shooter.md`, Stage 2's end, and
-//! `docs/cabinets/retired/3-run-and-gun.md`, "Premise"). 6 seconds; the spans are the
-//! constants below:
+//! The 2 → 3 Cabinet Transition: a Static bolt hits the Wren on the Exit
+//! Pad at the bottom of the Sink, the Pad gives way, the Hero ejects, the
+//! Wren tumbles away to crash in the dark below, and the Hero parachutes
+//! down the last of the shaft onto Field 1-1's shaft floor
+//! (`docs/cabinets/2-thrust-flier.md`, "Premise", and
+//! `docs/cabinets/3-tunneler.md`, "Transitions, Practice, Demo and
+//! Attract"). 6 seconds; the spans are the constants below:
 //!
-//! - [`GLIDE`]: overhead, in Cabinet 2's colours. The Wren eases from where
-//!   Stage 2-2 left it to the eject spot over the cloud sea, and a flak
-//!   crosshair closes on it ([`LOCK`]). UPDRAFT's lit marquee over
-//!   "CLEAR!" ([`CAPTION_1`]).
+//! - [`BOLT`]: the Sink as play left it, in Cabinet 2's colours: the Wren
+//!   on the Exit Pad, and a Volt bolt flying in at it. UPDRAFT's lit
+//!   marquee over "CLEAR!" ([`CAPTION_1`]).
 //! - [`HIT`]: the burst ([`Sfx::FinalHit`]), and the Wren shakes.
-//! - [`EJECT`]: the Hero pops out and up, toward the camera. The Wren spins
-//!   away below, trailing smoke, and is lost in the clouds ([`FALL`]).
-//! - [`PLUNGE`]: the view drops through the cloud line. A cloud bank sweeps
-//!   up over everything; while it covers the screen the view turns side-on
-//!   and takes Cabinet 3's colours. The bank stops at the top as the cloud
-//!   lid over the Underfield.
-//! - [`CRASH`]: far off to the right, the Wren dives into the plain. A
-//!   flash, then smoke rises from the wreck to the end.
-//! - [`DESCENT`]: the Hero drifts down under the parachute and lands at
-//!   [`LAND_AT`], Cabinet 3's start; the canopy folds down beside it
-//!   ([`FOLD`]). "UNDERFIELD / CABINET 3  RUN-AND-GUN PLATFORMER" ([`CAPTION_2`]).
+//! - [`GIVE`]: the Exit Pad drops away, and the Wren tumbles after it, out
+//!   of sight. [`EJECT`]: the Hero pops up out of it, and the canopy opens.
+//! - [`DROP`]: the view follows the Hero down. The Sink rises away above,
+//!   the backdrop turns to Cabinet 3's, and Field 1-1 rises from below,
+//!   drawn as play draws it. [`CRASH`]: the wreck flares as it comes into
+//!   view, burning where Field 1-1 has it.
+//! - [`LAND`]: the Hero settles onto the shaft floor at the Field's entry,
+//!   where play starts, and the canopy folds down beside it ([`FOLD`]).
+//!   "UNDERFIELD / CABINET 3  DIG-AND-TRAP TUNNELER" ([`CAPTION_2`]).
 //!
 //! Then Cabinet 3's Stage Card. A music sting, [`Song::BailOut`], runs
 //! under it.
 
-use std::f32::consts::{FRAC_PI_2, TAU};
+use std::f32::consts::TAU;
 
 use bevy::color::Mix;
 use bevy::prelude::*;
 
 use crate::audio::{PlaySfx, Sfx, Song, TransitionMusic};
 use crate::cabinets::CABINETS;
-use crate::cabinets::vertical_shooter::WrenLastSeen;
-use crate::cabinets::vertical_shooter::palette as two;
-use crate::display::{Backdrop, HALF_H, HALF_W};
+use crate::cabinets::thrust_flier::cavern::{Cavern, CavernCamera};
+use crate::cabinets::thrust_flier::view::{self as flier_view, PadPiece};
+use crate::cabinets::thrust_flier::{self, WrenLastSeen, palette as two};
+use crate::cabinets::tunneler;
+use crate::cabinets::tunneler::field::{Field, cell_center};
+use crate::cabinets::tunneler::view::{self as field_view, FieldRoot, Wreck};
+use crate::display::{Backdrop, HALF_H};
 use crate::flow::{CardReason, Screen};
 use crate::font::{CELL_H, CELL_W, PixelText, text_at};
 use crate::presentation::marquee::MarqueeLights;
 use crate::sprites::Sprites;
-use crate::sprites::palette::{EXTRA, PALETTES, SHADE};
+use crate::tuning::Tuning;
 
-use super::{CLEARED, Span, marquee, noise, subtitle};
+use super::{CLEARED, Span, marquee, subtitle};
 
 /// Length of the whole sequence, in seconds.
 pub(super) const SECONDS: f32 = 6.0;
-pub(super) const GLIDE: Span = Span(0.0, 0.5);
-pub(super) const LOCK: Span = Span(0.0, 0.5);
+pub(super) const BOLT: Span = Span(0.0, 0.5);
 pub(super) const HIT: Span = Span(0.5, 0.9);
-pub(super) const EJECT: Span = Span(0.75, 1.5);
-pub(super) const FALL: Span = Span(0.75, 2.0);
-pub(super) const PLUNGE: Span = Span(1.7, 3.0);
-pub(super) const CRASH: Span = Span(2.9, 3.5);
-/// The Wren's last dive, at the start of the crash.
-const DIVE: Span = Span(CRASH.0, CRASH.0 + 0.25);
-pub(super) const DESCENT: Span = Span(2.35, 4.7);
-pub(super) const FOLD: Span = Span(4.7, 5.2);
-pub(super) const CAPTION_1: Span = Span(0.1, 1.6);
+pub(super) const GIVE: Span = Span(0.75, 1.75);
+pub(super) const EJECT: Span = Span(0.75, 1.4);
+pub(super) const DROP: Span = Span(1.4, 3.6);
+pub(super) const CRASH: Span = Span(2.3, 2.9);
+pub(super) const LAND: Span = Span(3.6, 4.6);
+pub(super) const FOLD: Span = Span(4.6, 5.1);
+pub(super) const CAPTION_1: Span = Span(0.1, 1.4);
 pub(super) const CAPTION_2: Span = Span(4.2, SECONDS);
 
-/// When the cloud bank covers the whole screen: the view swaps to side-on.
-const COVERED: f32 = (PLUNGE.0 + PLUNGE.1) / 2.0;
+// The order the beats rely on, checked when compiling: the hit lands as
+// the bolt arrives, the Hero is out before the view drops, the crash shows
+// during the drop, the landing follows it, and the captions never share
+// the screen.
+const _: () = assert!(HIT.0 == BOLT.1 && EJECT.0 >= HIT.0 && EJECT.1 <= DROP.0);
+const _: () = assert!(CRASH.0 > DROP.0 && CRASH.1 < DROP.1);
+const _: () = assert!(LAND.0 >= DROP.1 && FOLD.0 >= LAND.1);
+const _: () = assert!(CAPTION_1.1 <= DROP.0 && CAPTION_2.0 >= DROP.1 && CAPTION_2.1 >= SECONDS);
 
-// The order the beats rely on, checked when compiling: the Hero is out
-// before the plunge, the side view is only revealed after the swap, and the
-// captions never share the screen.
-const _: () = assert!(EJECT.1 <= PLUNGE.0 && HIT.0 >= LOCK.1);
-const _: () = assert!(CRASH.0 > COVERED && DESCENT.0 >= COVERED);
-const _: () = assert!(CAPTION_1.1 <= PLUNGE.0 && CAPTION_2.0 >= PLUNGE.1);
-const _: () = assert!(FOLD.0 >= DESCENT.1 && CAPTION_2.1 >= SECONDS);
-// The Hero and canopy start out under the cloud lid.
-const _: () = assert!(DESCENT_FROM.y + CANOPY_ABOVE + 8.0 < LID_Y);
-
-/// Cabinet 3's colours by its design-doc names.
-mod three {
-    use super::*;
-    pub const BARK: Color = PALETTES[2].color(SHADE);
-    pub const IRON: Color = PALETTES[2].color(EXTRA);
-}
-
-/// Where Stage 2-2's last frame has the yard's far edge.
-const YARD_EDGE_Y: f32 = 22.0;
-/// The yard drops away below: the Stage's last scroll speed, speeding up.
-const YARD_SPEED: f32 = 32.0;
-const YARD_FALL: f32 = 140.0;
-
-/// Where the Wren is hit (overhead, on screen).
-const EJECT_AT: Vec2 = Vec2::new(0.0, -30.0);
-/// How far up the screen the Hero is thrown.
-const EJECT_RISE: f32 = 56.0;
-/// Where the Wren falls away to, shrinking into the clouds.
-const FALL_TO: Vec2 = Vec2::new(46.0, -96.0);
-/// Where the Hero lands: Cabinet 3's start, standing on its ground
-/// (y = −96, the design doc's ground level), with the sprite 20 px tall.
-pub(super) const LAND_AT: Vec2 = Vec2::new(-100.0, -86.0);
-/// Where the Hero is under the canopy when the cloud bank uncovers it.
-const DESCENT_FROM: Vec2 = Vec2::new(-40.0, 56.0);
-/// Top of Cabinet 3's ground.
-const GROUND_Y: f32 = -96.0;
-/// The cloud lid's lower edge once the bank settles.
-const LID_Y: f32 = 84.0;
-/// Where the Wren comes down, far off on the plain (behind the ground).
-const WRECK_AT: Vec2 = Vec2::new(92.0, -92.0);
-/// The Spire on the horizon: a thin Iron line under the cloud lid.
-const SPIRE_X: f32 = 122.0;
+/// How far the view drops: the Field starts this far below where play
+/// shows it, wholly off screen.
+pub(super) const DROP_BY: f32 = 2.0 * HALF_H + 40.0;
+/// How high the Hero pops out of the Wren.
+const EJECT_RISE: f32 = 40.0;
+/// Where the Hero hangs on screen as the drop ends, above its landing spot.
+const HOVER: Vec2 = Vec2::new(-96.0, 92.0);
+/// The pilot sprite's height (`pilot`, 12×20), and the play Hero's
+/// (`c3_digger`, 12×16).
+const PILOT_H: f32 = 20.0;
+const DIGGER_H: f32 = 16.0;
 /// The Hero hangs this far below the canopy's centre.
 const CANOPY_ABOVE: f32 = 17.0;
-const CLOUD_COUNT: u32 = 12;
-/// Cabinet 2's cloud sea, far and near (#57).
-const CLOUD_SPRITES: [&str; 2] = ["c2_cloud_a", "c2_cloud_b"];
-const CLOUD_SPEED: [f32; 2] = [18.0, 30.0];
-const BANK_SPRITE: &str = "c2_cloudbank_a";
-const SHADOW_OFFSET: Vec2 = Vec2::new(6.0, -6.0);
-/// Seconds between smoke puffs from the falling Wren and from the wreck.
-const SMOKE_EVERY: f32 = 0.12;
-const SMOKE_SECONDS: f32 = 1.2;
+/// Where the bolt comes from, relative to the Wren: out of the Sink's
+/// left wall.
+const BOLT_FROM: Vec2 = Vec2::new(-120.0, 36.0);
+const BOLT_SIZE: f32 = 3.0;
+/// How fast things fall once the Pad gives way, px/s².
+const FALL_G: f32 = 360.0;
 
 fn smooth(x: f32) -> f32 {
     x * x * (3.0 - 2.0 * x)
@@ -124,126 +95,123 @@ fn ease_out(x: f32) -> f32 {
     1.0 - (1.0 - x).powi(3)
 }
 
-/// True once the view is side-on, in Cabinet 3's colours.
-pub(super) fn side_on(t: f32) -> bool {
-    t >= COVERED
+/// The backdrop: Cabinet 2's, turning to Cabinet 3's as the view drops.
+pub(super) fn backdrop_at(t: f32) -> Color {
+    CABINETS[1]
+        .backdrop
+        .mix(&CABINETS[2].backdrop, smooth(DROP.at(t)))
 }
 
-/// The backdrop: Cabinet 2's, then Cabinet 3's from the swap.
-pub(super) fn backdrop_at(t: f32) -> Color {
-    if side_on(t) {
-        CABINETS[2].backdrop
+/// How far the view has dropped, px: everything on screen rises by it.
+pub(super) fn dropped(t: f32) -> f32 {
+    DROP_BY * smooth(DROP.at(t))
+}
+
+/// How far something let go at the start of the give has fallen, px.
+fn fallen(t: f32) -> f32 {
+    let s = (t - GIVE.0).max(0.0);
+    0.5 * FALL_G * s * s
+}
+
+/// The Sink's last view: the camera, and the Wren in cavern space. Play's
+/// last frame when it has one on the Exit Pad, else the Wren landed there.
+fn sink_view(cavern: &Cavern, last: &WrenLastSeen, tuning: &Tuning) -> (CavernCamera, Vec2) {
+    let pad = cavern.pads[cavern.exit_pad()];
+    let landed = Vec2::new(pad.centre(), pad.top + tuning.thrust_flier.wren.underside);
+    if pad.spans(last.at.x) && (last.at.y - landed.y).abs() < 8.0 {
+        (CavernCamera(last.camera), last.at)
     } else {
-        CABINETS[1].backdrop
+        let camera = CavernCamera::clamped(landed.y, cavern.height());
+        (CavernCamera(camera), landed)
     }
 }
 
-/// The cloud bank's lower edge, in screen y: below the screen, sweeping up
-/// over it, then stopping as the cloud lid.
-pub(super) fn bank_bottom(t: f32) -> f32 {
-    let from = -HALF_H - BANK_HEIGHT;
-    from + (LID_Y - from) * smooth(PLUNGE.at(t))
+/// Where play starts the Hero on Field 1-1: its entry's centre.
+#[cfg(test)]
+fn landing() -> Vec2 {
+    let spec = tunneler::stage(0);
+    let field = Field::parse(&spec.fields[0]).expect("Stage files are checked by the tests");
+    cell_center(field.entry)
 }
 
-/// The bank's height: when its middle passes the screen's middle it covers
-/// all of it.
-const BANK_HEIGHT: f32 = 2.0 * HALF_H + 2.0 * (HALF_H + LID_Y) / 2.0;
-
-/// The cloud bank's body colour: Cabinet 2's Steel cloud, then the Bark
-/// underside of Cabinet 3's cloud lid.
-fn bank_color(t: f32) -> Color {
-    two::STEEL.mix(
-        &three::BARK,
-        smooth(Span(COVERED - 0.3, COVERED + 0.3).at(t)),
-    )
-}
-
-/// The Wren overhead: where it is, its turn and its size.
-pub(super) fn wren_pose(t: f32, from: Vec2) -> (Vec2, f32, f32) {
-    let glide = from.lerp(EJECT_AT, smooth(GLIDE.at(t)));
-    let fall = FALL.at(t);
-    let at = glide.lerp(FALL_TO, smooth(fall));
+/// The Wren on screen: shaking when hit, then tumbling away below.
+pub(super) fn wren_pose(t: f32, from: Vec2) -> (Vec2, f32) {
     let shake = if HIT.contains(t) {
         let k = 1.0 - HIT.at(t);
-        Vec2::new((t * 97.0).sin(), (t * 71.0).cos()) * 3.0 * k
+        Vec2::new((t * 97.0).sin(), (t * 71.0).cos()) * 2.0 * k
     } else {
         Vec2::ZERO
     };
-    let spin = fall * fall * 1.5 * TAU;
-    (at + shake, spin, 1.0 - 0.75 * fall)
+    let give = (t - GIVE.0).max(0.0);
+    let at = from + shake + Vec2::new(18.0 * give, -fallen(t));
+    (at, -give * 1.2 * TAU)
 }
 
-/// The Hero after ejecting, overhead: thrown up the screen and toward the
-/// camera, so it grows.
-fn pilot_overhead(t: f32) -> (Vec2, f32) {
-    let e = ease_out(EJECT.at(t));
-    (EJECT_AT + Vec2::Y * EJECT_RISE * e, 1.0 + 0.6 * e)
-}
-
-/// The Hero side-on: drifting down under the canopy, swaying less as it
-/// nears the ground. Returns the Hero's centre and the sway angle.
-pub(super) fn pilot_side(t: f32) -> (Vec2, f32) {
-    let d = DESCENT.at(t);
-    let x = DESCENT_FROM.x + (LAND_AT.x - DESCENT_FROM.x) * smooth(d);
-    // Fast at first, then the canopy catches and it settles gently.
-    let y = DESCENT_FROM.y + (LAND_AT.y - DESCENT_FROM.y) * (ease_out(d) + smooth(d)) / 2.0;
-    let sway = (t * 4.0).sin() * 9f32.to_radians() * (1.0 - d);
-    (Vec2::new(x, y), sway)
+/// The Hero's centre on screen: popping up out of the Wren, drifting down
+/// with the view to hang over the Field, then landing on its entry. `land`
+/// is where play shows it, and the sway angle comes too.
+pub(super) fn hero_pose(t: f32, from: Vec2, land: Vec2) -> (Vec2, f32) {
+    let top = from + Vec2::Y * EJECT_RISE;
+    let popped = from.lerp(top, ease_out(EJECT.at(t)));
+    let hover = popped.lerp(HOVER, smooth(DROP.at(t)));
+    // The pilot sprite is taller than the play Hero: feet on the floor.
+    let standing = land + Vec2::Y * (PILOT_H - DIGGER_H) / 2.0;
+    let l = LAND.at(t);
+    let at = hover.lerp(standing, (ease_out(l) + smooth(l)) / 2.0);
+    let swaying = Span(EJECT.1, LAND.1).at(t);
+    let sway = if swaying > 0.0 {
+        (t * 4.0).sin() * 9f32.to_radians() * (1.0 - swaying)
+    } else {
+        0.0
+    };
+    (at, sway)
 }
 
 #[derive(Resource)]
 struct Eject {
     elapsed: f32,
+    /// The Wren on screen as the Sink was left.
     from: Vec2,
+    /// The Sink's root on screen before the drop.
+    sink_y: f32,
+    exit_pad: usize,
+    land: Vec2,
     hit: bool,
-    swapped: bool,
-    smoke_due: f32,
+    landed: bool,
 }
+
+/// The Sink's cavern, rising away.
+#[derive(Component)]
+struct Sink;
+
+/// Field 1-1, rising into place.
+#[derive(Component)]
+struct Floor;
+
+/// A Pad piece's height before it fell.
+#[derive(Component)]
+struct PadHome(f32);
 
 #[derive(Component)]
 enum Part {
-    /// Stage 2-2's last sight of the yard, dropping away below; `y` is
-    /// where it was at the Stage's end.
-    Yard {
-        y: f32,
-    },
-    /// Overhead, until the swap.
-    Cloud {
-        layer: usize,
-        y: f32,
-    },
+    Bolt,
     Wren,
-    Shadow,
-    Crosshair,
     Burst,
-    PilotTop,
-    /// The bank and its edges; `edge` is the sprite's offset from the
-    /// bank's lower edge.
-    Bank {
-        edge: f32,
-        plain: bool,
-    },
-    /// Side-on, from the swap.
-    Ground,
-    Spire,
-    /// The Wren, a dark speck far off, diving into the plain.
-    Diver,
-    WreckFlash,
     Canopy,
-    Pilot,
-    Smoke {
-        age: f32,
-        drift: Vec2,
-    },
+    Hero,
+    /// The flare as the wreck comes into view.
+    WreckFlash,
 }
 
 /// Text shown during a span, with the backdrop-coloured plate behind it.
 #[derive(Component)]
 struct Caption(Span);
 
+#[allow(clippy::too_many_arguments)]
 fn spawn(
     mut commands: Commands,
     sprites: Res<Sprites>,
+    tuning: Res<Tuning>,
     last_seen: Res<WrenLastSeen>,
     mut backdrop: ResMut<Backdrop>,
     mut music: ResMut<TransitionMusic>,
@@ -252,16 +220,39 @@ fn spawn(
 ) {
     backdrop.0 = backdrop_at(0.0);
     music.0 = Some(Song::BailOut);
-    let from = last_seen
-        .0
-        .clamp(Vec2::new(-HALF_W, -HALF_H), Vec2::new(HALF_W, HALF_H));
+
+    // The Sink as play left it.
+    let cavern = thrust_flier::stage_cavern(1);
+    let (camera, wren_at) = sink_view(&cavern, &last_seen, &tuning);
+    let sink_y = flier_view::scene_y(camera);
+    let sink =
+        flier_view::spawn_cavern_scene(&mut commands, &sprites, &cavern, Screen::CabinetTransition);
+    commands
+        .entity(sink)
+        .insert((Sink, Transform::from_xyz(0.0, sink_y, 0.0)));
+    let from = camera.to_screen(wren_at);
+
+    // Field 1-1 below, drawn as play draws it, waiting to rise.
+    let spec = tunneler::stage(0);
+    let field = Field::parse(&spec.fields[0]).expect("Stage files are checked by the tests");
+    let floor = field_view::spawn_field(&mut commands, &sprites, &tuning, &field, 0, Vec2::ZERO);
+    commands.entity(floor).remove::<FieldRoot>().insert((
+        Floor,
+        Transform::from_xyz(0.0, -DROP_BY, 1.0),
+        DespawnOnExit(Screen::CabinetTransition),
+    ));
+    let land = cell_center(field.entry);
+
     commands.insert_resource(Eject {
         elapsed: 0.0,
         from,
+        sink_y,
+        exit_pad: cavern.exit_pad(),
+        land,
         hit: false,
-        swapped: false,
-        smoke_due: FALL.0,
+        landed: false,
     });
+
     let hidden = |mut sprite: Sprite| {
         sprite.color = Color::NONE;
         sprite
@@ -274,129 +265,40 @@ fn spawn(
             DespawnOnExit(Screen::CabinetTransition),
         ));
     };
-
-    // The yard as Stage 2-2 leaves it (assets/stages/2-2.ron, its end):
-    // the far edge at y = 22 with floor blocks below.
-    for x in [-128.0, -64.0, 0.0, 64.0, 128.0] {
-        part(
-            Part::Yard { y: YARD_EDGE_Y },
-            sprites.sprite("c2_yard_edge", 1),
-            Vec3::new(x, YARD_EDGE_Y, 0.8),
-        );
-    }
-    for y in [-12.0, -60.0, -108.0] {
-        for x in [-96.0, 32.0, 160.0] {
-            part(
-                Part::Yard { y },
-                sprites.sprite("c2_yard_c", 1),
-                Vec3::new(x, y, 0.7),
-            );
-        }
-    }
-
-    // Overhead.
-    for i in 0..CLOUD_COUNT {
-        let x = (noise(i, 4) * 2.0 - 1.0) * (HALF_W + 16.0);
-        let y = (noise(i, 5) * 2.0 - 1.0) * (HALF_H + 16.0);
-        let layer = i as usize % 2;
-        part(
-            Part::Cloud { layer, y },
-            hidden(sprites.sprite(CLOUD_SPRITES[layer], 1)),
-            Vec3::new(x.round(), y.round(), 0.5 + layer as f32 * 0.1),
-        );
-    }
     part(
-        Part::Shadow,
-        hidden(sprites.shadow("hero", 0, two::DUSK)),
-        Vec3::new(0.0, 0.0, 1.0),
+        Part::Bolt,
+        Sprite::from_color(two::VOLT, Vec2::splat(BOLT_SIZE)),
+        (from + BOLT_FROM).extend(6.0),
     );
-    part(Part::Wren, sprites.sprite("hero", 1), from.extend(3.0));
     part(
-        Part::Crosshair,
-        hidden(sprites.sprite("c2_crosshair", 1)),
-        from.extend(4.0),
+        Part::Wren,
+        sprites.frame("c2_wren_heading", thrust_flier::CABINET, 0),
+        from.extend(5.0),
     );
     part(
         Part::Burst,
-        hidden(sprites.frame("burst", 1, 0)),
-        EJECT_AT.extend(4.5),
-    );
-    part(
-        Part::PilotTop,
-        hidden(sprites.sprite("pilot_top", 1)),
-        EJECT_AT.extend(5.0),
-    );
-
-    // The cloud bank: a plain body with a row of cloud edges above it in
-    // Cabinet 2's palette and below it in Cabinet 3's. Above everything
-    // until it settles as the lid.
-    let bank_size = sprites.frame_size(BANK_SPRITE).as_vec2().max(Vec2::ONE);
-    part(
-        Part::Bank {
-            edge: BANK_HEIGHT / 2.0,
-            plain: true,
-        },
-        Sprite::from_color(bank_color(0.0), Vec2::new(2.0 * HALF_W, BANK_HEIGHT)),
-        Vec3::new(0.0, 0.0, 8.0),
-    );
-    let across = (2.0 * HALF_W / bank_size.x).ceil() as i32 + 1;
-    for i in 0..across {
-        let x = -HALF_W + (i as f32 + 0.25) * bank_size.x;
-        for (cabinet, edge, flip) in [
-            (1, BANK_HEIGHT + bank_size.y / 2.0 - 1.0, false),
-            (2, -bank_size.y / 2.0 + 1.0, true),
-        ] {
-            let mut sprite = sprites.sprite(BANK_SPRITE, cabinet);
-            sprite.flip_y = flip;
-            part(
-                Part::Bank { edge, plain: false },
-                sprite,
-                Vec3::new(x.round(), 0.0, 8.1),
-            );
-        }
-    }
-
-    // Side-on, shown from the swap.
-    let ground = sprites.frame_size("c3_ground").as_vec2().max(Vec2::ONE);
-    for i in 0..=(2.0 * HALF_W / ground.x) as i32 {
-        part(
-            Part::Ground,
-            hidden(sprites.sprite("c3_ground", 2)),
-            Vec3::new(
-                -HALF_W + (i as f32 + 0.5) * ground.x,
-                GROUND_Y - ground.y / 2.0,
-                2.0,
-            ),
-        );
-    }
-    part(
-        Part::Spire,
-        hidden(Sprite::from_color(
-            three::IRON,
-            Vec2::new(3.0, LID_Y - GROUND_Y + 8.0),
-        )),
-        Vec3::new(SPIRE_X, (LID_Y + GROUND_Y) / 2.0, 0.3),
-    );
-    let mut diver = sprites.shadow("hero", 0, three::BARK);
-    diver.color = Color::NONE;
-    part(Part::Diver, diver, WRECK_AT.extend(1.5));
-    part(
-        Part::WreckFlash,
-        hidden(sprites.frame("burst", 2, 0)),
-        WRECK_AT.extend(1.5),
+        hidden(sprites.frame("burst", thrust_flier::CABINET, 0)),
+        from.extend(6.5),
     );
     part(
         Part::Canopy,
-        hidden(sprites.sprite("parachute", 2)),
-        DESCENT_FROM.extend(5.0),
+        hidden(sprites.sprite("parachute", tunneler::CABINET)),
+        from.extend(5.4),
     );
     part(
-        Part::Pilot,
-        hidden(sprites.sprite("pilot", 2)),
-        DESCENT_FROM.extend(5.1),
+        Part::Hero,
+        hidden(sprites.sprite("pilot", tunneler::CABINET)),
+        from.extend(5.5),
+    );
+    part(
+        Part::WreckFlash,
+        hidden(sprites.frame("burst", tunneler::CABINET, 0)),
+        field_view::WRECK_CENTRE.extend(4.0),
     );
 
     let mut caption = |text: &str, color: Color, y: f32, scale: u32, span: Span| {
+        // A plate one pixel bigger than the text all round, in the backdrop
+        // colour, so nothing behind can cut through the letters.
         let size = Vec2::new(
             (text.chars().count() as u32 * CELL_W * scale) as f32 + 2.0,
             (CELL_H * scale) as f32 + 2.0,
@@ -436,15 +338,31 @@ fn set_at(transform: &mut Transform, at: Vec2) {
     transform.translation.y = at.y.round();
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn update(
     mut commands: Commands,
     time: Res<Time>,
     sprites: Res<Sprites>,
     mut state: ResMut<Eject>,
     mut backdrop: ResMut<Backdrop>,
-    mut parts: Query<(Entity, &mut Part, &mut Transform, &mut Sprite)>,
-    mut captions: Query<(&Caption, &mut Visibility)>,
+    mut sink: Query<&mut Transform, (With<Sink>, Without<Floor>, Without<Part>)>,
+    mut floor: Query<&mut Transform, (With<Floor>, Without<Sink>, Without<Part>)>,
+    new_pieces: Query<
+        (Entity, &Transform),
+        (
+            With<PadPiece>,
+            Without<PadHome>,
+            Without<Sink>,
+            Without<Floor>,
+        ),
+    >,
+    mut pieces: Query<
+        (&PadPiece, &PadHome, &mut Transform, &mut Sprite),
+        (Without<Sink>, Without<Floor>, Without<Part>),
+    >,
+    mut wreck: Query<&mut Visibility, (With<Wreck>, Without<Caption>)>,
+    mut parts: Query<(&Part, &mut Transform, &mut Sprite), (Without<PadPiece>, Without<Sink>)>,
+    mut captions: Query<(&Caption, &mut Visibility), Without<Wreck>>,
     mut sfx: MessageWriter<PlaySfx>,
     mut next: ResMut<NextState<Screen>>,
 ) {
@@ -456,159 +374,103 @@ fn update(
         state.hit = true;
         sfx.write(PlaySfx(Sfx::FinalHit));
     }
-    let side = side_on(t);
-    state.swapped |= side;
-
-    // Smoke: behind the falling Wren overhead, then from the wreck.
-    let (wren_at, spin, wren_scale) = wren_pose(t, state.from);
-    let smoke_from = if FALL.contains(t) && !side {
-        Some((wren_at, 1, 0.8 * wren_scale))
-    } else if t >= CRASH.1 - 0.2 {
-        Some((WRECK_AT + Vec2::Y * 4.0, 2, 1.6))
-    } else {
-        None
-    };
-    while t >= state.smoke_due {
-        state.smoke_due += SMOKE_EVERY;
-        if let Some((at, cabinet, scale)) = smoke_from {
-            let i = (state.smoke_due * 100.0) as u32;
-            let drift = if cabinet == 1 {
-                Vec2::new(noise(i, 8) * 8.0 - 4.0, 12.0)
-            } else {
-                Vec2::new(4.0 + noise(i, 8) * 6.0, 16.0)
-            };
-            let mut sprite = sprites.frame("c2_flak_puff", cabinet, 0);
-            sprite.color = Color::WHITE.with_alpha(0.9);
-            commands.spawn((
-                Part::Smoke { age: 0.0, drift },
-                sprite,
-                Transform::from_translation(at.extend(if cabinet == 1 { 2.5 } else { 1.4 }))
-                    .with_scale(Vec3::splat(scale)),
-                DespawnOnExit(Screen::CabinetTransition),
-            ));
+    let rise = dropped(t);
+    for mut transform in &mut sink {
+        transform.translation.y = (state.sink_y + rise).round();
+    }
+    for mut transform in &mut floor {
+        transform.translation.y = (rise - DROP_BY).round();
+    }
+    for (entity, transform) in &new_pieces {
+        commands
+            .entity(entity)
+            .insert(PadHome(transform.translation.y));
+    }
+    // The Exit Pad gives way under the Wren.
+    for (piece, home, mut transform, mut sprite) in &mut pieces {
+        if piece.0 == state.exit_pad {
+            transform.translation.y = (home.0 - fallen(t)).round();
+            let alpha = 1.0 - GIVE.at(t);
+            sprite.color = sprite.color.with_alpha(alpha);
         }
     }
+    for mut visibility in &mut wreck {
+        visibility.set_if_neq(if t >= CRASH.0 {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        });
+    }
 
-    let fade_in = smooth(GLIDE.at(t));
-    let bank_bottom = bank_bottom(t);
-    let (pilot_at, sway) = pilot_side(t);
+    let (wren_at, spin) = wren_pose(t, state.from);
+    let (hero_at, sway) = hero_pose(t, state.from, state.land);
+    let out = t >= EJECT.0;
     let fold = smooth(FOLD.at(t));
-    // Untinted at `alpha` while `on`, else invisible.
-    let shown = |on: bool, alpha: f32| Color::WHITE.with_alpha(alpha * f32::from(on));
+    let swap_hero = !state.landed && t >= LAND.1;
+    state.landed |= swap_hero;
+    let shown = |on: bool| Color::WHITE.with_alpha(f32::from(on));
 
-    for (entity, mut part, mut transform, mut sprite) in &mut parts {
-        match &mut *part {
-            Part::Yard { y } => {
-                let dropped = YARD_SPEED * t + YARD_FALL * t * t;
-                transform.translation.y = (*y - dropped).round();
-                sprite.color = shown(!side && *y - dropped > -HALF_H - 80.0, 1.0);
-            }
-            Part::Cloud { layer, y } => {
-                *y = wrap(*y - CLOUD_SPEED[*layer] * dt, HALF_H + 16.0);
-                transform.translation.y = y.round();
-                sprite.color = shown(!side, fade_in);
+    for (part, mut transform, mut sprite) in &mut parts {
+        match part {
+            Part::Bolt => {
+                let k = BOLT.at(t);
+                set_at(&mut transform, (state.from + BOLT_FROM).lerp(state.from, k));
+                sprite.color = two::VOLT.with_alpha(f32::from(t < BOLT.1));
             }
             Part::Wren => {
                 set_at(&mut transform, wren_at);
-                transform.rotation = Quat::from_rotation_z(FRAC_PI_2 + spin);
-                transform.scale = Vec3::splat(wren_scale);
-                let gone = smooth(Span(FALL.1 - 0.4, FALL.1).at(t));
-                sprite.color = shown(!side, 1.0 - gone);
-            }
-            Part::Shadow => {
-                // The shadow falls on clouds far below, so it shrinks less.
-                set_at(&mut transform, wren_at + SHADOW_OFFSET * wren_scale);
-                transform.rotation = Quat::from_rotation_z(FRAC_PI_2 + spin);
-                transform.scale = Vec3::splat(0.5 + 0.5 * wren_scale);
-                let gone = FALL.at(t);
-                sprite.color = two::DUSK.with_alpha(fade_in * (1.0 - gone) * f32::from(!side));
-            }
-            Part::Crosshair => {
-                let lock = LOCK.at(t);
-                set_at(&mut transform, wren_at);
-                transform.scale = Vec3::splat(2.5 - 1.5 * ease_out(lock));
-                // Blinks faster as it closes, gone at the hit.
-                let blink = ((t * (8.0 + 16.0 * lock)).sin() > -0.3) as u8 as f32;
-                sprite.color = Color::WHITE.with_alpha(blink * f32::from(t < HIT.0));
+                transform.rotation = Quat::from_rotation_z(spin);
+                sprite.color = shown(t < GIVE.1);
             }
             Part::Burst => {
                 let k = HIT.at(t);
-                let frame = ((k * 3.0) as usize).min(2);
-                set_at(&mut transform, EJECT_AT);
-                transform.scale = Vec3::splat(2.0 + k);
+                set_at(&mut transform, state.from);
                 if let Some(atlas) = &mut sprite.texture_atlas {
-                    atlas.index = frame;
+                    atlas.index = ((k * 3.0) as usize).min(2);
                 }
-                sprite.color = Color::WHITE.with_alpha(f32::from(HIT.contains(t)));
+                sprite.color = shown(HIT.contains(t));
+                transform.scale = Vec3::splat(2.0);
             }
-            Part::PilotTop => {
-                let (at, scale) = pilot_overhead(t);
+            Part::Hero => {
+                if swap_hero {
+                    // Now as play draws it, standing where play starts.
+                    *sprite = sprites.frame("c3_digger", tunneler::CABINET, 0);
+                }
+                let at = if state.landed { state.land } else { hero_at };
                 set_at(&mut transform, at);
-                transform.scale = Vec3::splat(scale);
-                transform.rotation = Quat::from_rotation_z(EJECT.at(t) * 0.6);
-                sprite.color = shown(t >= EJECT.0 && !side, 1.0);
-            }
-            Part::Bank { edge, plain } => {
-                transform.translation.y = (bank_bottom + *edge).round();
-                if *plain {
-                    sprite.color = bank_color(t);
+                transform.rotation = Quat::from_rotation_z(sway);
+                if !state.landed {
+                    sprite.color = shown(out);
                 }
-                // Once settled it is the lid: behind everything else.
-                let z = if t >= PLUNGE.1 { 0.4 } else { 8.0 };
-                transform.translation.z = z + if *plain { 0.0 } else { 0.01 };
-            }
-            Part::Ground => sprite.color = Color::WHITE.with_alpha(f32::from(side)),
-            Part::Spire => sprite.color = three::IRON.with_alpha(f32::from(side)),
-            Part::Diver => {
-                let dive = DIVE.at(t);
-                let at = Vec2::new(WRECK_AT.x + 40.0, LID_Y - 10.0).lerp(WRECK_AT, dive);
-                set_at(&mut transform, at);
-                transform.scale = Vec3::splat(0.4);
-                transform.rotation = Quat::from_rotation_z(-2.3);
-                sprite.color = three::BARK.with_alpha(f32::from(DIVE.contains(t)));
-            }
-            Part::WreckFlash => {
-                // A flash as it hits, then a flicker of fire to the end.
-                let (frame, scale) = if t < DIVE.1 {
-                    (0, 0.0)
-                } else if t < CRASH.1 {
-                    ((Span(DIVE.1, CRASH.1).at(t) * 3.0).min(2.0) as usize, 3.0)
-                } else {
-                    (1 + (t * 10.0) as usize % 2, 1.0)
-                };
-                transform.scale = Vec3::splat(scale);
-                if let Some(atlas) = &mut sprite.texture_atlas {
-                    atlas.index = frame;
-                }
-                sprite.color = Color::WHITE.with_alpha(f32::from(t >= DIVE.1));
             }
             Part::Canopy => {
-                // Folds down to lie on the ground behind the Hero.
-                let hang = pilot_at + Vec2::from_angle(sway).rotate(Vec2::Y * CANOPY_ABOVE);
-                let laid = Vec2::new(LAND_AT.x + 18.0, GROUND_Y + 3.0);
-                set_at(&mut transform, hang.lerp(laid, fold));
-                transform.rotation = Quat::from_rotation_z(sway * (1.0 - fold) - 0.5 * fold);
-                transform.scale = Vec3::new(1.0 - 0.3 * fold, 1.0 - 0.7 * fold, 1.0);
-                sprite.color = shown(side, 1.0);
+                // Opens at the top of the pop, hangs over the Hero, then
+                // folds down beside it.
+                let open = t >= EJECT.1;
+                let above = Vec2::Y * CANOPY_ABOVE;
+                let at = hero_at
+                    + Quat::from_rotation_z(sway)
+                        .mul_vec3(above.extend(0.0))
+                        .truncate();
+                let folded = state.land + Vec2::new(14.0, -DIGGER_H / 2.0 + 3.0);
+                set_at(&mut transform, at.lerp(folded, fold));
+                transform.rotation = Quat::from_rotation_z(sway * (1.0 - fold));
+                transform.scale = Vec3::new(1.0 - 0.5 * fold, 1.0 - 0.8 * fold, 1.0);
+                let opening = smooth(Span(EJECT.1, EJECT.1 + 0.2).at(t));
+                transform.scale.x *= opening.max(0.05);
+                sprite.color = shown(open).with_alpha(f32::from(open) * (1.0 - fold * 0.6));
             }
-            Part::Pilot => {
-                set_at(&mut transform, pilot_at);
-                transform.rotation = Quat::from_rotation_z(sway);
-                sprite.color = shown(side, 1.0);
-            }
-            Part::Smoke { age, drift } => {
-                *age += dt;
-                let k = *age / SMOKE_SECONDS;
-                if k >= 1.0 {
-                    commands.entity(entity).despawn();
-                    continue;
-                }
-                transform.translation += (*drift * dt).extend(0.0);
-                let frame = ((k * 4.0) as usize).min(3);
+            Part::WreckFlash => {
+                let k = CRASH.at(t);
+                set_at(
+                    &mut transform,
+                    field_view::WRECK_CENTRE + Vec2::Y * (rise - DROP_BY),
+                );
                 if let Some(atlas) = &mut sprite.texture_atlas {
-                    atlas.index = frame;
+                    atlas.index = ((k * 3.0) as usize).min(2);
                 }
-                sprite.color = Color::WHITE.with_alpha(0.9 * (1.0 - k));
+                transform.scale = Vec3::splat(3.0);
+                sprite.color = shown(CRASH.contains(t));
             }
         }
     }
@@ -623,11 +485,6 @@ fn update(
         commands.insert_resource(CardReason::AfterTransition);
         next.set(Screen::StageCard);
     }
-}
-
-/// Wraps `x` into `-half..half`.
-fn wrap(x: f32, half: f32) -> f32 {
-    (x + half).rem_euclid(half * 2.0) - half
 }
 
 pub(super) struct EjectPlugin;
@@ -656,55 +513,94 @@ impl Plugin for EjectPlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::display::HALF_W;
+
+    /// Field 1-1's shaft floor: the top of the soil under its `~` rows.
+    const FLOOR_Y: f32 = 56.0;
 
     #[test]
-    fn the_view_swaps_while_the_cloud_bank_covers_the_screen() {
+    fn the_landing_is_field_1_1s_entry_on_its_shaft_floor() {
+        let land = landing();
+        assert_eq!(land.x, -120.0, "the entry is column 2");
+        assert_eq!(land.y - DIGGER_H / 2.0, FLOOR_Y, "feet on the floor");
+        // The wreck rests on the same floor, on the right.
+        let wreck_h = 26.0;
+        assert_eq!(field_view::WRECK_CENTRE.y - wreck_h / 2.0, FLOOR_Y);
+        const { assert!(field_view::WRECK_CENTRE.x > 0.0) };
+    }
+
+    #[test]
+    fn the_view_drops_from_the_sink_to_the_field() {
         assert_eq!(backdrop_at(0.0), CABINETS[1].backdrop);
+        assert_eq!(backdrop_at(DROP.0), CABINETS[1].backdrop);
         assert_eq!(backdrop_at(SECONDS), CABINETS[2].backdrop);
-        // Covered: the bank's top is above the screen and its bottom below.
-        for t in [COVERED - 0.05, COVERED, COVERED + 0.05] {
-            let bottom = bank_bottom(t);
-            assert!(bottom < -HALF_H, "{t}: bottom {bottom}");
-            assert!(
-                bottom + BANK_HEIGHT > HALF_H,
-                "{t}: top {}",
-                bottom + BANK_HEIGHT
-            );
-        }
-        // Before the plunge it is off screen below; after it, it is the lid.
-        assert!(bank_bottom(0.0) + BANK_HEIGHT <= -HALF_H);
-        assert_eq!(bank_bottom(SECONDS), LID_Y);
-        assert_eq!(bank_color(SECONDS), three::BARK);
-        assert_eq!(bank_color(0.0), two::STEEL);
+        assert_eq!(dropped(DROP.0), 0.0);
+        assert_eq!(dropped(DROP.1), DROP_BY);
+        assert_eq!(dropped(SECONDS), DROP_BY);
+        // Before the drop, the Field is wholly below the screen.
+        let field_top = 104.0;
+        assert!(field_top - DROP_BY < -HALF_H);
     }
 
     #[test]
-    fn the_wren_starts_where_the_stage_left_it() {
-        let from = Vec2::new(40.0, -60.0);
-        let (at, spin, scale) = wren_pose(0.0, from);
-        assert_eq!((at, spin, scale), (from, 0.0, 1.0));
-        let (early, _, _) = wren_pose(0.05, from);
-        assert!(early.distance(from) < 0.05 * from.distance(EJECT_AT));
-        let (at, _, _) = wren_pose(HIT.0 - 0.001, from);
-        assert!(at.distance(EJECT_AT) < 0.01, "at the eject spot when hit");
+    fn the_hero_never_falls_through_the_rising_floor_and_lands_where_play_starts() {
+        let land = landing();
+        for from in [
+            Vec2::new(0.0, -80.0),
+            Vec2::new(60.0, 0.0),
+            Vec2::new(-40.0, 60.0),
+        ] {
+            let (at, _) = hero_pose(0.0, from, land);
+            assert_eq!(at, from, "out of the Wren");
+            for i in 0..=120 {
+                let t = i as f32 * SECONDS / 120.0;
+                let (at, _) = hero_pose(t, from, land);
+                let feet = at.y - PILOT_H / 2.0;
+                let floor = FLOOR_Y + dropped(t) - DROP_BY;
+                assert!(
+                    feet >= floor - 0.01,
+                    "{from} at {t}: feet {feet}, floor {floor}"
+                );
+                assert!(at.x.abs() < HALF_W && at.y < HALF_H, "{from} at {t}: {at}");
+            }
+            for t in [LAND.1, SECONDS] {
+                let (at, sway) = hero_pose(t, from, land);
+                assert!((at.y - PILOT_H / 2.0 - FLOOR_Y).abs() < 1e-3, "{at}");
+                assert!((at.x - land.x).abs() < 1e-3);
+                assert!(sway.abs() < 1e-4);
+            }
+        }
     }
 
     #[test]
-    fn the_hero_lands_at_cabinet_3s_start_and_stands_still() {
-        let (at, _) = pilot_side(DESCENT.0);
-        assert_eq!(at, DESCENT_FROM);
-        let mut last = f32::INFINITY;
-        for i in 0..=50 {
-            let (at, _) = pilot_side(DESCENT.0 + i as f32 * (DESCENT.1 - DESCENT.0) / 50.0);
-            assert!(at.y <= last, "only ever goes down");
-            last = at.y;
-        }
-        for t in [DESCENT.1, SECONDS] {
-            let (at, sway) = pilot_side(t);
-            assert!(at.distance(LAND_AT) < 1e-3, "{at}");
-            assert!(sway.abs() < 1e-4);
-        }
-        // Feet on the ground: the sprite is 20 px tall.
-        assert_eq!(LAND_AT.y - 10.0, GROUND_Y);
+    fn the_wren_is_hit_where_play_left_it_then_tumbles_out_of_sight() {
+        let from = Vec2::new(20.0, -60.0);
+        assert_eq!(wren_pose(0.0, from), (from, 0.0));
+        // Only the hit's shake moves it before the Pad gives way.
+        assert!(wren_pose(GIVE.0, from).0.distance(from) < 3.0);
+        let (gone, _) = wren_pose(GIVE.1, from);
+        assert!(gone.y < -HALF_H - 8.0, "{gone}");
+    }
+
+    #[test]
+    fn the_sink_view_is_the_wren_on_the_exit_pad() {
+        let tuning = Tuning::default();
+        let cavern = thrust_flier::stage_cavern(1);
+        let pad = cavern.pads[cavern.exit_pad()];
+        // No Stage played: the Wren landed on the Exit Pad, on screen.
+        let (camera, at) = sink_view(&cavern, &WrenLastSeen::default(), &tuning);
+        assert!(pad.spans(at.x));
+        assert_eq!(at.y - tuning.thrust_flier.wren.underside, pad.top);
+        let on_screen = camera.to_screen(at);
+        assert!(on_screen.y.abs() < HALF_H - 16.0, "{on_screen}");
+        // Play's own last frame, when it was on the Pad.
+        let last = WrenLastSeen {
+            camera: camera.0 + 3.0,
+            at: at + Vec2::X * 4.0,
+        };
+        assert_eq!(
+            sink_view(&cavern, &last, &tuning),
+            (CavernCamera(last.camera), last.at)
+        );
     }
 }

@@ -390,10 +390,12 @@ balance test recomputes the totals from the Stage files and tuning.
 
 ## Attract Mode demo and Practice
 
-- **Demo script:** the Wren takes off from the Launch Pad, rides the first
-  updraft and lands on the next Pad. The script is button timings, as for
-  Cabinets 1 and 2 now. It must land safely with the default tuning; a test
-  runs it.
+- **Demo:** the Wren takes off from the Launch Pad, rides the first
+  updraft and lands on the next Pad. The Stage autopilot flies it, not a
+  button-timed script: flying a cavern means reading the terrain, and the
+  autopilot copes with a browser's uneven frames where fixed timings would
+  drift (UNDERFIELD's demo does the same). It must land safely with the
+  default tuning, and a test runs it.
 - **Practice:** unchanged. Practice starts Stage 1 with fresh lives.
 
 ## Proposed `tuning.ron` section
@@ -463,6 +465,16 @@ thrust_flier: (
 - **Both DESIGN.md Transitions kept as written.** Only their scenery
   changes: 1 → 2 ends on the Launch Pad instead of over clouds; 2 → 3 starts
   on the Exit Pad at the bottom of the Sink instead of over the yard.
+  As built, both draw the Stage's own cavern (and 2 → 3 also draws Field
+  1-1) with the code play uses, so each Transition starts and ends on a
+  frame play could show. 1 → 2 brakes the Wren onto the Flue's Launch Pad.
+  In 2 → 3, a bolt from the Sink's left wall hits the Wren on the Exit Pad,
+  the Pad drops away, the Wren tumbles out of sight, and the view follows
+  the parachuting Hero down while the Sink rises away and Field 1-1 rises
+  into place. The wreck flares as it comes into view, at the spot where
+  Field 1-1 always draws it (`tunneler::view::WRECK_CENTRE`), and the Hero
+  lands on the Field's entry. The old flak, cloud sea and cloud lid are
+  gone.
 - **Originality.** Thrust-against-gravity flying, fuel and landing pads are
   genre conventions. Nothing here copies a specific game: no towed cargo on a
   line, no planets to pick from, no score multipliers on pads; the vents,

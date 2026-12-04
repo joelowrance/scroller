@@ -323,7 +323,7 @@ pub(super) fn follow(
         (With<WrenLook>, Without<Wren>),
     >,
     mut shifted: Query<&mut Transform, (With<InCavern>, Without<Wren>, Without<WrenLook>)>,
-    mut last: ResMut<crate::cabinets::vertical_shooter::WrenLastSeen>,
+    mut last: ResMut<super::WrenLastSeen>,
 ) {
     let (pilot, transform) = &mut *wren;
     let f = pilot.flight;
@@ -348,7 +348,10 @@ pub(super) fn follow(
     let at = camera.to_screen(f.pos);
     transform.translation.x = at.x;
     transform.translation.y = at.y;
-    last.0 = at;
+    *last = super::WrenLastSeen {
+        camera: camera.0,
+        at: f.pos,
+    };
     let (frame, quarters) = heading_look(f.heading);
     let rotation = Quat::from_rotation_z(-quarters * FRAC_PI_2);
     for (mut t, mut sprite, mut visibility, animation) in &mut look {

@@ -146,7 +146,7 @@ mod tests {
             .insert_resource(Backdrop(Color::BLACK))
             .init_resource::<TransitionMusic>()
             .init_resource::<WrenLastSeen>()
-            .init_resource::<crate::cabinets::vertical_shooter::WrenLastSeen>()
+            .init_resource::<crate::cabinets::thrust_flier::WrenLastSeen>()
             .add_message::<PlaySfx>()
             .init_resource::<crate::sprites::Sprites>()
             .init_resource::<Assets<Image>>()

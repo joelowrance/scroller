@@ -1,7 +1,8 @@
-//! The 1 → 2 Cabinet Transition: the Wren banks upward, the view turns 90°
-//! to look up the shaft, then pulls back to look down on the cloud sea as
-//! the Wren clears the shaft mouth (`docs/cabinets/2-vertical-shooter.md`,
-//! "The 1 → 2 view change"). 5.5 seconds; the spans are the constants below:
+//! The 1 → 2 Cabinet Transition: the Wren banks upward and the view turns
+//! 90° to look up the shaft at the foot of the Flue; the Flue fades in
+//! around it and the Wren settles on Stage 1's Launch Pad
+//! (`docs/cabinets/2-thrust-flier.md`, "Premise"). 5.5 seconds; the spans
+//! are the constants below:
 //!
 //! - [`GLIDE`]: the Wren eases from where Stage 1-2 left it to the cruise
 //!   spot, the shaft's walls close in from above and below, and speed streaks
@@ -9,13 +10,14 @@
 //! - [`BANK`]: the Wren pitches its nose up and settles again.
 //! - [`TURN`]: the scene turns 90°. Ceiling and floor become the shaft's side
 //!   walls, and the scroll runs downward.
-//! - [`RECOLOUR`]: the walls and the Wren take Cabinet 2's colours.
-//! - [`CLEAR`]: the Wren clears the shaft mouth. The shaft shrinks and falls
-//!   away as the camera pulls up and back, the streaks fade ([`STREAKS_OUT`]),
-//!   and the backdrop turns to Dusk. The Plum and Steel cloud sea (#57's `c2_cloud_*`) fades in
-//!   below ([`SKY`]) with the Wren's Dusk shadow on it.
-//! - [`CAPTION_2`]: "UPDRAFT / CABINET 2  VERTICAL SHOOTER" over the clouds, with the
-//!   Wren holding at Cabinet 2's start spot, (0, −80) on screen.
+//! - [`RECOLOUR`]: the walls take Cabinet 2's colours, and the Wren becomes
+//!   Cabinet 2's, nose up.
+//! - [`ARRIVE`]: the streaks fade ([`STREAKS_OUT`]) and the shaft gives way
+//!   to Stage 1's cavern around its Launch Pad, drawn as play will show it,
+//!   while the backdrop turns to Dusk.
+//! - [`SETTLE`]: the Wren brakes, flame lit, and settles on the Launch Pad:
+//!   where play starts, so the Stage Card hands over without a jump.
+//! - [`CAPTION_2`]: "UPDRAFT / CABINET 2  THRUST FLIER".
 //!
 //! Then Cabinet 2's Stage Card. A music sting, [`Song::BankUp`], runs under it.
 //!
@@ -33,12 +35,13 @@ use crate::cabinets::CABINETS;
 use crate::cabinets::side_shooter::WrenLastSeen;
 use crate::cabinets::side_shooter::hero::wren_visual;
 use crate::cabinets::side_shooter::palette as one;
-use crate::cabinets::vertical_shooter::palette as two;
+use crate::cabinets::thrust_flier::{self, palette as two, view};
 use crate::display::{Backdrop, HALF_H, HALF_W};
 use crate::flow::{CardReason, Screen};
 use crate::font::{CELL_H, CELL_W, PixelText, text_at};
 use crate::presentation::marquee::MarqueeLights;
-use crate::sprites::Sprites;
+use crate::sprites::{SpriteAnimation, Sprites};
+use crate::tuning::Tuning;
 
 /// Length of the whole sequence, in seconds.
 pub(super) const SECONDS: f32 = 5.5;
@@ -46,32 +49,31 @@ pub(super) const GLIDE: Span = Span(0.0, 1.0);
 pub(super) const BANK: Span = Span(0.7, 2.2);
 pub(super) const TURN: Span = Span(1.0, 2.6);
 pub(super) const RECOLOUR: Span = Span(2.2, 3.2);
-pub(super) const CLEAR: Span = Span(2.6, 3.8);
 pub(super) const STREAKS_OUT: Span = Span(2.6, 3.4);
-pub(super) const SKY: Span = Span(2.8, 3.8);
+pub(super) const ARRIVE: Span = Span(2.8, 3.8);
+pub(super) const SETTLE: Span = Span(3.0, 4.6);
 // Gone before the turning walls reach the caption, so its plate never
 // cuts into them.
 pub(super) const CAPTION_1: Span = Span(0.15, 1.6);
-pub(super) const CAPTION_2: Span = Span(3.6, SECONDS);
+pub(super) const CAPTION_2: Span = Span(3.8, SECONDS);
 
-// The order the beats rely on, checked when compiling: the view goes
-// overhead only after the turn, and the captions never share the screen
-// with the streaks or each other.
-const _: () = assert!(CLEAR.0 >= TURN.1 && SKY.0 >= TURN.1);
+// The order the beats rely on, checked when compiling: the cavern comes
+// only after the turn, the Wren is Cabinet 2's before it settles, and the
+// captions never share the screen with the streaks or each other.
+const _: () = assert!(ARRIVE.0 >= TURN.1 && SETTLE.0 >= TURN.1);
+const _: () = assert!(SETTLE.1 < SECONDS);
 const _: () = assert!(CAPTION_2.0 >= STREAKS_OUT.1 && CAPTION_1.1 <= CAPTION_2.0);
 const _: () = assert!(CAPTION_2.1 >= SECONDS);
 
 /// Where the Wren cruises (scene coordinates). After the turn this is
-/// (0, −80) on screen, Cabinet 2's start position.
+/// (0, −80) on screen.
 const CRUISE: Vec2 = Vec2::new(-80.0, 0.0);
 /// The shaft's inner edges, above and below the Wren before the turn.
 const WALL_Y: f32 = 92.0;
 /// How far the walls start further out before closing in.
 const WALL_CLOSE_IN: f32 = 48.0;
-/// How far the walls fall away as the Wren clears the shaft mouth.
+/// How far the walls draw back as the cavern takes over.
 const WALL_FALL_AWAY: f32 = 60.0;
-/// How much the shaft shrinks as the camera pulls back from it.
-const PULL_BACK: f32 = 0.35;
 /// Thick enough to cover the screen corners while the scene turns.
 const WALL_DEPTH: f32 = 140.0;
 /// Size of one `shaft_wall` sprite.
@@ -82,15 +84,13 @@ const BLOCK_COUNT: usize = 16;
 const FIELD: f32 = 210.0;
 const STREAK_COUNT: u32 = 72;
 const SCROLL_SPEED: f32 = 140.0;
-const CLOUD_COUNT: u32 = 14;
-/// Cabinet 2's cloud-sea puffs (#57), far and near.
-const CLOUD_SPRITES: [&str; 2] = ["c2_cloud_a", "c2_cloud_b"];
-/// How fast the far and near cloud banks drift down, in pixels per second.
-const CLOUD_SPEED: [f32; 2] = [18.0, 30.0];
 const BANK_DEGREES: f32 = 40.0;
-/// The Wren's shadow on the clouds, relative to the Wren (the design doc's
-/// 6 px, down and to the right).
-const SHADOW_OFFSET: Vec2 = Vec2::new(6.0, -6.0);
+/// Seconds per flame flicker frame (as in play).
+const FLICKER_SECONDS: f32 = 0.06;
+/// Draw order: the cavern, then the cover that fades it in, then the
+/// turning scene.
+const COVER_Z: f32 = 3.5;
+const SCENE_Z: f32 = 4.0;
 
 fn smooth(x: f32) -> f32 {
     x * x * (3.0 - 2.0 * x)
@@ -105,16 +105,14 @@ pub(super) fn turn(t: f32) -> f32 {
     smooth(TURN.at(t)) * FRAC_PI_2
 }
 
-/// How far the Wren has cleared the shaft mouth: 0 inside, 1 in open sky.
-fn clear_of_shaft(t: f32) -> f32 {
-    smooth(CLEAR.at(t))
+/// How far the Flue has taken over from the shaft: 0 to 1.
+fn arrived(t: f32) -> f32 {
+    smooth(ARRIVE.at(t))
 }
 
-/// The backdrop: Cabinet 1's, then Cabinet 2's once out of the shaft.
+/// The backdrop: Cabinet 1's, then Cabinet 2's as the Flue fades in.
 pub(super) fn backdrop_at(t: f32) -> Color {
-    CABINETS[0]
-        .backdrop
-        .mix(&CABINETS[1].backdrop, clear_of_shaft(t))
+    CABINETS[0].backdrop.mix(&CABINETS[1].backdrop, arrived(t))
 }
 
 /// The shaft wall's plain body behind its sprite edge, in each Cabinet's
@@ -124,14 +122,32 @@ fn wall_body_color(t: f32) -> Color {
     rust.mix(&two::PLUM, smooth(RECOLOUR.at(t)))
 }
 
-/// The Wren's position and nose angle in scene coordinates. It starts and
+/// Scene coordinates of a screen point once the scene has turned.
+fn turned_scene(screen: Vec2) -> Vec2 {
+    Vec2::new(screen.y, -screen.x)
+}
+
+/// The Wren's position (scene coordinates) and nose angle. It starts and
 /// stops gently, so a Wren sitting still at the end of the Stage doesn't
-/// jump.
-pub(super) fn wren_pose(t: f32, from: Vec2) -> (Vec2, f32) {
+/// jump, and it ends at `land`, on screen.
+pub(super) fn wren_pose(t: f32, from: Vec2, land: Vec2) -> (Vec2, f32) {
     let glide = from.lerp(CRUISE, smooth(GLIDE.at(t)));
     let bank = (PI * BANK.at(t)).sin();
     let at = glide + Vec2::new(0.0, 10.0 * bank);
+    let settle = SETTLE.at(t);
+    // Fast at first, then braking onto the Pad.
+    let at = at.lerp(
+        turned_scene(land),
+        (ease_out(settle) + smooth(settle)) / 2.0,
+    );
     (at, bank * BANK_DEGREES.to_radians())
+}
+
+/// Where play shows the Wren on Stage 1's Launch Pad, and the camera then.
+fn launch(tuning: &Tuning) -> (Vec2, thrust_flier::cavern::CavernCamera) {
+    let cavern = thrust_flier::stage_cavern(0);
+    let (camera, at) = thrust_flier::launch_view(&cavern, &tuning.thrust_flier);
+    (camera.to_screen(at), camera)
 }
 
 /// Wraps `x` into `-half..half`.
@@ -144,12 +160,19 @@ struct BankUp {
     elapsed: f32,
     scroll: f32,
     from: Vec2,
+    /// Where the Wren ends, on screen: on the Launch Pad.
+    land: Vec2,
     recoloured: bool,
 }
 
 /// The scene root: everything in the shaft is its child, and it turns.
 #[derive(Component)]
 struct Shaft;
+
+/// Stage 1's cavern, drawn as play will show it, and the backdrop-coloured
+/// cover over it that fades it in.
+#[derive(Component)]
+struct Cover;
 
 #[derive(Clone, Copy, PartialEq)]
 enum WallPiece {
@@ -171,21 +194,19 @@ enum Part {
         piece: WallPiece,
     },
     Wren,
-    /// Screen space from here on: the overhead view below the Wren.
-    Cloud {
-        layer: usize,
-        y: f32,
-    },
-    Shadow,
+    /// Cabinet 2's flame under the Wren, lit while it brakes.
+    Flame,
 }
 
 /// Text shown during a span, with the backdrop-coloured plate behind it.
 #[derive(Component)]
 struct Caption(Span);
 
+#[allow(clippy::too_many_arguments)]
 fn spawn(
     mut commands: Commands,
     sprites: Res<Sprites>,
+    tuning: Res<Tuning>,
     last_seen: Res<WrenLastSeen>,
     mut backdrop: ResMut<Backdrop>,
     mut music: ResMut<TransitionMusic>,
@@ -197,10 +218,12 @@ fn spawn(
     let from = last_seen
         .0
         .clamp(Vec2::new(-HALF_W, -HALF_H), Vec2::new(HALF_W, HALF_H));
+    let (land, camera) = launch(&tuning);
     commands.insert_resource(BankUp {
         elapsed: 0.0,
         scroll: 0.0,
         from,
+        land,
         recoloured: false,
     });
     // Faded in by `update`, so the first frame matches the Stage's last.
@@ -209,10 +232,24 @@ fn spawn(
         sprite
     };
 
+    // The Flue under its cover, waiting for the shaft to give way.
+    let cavern = thrust_flier::stage_cavern(0);
+    let root =
+        view::spawn_cavern_scene(&mut commands, &sprites, &cavern, Screen::CabinetTransition);
+    commands
+        .entity(root)
+        .insert(Transform::from_xyz(0.0, view::scene_y(camera), 0.0));
+    commands.spawn((
+        Cover,
+        Sprite::from_color(backdrop_at(0.0), Vec2::new(2.0 * HALF_W, 2.0 * HALF_H)),
+        Transform::from_xyz(0.0, 0.0, COVER_Z),
+        DespawnOnExit(Screen::CabinetTransition),
+    ));
+
     commands
         .spawn((
             Shaft,
-            Transform::default(),
+            Transform::from_xyz(0.0, 0.0, SCENE_Z),
             Visibility::default(),
             DespawnOnExit(Screen::CabinetTransition),
         ))
@@ -256,39 +293,17 @@ fn spawn(
                 }
             }
             scene.spawn((
+                Part::Flame,
+                hidden(sprites.sprite("c2_wren_flame", thrust_flier::CABINET)),
+                SpriteAnimation::looping([0, 1], FLICKER_SECONDS),
+                Transform::from_translation(from.extend(4.9)),
+            ));
+            scene.spawn((
                 Part::Wren,
                 wren_visual(&sprites),
                 Transform::from_translation(from.extend(5.0)),
             ));
         });
-
-    // Two banks are placed to drift under the Wren while "UPDRAFT" shows,
-    // so its shadow is seen on them; the rest are scattered.
-    let under_wren = |layer: usize, at: f32| {
-        let below = Vec2::new(0.0, -80.0) + SHADOW_OFFSET;
-        Vec2::new(below.x, below.y + CLOUD_SPEED[layer] * at)
-    };
-    let placed = [(0, under_wren(0, 4.3)), (1, under_wren(1, 5.1))];
-    let scattered = (0..CLOUD_COUNT).map(|i| {
-        let x = (noise(i, 4) * 2.0 - 1.0) * (HALF_W + 16.0);
-        let y = (noise(i, 5) * 2.0 - 1.0) * (HALF_H + 16.0);
-        (i as usize % 2, Vec2::new(x, y))
-    });
-    for (layer, at) in placed.into_iter().chain(scattered) {
-        let (x, y) = (at.x, wrap(at.y, HALF_H + 16.0));
-        commands.spawn((
-            Part::Cloud { layer, y },
-            hidden(sprites.sprite(CLOUD_SPRITES[layer], 1)),
-            Transform::from_xyz(x.round(), y.round(), 0.5 + layer as f32 * 0.1),
-            DespawnOnExit(Screen::CabinetTransition),
-        ));
-    }
-    commands.spawn((
-        Part::Shadow,
-        hidden(sprites.sprite("hero", 1)),
-        Transform::from_xyz(0.0, 0.0, 3.0),
-        DespawnOnExit(Screen::CabinetTransition),
-    ));
 
     let mut caption = |text: &str, color: Color, y: f32, scale: u32, span: Span| {
         // A plate one pixel bigger than the text all round, in the backdrop
@@ -327,7 +342,7 @@ fn spawn(
         .insert(MarqueeLights::already_on());
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn update(
     mut commands: Commands,
     time: Res<Time>,
@@ -335,6 +350,7 @@ fn update(
     mut state: ResMut<BankUp>,
     mut backdrop: ResMut<Backdrop>,
     mut shaft: Query<&mut Transform, (With<Shaft>, Without<Part>)>,
+    mut cover: Query<&mut Sprite, (With<Cover>, Without<Part>)>,
     mut parts: Query<(&mut Part, &mut Transform, &mut Sprite)>,
     mut captions: Query<(&Caption, &mut Visibility)>,
     mut next: ResMut<NextState<Screen>>,
@@ -342,27 +358,30 @@ fn update(
     let dt = time.delta_secs();
     state.elapsed += dt;
     let t = state.elapsed;
-    state.scroll += SCROLL_SPEED * dt;
+    // The shaft's scroll slows to a stop as the Wren settles.
+    state.scroll += SCROLL_SPEED * (1.0 - SETTLE.at(t)) * dt;
     backdrop.0 = backdrop_at(t);
     let angle = turn(t);
-    let clear = clear_of_shaft(t);
-    let scale = 1.0 - PULL_BACK * clear;
+    let arrived = arrived(t);
     for mut transform in &mut shaft {
         transform.rotation = Quat::from_rotation_z(angle);
-        transform.scale = Vec3::splat(scale);
+    }
+    for mut sprite in &mut cover {
+        sprite.color = backdrop_at(t).with_alpha(1.0 - arrived);
     }
 
-    let shaft_alpha = 1.0 - clear;
+    let shaft_alpha = 1.0 - arrived;
     let streak_alpha = GLIDE.at(t * 2.0) * (1.0 - STREAKS_OUT.at(t));
-    let sky_alpha = smooth(SKY.at(t));
     let recolour = smooth(RECOLOUR.at(t));
     let wall_y =
-        WALL_Y + WALL_CLOSE_IN * (1.0 - ease_out(GLIDE.at(t))) + WALL_FALL_AWAY * clear * clear;
+        WALL_Y + WALL_CLOSE_IN * (1.0 - ease_out(GLIDE.at(t))) + WALL_FALL_AWAY * arrived * arrived;
     let period = BLOCK.x * BLOCK_COUNT as f32;
-    let (wren_at, nose) = wren_pose(t, state.from);
-    let wren_on_screen = Vec2::from_angle(angle).rotate(wren_at);
+    let (wren_at, nose) = wren_pose(t, state.from, state.land);
     let swap_wren = !state.recoloured && recolour >= 0.5;
     state.recoloured |= swap_wren;
+    // Cabinet 2's Wren is drawn nose up on screen: turn it back against
+    // the scene's quarter turn.
+    let wren_turn = if state.recoloured { -FRAC_PI_2 } else { 0.0 };
 
     for (mut part, mut transform, mut sprite) in &mut parts {
         match &mut *part {
@@ -383,30 +402,20 @@ fn update(
                 sprite.color = color.with_alpha(color.alpha() * shaft_alpha);
             }
             Part::Wren => {
-                // Scene coordinates shrink with the pull-back; the Wren
-                // doesn't, so it ends at (0, −80) on screen at full size.
-                transform.translation.x = (wren_at.x / scale).round();
-                transform.translation.y = (wren_at.y / scale).round();
-                transform.rotation = Quat::from_rotation_z(nose);
-                transform.scale = Vec3::splat(1.0 / scale);
+                transform.translation.x = wren_at.x.round();
+                transform.translation.y = wren_at.y.round();
+                transform.rotation = Quat::from_rotation_z(nose + wren_turn);
                 if swap_wren {
-                    // Cabinet 2's Wren is Cabinet 1's turned nose up, in
-                    // Cabinet 2's colours. Keep the engine flicker's frame.
-                    let frame = sprite.texture_atlas.as_ref().map_or(0, |a| a.index);
-                    *sprite = sprites.frame("hero", 1, frame);
+                    *sprite = sprites.frame("c2_wren_heading", thrust_flier::CABINET, 0);
                 }
             }
-            Part::Cloud { layer, y } => {
-                *y = wrap(*y - CLOUD_SPEED[*layer] * dt, HALF_H + 16.0);
-                transform.translation.y = y.round();
-                sprite.color = Color::WHITE.with_alpha(sky_alpha);
-            }
-            Part::Shadow => {
-                let at = wren_on_screen + SHADOW_OFFSET;
-                transform.translation.x = at.x.round();
-                transform.translation.y = at.y.round();
-                transform.rotation = Quat::from_rotation_z(angle + nose);
-                sprite.color = two::DUSK.with_alpha(sky_alpha);
+            Part::Flame => {
+                transform.translation.x = wren_at.x.round();
+                transform.translation.y = wren_at.y.round();
+                transform.rotation = Quat::from_rotation_z(wren_turn);
+                // Braking: lit through the settle, out once down.
+                let lit = state.recoloured && SETTLE.contains(t) && SETTLE.at(t) < 0.9;
+                sprite.color = Color::WHITE.with_alpha(f32::from(lit));
             }
         }
     }
@@ -450,8 +459,8 @@ impl Plugin for BankUpPlugin {
 mod tests {
     use super::*;
 
-    fn on_screen(t: f32, from: Vec2) -> Vec2 {
-        let (at, _) = wren_pose(t, from);
+    fn on_screen(t: f32, from: Vec2, land: Vec2) -> Vec2 {
+        let (at, _) = wren_pose(t, from, land);
         Vec2::from_angle(turn(t)).rotate(at)
     }
 
@@ -470,38 +479,50 @@ mod tests {
     }
 
     #[test]
-    fn the_view_goes_overhead_only_after_the_turn() {
+    fn the_flue_takes_over_only_after_the_turn() {
         assert_eq!(backdrop_at(0.0), CABINETS[0].backdrop);
         assert_eq!(
-            backdrop_at(CLEAR.0),
+            backdrop_at(TURN.1),
             CABINETS[0].backdrop,
             "still in the shaft"
         );
-        assert_eq!(backdrop_at(CLEAR.1), CABINETS[1].backdrop);
+        assert_eq!(backdrop_at(ARRIVE.1), CABINETS[1].backdrop);
         assert_eq!(backdrop_at(SECONDS), CABINETS[1].backdrop);
         assert_eq!(wall_body_color(SECONDS), two::PLUM);
     }
 
     #[test]
-    fn the_wren_starts_where_the_stage_left_it_and_hands_over_at_cabinet_2s_start() {
+    fn the_wren_starts_where_the_stage_left_it_and_lands_where_play_starts() {
+        let (land, _) = launch(&Tuning::default());
         let from = Vec2::new(30.0, -50.0);
-        let (at, nose) = wren_pose(0.0, from);
+        let (at, nose) = wren_pose(0.0, from, land);
         assert_eq!((at, nose), (from, 0.0));
         // It eases off: the first tenth of a second covers under 5%.
-        let (early, _) = wren_pose(0.1, from);
+        let (early, _) = wren_pose(0.1, from, land);
         assert!(early.distance(from) < 0.05 * from.distance(CRUISE));
-        let (at, nose) = wren_pose(1.45, from);
+        let (at, nose) = wren_pose(1.45, from, land);
         assert!(nose > 30f32.to_radians(), "nose up mid-bank");
         assert!(at.y > CRUISE.y);
-        for t in [CLEAR.1, SECONDS] {
-            let (_, nose) = wren_pose(t, from);
+        // After the turn, cruising at (0, −80) on screen.
+        assert!(on_screen(SETTLE.0, from, land).distance(Vec2::new(0.0, -80.0)) < 1e-3);
+        for t in [SETTLE.1, SECONDS] {
+            let (_, nose) = wren_pose(t, from, land);
             assert!(nose.abs() < 1e-4);
-            assert!(
-                on_screen(t, from).distance(Vec2::new(0.0, -80.0)) < 1e-3,
-                "{}",
-                on_screen(t, from)
-            );
+            let got = on_screen(t, from, land);
+            assert!(got.distance(land) < 1e-3, "{got} vs {land}");
         }
+    }
+
+    #[test]
+    fn the_landing_spot_is_on_stage_1s_launch_pad_on_screen() {
+        let tuning = Tuning::default();
+        let (land, camera) = launch(&tuning);
+        let cavern = thrust_flier::stage_cavern(0);
+        let pad = cavern.pads[cavern.launch_pad()];
+        let feet = camera.to_cavern(land).y - tuning.thrust_flier.wren.underside;
+        assert_eq!(feet, pad.top);
+        assert!(pad.spans(land.x));
+        assert!(land.y.abs() < HALF_H - 16.0, "{land}");
     }
 
     #[test]
