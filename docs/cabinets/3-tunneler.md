@@ -243,6 +243,27 @@ right) opens, or when the Field stirs. Its eye opens for 0.8 s
 (`sleeper.wake_seconds`), it digs itself out into the nearest tunnel, and
 from then on it moves as a Creep.
 
+**The finer rules** (S3, `src/cabinets/tunneler/enemies/`):
+
+- An enemy is *in* whichever of the two tiles it is between it is nearer
+  to. That is the tile a cave-in buries it in and a Jolt finds it in.
+- A Creep with no way through to the Hero heads for the tile it can reach
+  that is nearest the Hero and waits there, so a sealed-off Creep sits
+  against the wall, ready.
+- A shy Seeper takes the step that leads furthest from the Hero along the
+  tunnels, and may reverse to do it. Otherwise it reverses only at a dead
+  end.
+- An Auger blocked on both axes (clay, seams, bedrock, a core) takes the
+  cheapest way through tunnels and soil instead.
+- A Sleeper digs itself out at seam speed (24 px/s), which is slower than
+  the Hero digs, so a woken Sleeper is a warning and not an ambush in the
+  same breath. The tiles it digs become tunnel. It never digs a core or a
+  Power-up.
+- Digging a seam tile with an enemy in it pushes the enemy out into that
+  tile after the bulge, even next to the Hero. There's no seam left to
+  wait in, and the bulge is the warning.
+- An enemy waiting in its den is still harmful.
+
 ## The Stir
 
 After 40 s in a Field (`tunneler.field.stir_seconds: 40.0`), the Static
