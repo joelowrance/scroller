@@ -378,6 +378,40 @@ Foam outlines mark everything that moves on its own; terrain and struts
 never have one. Ice still means "danger": puddles, warnings, the Static in
 the seams, and the Gate's pips, which are danger in the sense of "not yet".
 
+### Sprites
+
+The sprite files in `assets/sprites/`, and how the drawing code uses them.
+`src/cabinets/tunneler/art_tests.rs` pins every size and frame count below.
+
+| Sprite | Size × frames | Use |
+|---|---|---|
+| `c3_soil`, `c3_clay`, `c3_rubble` | 16×16 × 16 | the frame is the tile's open-neighbour mask, N=1 E=2 S=4 W=8 (open = tunnel, shaft floor, strut, open Gate). Frame 0 is buried and fills the tile |
+| `c3_seam` | 16×16 × 16 | drawn over the seam tile's `c3_soil` frame. Its frame is the mask of neighbouring **seam** tiles, so veins join up |
+| `c3_bedrock` | 16×16 × 2 | two variants, laid by `(x + y) % 2` |
+| `c3_shaft` | 16×16 × 3 | `~` tiles: 0 open, 1 left wall, 2 right wall |
+| `c3_wreck`, `c3_flame` | 64×26 × 2, 8×10 × 3 | the Wren's wreck on Field 1-1's shaft floor: the same files the 2 → 3 crash site already uses, so the Transition and the Field match. The run_and_gun removal keeps them |
+| `c3_timber` | 16×16 × 4 | a strut or prop: 0 `=`, 1 `H`, 2–3 the same knocked loose (while it rumbles) |
+| `c3_crack` | 16×16 × 2 | over each open tile in a span: 0 horizontal, 1 vertical |
+| `c3_dustfall` | 16×16 × 3 | over each span tile while it rumbles, looped |
+| `c3_cavein` | 16×16 × 3 | a span tile falling in, played once, then `c3_rubble` |
+| `c3_core` | 10×10 × 2 | centred on its soil tile, glint looped slowly |
+| `c3_gate`, `c3_pip` | 16×16 × 3, 3×3 × 2 | Gate 0 closed, 1 opening flash, 2 open. Pips (0 Ice, 1 Sprout) sit in the plate in a 3×3 grid, row by row, top-left corners at x, y = 2, 6, 10. Square, so it's the same in every edge |
+| `c3_prop_tick` | 3×4 | one per prop left, on the rule line |
+| `c3_digger` | 12×16 × 8 | 0–1 walk, 2–3 dig, 4–5 up or down (from behind), 6 Prop, 7 Jolt. Faces right |
+| `c3_jolt` | 24×8 × 2 | from the prod tip, cropped where a solid tile stops it |
+| `c3_creep` | 14×14 × 3 | 0–1 crawl, 2 stunned |
+| `c3_seeper` | 14×14 × 4 | 0–1 crawl, 2 drip, 3 stunned |
+| `c3_auger` | 14×14 × 3 | 0–1 drilling, 2 stunned |
+| `c3_sleeper` | 14×14 × 5 | 0 asleep, 1 eye open (the wake), 2–3 crawl, 4 stunned |
+| `c3_stun` | 14×6 × 2 | over a stunned enemy's top edge, looped; code flashes the enemy too |
+| `c3_puff` | 14×14 × 3 | an enemy leaving for its den after a lost life, and arriving there |
+| `c3_ripple`, `c3_bulge` | 16×16 × 3, × 2 | an enemy in a seam; the 0.4 s surfacing warning on the tunnel tile |
+| `c3_puddle` | 12×12 × 2 | centred in its tile; code blinks it for its last second |
+
+Movers face right. Code mirrors them for left and turns them a quarter for
+up and down; the Digger uses frames 4–5 instead of turning. A Jolt that
+takes nothing shows the shared `fx_spark`.
+
 ## Sound and music
 
 - **Music:** Cabinet 3's two existing Stage tracks stay. Stage 2's rising

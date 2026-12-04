@@ -1,0 +1,11 @@
+# A Gate pip, 3x3: one per core in the Field. Frame 0 Ice (a core still to
+# take), frame 1 Sprout (taken).
+# Format: see README.md in this folder.
+
+.7.
+777
+.7.
+
+.4.
+444
+.4.

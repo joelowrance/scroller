@@ -1,0 +1,9 @@
+#! background
+# A prop left, 3x4, shown as a tick on the Iron rule line under the HUD:
+# Ochre timber with an Iron collar.
+# Format: see README.md in this folder.
+
+888
+.3.
+.3.
+.2.

@@ -1,0 +1,26 @@
+# A core, 10x10, drawn centred over its soil tile: a Sprout gem cut in
+# facets, with a Bark setting and a Foam glint. Two frames: the glint
+# moves (looped slowly).
+# Format: see README.md in this folder.
+
+...2222...
+..244442..
+.24554442.
+2445444442
+2444444442
+2444444442
+2444444442
+.24444442.
+..244442..
+...2222...
+
+...2222...
+..244442..
+.24444442.
+2444444442
+2444444442
+2444444542
+2444445542
+.24444442.
+..244442..
+...2222...
