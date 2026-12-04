@@ -1,6 +1,6 @@
 use bevy::math::{IVec2, Vec2};
 
-use super::autopilot::{clear_time, route, strut_to_spring};
+use super::autopilot::{play_field, route, strut_to_spring};
 use super::field::*;
 use super::tuning::TunnelerTuning;
 
@@ -259,7 +259,7 @@ fn the_autopilot_clears_a_field_and_times_it() {
     let t = TunnelerTuning::default();
     let f = field(&[ENTRY, (0, 13, 'G'), (0, 4, '*'), (0, 8, '*')]);
     // Thirteen soil tiles straight down at 32 px/s, then into the Gate.
-    let seconds = clear_time(&f, &t).unwrap();
+    let seconds = play_field(&f, &t, 600.0).unwrap().seconds;
     let expected = 12.0 * 16.0 / 32.0 + 16.0 / 64.0;
     assert!((seconds - expected).abs() < 1e-4, "{seconds} vs {expected}");
 }
@@ -276,7 +276,7 @@ fn the_autopilot_reports_a_core_it_cannot_reach() {
         (10, 4, '#'),
         (10, 6, '#'),
     ]);
-    assert_eq!(clear_time(&f, &t), None);
+    assert_eq!(play_field(&f, &t, 600.0), None);
 }
 
 #[test]

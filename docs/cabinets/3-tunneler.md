@@ -305,8 +305,11 @@ So one Creep buried pays 300, two pay 1,200, and three pay 2,700: herding
 enemies into one span is how to score. **Target:** a perfect Stage scores
 25–35k, which keeps the Run's extra lives landing about where the old
 Cabinet 3 had them (its perfect core was about 50k for both Stages). The
-Stages slice measures it from the Stage files and tunes the scores, not the
-layouts, to hit it.
+Stage checks measure it from the Stage files: every core; every enemy
+buried, two to a cave-in where a Field has a pair; each Field cleared as
+fast as the autopilot (which plays with the enemies live, but never herds);
+the Stage clear and the no-miss bonus. With the scores above, Stage 1
+makes about 26k and Stage 2 about 34k.
 
 ## Stages
 
@@ -357,9 +360,11 @@ Tests over both Stage files, as the other Cabinets have:
 - core counts, enemy counts and pars match this doc, and each Stage's pace
   time is 2:00–2:30;
 - **the autopilot clears every Field within par × 2**, with the Hero
-  invincible, run on the plain grid model without Bevy. A Field the
+  invincible and the enemies, the Stir and cave-ins live, run on the plain
+  grid model without Bevy (`autopilot::play_field`). A Field the
   autopilot can't finish fails the test instead of hanging the stages
-  script.
+  script;
+- a perfect Stage scores 25–35k (see [Scoring](#scoring)).
 
 ## Palette
 
@@ -437,13 +442,18 @@ takes nothing shows the shared `fx_spark`.
 
 - **Music:** Cabinet 3's two existing Stage tracks stay. Stage 2's rising
   ending starts when the last Field's Gate opens, not on a scroll position.
+  The tunneler cues it with `audio::RunOutCue`.
 - **Effects:** dig crunch (soft, per tile; deeper for clay, looser for
   rubble), prop set, Jolt, stun, strut knock, rumble, cave-in fall, bury,
   core chime (rising through the Field), Gate open, seam ripple and
   surface, Seeper drip and puddle fizz, Sleeper wake, the Stir, Power-up
   chirps and the maxed medal, Ward break, life lost and the "STAGE CLEAR"
   sting. Where a Cabinet 3 effect fits (life lost, Ward break, Power-ups,
-  stage clear) it is reused.
+  stage clear) it is reused. The core chime climbs a pentatonic scale
+  from the Field's first core to its last; the seam ripple repeats every
+  0.6 s while any enemy is in a seam; a soft whoosh plays over the pan
+  between Fields. The retired run-and-gun's own sounds are gone, except the
+  on-foot ones Cabinet 4 reuses.
 
 ## Transitions, Practice, Demo and Attract
 

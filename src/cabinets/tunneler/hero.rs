@@ -265,18 +265,22 @@ pub(super) fn drive(
         &t.hero,
     );
     for cell in arrived {
-        let was_open = under.field.is_open(cell);
+        let crunch = super::sound::dig(under.field.tile(cell));
         let dug = under.field.dig(cell);
-        if !was_open {
-            sfx.write(PlaySfx(Sfx::BurrowerDust));
+        if let Some(crunch) = crunch {
+            sfx.write(PlaySfx(crunch));
         }
         if dug.core {
             score.write(ScoreGained(t.score.core));
-            sfx.write(PlaySfx(Sfx::SentryRise));
+            let f = &under.field;
+            sfx.write(PlaySfx(super::sound::core_chime(
+                f.cores_total - f.cores_left,
+                f.cores_total,
+            )));
             under.mark = super::underground::drive_to(under.index, &under.field, false);
         }
         if dug.gate_opened {
-            sfx.write(PlaySfx(Sfx::StriderShockwave));
+            sfx.write(PlaySfx(Sfx::GateOpen));
         }
         if let Some(kind) = dug.power_up {
             match power.collect(kind, t) {
@@ -318,7 +322,7 @@ pub(super) fn drive(
         digger.jolt_cooldown = t.jolt.cooldown_seconds;
         let from = cell_at(at);
         let cells = jolt_cells(&under.field, from, digger.facing, t.jolt.reach);
-        sfx.write(PlaySfx(Sfx::ArcFloorCrackle));
+        sfx.write(PlaySfx(Sfx::Jolt));
         // The first strut in reach is knocked out.
         if let Some(&strut) = cells.iter().find(|c| {
             under
@@ -327,7 +331,8 @@ pub(super) fn drive(
                 .is_some_and(|s| s.rumble.is_none())
         }) {
             under.field.knock_out(strut, t.strut.rumble_seconds);
-            sfx.write(PlaySfx(Sfx::DropperHatch));
+            sfx.write(PlaySfx(Sfx::StrutKnock));
+            sfx.write(PlaySfx(Sfx::Rumble));
         }
         let facing = digger.facing.as_vec2() * Vec2::new(1.0, -1.0);
         let length = t.jolt.reach;
@@ -355,9 +360,9 @@ pub(super) fn drive(
         if under.props_left > 0 && under.field.place_prop(digger.cell, axis).is_ok() {
             under.props_left -= 1;
             digger.busy = t.prop.set_seconds;
-            sfx.write(PlaySfx(Sfx::FlareLob));
+            sfx.write(PlaySfx(Sfx::PropSet));
         } else {
-            sfx.write(PlaySfx(Sfx::StriderStomp));
+            sfx.write(PlaySfx(Sfx::PropEmpty));
         }
     }
 }
