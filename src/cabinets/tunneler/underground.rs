@@ -183,8 +183,11 @@ pub(super) fn run_field(
     under.seconds += dt;
     let reach = tuning.tunneler.strut.reach_tiles;
     let hero_cell = cell_at(hero.translation.truncate());
+    if under.field.puddles.iter().any(|p| p.left <= dt) {
+        sfx.write(PlaySfx(Sfx::PuddleFizz));
+    }
     for cave in under.field.tick(dt, reach) {
-        sfx.write(PlaySfx(Sfx::CrusherSlam));
+        sfx.write(PlaySfx(Sfx::CaveIn));
         if cave.cells.contains(&hero_cell) && !hero_invincible(&tuning) {
             struck.write(HeroStruck { from: None });
         }
@@ -207,7 +210,6 @@ pub(super) fn leave_through_gate(
     let t = &tuning.tunneler;
     let par = under.field.par;
     score.write(ScoreGained(field_clear_points(t, par, under.seconds)));
-    sfx.write(PlaySfx(Sfx::FlareBurst));
     under.mark = drive_to(under.index, &under.field, true);
     if under.is_last() {
         // The kit clears the Stage as the timeline reaches its end.
@@ -221,7 +223,7 @@ pub(super) fn leave_through_gate(
         shift,
         next,
     });
-    sfx.write(PlaySfx(Sfx::ConveyorHum));
+    sfx.write(PlaySfx(Sfx::FieldPan));
 }
 
 /// Lets the kit's timeline move only as far as the mark: [`DrivenScroll`]
@@ -241,7 +243,6 @@ pub(super) fn run_pan(
     power: Res<PowerUps>,
     mut under: ResMut<Underground>,
     mut hero: Single<(&mut Digger, &mut Transform), With<Hero>>,
-    mut sfx: MessageWriter<PlaySfx>,
 ) {
     let Some(pan) = &mut under.pan else { return };
     pan.left -= time.delta_secs();
@@ -264,7 +265,6 @@ pub(super) fn run_pan(
     let at = digger.position();
     transform.translation.x = at.x;
     transform.translation.y = at.y;
-    sfx.write(PlaySfx(Sfx::StriderLegLift));
 }
 
 /// After a lost life the Hero is back at the Field's entry. The tunnels,

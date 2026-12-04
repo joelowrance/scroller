@@ -5,7 +5,9 @@
 
 use bevy::math::IVec2;
 
-use super::field::{Field, Ground, TILE};
+use super::enemies::{Enemies, stir};
+use super::field::{EnemyKind, Field, Ground, TILE};
+use super::hero::jolt_cells;
 use super::tuning::TunnelerTuning;
 
 /// The autopilot's costs per tile: tunnel 1, rubble 1.5, soil and seam 2,
@@ -88,24 +90,88 @@ pub fn escape_tiles(
     (seconds <= t.strut.rumble_seconds * ESCAPE_SHARE).then_some(tiles)
 }
 
-/// Plays a Field with no enemies, from the entry through the Gate, at drill
-/// level 0. Returns the seconds it took, or `None` if it got stuck. The
-/// Stage checks use it.
+/// What the autopilot did in one Field: [`play_field`]'s result.
 #[cfg_attr(not(test), allow(dead_code))]
-pub fn clear_time(field: &Field, t: &TunnelerTuning) -> Option<f32> {
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Played {
+    /// Seconds from the entry to stepping into the Gate.
+    pub seconds: f32,
+    /// The kinds buried by each cave-in that buried anything.
+    pub burials: Vec<Vec<EnemyKind>>,
+}
+
+/// Longest step of the enemies' clock while the Hero walks one tile.
+const SIM_STEP: f32 = 1.0 / 60.0;
+
+/// Plays a Field from the entry through the Gate at drill level 0, with its
+/// enemies live and the Hero invincible, as `scripts/stages-web.sh` plays it:
+/// the autopilot's route, Jolts and sprung struts, the enemies' brains, the
+/// Stir and cave-ins. `None` if it got stuck or ran past `limit` seconds.
+/// The Stage checks use it.
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn play_field(field: &Field, t: &TunnelerTuning, limit: f32) -> Option<Played> {
     let mut field = field.clone();
+    let mut enemies = Enemies::from_field(&field);
     let mut hero = field.entry;
-    let mut seconds = 0.0;
-    // Every cell is visited at most a few times on any sane layout.
-    for _ in 0..4 * (super::field::COLS * super::field::ROWS) {
+    let mut facing = IVec2::Y;
+    let mut played = Played::default();
+    let mut cooldown = 0.0;
+    let mut stirred = false;
+    while played.seconds <= limit {
+        // At a tile centre: Jolt an enemy ahead, or spring a strut.
+        if cooldown <= 0.0 {
+            let foes: Vec<IVec2> = enemies
+                .list
+                .iter()
+                .filter(|e| !e.in_soil())
+                .map(|e| e.tile())
+                .collect();
+            let cells = jolt_cells(&field, hero, facing, t.jolt.reach);
+            let strut = strut_to_spring(&field, hero, facing, &foes, t);
+            if cells.iter().any(|c| foes.contains(c)) || strut.is_some() {
+                enemies.jolt(&cells, facing, &field, t);
+                if let Some(at) = strut {
+                    field.knock_out(at, t.strut.rumble_seconds);
+                }
+                cooldown = t.jolt.cooldown_seconds;
+            }
+        }
         let path = route(&field, hero)?;
         let &next = path.first()?;
         let ground = field.hero_ground(next)?;
-        seconds += TILE / t.hero.speed_into(ground, 0, t.power_up.drill_step);
+        facing = next - hero;
+        let mut left = TILE / t.hero.speed_into(ground, 0, t.power_up.drill_step);
+        while left > 0.0 {
+            let dt = left.min(SIM_STEP);
+            left -= dt;
+            played.seconds += dt;
+            cooldown -= dt;
+            if !stirred && stir::stirred(played.seconds, &t.field) {
+                stirred = true;
+                enemies.stir(t);
+            }
+            let speed = stir::speed_factor(played.seconds, &t.field);
+            enemies.tick(&mut field, hero, true, speed, dt, t);
+            for cave in field.tick(dt, t.strut.reach_tiles) {
+                let buried = enemies.bury(&cave, &field);
+                if !buried.is_empty() {
+                    played.burials.push(buried);
+                }
+            }
+        }
+        // The Hero's next tile may have caved in or been bored meanwhile;
+        // digging it is the same either way.
+        if field.hero_ground(next).is_none() {
+            continue;
+        }
+        let was_open = field.is_open(next);
         field.dig(next);
+        if !was_open {
+            enemies.dug(next, t);
+        }
         hero = next;
         if hero == field.gate {
-            return Some(seconds);
+            return Some(played);
         }
     }
     None

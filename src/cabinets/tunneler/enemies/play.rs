@@ -103,6 +103,9 @@ pub(in crate::cabinets::tunneler) fn follow_field(
 
 /// Wakes what the Hero dug, moves every enemy and stirs the Field.
 #[allow(clippy::too_many_arguments)]
+/// Seconds between seam ripple sounds while an enemy is in a seam.
+const RIPPLE_SECONDS: f32 = 0.6;
+
 pub(in crate::cabinets::tunneler) fn run_enemies(
     time: Res<Time>,
     tuning: Res<Tuning>,
@@ -111,6 +114,7 @@ pub(in crate::cabinets::tunneler) fn run_enemies(
     hero: Single<&Digger, With<Hero>>,
     mut sfx: MessageWriter<PlaySfx>,
     mut commands: Commands,
+    mut ripple: Local<f32>,
 ) {
     if under.pan.is_some() || under.leaving || roster.field != under.index {
         return;
@@ -129,7 +133,7 @@ pub(in crate::cabinets::tunneler) fn run_enemies(
     if !roster.stirred && stirred(under.seconds, &t.field) {
         roster.stirred = true;
         events.extend(roster.enemies.stir(t));
-        sfx.write(PlaySfx(Sfx::HookWarning));
+        sfx.write(PlaySfx(Sfx::Stir));
         spawn_pulse(&mut commands);
     }
 
@@ -145,13 +149,24 @@ pub(in crate::cabinets::tunneler) fn run_enemies(
     );
     roster.open = open_cells(&under.field);
 
+    // A faint ripple while anything moves in a seam.
+    *ripple -= dt;
+    let in_seam = roster.enemies.list.iter().any(|e| e.in_seam(&under.field));
+    if in_seam && *ripple <= 0.0 {
+        *ripple = RIPPLE_SECONDS;
+        sfx.write(PlaySfx(Sfx::SeamRipple));
+    }
+
     for event in events {
         let sound = match event {
-            EnemyEvent::Woke(_) => Sfx::SentryRise,
-            EnemyEvent::Bulge(_) => Sfx::BurrowerDust,
-            EnemyEvent::Puddle(_) => Sfx::Undertow,
+            EnemyEvent::Woke(_) => Sfx::SleeperWake,
+            EnemyEvent::Bulge(_) => Sfx::Surface,
+            EnemyEvent::Puddle(_) => Sfx::SeeperDrip,
             EnemyEvent::Bored(_) => continue,
-            EnemyEvent::StrutKnocked(_) => Sfx::DropperHatch,
+            EnemyEvent::StrutKnocked(_) => {
+                sfx.write(PlaySfx(Sfx::Rumble));
+                Sfx::StrutKnock
+            }
         };
         sfx.write(PlaySfx(sound));
     }
@@ -181,7 +196,7 @@ pub(in crate::cabinets::tunneler) fn take_jolts(
         }
         match roster.enemies.jolt(&cells, jolt.facing, &under.field, t) {
             Some(JoltHit::Stunned(_)) => {
-                sfx.write(PlaySfx(Sfx::EnemyHit));
+                sfx.write(PlaySfx(Sfx::Stun));
             }
             Some(JoltHit::Spark(i)) => {
                 spark.write(Spark {
@@ -220,7 +235,7 @@ pub(in crate::cabinets::tunneler) fn bury_enemies(
             continue;
         }
         score.write(ScoreGained(burial_points(&buried, &tuning.tunneler)));
-        sfx.write(PlaySfx(Sfx::ExplosionSmall));
+        sfx.write(PlaySfx(Sfx::Bury));
         for at in at {
             blast.write(Blast {
                 at,

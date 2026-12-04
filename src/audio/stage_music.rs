@@ -5,13 +5,16 @@
 //! climbs). The choice is made every frame from the scroll left, so a rewind
 //! to a Restart Point before the run-out brings the Stage's main track back.
 //!
+//! Cabinet 3's tunneler has no scroll either: its second Stage rises when
+//! the last Field's Gate opens, cued by [`RunOutCue`].
+//!
 //! Cabinet 2's thrust flier (#135) has no scroll: its Sink thickens toward
 //! the bottom, so the switch to `OuterYardAlarm` (The Sink, Depths) will be
 //! made by depth when the Stages land.
 
 use bevy::prelude::*;
 
-use super::{Song, StageMusic};
+use super::{RunOutCue, Song, StageMusic};
 use crate::flow::Screen;
 use crate::kit::StageRun;
 use crate::run::Session;
@@ -68,9 +71,14 @@ pub fn seconds_left(run: &StageRun) -> f32 {
 fn choose_stage_music(
     session: Res<Session>,
     run: Option<Res<StageRun>>,
+    cue: Option<Res<RunOutCue>>,
     mut music: ResMut<StageMusic>,
 ) {
-    let left = run.map_or(f32::INFINITY, |r| seconds_left(&r));
+    let left = match cue {
+        Some(cue) if cue.0 => 0.0,
+        Some(_) => f32::INFINITY,
+        None => run.map_or(f32::INFINITY, |r| seconds_left(&r)),
+    };
     music.set_if_neq(StageMusic(stage_song(session.cabinet, session.stage, left)));
 }
 

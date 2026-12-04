@@ -1,7 +1,7 @@
 // Cabinet 3, Stage 2: The Roots (docs/cabinets/3-tunneler.md, "Stages").
 // Three Fields, exits right, right, then up to the Spire's foot. Pars
-// 45 + 45 + 50 s plus two 0.8 s pans: about 2:22 at pace. First-pass
-// layouts (#136 S2); S5 tunes them. Tile key: see 3-1.ron.
+// 45 + 45 + 50 s plus two 0.8 s pans: about 2:22 at pace. Checked as
+// 3-1.ron is. Tile key: see 3-1.ron.
 (
     fields: [
         (

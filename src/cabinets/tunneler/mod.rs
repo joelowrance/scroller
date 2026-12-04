@@ -6,8 +6,8 @@
 //! (`hero.rs`); the Field is drawn by `view.rs`. The kit runs collisions,
 //! the Ward, hit-stops, restarts and the Stage clear (see `underground.rs`
 //! for how its timeline maps onto Fields). The enemies and the Stir are
-//! `enemies/` (brains as plain data, `enemies/play.rs` in play). The tiles
-//! still use stand-in art; the Stages and audio are S5.
+//! `enemies/` (brains as plain data, `enemies/play.rs` in play). Sounds
+//! and the music cue are `sound.rs`. The tiles still use stand-in art.
 
 use bevy::prelude::*;
 
@@ -26,6 +26,7 @@ pub mod field;
 pub mod hero;
 pub mod palette;
 pub mod power_ups;
+pub mod sound;
 pub mod tuning;
 pub mod underground;
 pub mod view;
@@ -85,6 +86,7 @@ fn spawn_stage(
     commands.insert_resource(under);
     commands.insert_resource(power);
     commands.insert_resource(Misses::default());
+    commands.insert_resource(crate::audio::RunOutCue::default());
 }
 
 /// The Stage's designed length is its pace time (pars plus pans). Runs in
@@ -151,6 +153,7 @@ fn end_stage(mut commands: Commands) {
     commands.remove_resource::<enemies::play::FieldEnemies>();
     commands.remove_resource::<DrivenScroll>();
     commands.remove_resource::<Misses>();
+    commands.remove_resource::<crate::audio::RunOutCue>();
 }
 
 pub struct TunnelerPlugin;
@@ -235,6 +238,14 @@ impl Plugin for TunnelerPlugin {
                 )
                     .run_if(cabinet_is(CABINET))
                     .run_if(resource_exists::<Misses>)
+                    .run_if(in_state(Screen::Playing)),
+            )
+            .add_systems(
+                Update,
+                sound::cue_run_out
+                    .run_if(cabinet_is(CABINET))
+                    .run_if(resource_exists::<Underground>)
+                    .run_if(resource_exists::<crate::audio::RunOutCue>)
                     .run_if(in_state(Screen::Playing)),
             )
             .add_systems(

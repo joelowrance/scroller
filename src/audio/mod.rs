@@ -166,44 +166,74 @@ sfx_list! {
     PowerUpShield,
     /// The Shield takes a crash.
     ShieldBreak,
-    // Cabinet 3 (docs/cabinets/retired/3-run-and-gun.md). The shot (Shot), the bolt
-    // (Lance), Power-ups G and W, the medal, hits, armour sparks (ShellPing),
-    // explosions, the Ward and the behind chevron (HookWarning) reuse the
-    // sounds above.
+    // The retired run-and-gun Cabinet 3 (docs/cabinets/retired/3-run-and-gun.md).
+    // Cabinet 4 reuses its on-foot sounds; CrusherSlam is UPDRAFT's.
     /// A soft step, every other run frame.
     Footstep,
     Jump,
     /// The Jet's second jump in mid-air.
     JetPuff,
     Land,
-    FlareLob,
-    FlareBurst,
     PowerUpFlare,
     PowerUpJet,
     PowerUpHustle,
-    /// A Sentry rises from its pit.
-    SentryRise,
-    /// The dust before a Burrower bites.
-    BurrowerDust,
-    /// A Dropper's hatch opens.
-    DropperHatch,
-    /// The Strider lifts a leg (its stomp's warning).
-    StriderLegLift,
     CrusherSlam,
-    /// An arc floor's crackle before it goes live.
-    ArcFloorCrackle,
-    /// A conveyor's hum; send about once a second while one is on screen.
-    ConveyorHum,
     /// A crumbling ledge starts to shake.
     LedgeCreak,
-    StriderStomp,
-    StriderShockwave,
     /// A Standoff locks in as the scroll stops.
     StandoffLock,
     /// A Standoff is cleared and the scroll resumes.
     StandoffRelease,
     /// A fall into a pit (the life-lost sound follows on [`LifeLost`]).
     FallWhistle,
+    // Cabinet 3, the tunneler (docs/cabinets/3-tunneler.md). Power-ups D and
+    // P (PowerUpHustle, PowerUpFlare), the Ward (PowerUpWard, WardBreak) and
+    // the medal reuse the sounds above.
+    /// The Hero digs a soil, seam, core or Power-up tile; one per tile.
+    DigSoil,
+    /// The Hero digs a clay tile.
+    DigClay,
+    /// The Hero digs a rubble tile.
+    DigRubble,
+    /// A prop is set.
+    PropSet,
+    /// A prop press with none left, or nowhere to set it.
+    PropEmpty,
+    Jolt,
+    /// A Jolt stunned an enemy.
+    Stun,
+    /// A strut is knocked out (a Jolt or an Auger); [`Sfx::Rumble`] follows.
+    StrutKnock,
+    /// A span's 0.8 s rumble before it falls.
+    Rumble,
+    /// A span falls in.
+    CaveIn,
+    /// A cave-in buried at least one enemy.
+    Bury,
+    /// A core taken; the chimes climb through the Field (see
+    /// `tunneler::sound::core_chime`).
+    CoreChime1,
+    CoreChime2,
+    CoreChime3,
+    CoreChime4,
+    CoreChime5,
+    CoreChime6,
+    /// A Field's last core opens its Gate.
+    GateOpen,
+    /// An enemy moves in a seam; send about every 0.6 s while one is.
+    SeamRipple,
+    /// A seam enemy starts to surface (the bulge).
+    Surface,
+    /// A Seeper leaves a puddle.
+    SeeperDrip,
+    /// A puddle dries up.
+    PuddleFizz,
+    /// A Sleeper's eye opens.
+    SleeperWake,
+    /// The Field stirs.
+    Stir,
+    /// The view pans to the next Field.
+    FieldPan,
     // Cabinet 4 (docs/cabinets/4-climber.md). Jump, JetPuff, Land, the shot
     // (Shot), the bolt (Lance), Power-ups G, W and J, the medal, hits, sparks,
     // explosions, the Ward, the Flit's below-chevron (HookWarning), crumbling
@@ -321,6 +351,13 @@ impl Song {
 /// Plays a sound effect.
 #[derive(Message, Clone, Copy, Debug)]
 pub struct PlaySfx(pub Sfx);
+
+/// A cue for the second Stage's run-out music, for a Cabinet with no
+/// scroll to end (Cabinet 3: its last Field's Gate opens). While it exists,
+/// it decides the run-out instead of the scroll left; the Cabinet inserts it
+/// with its Stage and removes it when the Stage ends.
+#[derive(Resource, Default, Clone, Copy, PartialEq, Eq, Debug)]
+pub struct RunOutCue(pub bool);
 
 /// The song for the current Stage, set from `stage_music.rs`. It is used while the
 /// screen is [`Screen::Playing`] and cleared when the Stage ends.

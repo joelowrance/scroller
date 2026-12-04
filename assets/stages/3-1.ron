@@ -1,6 +1,8 @@
 // Cabinet 3, Stage 1: The Spoil (docs/cabinets/3-tunneler.md, "Stages").
 // Three Fields, exits down. Pars 40 + 45 + 45 s plus two 0.8 s pans: about
-// 2:12 at pace. First-pass layouts (#136 S2); S5 tunes them.
+// 2:12 at pace. src/cabinets/tunneler/stage_checks.rs checks each Field
+// against its beat, and `cargo test stage_report -- --ignored --nocapture`
+// shows how the autopilot plays them.
 // Tiles: ' ' tunnel, '~' shaft floor, '.' soil, ':' clay, '%' seam,
 // '#' bedrock, '=' / 'H' strut, '*' core, D/P/W Power-up, E entry, G Gate,
 // c/p/a den (Creep, Seeper, Auger), s Sleeper.
