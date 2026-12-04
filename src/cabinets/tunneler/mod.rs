@@ -14,4 +14,6 @@ pub mod field;
 pub mod tuning;
 
 #[cfg(test)]
+mod art_tests;
+#[cfg(test)]
 mod tests;
