@@ -168,11 +168,6 @@ pub fn named_dir(name: &str) -> Option<Vec2> {
     })
 }
 
-/// Seconds a Crusher takes to slam out across its passage.
-pub const CRUSHER_SLAM_SECONDS: f32 = 0.2;
-/// Seconds a Crusher takes to draw back into its wall.
-pub const CRUSHER_RETRACT_SECONDS: f32 = 0.6;
-
 /// A Crusher's look at a moment of its cycle.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CrusherLook {
@@ -185,23 +180,26 @@ pub struct CrusherLook {
 /// A Crusher's `period_seconds` cycle: the first half in its wall, the
 /// second across the passage. It sheds dust for `warn_seconds` before each
 /// move (doc, The Static: "slams across a passage and back on a 4 s cycle,
-/// shedding dust for 0.6 s before it moves"): it slams out fast at half a
-/// cycle, and draws back slower so that it is home as the cycle ends. A
-/// clock of 0 starts it resting in its wall.
+/// shedding dust for 0.6 s before it moves"): it slams out in
+/// `slam_seconds` at half a cycle, and draws back in `retract_seconds` so
+/// that it is home as the cycle ends. A clock of 0 starts it resting in its
+/// wall.
 pub fn crusher(clock: f32, t: &CrusherTuning) -> CrusherLook {
     let warn = t.warn_seconds.max(0.0);
-    let period = t.period_seconds.max(2.0 * (warn + CRUSHER_RETRACT_SECONDS));
+    let slam = t.slam_seconds.max(0.01);
+    let retract = t.retract_seconds.max(0.01);
+    let period = t.period_seconds.max(2.0 * (warn + retract.max(slam)));
     let half = period / 2.0;
-    let back = period - CRUSHER_RETRACT_SECONDS;
+    let back = period - retract;
     let a = clock.rem_euclid(period);
     let out = if a < half {
         0.0
-    } else if a < half + CRUSHER_SLAM_SECONDS {
-        (a - half) / CRUSHER_SLAM_SECONDS
+    } else if a < half + slam {
+        (a - half) / slam
     } else if a < back {
         1.0
     } else {
-        1.0 - (a - back) / CRUSHER_RETRACT_SECONDS
+        1.0 - (a - back) / retract
     };
     let dust = (a >= half - warn && a < half) || (a >= back - warn && a < back);
     CrusherLook { out, dust }

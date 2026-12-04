@@ -405,3 +405,42 @@ fn the_gallery_shale_falls_on_the_wren_and_the_gust_switches() {
     seconds(&mut app, 2.0);
     assert!(wind(&app).is_some());
 }
+
+#[test]
+fn falling_shale_breaks_on_rock_and_is_gone() {
+    // Invincible, so a brush with rock costs no life and no restart.
+    let mut t = Tuning {
+        debug_keys: true,
+        invincible_hero: true,
+        ..Tuning::default()
+    };
+    t.thrust_flier.enemy_gallery = true;
+    t.thrust_flier.wren.hit_stop_seconds = 0.0;
+    let mut app = app_with(t);
+    app.update();
+    let under = gallery().corner(16.5, 73.0);
+    let away = gallery().corner(4.5, 73.0);
+    let place = |app: &mut App, at: Vec2| {
+        let mut q = app
+            .world_mut()
+            .query_filtered::<&mut crate::cabinets::thrust_flier::wren::Pilot, With<crate::cabinets::thrust_flier::wren::Wren>>();
+        let mut p = q.single_mut(app.world_mut()).unwrap();
+        p.flight.pos = at;
+        p.flight.vel = Vec2::ZERO;
+        p.flight.state = crate::cabinets::thrust_flier::flight::State::Flying;
+    };
+    // Wake the middle piece, then hold the Wren well clear of it.
+    place(&mut app, under);
+    app.update();
+    for _ in 0..(3.0 / DT) as usize {
+        place(&mut app, away);
+        app.update();
+    }
+    // It fell to the floor below, broke and is gone; the others still hang.
+    assert_eq!(count(&mut app, Kind::Shale), 2);
+    let mut q = app.world_mut().query::<&rock::Shale>();
+    assert!(
+        q.iter(app.world())
+            .all(|s| matches!(s.state, brain::ShaleState::Hanging))
+    );
+}

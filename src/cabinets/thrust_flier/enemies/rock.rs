@@ -124,6 +124,9 @@ pub(super) fn spawn_crusher(
             CavernPos(at),
             Static(Kind::Crusher),
             Crusher {
+                // A lost life respawns the Crusher, so its clock starts over
+                // at its `phase`: on purpose, the player meets the same
+                // timing at the Restart Point every time.
                 clock: params.phase,
                 dir,
                 reach,

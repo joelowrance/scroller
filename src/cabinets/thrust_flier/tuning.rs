@@ -155,6 +155,8 @@ tuning_struct!(VeilTuning {
 tuning_struct!(CrusherTuning {
     period_seconds: f32 = 4.0,
     warn_seconds: f32 = 0.6,
+    slam_seconds: f32 = 0.2,
+    retract_seconds: f32 = 0.6,
 });
 
 tuning_struct!(ShaleTuning {
