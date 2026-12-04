@@ -264,3 +264,49 @@ fn touching_an_enemy_costs_a_life_and_sends_them_home() {
         assert!(matches!(e.state, State::DenWait { .. } | State::Active));
     }
 }
+
+/// Jolts `jolt` at Field 1-1 and returns the sparks it made.
+fn sparks_from(jolt: underground::Jolted) -> Vec<crate::kit::Spark> {
+    let tuning = Tuning::default();
+    let t = &tuning.tunneler;
+    let under = Underground::new(
+        stage(0).fields,
+        &power_ups::PowerUps::from_session(&serde_json::Value::Null, t),
+        t,
+    );
+    let roster = enemies::play::FieldEnemies::new(&under.field, 0);
+    let mut app = App::new();
+    app.insert_resource(tuning)
+        .insert_resource(under)
+        .insert_resource(roster)
+        .add_message::<underground::Jolted>()
+        .add_message::<crate::kit::Spark>()
+        .add_message::<PlaySfx>()
+        .add_systems(Update, enemies::play::take_jolts);
+    app.world_mut().write_message(jolt);
+    app.update();
+    let messages = app.world().resource::<Messages<crate::kit::Spark>>();
+    messages.iter_current_update_messages().copied().collect()
+}
+
+#[test]
+fn a_jolt_that_takes_nothing_sparks_at_its_arcs_end() {
+    // Along Field 1-1's empty shaft floor, away from every den.
+    let entry = stage_field_entry();
+    let jolt = |took_strut| underground::Jolted {
+        from: entry,
+        facing: IVec2::X,
+        cells: vec![entry + IVec2::X],
+        took_strut,
+        arc_end: Vec2::new(12.0, 34.0),
+    };
+    let sparks = sparks_from(jolt(false));
+    assert_eq!(sparks.len(), 1);
+    assert_eq!(sparks[0].at, Vec2::new(12.0, 34.0));
+    // Knocking out a strut is taking something.
+    assert!(sparks_from(jolt(true)).is_empty());
+}
+
+fn stage_field_entry() -> IVec2 {
+    field::Field::parse(&stage(0).fields[0]).unwrap().entry
+}

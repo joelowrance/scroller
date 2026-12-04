@@ -357,7 +357,7 @@ pub(super) fn drive(
         let cells = jolt_cells(&under.field, from, digger.facing, t.jolt.reach);
         sfx.write(PlaySfx(Sfx::Jolt));
         // The first strut in reach is knocked out.
-        if let Some(&strut) = cells.iter().find(|c| {
+        let took_strut = if let Some(&strut) = cells.iter().find(|c| {
             under
                 .field
                 .strut_at(**c)
@@ -366,7 +366,10 @@ pub(super) fn drive(
             under.field.knock_out(strut, t.strut.rumble_seconds);
             sfx.write(PlaySfx(Sfx::StrutKnock));
             sfx.write(PlaySfx(Sfx::Rumble));
-        }
+            true
+        } else {
+            false
+        };
         // The arc runs from the prod tip, cropped where a solid tile stops it.
         let facing = digger.facing.as_vec2() * Vec2::new(1.0, -1.0);
         let tip = at + facing * PROD_TIP;
@@ -386,6 +389,8 @@ pub(super) fn drive(
             from,
             facing: digger.facing,
             cells,
+            took_strut,
+            arc_end: tip + facing * length,
         });
     }
 
