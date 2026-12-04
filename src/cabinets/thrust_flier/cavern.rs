@@ -30,6 +30,8 @@ pub enum Tile {
     Pad,
     /// Air in a vent, pushing the Wren this way.
     Wind(Wind),
+    /// A gusting vent's air while it rests: still air until it blows again.
+    Calm(Wind),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,6 +91,40 @@ struct PadEntry {
     miner: bool,
 }
 
+/// A vent that gusts, as the Stage file lists it: any one of its tiles.
+/// The whole vent is the run of same-way vent tiles joined to it. `on` and
+/// `off` are seconds; left out (or 0), they are
+/// `thrust_flier.air.gust_on_seconds` and `gust_off_seconds`. `phase`
+/// (seconds) puts vents out of step.
+#[derive(Clone, Debug, Deserialize)]
+struct VentEntry {
+    col: i32,
+    row: i32,
+    #[serde(default)]
+    on: f32,
+    #[serde(default)]
+    off: f32,
+    #[serde(default)]
+    phase: f32,
+}
+
+/// A gusting vent in a cavern.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Gust {
+    pub wind: Wind,
+    /// Its tiles, (column, row).
+    pub tiles: Vec<(i32, i32)>,
+    /// Seconds blowing and resting; 0 for the tuning's.
+    pub on: f32,
+    pub off: f32,
+    /// Seconds into its cycle; starts at the Stage file's `phase`.
+    pub clock: f32,
+    /// Whether it blows now.
+    pub blowing: bool,
+    /// Whether it sputters now, before a switch (for the streaks).
+    pub sputter: bool,
+}
+
 /// Something placed in the cavern, at a tile position (fractions allowed;
 /// `(col, row)` is the tile's top-left corner, so `(3.5, 7.5)` is a tile's
 /// centre).
@@ -113,6 +149,8 @@ struct StageFile {
     /// way for a Miner or a Power-up.
     #[serde(default)]
     side_passages: Vec<(usize, usize)>,
+    #[serde(default)]
+    vents: Vec<VentEntry>,
     #[serde(default)]
     spawns: Vec<CavernSpawn>,
 }
@@ -159,6 +197,8 @@ pub struct Cavern {
     /// Route legs off the main way, as (first point, last point).
     pub side_passages: Vec<(usize, usize)>,
     pub spawns: Vec<CavernSpawn>,
+    /// The vents that gust; the slice E air system switches them.
+    pub gusts: Vec<Gust>,
 }
 
 impl Cavern {
@@ -188,6 +228,7 @@ impl Cavern {
             route: Vec::new(),
             side_passages: file.side_passages,
             spawns: file.spawns,
+            gusts: Vec::new(),
         };
         for entry in &file.pads {
             for c in entry.col..entry.col + PAD_TILES {
@@ -212,6 +253,34 @@ impl Cavern {
                 return Err(format!("a cavern needs exactly one {kind:?} Pad"));
             }
         }
+        for v in &file.vents {
+            let Tile::Wind(wind) = cavern.tile(v.col, v.row) else {
+                return Err(format!(
+                    "vent at column {}, row {}: not a vent tile",
+                    v.col, v.row
+                ));
+            };
+            let tiles = cavern.vent_tiles(v.col, v.row, wind);
+            if cavern
+                .gusts
+                .iter()
+                .any(|g| g.tiles.contains(&(v.col, v.row)))
+            {
+                return Err(format!(
+                    "vent at column {}, row {}: listed twice",
+                    v.col, v.row
+                ));
+            }
+            cavern.gusts.push(Gust {
+                wind,
+                tiles,
+                on: v.on,
+                off: v.off,
+                clock: v.phase,
+                blowing: true,
+                sputter: false,
+            });
+        }
         cavern.route = file
             .route
             .iter()
@@ -225,6 +294,39 @@ impl Cavern {
             return Err(format!("side passage ({a}, {b}) is not a leg of the route"));
         }
         Ok(cavern)
+    }
+
+    /// The vent tiles blowing `wind` joined to (col, row), side by side.
+    fn vent_tiles(&self, col: i32, row: i32, wind: Wind) -> Vec<(i32, i32)> {
+        let mut seen = vec![(col, row)];
+        let mut i = 0;
+        while i < seen.len() {
+            let (c, r) = seen[i];
+            for n in [(c + 1, r), (c - 1, r), (c, r + 1), (c, r - 1)] {
+                if self.tile(n.0, n.1) == Tile::Wind(wind) && !seen.contains(&n) {
+                    seen.push(n);
+                }
+            }
+            i += 1;
+        }
+        seen
+    }
+
+    /// Switches a gusting vent on or off.
+    pub fn set_gust(&mut self, gust: usize, blowing: bool) {
+        let g = &mut self.gusts[gust];
+        if g.blowing == blowing {
+            return;
+        }
+        g.blowing = blowing;
+        let tile = if blowing {
+            Tile::Wind(g.wind)
+        } else {
+            Tile::Calm(g.wind)
+        };
+        for &(c, r) in &g.tiles {
+            self.tiles[r as usize * COLS + c as usize] = tile;
+        }
     }
 
     pub fn rows(&self) -> usize {
@@ -427,6 +529,39 @@ mod tests {
         assert_eq!(c.tile_at(Vec2::new(-130.0, 20.0)), Tile::Pad);
         assert_eq!(c.tile_at(Vec2::new(-130.0, 30.0)), Tile::Air);
         assert_eq!(c.tile(-1, 3), Tile::Rock);
+    }
+
+    #[test]
+    fn a_gusting_vent_is_its_joined_tiles_and_rests_as_still_air() {
+        let mut rows = vec!["#".repeat(COLS)];
+        rows.push(format!("#..^^.^{}#", ".".repeat(COLS - 8)));
+        rows.push(format!("#..^^.^{}#", ".".repeat(COLS - 8)));
+        rows.push(format!("#===={}#", ".".repeat(COLS - 6)));
+        rows.push(format!("#{}====#", ".".repeat(COLS - 6)));
+        rows.push("#".repeat(COLS));
+        let file = format!(
+            "(rows: {rows:?}, pads: [(col: 1, row: 3, kind: Exit), (col: 35, row: 4, kind: Launch)], \
+             vents: [(col: 4, row: 2, off: 1.5)])"
+        );
+        let mut c = Cavern::parse(&file).unwrap();
+        assert_eq!(c.gusts.len(), 1);
+        let mut tiles = c.gusts[0].tiles.clone();
+        tiles.sort();
+        assert_eq!(tiles, [(3, 1), (3, 2), (4, 1), (4, 2)]);
+        assert_eq!((c.gusts[0].on, c.gusts[0].off), (0.0, 1.5));
+        let inside = c.corner(3.5, 1.5);
+        assert_eq!(c.wind_at(inside), Some(Wind::Up));
+        c.set_gust(0, false);
+        assert_eq!(c.wind_at(inside), None);
+        assert!(!c.tile_at(inside).solid());
+        // The vent beside it, not joined, keeps blowing.
+        assert_eq!(c.wind_at(c.corner(6.5, 1.5)), Some(Wind::Up));
+        assert!(!c.gusts[0].tiles.contains(&(6, 1)));
+        c.set_gust(0, true);
+        assert_eq!(c.wind_at(inside), Some(Wind::Up));
+        // A vent entry must name a vent tile.
+        let bad = file.replace("col: 4, row: 2", "col: 5, row: 2");
+        assert!(Cavern::parse(&bad).is_err());
     }
 
     #[test]

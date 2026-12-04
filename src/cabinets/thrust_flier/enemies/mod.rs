@@ -1,7 +1,9 @@
-//! The Static, Cabinet 2's enemies (`docs/cabinets/2-thrust-flier.md`,
-//! "The Static"): Blooms, Pulse Blooms, Drifters, Spitters and their bolts,
-//! and Veils. Their rules are in `brain.rs`; this file spawns them from the
-//! Stage file, runs them and draws them.
+//! The Static, Cabinet 2's enemies and hazards
+//! (`docs/cabinets/2-thrust-flier.md`, "The Static"): Blooms, Pulse Blooms,
+//! Drifters, Spitters and their bolts, and Veils, plus the moving rock
+//! (Crushers and Shale) and gusting vents in `rock.rs`. Their rules are in
+//! `brain.rs`; this file spawns them from the Stage file, runs them and
+//! draws them.
 //!
 //! Stage files place them by tile position, like everything else:
 //!
@@ -45,6 +47,7 @@ use crate::sprites::{SpriteAnimation, Sprites};
 use crate::tuning::Tuning;
 
 pub mod brain;
+pub mod rock;
 
 #[cfg(test)]
 mod tests;
@@ -52,7 +55,15 @@ mod tests;
 use brain::{Pulse, SpitterEvent, SpitterState};
 
 /// The Stage file kinds this module spawns.
-pub const KINDS: [&str; 5] = ["bloom", "pulse_bloom", "drifter", "spitter", "veil"];
+pub const KINDS: [&str; 7] = [
+    "bloom",
+    "pulse_bloom",
+    "drifter",
+    "spitter",
+    "veil",
+    "crusher",
+    "shale",
+];
 
 /// A Bloom's side, px, before it swells.
 const BLOOM_SIZE: f32 = 12.0;
@@ -86,6 +97,10 @@ pub enum Kind {
     Spitter,
     VeilCore,
     VeilSheet,
+    /// A Crusher's clock; its tiles are `CrusherPiece`s.
+    Crusher,
+    CrusherPiece,
+    Shale,
 }
 
 /// One of the Static, or a piece of one. The kind is for the tests and for
@@ -137,6 +152,8 @@ pub(super) struct Params {
     pub phase: f32,
     pub facing: String,
     pub dir: String,
+    /// A Crusher's size across its passage, tiles.
+    pub depth: u32,
 }
 
 /// Whether a cavern-space point is in view under this camera.
@@ -229,6 +246,8 @@ fn spawn_static(
                 ));
             }
             "veil" => spawn_veil(&mut commands, &sprites, &cavern, *camera, at, &params, t),
+            "crusher" => rock::spawn_crusher(&mut commands, &sprites, &cavern, at, &params),
+            "shale" => rock::spawn_shale(&mut commands, &sprites, at),
             _ => {}
         }
     }
@@ -459,7 +478,7 @@ fn after_hits(
 fn clear_after_restart(
     mut commands: Commands,
     mut restarted: MessageReader<StageRestarted>,
-    statics: Query<Entity, Or<(With<Static>, With<Bolt>)>>,
+    statics: Query<Entity, Or<(With<Static>, With<Bolt>, With<rock::Dust>)>>,
 ) {
     if restarted.read().count() == 0 {
         return;
@@ -477,14 +496,20 @@ impl Plugin for StaticPlugin {
         app.add_message::<PlaySfx>().add_systems(
             Update,
             (
-                spawn_static
+                (spawn_static, rock::run_gusts)
                     .after(KitSet::Timeline)
                     .before(super::wren::fly),
-                (think, place)
+                (
+                    think,
+                    rock::run_crushers,
+                    rock::run_shale,
+                    rock::run_dust,
+                    place,
+                )
                     .chain()
                     .after(super::wren::follow)
                     .before(KitSet::Move),
-                stop_bolts_at_rock
+                (stop_bolts_at_rock, rock::rock_stops_shots)
                     .after(KitSet::Move)
                     .before(KitSet::Collide),
                 (after_hits, clear_after_restart)

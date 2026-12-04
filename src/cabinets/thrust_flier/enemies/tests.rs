@@ -3,11 +3,13 @@
 
 use bevy::prelude::*;
 
-use super::brain::{self, SpitterEvent, SpitterState};
-use super::{Bolt, Kind, Static};
+use super::brain::{self, ShaleState, SpitterEvent, SpitterState};
+use super::{Bolt, Kind, Static, rock};
 use crate::cabinets::thrust_flier::cavern::{Cavern, TILE};
 use crate::cabinets::thrust_flier::tests::{DT, Log, app_with, pilot, seconds};
-use crate::cabinets::thrust_flier::tuning::{BloomTuning, DrifterTuning, SpitterTuning};
+use crate::cabinets::thrust_flier::tuning::{
+    BloomTuning, CrusherTuning, DrifterTuning, ShaleTuning, SpitterTuning,
+};
 use crate::cabinets::thrust_flier::{GALLERY, InCavern};
 use crate::kit::{HeroStruck, Hurt};
 use crate::tuning::Tuning;
@@ -238,4 +240,168 @@ fn every_gallery_spawn_is_a_known_kind_with_readable_params() {
             assert!(dir.is_empty() || brain::named_dir(dir).is_some(), "{dir}");
         }
     }
+}
+
+#[test]
+fn a_crusher_dusts_then_slams_out_then_dusts_then_draws_back() {
+    let t = CrusherTuning::default();
+    let at = |s| brain::crusher(s, &t);
+    // In its wall, still, until the dust 0.6 s before the slam at 2 s.
+    assert_eq!((at(0.0).out, at(0.0).dust), (0.0, false));
+    assert_eq!((at(1.3).out, at(1.3).dust), (0.0, false));
+    assert_eq!((at(1.5).out, at(1.5).dust), (0.0, true));
+    // A fast slam, then across the passage.
+    assert!(at(2.1).out > 0.0 && at(2.1).out < 1.0);
+    assert_eq!((at(2.3).out, at(2.3).dust), (1.0, false));
+    // Dust again before it draws back, slower than it slammed, to be home
+    // as the cycle ends at 4 s.
+    assert_eq!((at(3.0).out, at(3.0).dust), (1.0, true));
+    assert!(at(3.7).out > 0.0 && at(3.7).out < 1.0);
+    assert_eq!((at(4.1).out, at(4.1).dust), (0.0, false));
+    // Two seconds of phase put a pair out of step.
+    assert_eq!(at(2.5).out, 1.0 - at(2.5 + 2.0).out);
+}
+
+#[test]
+fn shale_shakes_when_the_wren_passes_below_then_falls() {
+    let c = gallery();
+    let t = ShaleTuning::default();
+    let at = c.corner(16.5, 70.5);
+    // Beside it, or above the ledge: nothing.
+    assert!(!brain::under_shale(&c, at, at + Vec2::new(20.0, -10.0), &t));
+    assert!(!brain::under_shale(&c, at, at + Vec2::new(0.0, 16.0), &t));
+    assert!(brain::under_shale(&c, at, at + Vec2::new(8.0, -24.0), &t));
+    let (s, p) = brain::shale_step(ShaleState::Hanging, at, true, 45.0, DT, &t);
+    assert_eq!((s, p), (ShaleState::Shaking { left: 0.6 }, at));
+    // 0.6 s of shaking, then it falls under gravity.
+    let mut s = s;
+    let mut p = at;
+    let mut shook = 0.0;
+    while matches!(s, ShaleState::Shaking { .. }) {
+        (s, p) = brain::shale_step(s, p, false, 45.0, DT, &t);
+        shook += DT;
+    }
+    assert!((shook - 0.6).abs() < 0.02, "{shook}");
+    for _ in 0..60 {
+        (s, p) = brain::shale_step(s, p, false, 45.0, DT, &t);
+    }
+    // About ½·45·1² = 22.5 px in the first second.
+    assert!((at.y - p.y - 22.5).abs() < 1.0, "{}", at.y - p.y);
+}
+
+#[test]
+fn a_gusting_vent_blows_rests_and_sputters_before_each_switch() {
+    let look = |s| brain::gust(s, 3.0, 2.0, 0.6);
+    assert_eq!(
+        look(0.0),
+        brain::GustLook {
+            on: true,
+            sputter: false
+        }
+    );
+    assert_eq!(
+        look(2.5),
+        brain::GustLook {
+            on: true,
+            sputter: true
+        }
+    );
+    assert_eq!(
+        look(3.5),
+        brain::GustLook {
+            on: false,
+            sputter: false
+        }
+    );
+    assert_eq!(
+        look(4.5),
+        brain::GustLook {
+            on: false,
+            sputter: true
+        }
+    );
+    assert_eq!(
+        look(5.1),
+        brain::GustLook {
+            on: true,
+            sputter: false
+        }
+    );
+}
+
+fn crusher_faces(app: &mut App) -> Vec<f32> {
+    let mut q = app
+        .world_mut()
+        .query::<(&rock::CrusherPiece, &super::CavernPos)>();
+    let mut v: Vec<f32> = q
+        .iter(app.world())
+        .filter(|(p, _)| p.back == 0)
+        .map(|(_, pos)| pos.0.x)
+        .collect();
+    v.sort_by(f32::total_cmp);
+    v
+}
+
+#[test]
+fn the_gallery_crushers_slam_across_and_back_out_of_step() {
+    let mut app = gallery_app(false);
+    // Two Crushers, 2 tiles across: a face and an 8-tile shaft per row.
+    assert_eq!(count(&mut app, Kind::Crusher), 2);
+    assert_eq!(count(&mut app, Kind::CrusherPiece), 2 * 2 * 9);
+    let mut q = app.world_mut().query::<&rock::Crusher>();
+    for k in q.iter(app.world()) {
+        assert_eq!(k.reach, 8.0 * TILE);
+    }
+    let c = gallery();
+    let x = |col: f32| c.corner(col, 0.0).x;
+    let near = |got: Vec<f32>, want: [f32; 4]| {
+        assert!(
+            got.iter().zip(want).all(|(g, w)| (g - w).abs() < 0.5),
+            "{got:?} vs {want:?}"
+        );
+    };
+    // The left one rests in its wall while the right one is across, its
+    // face against the left wall's face.
+    seconds(&mut app, 1.0);
+    near(
+        crusher_faces(&mut app),
+        [x(15.5), x(15.5), x(16.5), x(16.5)],
+    );
+    // Two seconds later they have swapped.
+    seconds(&mut app, 2.0);
+    near(
+        crusher_faces(&mut app),
+        [x(23.5), x(23.5), x(24.5), x(24.5)],
+    );
+}
+
+#[test]
+fn the_gallery_shale_falls_on_the_wren_and_the_gust_switches() {
+    let mut app = gallery_app(false);
+    assert_eq!(count(&mut app, Kind::Shale), 3);
+    // Put the Wren hovering under the middle piece.
+    let under = gallery().corner(16.5, 73.0);
+    {
+        let mut q = app
+            .world_mut()
+            .query_filtered::<&mut crate::cabinets::thrust_flier::wren::Pilot, With<crate::cabinets::thrust_flier::wren::Wren>>();
+        let mut p = q.single_mut(app.world_mut()).unwrap();
+        p.flight.pos = under;
+        p.flight.state = crate::cabinets::thrust_flier::flight::State::Flying;
+    }
+    app.update();
+    let mut q = app.world_mut().query::<&rock::Shale>();
+    let shaking = q
+        .iter(app.world())
+        .filter(|s| matches!(s.state, brain::ShaleState::Shaking { .. }))
+        .count();
+    assert_eq!(shaking, 1);
+    // The updraft blows, rests after 3 s, and blows again.
+    let vent = gallery().corner(14.5, 75.5);
+    let wind = |app: &App| app.world().resource::<Cavern>().wind_at(vent);
+    assert!(wind(&app).is_some());
+    seconds(&mut app, 3.2);
+    assert!(wind(&app).is_none());
+    seconds(&mut app, 2.0);
+    assert!(wind(&app).is_some());
 }
