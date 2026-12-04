@@ -1,5 +1,9 @@
-//! Cabinet 2: UPDRAFT, the vertical shooter.
-//! Design: `docs/cabinets/2-vertical-shooter.md`.
+//! Retired: Cabinet 2 as a vertical shooter, replaced by `thrust_flier`
+//! (#135). It is no longer registered; its palette and `WrenLastSeen` still
+//! serve the Cabinet Transitions until slice G moves them, and slice H
+//! deletes it. Design: `docs/cabinets/retired/2-vertical-shooter.md`.
+
+#![allow(dead_code)]
 //!
 //! This module owns the Wren nose up, its Power-ups and the Stage set-up.
 //! Enemies, the air and ground layers and Formations live in `enemies/`.

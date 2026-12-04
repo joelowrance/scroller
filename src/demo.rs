@@ -36,21 +36,11 @@ const SIDE_SHOOTER: &[Step] = &[
     (0.7, &[A]),
 ];
 
-/// Cabinet 2: hold fire, sweep left and right.
-const VERTICAL_SHOOTER: &[Step] = &[
-    (0.6, &[A]),
-    (0.9, &[A, Left]),
-    (0.4, &[A, Up]),
-    (1.6, &[A, Right]),
-    (0.8, &[A, Left]),
-    (0.5, &[A, Down]),
-];
-
-/// Cabinets 3 and 4 have no script: while a [`Demo`] is on, their Heroes use
-/// the Cabinet's own autopilot (the route their Stage tests clear unattended),
-/// because a Hero on foot needs the terrain to be read.
-const SCRIPTS: [Option<&[Step]>; CABINET_COUNT] =
-    [Some(SIDE_SHOOTER), Some(VERTICAL_SHOOTER), None, None];
+/// Cabinets 2, 3 and 4 have no script: while a [`Demo`] is on, their Heroes
+/// use the Cabinet's own autopilot (the route their Stage tests clear
+/// unattended), because flying a cavern or a Hero on foot needs the terrain
+/// to be read.
+const SCRIPTS: [Option<&[Step]>; CABINET_COUNT] = [Some(SIDE_SHOOTER), None, None, None];
 
 /// The Cabinet the next demo shows; each Attract Mode round takes the next.
 #[derive(Resource, Default)]

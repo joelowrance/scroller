@@ -20,6 +20,7 @@ pub mod shooter;
 pub mod side_shooter;
 #[cfg(test)]
 mod stage_checks;
+pub mod thrust_flier;
 pub mod tunneler;
 pub mod vertical_shooter;
 
@@ -53,7 +54,7 @@ pub const CABINETS: [CabinetInfo; CABINET_COUNT] = [
     },
     CabinetInfo {
         marquee: "UPDRAFT",
-        genre: "VERTICAL SHOOTER",
+        genre: "THRUST FLIER",
         scroll: Scroll::Upward,
         backdrop: PALETTES[1].color(BACKDROP),
         accent: PALETTES[1].color(ACCENT),
@@ -102,7 +103,7 @@ impl Plugin for CabinetsPlugin {
             .add_plugins((
                 placeholder::PlaceholderCabinetPlugin,
                 side_shooter::SideShooterPlugin,
-                vertical_shooter::VerticalShooterPlugin,
+                thrust_flier::ThrustFlierPlugin,
                 run_and_gun::RunAndGunPlugin,
                 climber::ClimberPlugin,
             ));
