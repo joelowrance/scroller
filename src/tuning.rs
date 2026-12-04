@@ -79,6 +79,34 @@ pub struct KitTuning {
     pub blast: BlastTuning,
     /// Seconds per step of the Power-up capsule's rim glint.
     pub capsule_frame_seconds: f32,
+    /// How muzzle flashes and shot trails look.
+    pub shot_fx: ShotFxTuning,
+}
+
+/// The look of muzzle flashes and the trails behind Hero shots (see
+/// `kit/effects.rs`). Looks only: no hitbox, speed or damage here.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default)]
+pub struct ShotFxTuning {
+    /// Seconds each muzzle-flash frame shows (three frames per volley).
+    pub muzzle_frame_seconds: f32,
+    /// Fading segments drawn behind each shot.
+    pub trail_segments: u32,
+    /// Length of each trail segment, pixels.
+    pub trail_segment_length: f32,
+    /// Opacity of the segment nearest the shot; each one further back fades.
+    pub trail_alpha: f32,
+}
+
+impl Default for ShotFxTuning {
+    fn default() -> Self {
+        Self {
+            muzzle_frame_seconds: 0.03,
+            trail_segments: 3,
+            trail_segment_length: 3.0,
+            trail_alpha: 0.6,
+        }
+    }
 }
 
 /// The look of explosions and hit sparks (see `kit/effects.rs`). Arrays
@@ -205,6 +233,7 @@ impl Default for KitTuning {
             big_explosion_hit_stop: 0.07,
             blast: BlastTuning::default(),
             capsule_frame_seconds: 0.06,
+            shot_fx: ShotFxTuning::default(),
         }
     }
 }

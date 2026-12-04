@@ -62,6 +62,13 @@
         ),
         // The glint running round a Power-up capsule's rim: seconds per step.
         capsule_frame_seconds: 0.06,
+        // Muzzle flashes and the fading trails behind Hero shots (looks only).
+        shot_fx: (
+            muzzle_frame_seconds: 0.03, // three frames per volley
+            trail_segments: 3,          // fading segments behind each shot
+            trail_segment_length: 3.0,  // pixels each
+            trail_alpha: 0.6,           // nearest segment; the rest fade out
+        ),
     ),
 
     // How the game looks around the play (docs/DESIGN.md, "Look and sound").

@@ -9,6 +9,10 @@
 //! smoke, all drawn from the shared `fx_*` sprites in the Cabinet's palette.
 //! [`Explode`] is the lighter particle pop (a Ward breaking, a shot cancelled).
 //!
+//! A Cabinet can also dress up its Hero's gun: a [`MuzzleFlash`] at each gun
+//! that fired, and a [`Trail`] on each shot, a short streak fading out behind
+//! it. Both are looks only: neither touches a hitbox, speed or damage.
+//!
 //! Destroying a big enemy (one worth at least `big_explosion_score`) adds a
 //! shake and a brief [`ImpactFreeze`], the hit-stop that sells the blast.
 
@@ -65,6 +69,46 @@ pub struct Blast {
 #[derive(Message, Clone, Copy, Debug)]
 pub struct Spark {
     pub at: Vec2,
+}
+
+/// A muzzle flash on `on` (the Hero), at `offset` from its centre, pointing
+/// along `direction`. It rides along with the Hero for its three frames.
+#[derive(Message, Clone, Copy, Debug)]
+pub struct MuzzleFlash {
+    pub on: Entity,
+    pub offset: Vec2,
+    pub direction: Vec2,
+}
+
+impl MuzzleFlash {
+    /// One flash per gun that fired: shots leaving from the same point (a
+    /// spread from one barrel) share a flash, pointing the first one's way.
+    pub fn for_volley(on: Entity, shots: impl IntoIterator<Item = (Vec2, Vec2)>) -> Vec<Self> {
+        let mut flashes: Vec<Self> = Vec::new();
+        for (offset, direction) in shots {
+            if flashes.iter().all(|f| f.offset.distance(offset) > 0.5) {
+                flashes.push(Self {
+                    on,
+                    offset,
+                    direction,
+                });
+            }
+        }
+        flashes
+    }
+}
+
+/// A Hero shot that draws a short trail behind it. The trail's segments are
+/// children of the shot, shown as the shot gets clear of the gun.
+#[derive(Component, Default)]
+pub struct Trail {
+    travelled: f32,
+}
+
+/// One segment of a [`Trail`], `behind` pixels back from the shot's tail.
+#[derive(Component)]
+pub(super) struct TrailSegment {
+    behind: f32,
 }
 
 /// Draw order of the effects: smoke behind the fireball, debris and sparks
@@ -361,6 +405,110 @@ pub(super) fn spawn_sparks(
     }
 }
 
+/// How far the muzzle flash sits above its Hero, so it covers the shot
+/// leaving the gun.
+const MUZZLE_Z: f32 = 4.0;
+/// Pixels of the muzzle flash drawn back over the barrel.
+const MUZZLE_OVERLAP: f32 = 2.0;
+
+pub(super) fn spawn_muzzle_flashes(
+    mut commands: Commands,
+    tuning: Res<Tuning>,
+    sprites: Option<Res<Sprites>>,
+    session: Option<Res<Session>>,
+    mut requests: MessageReader<MuzzleFlash>,
+) {
+    let Some(sprites) = sprites.as_deref() else {
+        requests.clear();
+        return;
+    };
+    let cabinet = cabinet(session.as_deref());
+    let seconds = tuning.kit.shot_fx.muzzle_frame_seconds;
+    let half = sprites.frame_size("fx_muzzle").x as f32 / 2.0;
+    for flash in requests.read() {
+        let direction = flash.direction.normalize_or(Vec2::X);
+        // The sprite's left edge (the gun end) overlaps the barrel a little,
+        // so the flash never floats clear of the gun.
+        let at = (flash.offset + direction * (half - MUZZLE_OVERLAP))
+            .round()
+            .extend(MUZZLE_Z);
+        let id = spawn_fx(&mut commands, sprites, "fx_muzzle", cabinet, at, seconds);
+        commands
+            .entity(id)
+            .insert(
+                Transform::from_translation(at)
+                    .with_rotation(Quat::from_rotation_z(direction.to_angle())),
+            )
+            .remove::<DespawnOnExit<Screen>>();
+        // The Hero may have gone this frame (a hit, the Stage ending).
+        if let Ok(mut hero) = commands.get_entity(flash.on) {
+            hero.add_child(id);
+        } else {
+            commands.entity(id).despawn();
+        }
+    }
+}
+
+/// Gives each new [`Trail`] shot its segments, hidden until the shot has
+/// travelled clear of them.
+pub(super) fn add_trails(
+    mut commands: Commands,
+    tuning: Res<Tuning>,
+    shots: Query<(Entity, &Sprite), Added<Trail>>,
+) {
+    let f = &tuning.kit.shot_fx;
+    for (shot, sprite) in &shots {
+        let size = sprite.custom_size.unwrap_or(Vec2::splat(2.0));
+        let n = f.trail_segments.max(1) as f32;
+        for i in 0..f.trail_segments {
+            let behind = f.trail_segment_length * (i as f32 + 0.5);
+            let alpha = f.trail_alpha * (1.0 - i as f32 / n);
+            // The nearest segment is as thick as the shot; the rest thin out.
+            let thick = if i == 0 {
+                size.y
+            } else {
+                (size.y - 1.0).max(1.0)
+            };
+            let segment = commands
+                .spawn((
+                    Sprite::from_color(
+                        sprite.color.with_alpha(alpha),
+                        Vec2::new(f.trail_segment_length, thick),
+                    ),
+                    Transform::from_xyz(-(size.x / 2.0 + behind), 0.0, -0.1),
+                    Visibility::Hidden,
+                    TrailSegment {
+                        behind: size.x / 2.0 + behind + f.trail_segment_length / 2.0,
+                    },
+                ))
+                .id();
+            commands.entity(shot).add_child(segment);
+        }
+    }
+}
+
+/// Shows each trail segment once the shot has flown past where it would be,
+/// so a fresh shot's trail never pokes back through the gun.
+pub(super) fn grow_trails(
+    time: Res<Time>,
+    mut shots: Query<(&mut Trail, &Velocity, &Children)>,
+    mut segments: Query<(&TrailSegment, &mut Visibility)>,
+) {
+    for (mut trail, velocity, children) in &mut shots {
+        trail.travelled += velocity.0.length() * time.delta_secs();
+        for child in children {
+            if let Ok((segment, mut visibility)) = segments.get_mut(*child) {
+                let wanted = if trail.travelled >= segment.behind {
+                    Visibility::Inherited
+                } else {
+                    Visibility::Hidden
+                };
+                visibility.set_if_neq(wanted);
+            }
+        }
+    }
+}
+
 /// Debug aid (F3 with `debug_keys`): sets off one explosion of each size in
 /// a row across the screen, with hit sparks under them, for screenshot review.
 pub(super) fn debug_showcase(
@@ -485,6 +633,23 @@ pub(super) fn blink(time: Res<Time>, mut blinkers: Query<(&mut Invulnerable, &mu
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_volley_flashes_once_per_gun() {
+        let hero = Entity::PLACEHOLDER;
+        let nose = Vec2::new(8.0, 0.0);
+        let shots = [
+            (nose + Vec2::Y * 3.0, Vec2::X),
+            (nose - Vec2::Y * 3.0, Vec2::X),
+            (nose, Vec2::from_angle(0.2)),
+            (nose, Vec2::from_angle(-0.2)),
+            (-nose, Vec2::NEG_X),
+        ];
+        let flashes = MuzzleFlash::for_volley(hero, shots);
+        let at: Vec<Vec2> = flashes.iter().map(|f| f.offset).collect();
+        assert_eq!(at, [shots[0].0, shots[1].0, nose, -nose]);
+        assert_eq!(flashes[3].direction, Vec2::NEG_X);
+    }
 
     #[test]
     fn blast_size_follows_the_score() {
