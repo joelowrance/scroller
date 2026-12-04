@@ -124,6 +124,48 @@ sfx_list! {
     TetherHum,
     /// The flak hit that ends Cabinet 2 and starts the 2 → 3 Transition.
     FinalHit,
+    // Cabinet 2, the thrust flier (docs/cabinets/2-thrust-flier.md). The crash
+    // (LifeLost, ExplosionLarge), shot hits (EnemyHit, ExplosionSmall), the
+    // Crusher's slam (CrusherSlam), a maxed Power-up (Medal) and FinalHit
+    // reuse the sounds above.
+    /// The engine's rumble; send about every 0.1 s while thrusting.
+    Engine,
+    /// The engine on an empty tank, rougher; send as often as [`Sfx::Engine`].
+    EngineEmpty,
+    /// One turn step.
+    TurnTick,
+    /// One shot along the nose.
+    FlierShot,
+    /// The Wren lands on a Pad.
+    PadClunk,
+    /// A soft landing, once per Pad (after [`Sfx::PadClunk`]).
+    SoftLanding,
+    /// Refuelling on a Pad; send about every 0.3 s while the tank fills.
+    Refuel,
+    /// The tank is low; send about once a second while it is.
+    LowFuel,
+    /// A Miner runs aboard.
+    MinerBoard,
+    /// Air in a vent; send about once a second while the Wren is in one, and
+    /// as a gust starts.
+    VentHiss,
+    /// A Bloom crackles (a Pulse Bloom flickers before it swells).
+    BloomCrackle,
+    /// A Spitter's 0.8 s glow before it spits.
+    SpitterGlow,
+    /// A Spitter spits its bolt.
+    SpitterSpit,
+    /// A Veil's core is shot and the sheet drops.
+    VeilBreak,
+    /// A Crusher sheds dust before it moves.
+    CrusherDust,
+    /// Shale shakes before it falls.
+    ShaleRumble,
+    PowerUpTank,
+    PowerUpThrust,
+    PowerUpShield,
+    /// The Shield takes a crash.
+    ShieldBreak,
     // Cabinet 3 (docs/cabinets/3-run-and-gun.md). The shot (Shot), the bolt
     // (Lance), Power-ups G and W, the medal, hits, armour sparks (ShellPing),
     // explosions, the Ward and the behind chevron (HookWarning) reuse the
@@ -224,11 +266,12 @@ pub enum Song {
     FoundryClimb,
     /// A one-shot sting on the Stage Card after a Stage is cleared.
     StageClear,
-    /// Cabinet 2, Stage 1.
+    /// Cabinet 2, Stage 1: The Flue (renamed in slice H of #135).
     Cloudline,
-    /// Cabinet 2, Stage 2.
+    /// Cabinet 2, Stage 2: The Sink (renamed in slice H of #135).
     OuterYard,
-    /// Cabinet 2, Stage 2's run-out: a rising siren toward the hit.
+    /// Cabinet 2, Stage 2 toward the bottom: The Sink with its percussion at
+    /// its thickest (renamed in slice H of #135).
     OuterYardAlarm,
     /// The sting under the 1 → 2 Cabinet Transition (plays once).
     BankUp,
@@ -607,10 +650,11 @@ mod tests {
         assert_eq!(defs[&Song::LowTide].bpm, 150.0);
         assert_eq!(defs[&Song::Foundry].bpm, 160.0);
         assert_eq!(defs[&Song::FoundryClimb].bpm, 160.0);
-        // docs/cabinets/2-vertical-shooter.md: about 140 and 165 BPM.
-        assert_eq!(defs[&Song::Cloudline].bpm, 140.0);
-        assert_eq!(defs[&Song::OuterYard].bpm, 165.0);
-        assert_eq!(defs[&Song::OuterYardAlarm].bpm, 165.0);
+        // docs/cabinets/2-thrust-flier.md: about 120 and 100 BPM (the Flue and
+        // the Sink, still under the old shooter's variant names until #135 H).
+        assert_eq!(defs[&Song::Cloudline].bpm, 120.0);
+        assert_eq!(defs[&Song::OuterYard].bpm, 100.0);
+        assert_eq!(defs[&Song::OuterYardAlarm].bpm, 100.0);
         // docs/cabinets/3-run-and-gun.md: about 120 and 150 BPM.
         assert_eq!(defs[&Song::Wreckfall].bpm, 120.0);
         assert_eq!(defs[&Song::Roots].bpm, 150.0);

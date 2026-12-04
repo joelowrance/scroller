@@ -2,9 +2,12 @@
 //!
 //! Each Cabinet's design doc ("Sound and music") asks for one track per Stage,
 //! and for the second Stage a change in its last 20 s of scroll (Cabinet 1
-//! climbs, Cabinet 2 builds like an alarm). The choice is made every frame
-//! from the scroll left, so a rewind to a Restart Point before the run-out
-//! brings the Stage's main track back.
+//! climbs). The choice is made every frame from the scroll left, so a rewind
+//! to a Restart Point before the run-out brings the Stage's main track back.
+//!
+//! Cabinet 2's thrust flier (#135) has no scroll: its Sink thickens toward
+//! the bottom, so the switch to `OuterYardAlarm` (The Sink, Depths) will be
+//! made by depth when the Stages land.
 
 use bevy::prelude::*;
 
