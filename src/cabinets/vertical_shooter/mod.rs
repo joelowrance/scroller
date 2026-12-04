@@ -33,8 +33,8 @@ pub const CABINET: usize = 1;
 
 /// The Stage files (#15): Cloudline and The Outer Yard.
 const STAGES: [&str; 2] = [
-    include_str!("../../../assets/stages/2-1.ron"),
-    include_str!("../../../assets/stages/2-2.ron"),
+    include_str!("../../../assets/stages/2-1-shooter.ron"),
+    include_str!("../../../assets/stages/2-2-shooter.ron"),
 ];
 
 /// The debug enemy gallery when it is switched on, else the Session's Stage.

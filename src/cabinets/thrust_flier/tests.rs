@@ -54,8 +54,17 @@ fn app_stepping(tuning: Tuning, step: f32) -> App {
     build_app(tuning, session, step)
 }
 
+/// The App flying the small test cavern.
 fn build_app(tuning: Tuning, session: Session, step: f32) -> App {
+    build_app_in(tuning, session, step, Some(test_cavern()))
+}
+
+/// The App flying `cavern`, or the Session's own Stage when `None`.
+fn build_app_in(tuning: Tuning, session: Session, step: f32, cavern: Option<Cavern>) -> App {
     let mut app = App::new();
+    if let Some(cavern) = cavern {
+        app.insert_resource(CavernOverride(cavern));
+    }
     app.add_plugins((MinimalPlugins, StatesPlugin))
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(
             step,
@@ -109,9 +118,8 @@ fn seconds(app: &mut App, s: f32) {
 }
 
 #[test]
-fn both_stage_files_parse_and_have_a_route_ending_on_the_exit_pad() {
-    for stage in 0..2 {
-        let cavern = stage_cavern(stage);
+fn every_cavern_parses_and_has_a_route_ending_on_the_exit_pad() {
+    for cavern in [stage_cavern(0), stage_cavern(1), test_cavern()] {
         let last = *cavern.route.last().expect("a route");
         assert_eq!(
             autopilot::landing_pad(&cavern, last),
@@ -362,5 +370,55 @@ fn the_autopilot_clears_with_every_power_up() {
             1,
             "step {step}: {flight:?}"
         );
+    }
+}
+
+/// The autopilot flies The Flue and The Sink from the Launch Pad to the
+/// Exit Pad within the doc's 2:30 without losing a life, in short frames
+/// and in the long ones of a sped-up browser run; in short frames it also
+/// rescues every Miner and takes every Power-up. The Static is slice E's, so here the caverns
+/// themselves are the threat.
+#[test]
+fn the_autopilot_flies_both_stages_cleanly() {
+    for stage in 0..2 {
+        for step in [DT, 0.25] {
+            let mut session = Session::new_run(&autopilot_tuning());
+            session.cabinet = CABINET;
+            session.stage = stage;
+            let mut app = build_app_in(autopilot_tuning(), session, step, None);
+            let mut seconds = 0.0;
+            while seconds < 150.0 && app.world().resource::<Log>().cleared == 0 {
+                app.update();
+                seconds += step;
+            }
+            let Pilot {
+                flight, autopilot, ..
+            } = pilot(&mut app);
+            let log = app.world().resource::<Log>();
+            let at = format!(
+                "Stage {}, step {step}: at {flight:?}, flying to route point {}",
+                stage + 1,
+                autopilot.next
+            );
+            assert_eq!(log.cleared, 1, "{at}");
+            assert_eq!(log.lost, 0, "{at}");
+            if step > DT {
+                // Quarter-second frames make the waits on Pads coarse: only
+                // the clean clear is held to.
+                continue;
+            }
+            let cavern = app.world().resource::<Cavern>().clone();
+            let score = app.world().resource::<StageScore>();
+            assert_eq!(score.aboard(), miners::miner_count(&cavern), "{at}");
+            let taken = &app.world().resource::<Taken>().0;
+            let missed: Vec<&str> = cavern
+                .spawns
+                .iter()
+                .zip(taken)
+                .filter(|(s, t)| s.kind.starts_with(power_ups::KIND_PREFIX) && !**t)
+                .map(|(s, _)| s.kind.as_str())
+                .collect();
+            assert!(missed.is_empty(), "{at}: missed {missed:?}");
+        }
     }
 }

@@ -1,6 +1,6 @@
-// Cabinet 2 test cavern (slice A of #135): a short climb that both
-// Stages fly until slice F builds The Flue and The Sink
-// (docs/cabinets/2-thrust-flier.md, "Stage files"). Rows are top first,
+// Cabinet 2 test cavern: a short climb with a Miner and two Power-ups that
+// the headless tests fly instead of The Flue and The Sink, which take
+// minutes (docs/cabinets/2-thrust-flier.md, "Stage files"). Rows are top first,
 // one character per 8 px tile: # rock, . air, = Pad top, ^ updraft,
 // v downdraft, < > crosswind. `route` is in tile positions (column, row
 // from the top-left corner); a point just above a Pad's top is a landing.

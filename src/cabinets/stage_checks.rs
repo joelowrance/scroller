@@ -6,8 +6,8 @@ use crate::kit::scenery::{SCENERY_PREFIX, pieces};
 use crate::sprites::{is_background, sprite_text};
 
 const CABINET_2: [(&str, &str); 2] = [
-    ("2-1", include_str!("../../assets/stages/2-1.ron")),
-    ("2-2", include_str!("../../assets/stages/2-2.ron")),
+    ("2-1", include_str!("../../assets/stages/2-1-shooter.ron")),
+    ("2-2", include_str!("../../assets/stages/2-2-shooter.ron")),
 ];
 
 /// Enemy kinds Cabinet 2's Stage files may use (docs/cabinets/2-vertical-shooter.md).

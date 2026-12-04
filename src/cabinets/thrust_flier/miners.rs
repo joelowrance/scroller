@@ -281,7 +281,7 @@ pub(super) fn score(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cabinets::thrust_flier::stage_cavern;
+    use crate::cabinets::thrust_flier::test_cavern;
 
     fn t() -> ThrustFlierTuning {
         ThrustFlierTuning::default()
@@ -290,7 +290,7 @@ mod tests {
     #[test]
     fn a_soft_landing_pays_once_per_pad_and_a_hard_one_never() {
         let t = t();
-        let cavern = stage_cavern(0);
+        let cavern = test_cavern();
         let mut s = StageScore::new(&cavern);
         assert_eq!(landing_points(&mut s, 1, 20.0, &t), 0);
         assert_eq!(landing_points(&mut s, 1, 15.0, &t), 200);
@@ -317,13 +317,12 @@ mod tests {
         assert_eq!(rescue_points(&mut s, 3, 2, &t), 2000 + 5000);
     }
 
-    /// The balance test: recomputes a perfect Stage from the Stage file and
-    /// the tuning. Slice F holds The Flue and The Sink to the doc's ~30,000
-    /// and ~34,000 once they replace the test cavern.
+    /// A perfect Stage recomputed from a cavern file and the tuning; the
+    /// Stage checks hold The Flue and The Sink to the doc's totals.
     #[test]
     fn a_perfect_test_cavern_adds_up() {
         let t = t();
-        let cavern = stage_cavern(0);
+        let cavern = test_cavern();
         let miners = miner_count(&cavern) as u64;
         assert!(miners > 0, "the test cavern has a Miner to rescue");
         let total = perfect_stage(&cavern, &t);
