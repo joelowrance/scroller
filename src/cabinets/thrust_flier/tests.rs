@@ -499,3 +499,62 @@ fn practice_starts_the_flue_fresh_on_its_launch_pad() {
     );
     assert_eq!(*app.world().resource::<PowerUps>(), PowerUps::default());
 }
+
+#[derive(Resource, Default)]
+struct Flashes(Vec<crate::kit::MuzzleFlash>);
+
+fn log_flashes(mut log: ResMut<Flashes>, mut flashes: MessageReader<crate::kit::MuzzleFlash>) {
+    log.0.extend(flashes.read().copied());
+}
+
+#[test]
+fn a_shot_flashes_at_the_nose_and_trails_along_its_path() {
+    let mut app = app();
+    app.init_resource::<Flashes>()
+        .add_systems(Update, log_flashes);
+    press(&mut app, &[Button::A]);
+    seconds(&mut app, 0.3);
+    assert_eq!(pilot(&mut app).flight.state, State::Flying);
+    press(&mut app, &[Button::A, Button::B]);
+    app.update();
+    let nose = pilot(&mut app).flight.nose();
+    // One more frame for the flash to reach the log; no new press, so no
+    // second shot.
+    press(&mut app, &[]);
+    app.update();
+
+    let flashes = app.world().resource::<Flashes>().0.clone();
+    assert_eq!(flashes.len(), 1, "one shot, one flash");
+    assert_eq!(flashes[0].direction, nose);
+    assert_eq!(flashes[0].offset, nose * 9.0);
+    let mut wren = app.world_mut().query_filtered::<Entity, With<Wren>>();
+    assert_eq!(flashes[0].on, wren.single(app.world()).unwrap());
+
+    let mut shots = app.world_mut().query_filtered::<(
+        &Transform,
+        &crate::kit::Velocity,
+        Has<crate::kit::Trail>,
+    ), With<wren::WrenShot>>();
+    let (transform, velocity, trail) = shots.single(app.world()).unwrap();
+    assert!(trail);
+    // Drawn along its path, so the trail behind it points back the way it came.
+    let along = transform.rotation * Vec3::X;
+    assert!(along.truncate().angle_to(velocity.0).abs() < 1e-4);
+
+    // Once the shot is clear of the gun, its whole trail shows.
+    seconds(&mut app, 0.1);
+    let mut shots = app
+        .world_mut()
+        .query_filtered::<&Children, With<wren::WrenShot>>();
+    let trail: Vec<Entity> = shots.single(app.world()).unwrap().iter().collect();
+    assert_eq!(
+        trail.len(),
+        Tuning::default().kit.shot_fx.trail_segments as usize
+    );
+    for segment in trail {
+        assert_eq!(
+            app.world().get::<Visibility>(segment),
+            Some(&Visibility::Inherited)
+        );
+    }
+}
