@@ -390,10 +390,12 @@ balance test recomputes the totals from the Stage files and tuning.
 
 ## Attract Mode demo and Practice
 
-- **Demo script:** the Wren takes off from the Launch Pad, rides the first
-  updraft and lands on the next Pad. The script is button timings, as for
-  Cabinets 1 and 2 now. It must land safely with the default tuning; a test
-  runs it.
+- **Demo:** the Wren takes off from the Launch Pad, rides the first
+  updraft and lands on the next Pad. The Stage autopilot flies it, not a
+  button-timed script: flying a cavern means reading the terrain, and the
+  autopilot copes with a browser's uneven frames where fixed timings would
+  drift (UNDERFIELD's demo does the same). It must land safely with the
+  default tuning, and a test runs it.
 - **Practice:** unchanged. Practice starts Stage 1 with fresh lives.
 
 ## Proposed `tuning.ron` section

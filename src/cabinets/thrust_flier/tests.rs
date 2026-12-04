@@ -431,3 +431,71 @@ fn the_autopilot_flies_both_stages_cleanly() {
         }
     }
 }
+
+#[derive(Resource, Default)]
+struct Landings(Vec<usize>);
+
+fn log_landings(mut landed: MessageReader<WrenLanded>, mut log: ResMut<Landings>) {
+    log.0.extend(landed.read().map(|l| l.pad));
+}
+
+/// Attract Mode's demo, as `demo::start` sets it up: The Flue with no
+/// debug keys, the Static live, and the autopilot flying because a
+/// [`crate::demo::Demo`] is on. In its seconds the Wren takes off, climbs
+/// and lands on another Pad without losing a life (doc, "Attract Mode demo
+/// and Practice").
+#[test]
+fn the_attract_demo_takes_off_and_lands_on_the_next_pad_safely() {
+    let tuning = Tuning::default();
+    let session = Session::new_demo(CABINET, &tuning);
+    let mut app = build_app_in(tuning.clone(), session, DT, None);
+    app.insert_resource(crate::demo::Demo::default())
+        .init_resource::<Landings>()
+        .add_systems(Update, log_landings);
+    let launch = {
+        let cavern = app.world().resource::<Cavern>();
+        assert_eq!(cavern.pads.len(), stage_cavern(0).pads.len(), "The Flue");
+        cavern.launch_pad()
+    };
+    let start = pilot(&mut app).flight.pos;
+    let mut seconds = 0.0;
+    while seconds < tuning.attract_demo_seconds {
+        app.update();
+        seconds += DT;
+    }
+    let landings = &app.world().resource::<Landings>().0;
+    assert!(
+        landings.iter().any(|&p| p != launch),
+        "never landed on another Pad: {landings:?}"
+    );
+    assert!(
+        pilot(&mut app).flight.pos.y > start.y + 2.0 * cavern::TILE,
+        "climbed"
+    );
+    assert_eq!(
+        app.world().resource::<Log>().lost,
+        0,
+        "the demo lost a life"
+    );
+}
+
+/// Practice starts The Flue with fresh lives and no carried Power-ups, the
+/// Wren on its Launch Pad (doc: "Practice: unchanged").
+#[test]
+fn practice_starts_the_flue_fresh_on_its_launch_pad() {
+    let tuning = Tuning::default();
+    let session = Session::new_practice(CABINET, &tuning);
+    assert_eq!((session.stage, session.lives), (0, tuning.starting_lives));
+    let mut app = build_app_in(tuning.clone(), session, DT, None);
+    let cavern = app.world().resource::<Cavern>().clone();
+    assert_eq!(cavern.pads.len(), stage_cavern(0).pads.len(), "The Flue");
+    let launch = cavern.launch_pad();
+    let Pilot { flight, .. } = pilot(&mut app);
+    assert!(cavern.pads[launch].spans(flight.pos.x));
+    assert!(
+        matches!(flight.state, State::Landed(p) if p == launch),
+        "{:?}",
+        flight.state
+    );
+    assert_eq!(*app.world().resource::<PowerUps>(), PowerUps::default());
+}
