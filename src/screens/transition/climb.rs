@@ -1,6 +1,6 @@
 //! The 3 → 4 Cabinet Transition: the Hero walks to the foot of the Spire,
 //! jumps onto the tower's wall and starts to climb, and the view pans upward
-//! into the climber (`docs/cabinets/3-run-and-gun.md`, Stage 2's end, and
+//! into the climber (`docs/cabinets/retired/3-run-and-gun.md`, Stage 2's end, and
 //! `docs/cabinets/4-climber.md`, "Premise"). 5.5 seconds; the spans are the
 //! constants below:
 //!

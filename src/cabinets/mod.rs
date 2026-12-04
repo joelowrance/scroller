@@ -15,7 +15,6 @@ use crate::sprites::palette::{ACCENT, BACKDROP, PALETTES};
 pub mod climber;
 pub mod on_foot;
 mod placeholder;
-pub mod run_and_gun;
 pub mod shooter;
 pub mod side_shooter;
 #[cfg(test)]
@@ -61,7 +60,7 @@ pub const CABINETS: [CabinetInfo; CABINET_COUNT] = [
     },
     CabinetInfo {
         marquee: "UNDERFIELD",
-        genre: "RUN-AND-GUN PLATFORMER",
+        genre: "DIG-AND-TRAP TUNNELER",
         scroll: Scroll::Sideways,
         backdrop: PALETTES[2].color(BACKDROP),
         accent: PALETTES[2].color(ACCENT),
@@ -104,7 +103,7 @@ impl Plugin for CabinetsPlugin {
                 placeholder::PlaceholderCabinetPlugin,
                 side_shooter::SideShooterPlugin,
                 thrust_flier::ThrustFlierPlugin,
-                run_and_gun::RunAndGunPlugin,
+                tunneler::TunnelerPlugin,
                 climber::ClimberPlugin,
             ));
     }

@@ -166,7 +166,7 @@ sfx_list! {
     PowerUpShield,
     /// The Shield takes a crash.
     ShieldBreak,
-    // Cabinet 3 (docs/cabinets/3-run-and-gun.md). The shot (Shot), the bolt
+    // Cabinet 3 (docs/cabinets/retired/3-run-and-gun.md). The shot (Shot), the bolt
     // (Lance), Power-ups G and W, the medal, hits, armour sparks (ShellPing),
     // explosions, the Ward and the behind chevron (HookWarning) reuse the
     // sounds above.
@@ -655,7 +655,7 @@ mod tests {
         assert_eq!(defs[&Song::Cloudline].bpm, 120.0);
         assert_eq!(defs[&Song::OuterYard].bpm, 100.0);
         assert_eq!(defs[&Song::OuterYardAlarm].bpm, 100.0);
-        // docs/cabinets/3-run-and-gun.md: about 120 and 150 BPM.
+        // docs/cabinets/retired/3-run-and-gun.md: about 120 and 150 BPM.
         assert_eq!(defs[&Song::Wreckfall].bpm, 120.0);
         assert_eq!(defs[&Song::Roots].bpm, 150.0);
         assert_eq!(defs[&Song::RootsClimb].bpm, 150.0);

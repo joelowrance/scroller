@@ -89,7 +89,9 @@ pub fn escape_tiles(
 }
 
 /// Plays a Field with no enemies, from the entry through the Gate, at drill
-/// level 0. Returns the seconds it took, or `None` if it got stuck.
+/// level 0. Returns the seconds it took, or `None` if it got stuck. The
+/// Stage checks use it.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn clear_time(field: &Field, t: &TunnelerTuning) -> Option<f32> {
     let mut field = field.clone();
     let mut hero = field.entry;

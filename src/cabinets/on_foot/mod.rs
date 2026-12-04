@@ -10,7 +10,7 @@ use bevy::math::Vec2;
 
 pub mod standoff;
 
-/// A gun's keys (`run_and_gun.shot` or `climber.shot`).
+/// A gun's keys (`climber.shot`; Cabinet 3 had `run_and_gun.shot` before #136).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Gun {
     pub fire_interval: f32,

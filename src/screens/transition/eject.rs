@@ -2,7 +2,7 @@
 //! view drops through the cloud line into the Underfield, the Wren crashes in
 //! the distance, and the Hero parachutes down to land on foot
 //! (`docs/cabinets/2-vertical-shooter.md`, Stage 2's end, and
-//! `docs/cabinets/3-run-and-gun.md`, "Premise"). 6 seconds; the spans are the
+//! `docs/cabinets/retired/3-run-and-gun.md`, "Premise"). 6 seconds; the spans are the
 //! constants below:
 //!
 //! - [`GLIDE`]: overhead, in Cabinet 2's colours. The Wren eases from where

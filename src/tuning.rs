@@ -8,7 +8,6 @@ use bevy::prelude::*;
 use serde::Deserialize;
 
 use crate::cabinets::climber::tuning::ClimberTuning;
-use crate::cabinets::run_and_gun::tuning::RunAndGunTuning;
 use crate::cabinets::side_shooter::tuning::SideShooterTuning;
 use crate::cabinets::thrust_flier::tuning::ThrustFlierTuning;
 use crate::cabinets::tunneler::tuning::TunnelerTuning;
@@ -48,7 +47,6 @@ pub struct Tuning {
     pub side_shooter: SideShooterTuning,
     pub vertical_shooter: VerticalShooterTuning,
     pub thrust_flier: ThrustFlierTuning,
-    pub run_and_gun: RunAndGunTuning,
     pub tunneler: TunnelerTuning,
     pub climber: ClimberTuning,
 }
@@ -170,7 +168,6 @@ impl Default for Tuning {
             side_shooter: SideShooterTuning::default(),
             vertical_shooter: VerticalShooterTuning::default(),
             thrust_flier: ThrustFlierTuning::default(),
-            run_and_gun: RunAndGunTuning::default(),
             tunneler: TunnelerTuning::default(),
             climber: ClimberTuning::default(),
         }
@@ -240,12 +237,10 @@ impl Tuning {
                     let on = value != "0" && value != "false";
                     self.side_shooter.enemy_gallery = on;
                     self.vertical_shooter.enemy_gallery = on;
-                    self.run_and_gun.enemy_gallery = on;
                     self.climber.enemy_gallery = on;
                 }
                 "autopilot" => {
                     let on = value != "0" && value != "false";
-                    self.run_and_gun.debug_autopilot = on;
                     self.tunneler.debug_autopilot = on;
                     self.climber.debug_autopilot = on;
                     self.thrust_flier.debug_autopilot = on;
