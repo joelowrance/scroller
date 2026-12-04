@@ -11,8 +11,10 @@
 // below 5. Each beat of the doc's table is marked where it starts; the
 // straight stretches are a little shorter than the table's rows.
 //
-// The Static (slice E reads these): `side` is the wall a Spitter is set
-// in or a Veil's core is on, and `span` a Veil's width in tiles.
+// The Static, as src/cabinets/thrust_flier/enemies/ reads it: a Spitter
+// sits in the first air tile off its wall and `facing` turns it out of
+// that wall; a Veil's `at` is its core, and the sheet runs along `dir` to
+// the next rock.
 (
     rows: [
         "########################################", // 0 the top
@@ -337,10 +339,10 @@
         (kind: "drifter", at: (8.0, 145.0)),
         (kind: "drifter", at: (32.0, 143.0)),
         (kind: "drifter", at: (12.0, 133.0)),
-        (kind: "spitter", at: (19.0, 78.5), params: {"side": "left"}),
-        (kind: "spitter", at: (24.0, 69.5), params: {"side": "right"}),
-        (kind: "veil", at: (12.0, 43.5), params: {"side": "left", "span": 7}),
-        (kind: "spitter", at: (19.0, 49.5), params: {"side": "right"}),
+        (kind: "spitter", at: (19.5, 78.5), params: {"facing": "right"}),
+        (kind: "spitter", at: (23.5, 69.5), params: {"facing": "left"}),
+        (kind: "veil", at: (12.5, 43.5), params: {"dir": "right"}),
+        (kind: "spitter", at: (18.5, 49.5), params: {"facing": "left"}),
         (kind: "bloom", at: (10.0, 33.5)),
         (kind: "bloom", at: (22.0, 29.5)),
         (kind: "bloom", at: (10.0, 25.5)),

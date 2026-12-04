@@ -92,16 +92,19 @@ pub fn test_cavern() -> Cavern {
     Cavern::parse(TEST_CAVERN).expect("the test cavern must be valid")
 }
 
-/// When present, the Stage is flown in this cavern instead of its own:
-/// the test cavern in the headless tests (and, later, an enemy gallery).
+/// When present, the Stage is flown in this cavern instead of its own: the
+/// test cavern in the headless tests. The enemy gallery, when it is
+/// switched on, still wins.
 #[derive(Resource, Clone, Debug)]
 pub struct CavernOverride(pub Cavern);
 
 /// The enemy gallery when it is switched on (`?debug&gallery`), else the
-/// Session's Stage.
-pub fn cavern_for(stage: usize, tuning: &Tuning) -> Cavern {
+/// override if there is one, else the Session's Stage.
+pub fn cavern_for(stage: usize, tuning: &Tuning, over: Option<&CavernOverride>) -> Cavern {
     if tuning.debug_keys && tuning.thrust_flier.enemy_gallery {
         Cavern::parse(GALLERY).expect("Cabinet 2 enemy gallery must be valid")
+    } else if let Some(o) = over {
+        o.0.clone()
     } else {
         stage_cavern(stage)
     }
@@ -143,10 +146,7 @@ fn spawn_stage(
     cavern_override: Option<Res<CavernOverride>>,
     mut spawns: MessageWriter<SpawnRequested>,
 ) {
-    let cavern = match cavern_override {
-        Some(o) => o.0.clone(),
-        None => cavern_for(session.stage, &tuning),
-    };
+    let cavern = cavern_for(session.stage, &tuning, cavern_override.as_deref());
     let power = PowerUps::from_session(&session.power_ups, &tuning.thrust_flier);
     let engine = power.engine(&tuning.thrust_flier);
     let launch = cavern.pads[cavern.launch_pad()];

@@ -373,11 +373,19 @@ fn the_autopilot_clears_with_every_power_up() {
     }
 }
 
+/// Despawns the Static as soon as it appears.
+fn clear_the_static(mut commands: Commands, statics: Query<Entity, With<enemies::Static>>) {
+    for e in &statics {
+        commands.entity(e).despawn();
+    }
+}
+
 /// The autopilot flies The Flue and The Sink from the Launch Pad to the
 /// Exit Pad within the doc's 2:30 without losing a life, in short frames
 /// and in the long ones of a sped-up browser run; in short frames it also
-/// rescues every Miner and takes every Power-up. The Static is slice E's, so here the caverns
-/// themselves are the threat.
+/// rescues every Miner and takes every Power-up. The autopilot doesn't
+/// shoot, so the Static is cleared as it spawns: this holds the caverns
+/// themselves to the doc. The enemies are flown past in their own tests.
 #[test]
 fn the_autopilot_flies_both_stages_cleanly() {
     for stage in 0..2 {
@@ -386,6 +394,7 @@ fn the_autopilot_flies_both_stages_cleanly() {
             session.cabinet = CABINET;
             session.stage = stage;
             let mut app = build_app_in(autopilot_tuning(), session, step, None);
+            app.add_systems(PostUpdate, clear_the_static);
             let mut seconds = 0.0;
             while seconds < 150.0 && app.world().resource::<Log>().cleared == 0 {
                 app.update();

@@ -145,9 +145,10 @@ pub struct Bolt;
 
 /// What a Stage file's `params` may say about one of the Static. The
 /// directions are plain strings, empty when not given: a RON value doesn't
-/// read into an `Option<String>`.
+/// read into an `Option<String>`. An unknown key is an error, so a
+/// misspelt param in a Stage file fails its test instead of being ignored.
 #[derive(Deserialize, Default)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub(super) struct Params {
     pub phase: f32,
     pub facing: String,

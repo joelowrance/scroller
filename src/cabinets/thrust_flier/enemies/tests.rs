@@ -230,6 +230,32 @@ fn the_gallery_flies_through_with_spitters_spitting() {
 fn every_gallery_spawn_is_a_known_kind_with_readable_params() {
     for s in &gallery().spawns {
         assert!(super::KINDS.contains(&s.kind.as_str()), "{}", s.kind);
+    }
+    let stages = [
+        gallery(),
+        crate::cabinets::thrust_flier::stage_cavern(0),
+        crate::cabinets::thrust_flier::stage_cavern(1),
+    ];
+    for c in &stages {
+        statics_read_and_sit_right(c);
+    }
+}
+
+/// Every one of the Static in `c` has params it can read, a direction
+/// where it needs one, and sits in air (a Crusher's face in rock; a Bloom
+/// anywhere).
+fn statics_read_and_sit_right(c: &Cavern) {
+    for s in c
+        .spawns
+        .iter()
+        .filter(|s| super::KINDS.contains(&s.kind.as_str()))
+    {
+        // Blooms grow on rock, so they may sit on its edge.
+        if !s.kind.ends_with("bloom") {
+            let at = c.corner(s.at.0, s.at.1);
+            let rock = c.touch(at, 0.5).is_some();
+            assert_eq!(rock, s.kind == "crusher", "{} at {:?}", s.kind, s.at);
+        }
         let req = crate::kit::SpawnRequested {
             kind: s.kind.clone(),
             pos: Vec2::ZERO,
@@ -238,6 +264,19 @@ fn every_gallery_spawn_is_a_known_kind_with_readable_params() {
         let p: super::Params = req.params().unwrap_or_else(|e| panic!("{}: {e}", s.kind));
         for dir in [&p.facing, &p.dir] {
             assert!(dir.is_empty() || brain::named_dir(dir).is_some(), "{dir}");
+        }
+        let needs = match s.kind.as_str() {
+            "spitter" => Some(&p.facing),
+            "veil" | "crusher" => Some(&p.dir),
+            _ => None,
+        };
+        if let Some(dir) = needs {
+            assert!(
+                !dir.is_empty(),
+                "{} at {:?} needs a direction",
+                s.kind,
+                s.at
+            );
         }
     }
 }

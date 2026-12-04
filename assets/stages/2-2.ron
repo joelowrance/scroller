@@ -2,10 +2,14 @@
 // "Stage 2: The Sink"). The same format as 2-1.ron, with each beat of the
 // doc's table marked where it starts.
 //
-// The Static (slice E reads these): `side` is the wall a Spitter is set
-// in, a Veil's core is on, or a Crusher slams from; `span` is a Veil's
-// width, `reach` how far a Crusher slams and `depth` its height, in
-// tiles; `phase` is a Crusher's share of its cycle at the start.
+// The Static, as src/cabinets/thrust_flier/enemies/ reads it: a Spitter
+// sits in the first air tile off its wall and `facing` turns it out of
+// that wall; a Veil's `at` is its core, and the sheet runs along `dir` to
+// the next rock.
+// A Crusher's `at` is the middle of its face, in the wall it slams from
+// along `dir`; `depth` is its size across the passage in tiles and `phase`
+// the seconds into its cycle at the start. Shale hangs in the first air
+// tile under the ceiling.
 (
     rows: [
         "########################################", // 0 Launch
@@ -326,13 +330,13 @@
         (kind: "power_up:F", at: (21.0, 30.0)),
         (kind: "power_up:S", at: (36.0, 130.0)),
         (kind: "power_up:T", at: (32.0, 188.0)),
-        (kind: "spitter", at: (34.0, 91.5), params: {"side": "right"}),
-        (kind: "shale", at: (28.0, 110.0)),
-        (kind: "shale", at: (24.0, 110.0)),
-        (kind: "shale", at: (18.0, 110.0)),
-        (kind: "shale", at: (14.0, 110.0)),
-        (kind: "crusher", at: (34.0, 142.0), params: {"side": "right", "reach": 10, "depth": 3, "phase": 0.0}),
-        (kind: "crusher", at: (11.0, 156.0), params: {"side": "left", "reach": 8, "depth": 3, "phase": 0.5}),
+        (kind: "spitter", at: (33.5, 91.5), params: {"facing": "left"}),
+        (kind: "shale", at: (28.5, 110.5)),
+        (kind: "shale", at: (24.5, 110.5)),
+        (kind: "shale", at: (21.5, 110.5)),
+        (kind: "shale", at: (30.5, 110.5)),
+        (kind: "crusher", at: (34.5, 142.5), params: {"dir": "left", "depth": 3, "phase": 0.0}),
+        (kind: "crusher", at: (10.5, 156.5), params: {"dir": "right", "depth": 3, "phase": 2.0}),
         (kind: "drifter", at: (10.0, 188.0)),
         (kind: "drifter", at: (28.0, 176.0)),
         (kind: "drifter", at: (14.0, 198.0)),
@@ -346,8 +350,8 @@
         (kind: "bloom", at: (35.0, 250.5)),
         (kind: "pulse_bloom", at: (14.0, 232.5)),
         (kind: "pulse_bloom", at: (26.0, 232.5)),
-        (kind: "spitter", at: (5.0, 216.5), params: {"side": "left"}),
-        (kind: "spitter", at: (35.0, 219.5), params: {"side": "right"}),
-        (kind: "veil", at: (14.0, 228.5), params: {"side": "left", "span": 12}),
+        (kind: "spitter", at: (5.5, 216.5), params: {"facing": "right"}),
+        (kind: "spitter", at: (34.5, 219.5), params: {"facing": "left"}),
+        (kind: "veil", at: (14.5, 228.5), params: {"dir": "right"}),
     ],
 )
