@@ -8,6 +8,9 @@
 //! it is nearer to ([`Enemy::tile`]): that is the tile a cave-in buries it
 //! in and a Jolt finds it in.
 
+// Only the tests use the brains until S3's wiring (#136) drives them.
+#![allow(dead_code)]
+
 pub mod stir;
 
 #[cfg(test)]
