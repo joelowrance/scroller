@@ -232,6 +232,7 @@
     // Cabinet 2, UPDRAFT (docs/cabinets/2-thrust-flier.md).
     thrust_flier: (
         debug_autopilot: false,
+        enemy_gallery: false,
         camera: (dead_zone: 40.0, lead_seconds: 0.4, max_lead: 56.0),
         wren: (
             gravity: 45.0, thrust: 120.0, empty_thrust: 0.25, drag: 0.15,

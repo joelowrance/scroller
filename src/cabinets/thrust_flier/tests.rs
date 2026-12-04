@@ -15,13 +15,13 @@ use crate::flow::Paused;
 use crate::input::{Button, Controls};
 use crate::kit::{KitPlugin, StageClock};
 
-const DT: f32 = 1.0 / 60.0;
+pub(super) const DT: f32 = 1.0 / 60.0;
 
 #[derive(Resource, Default)]
-struct Log {
-    cleared: usize,
-    lost: usize,
-    points: u64,
+pub(super) struct Log {
+    pub cleared: usize,
+    pub lost: usize,
+    pub points: u64,
 }
 
 fn log(
@@ -35,7 +35,7 @@ fn log(
     log.lost += lost.read().count();
 }
 
-fn app_with(tuning: Tuning) -> App {
+pub(super) fn app_with(tuning: Tuning) -> App {
     app_stepping(tuning, DT)
 }
 
@@ -102,7 +102,7 @@ fn app() -> App {
     app_with(t)
 }
 
-fn pilot(app: &mut App) -> Pilot {
+pub(super) fn pilot(app: &mut App) -> Pilot {
     let mut q = app.world_mut().query_filtered::<&Pilot, With<Wren>>();
     q.single(app.world()).unwrap().clone()
 }
@@ -111,7 +111,7 @@ fn press(app: &mut App, buttons: &[Button]) {
     *app.world_mut().resource_mut::<Controls>() = Controls::pressing(buttons);
 }
 
-fn seconds(app: &mut App, s: f32) {
+pub(super) fn seconds(app: &mut App, s: f32) {
     for _ in 0..(s / DT).round() as usize {
         app.update();
     }

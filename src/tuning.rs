@@ -266,6 +266,7 @@ impl Tuning {
                     let on = value != "0" && value != "false";
                     self.side_shooter.enemy_gallery = on;
                     self.vertical_shooter.enemy_gallery = on;
+                    self.thrust_flier.enemy_gallery = on;
                     self.climber.enemy_gallery = on;
                     self.tunneler.enemy_gallery = on;
                 }

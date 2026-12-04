@@ -27,6 +27,9 @@ tuning_struct!(ThrustFlierTuning {
     /// Debug: the autopilot flies each Stage's route (needs `debug_keys`).
     /// `?autopilot` on the web URL sets it too.
     debug_autopilot: bool = false,
+    /// Debug: fly the enemy gallery (`assets/stages/2-static.ron`) instead
+    /// of the Stage (needs `debug_keys`). `?gallery` on the web URL sets it.
+    enemy_gallery: bool = false,
     camera: CameraTuning = CameraTuning::default(),
     wren: WrenTuning = WrenTuning::default(),
     fuel: FuelTuning = FuelTuning::default(),
