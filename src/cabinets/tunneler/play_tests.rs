@@ -52,6 +52,21 @@ fn app_with(stage: usize, invincible: bool) -> App {
     let mut session = Session::new_run(&tuning);
     session.cabinet = CABINET;
     session.stage = stage;
+    build(tuning, session)
+}
+
+/// Attract Mode's demo of this Cabinet, as `demo::start` sets it up: no
+/// debug keys, a vulnerable Hero, and the autopilot on because a
+/// [`crate::demo::Demo`] is.
+fn demo_app() -> App {
+    let tuning = Tuning::default();
+    let session = Session::new_demo(CABINET, &tuning);
+    let mut app = build(tuning, session);
+    app.insert_resource(crate::demo::Demo::default());
+    app
+}
+
+fn build(tuning: Tuning, session: Session) -> App {
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, StatesPlugin))
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(
@@ -91,6 +106,32 @@ fn run_until(app: &mut App, limit: f32, done: impl Fn(&App) -> bool) -> f32 {
 
 fn field_index(app: &App) -> usize {
     app.world().resource::<Underground>().index
+}
+
+#[test]
+fn the_demo_digs_out_of_the_shaft_floor_and_takes_cores() {
+    let mut app = demo_app();
+    let entry = app.world().resource::<Underground>().field.entry;
+    let seconds = Tuning::default().attract_demo_seconds;
+    run_until(&mut app, seconds, |_| false);
+    let under = app.world().resource::<Underground>();
+    assert_eq!(under.index, 0, "the demo plays Field 1-1");
+    let taken = under.field.cores_total - under.field.cores_left;
+    assert!(taken >= 2, "{taken} cores in {seconds} s of demo");
+    let mut hero = app
+        .world_mut()
+        .query_filtered::<&Digger, With<crate::kit::Hero>>();
+    let digger = hero.single(app.world()).unwrap();
+    assert!(
+        digger.cell.y > entry.y,
+        "still on the shaft floor at {}",
+        digger.cell
+    );
+    assert_eq!(
+        app.world().resource::<Log>().lives_lost,
+        0,
+        "the demo lost a life"
+    );
 }
 
 #[test]

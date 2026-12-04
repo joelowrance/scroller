@@ -47,7 +47,7 @@ const SCRIPTS: [Option<&[Step]>; CABINET_COUNT] = [Some(SIDE_SHOOTER), None, Non
 pub struct DemoCursor(pub usize);
 
 /// A demo is playing.
-#[derive(Resource)]
+#[derive(Resource, Default)]
 pub struct Demo {
     /// Seconds since the demo began.
     elapsed: f32,

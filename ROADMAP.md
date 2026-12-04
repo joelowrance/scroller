@@ -16,7 +16,7 @@ once the issues it names are closed.
 |---|---|---|
 | Cabinet 1: Side-scrolling shooter | #1–#12 | #1–#5 are the shared foundation every later Cabinet builds on. #6 (design doc) comes before #7–#11. |
 | Cabinet 2: Vertical shooter | #13–#17 | Design doc, gameplay, Stages/audio, the 1→2 Cabinet Transition, playtest. |
-| Cabinet 3: Run-and-gun platformer | #18–#22 | Same shape, with the 2→3 Cabinet Transition. |
+| Cabinet 3: Run-and-gun platformer | #18–#22 | Same shape, with the 2→3 Cabinet Transition. Rebuilt as the dig-and-trap tunneler in #136. |
 | Cabinet 4: Vertical climber | #23–#27 | Same shape, with the 3→4 Cabinet Transition. |
 | Ending and polish | #28–#35 | The Ending, Attract Mode demo, presentation, release hardening, performance. |
 
