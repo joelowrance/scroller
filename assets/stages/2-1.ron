@@ -16,6 +16,8 @@
 // that wall; a Veil's `at` is its core, and the sheet runs along `dir` to
 // the next rock.
 (
+    // The far rock behind the open air, scrolling at half the camera's speed.
+    far: Some("c2_cave_far_a"),
     rows: [
         "########################################", // 0 the top
         "########################################", // 1

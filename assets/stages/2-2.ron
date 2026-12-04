@@ -11,6 +11,8 @@
 // the seconds into its cycle at the start. Shale hangs in the first air
 // tile under the ceiling.
 (
+    // The far rock behind the open air, scrolling at half the camera's speed.
+    far: Some("c2_cave_far_b"),
     rows: [
         "########################################", // 0 Launch
         "########################################", // 1
