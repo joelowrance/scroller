@@ -15,8 +15,8 @@ use crate::flow::Screen;
 use crate::input::{Button, Controls};
 use crate::kit::combat::hero_invincible;
 use crate::kit::{
-    Damage, HeroStruck, HitStop, Hitbox, Invulnerable, Layer, Shield, ShieldAbsorbed,
-    StageRestarted, StageRun, projectile,
+    Damage, HeroStruck, HitStop, Hitbox, Invulnerable, Layer, MuzzleFlash, Shield, ShieldAbsorbed,
+    StageRestarted, StageRun, Trail, projectile,
 };
 use crate::sprites::{SpriteAnimation, Sprites};
 use crate::tuning::Tuning;
@@ -166,8 +166,9 @@ pub(super) fn fly(
     camera: Res<CavernCamera>,
     engine: Res<WrenEngine>,
     mut stage: ResMut<StageRun>,
-    mut wren: Single<(&mut Pilot, &mut Invulnerable), With<Wren>>,
+    mut wren: Single<(Entity, &mut Pilot, &mut Invulnerable), With<Wren>>,
     shots: Query<(), With<WrenShot>>,
+    mut flashes: MessageWriter<MuzzleFlash>,
     mut struck: MessageWriter<HeroStruck>,
     mut landed: MessageWriter<WrenLanded>,
     mut cleared: MessageWriter<crate::cabinets::StageCleared>,
@@ -175,7 +176,8 @@ pub(super) fn fly(
     let t = &tuning.thrust_flier;
     let dt = time.delta_secs();
     let engine = engine.0;
-    let (pilot, invulnerable) = &mut *wren;
+    let (wren_id, pilot, invulnerable) = &mut *wren;
+    let wren_id = *wren_id;
     let pilot: &mut Pilot = pilot;
     let auto = demo.is_some() || (tuning.debug_keys && t.debug_autopilot);
     // Fly in short steps however long the frame was: a sped-up debug run
@@ -243,20 +245,35 @@ pub(super) fn fly(
     {
         f.fuel -= t.fuel.shot_cost;
         pilot.shot_wait = t.shot.cooldown_seconds;
-        let at = camera.to_screen(f.pos + f.nose() * 9.0);
-        commands.spawn((
-            projectile(
+        let gun = f.nose() * 9.0;
+        let at = camera.to_screen(f.pos + gun);
+        let velocity = f.nose() * t.shot.speed + f.vel;
+        // The Wren's root isn't turned (only its look is), so the flash's
+        // offset is the nose in screen axes.
+        flashes.write(MuzzleFlash {
+            on: wren_id,
+            offset: gun,
+            direction: f.nose(),
+        });
+        commands
+            .spawn(projectile(
                 Layer::HeroShot,
                 at,
-                f.nose() * t.shot.speed + f.vel,
+                velocity,
                 Vec2::splat(2.0),
                 palette::EMBER,
                 t.shot.life_seconds,
-            ),
-            Damage(t.shot.damage),
-            WrenShot,
-            InCavern,
-        ));
+            ))
+            .insert((
+                // Drawn along its path so the trail streams out behind it.
+                // The shot is square, so turning it changes nothing it hits.
+                Transform::from_translation(at.extend(8.0))
+                    .with_rotation(Quat::from_rotation_z(velocity.to_angle())),
+                Damage(t.shot.damage),
+                Trail::default(),
+                WrenShot,
+                InCavern,
+            ));
     }
 
     // How far through the Stage, for the Stage clock and the browser test.
