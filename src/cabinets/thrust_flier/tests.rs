@@ -192,3 +192,15 @@ fn the_autopilot_flies_the_test_cavern_to_the_exit_pad() {
         State::Landed(cavern.exit_pad())
     );
 }
+
+#[test]
+fn every_heading_is_a_drawn_step_turned_by_quarter_turns() {
+    use super::flight::HEADINGS;
+    use super::wren::heading_look;
+    for h in 0..HEADINGS {
+        let (frame, quarters) = heading_look(h);
+        assert!(frame < 4);
+        // 22.5° per step: the drawn step plus the quarter turns is the heading.
+        assert_eq!(frame as f32 * 22.5 + quarters * 90.0, h as f32 * 22.5);
+    }
+}

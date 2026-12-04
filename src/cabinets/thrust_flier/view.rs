@@ -15,7 +15,8 @@ use super::wren::{Pilot, Wren, WrenEngine};
 use super::{CABINET, tuning::ThrustFlierTuning};
 use crate::display::{HALF_H, HALF_W};
 use crate::flow::Screen;
-use crate::sprites::Sprites;
+use crate::sprites::{SpriteAnimation, Sprites};
+use std::f32::consts::FRAC_PI_2;
 
 #[derive(Component)]
 pub struct CavernView;
@@ -135,19 +136,17 @@ pub(super) fn spawn_cavern(commands: &mut Commands, sprites: &Sprites, cavern: &
             }
             let dir = wind.dir();
             let corner = cavern.corner(c as f32, r as f32);
-            let size = if dir.x == 0.0 {
-                Vec2::new(1.0, 4.0)
-            } else {
-                Vec2::new(4.0, 1.0)
-            };
+            // The streak is drawn upright; a crosswind turns it.
+            let turn = if dir.x == 0.0 { 0.0 } else { FRAC_PI_2 };
             commands.spawn((
                 Streak {
                     home: corner + Vec2::new(TILE / 2.0, -TILE / 2.0),
                     dir,
                     phase: ((c * 7 + r * 3) % 8) as f32,
                 },
-                Sprite::from_color(STEEL.with_alpha(0.7), size),
-                Transform::from_xyz(0.0, 0.0, 0.5),
+                sprites.sprite("c2_wind", CABINET),
+                SpriteAnimation::looping([0, 1], 0.2),
+                Transform::from_xyz(0.0, 0.0, 0.5).with_rotation(Quat::from_rotation_z(turn)),
                 ChildOf(root),
             ));
         }

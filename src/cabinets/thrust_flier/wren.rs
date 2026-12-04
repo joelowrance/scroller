@@ -2,7 +2,7 @@
 //! landing and crashing, refuelling, the shot, and coming back on the
 //! Restart Pad after a lost life.
 
-use std::f32::consts::{FRAC_PI_2, TAU};
+use std::f32::consts::FRAC_PI_2;
 
 use bevy::prelude::*;
 
@@ -39,9 +39,24 @@ pub struct WrenLanded {
 #[derive(Component)]
 pub struct Wren;
 
-/// The Wren's sprite, a child turned to the heading.
+/// The Wren's sprites (body and flame), children turned to the heading.
 #[derive(Component)]
 pub struct WrenLook;
+
+/// The flame under the Wren's body, shown while thrusting.
+#[derive(Component)]
+pub struct WrenFlame;
+
+/// Seconds per flame flicker frame.
+const FLICKER_SECONDS: f32 = 0.06;
+
+/// How a heading is drawn: which of the drawn steps (`c2_wren_heading`
+/// frames 0-3: 0°, 22.5°, 45°, 67.5°) and how many quarter turns clockwise.
+/// Frame 4 (90°) is frame 0 turned once, so it is not needed here.
+pub fn heading_look(heading: u8) -> (usize, f32) {
+    let h = heading % HEADINGS;
+    ((h % 4) as usize, (h / 4) as f32)
+}
 
 /// A shot from the Wren.
 #[derive(Component)]
@@ -107,12 +122,21 @@ pub(super) fn spawn_wren(
         },
         HitStop(t.wren.hit_stop_seconds),
         DespawnOnExit(Screen::Playing),
-        children![(
-            WrenLook,
-            sprites.sprite("hero", CABINET),
-            SpriteAnimation::looping([0, 1], 0.06),
-            Transform::from_rotation(Quat::from_rotation_z(FRAC_PI_2)),
-        )],
+        children![
+            (
+                WrenLook,
+                WrenFlame,
+                sprites.sprite("c2_wren_flame", CABINET),
+                SpriteAnimation::looping([0, 1], FLICKER_SECONDS),
+                Transform::from_xyz(0.0, 0.0, -0.1),
+                Visibility::Hidden,
+            ),
+            (
+                WrenLook,
+                sprites.sprite("c2_wren_heading", CABINET),
+                Transform::default(),
+            ),
+        ],
     ));
 }
 
@@ -163,7 +187,9 @@ pub(super) fn fly(
     for _ in 0..steps as usize {
         let wants = if auto {
             let flight = pilot.flight;
-            pilot.autopilot.wants(&flight, &cavern, step, t, engine.tank)
+            pilot
+                .autopilot
+                .wants(&flight, &cavern, step, t, engine.tank)
         } else {
             wants_from(&controls)
         };
@@ -290,7 +316,15 @@ pub(super) fn follow(
     cavern: Res<Cavern>,
     mut camera: ResMut<CavernCamera>,
     mut wren: Single<(&mut Pilot, &mut Transform), With<Wren>>,
-    mut look: Query<&mut Transform, (With<WrenLook>, Without<Wren>)>,
+    mut look: Query<
+        (
+            &mut Transform,
+            &mut Sprite,
+            &mut Visibility,
+            Option<&mut SpriteAnimation>,
+        ),
+        (With<WrenLook>, Without<Wren>),
+    >,
     mut shifted: Query<&mut Transform, (With<InCavern>, Without<Wren>, Without<WrenLook>)>,
     mut last: ResMut<crate::cabinets::vertical_shooter::WrenLastSeen>,
 ) {
@@ -318,8 +352,25 @@ pub(super) fn follow(
     transform.translation.x = at.x;
     transform.translation.y = at.y;
     last.0 = at;
-    let angle = f.heading as f32 * TAU / HEADINGS as f32;
-    for mut t in &mut look {
-        t.rotation = Quat::from_rotation_z(FRAC_PI_2 - angle);
+    let (frame, quarters) = heading_look(f.heading);
+    let rotation = Quat::from_rotation_z(-quarters * FRAC_PI_2);
+    for (mut t, mut sprite, mut visibility, animation) in &mut look {
+        t.rotation = rotation;
+        if let Some(mut animation) = animation {
+            // The flame: this heading's two flicker frames, while thrusting.
+            let frames = [frame * 2, frame * 2 + 1];
+            if animation.frames != frames {
+                animation.frames = frames.to_vec();
+            }
+            visibility.set_if_neq(if f.thrusting {
+                Visibility::Inherited
+            } else {
+                Visibility::Hidden
+            });
+        } else if let Some(atlas) = &mut sprite.texture_atlas
+            && atlas.index != frame
+        {
+            atlas.index = frame;
+        }
     }
 }
