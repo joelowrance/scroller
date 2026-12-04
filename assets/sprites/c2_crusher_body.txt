@@ -1,0 +1,12 @@
+# Cabinet 2 Crusher body, 8x8: the piston's shaft behind its head, Clay with
+# Plum ribs. Tiles horizontally.
+# Format: see README.md in this folder.
+
+88888888
+88828882
+88828882
+88828882
+88828882
+88828882
+88828882
+22222222

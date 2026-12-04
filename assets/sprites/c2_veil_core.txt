@@ -1,0 +1,21 @@
+# Cabinet 2 Veil core, 8x8: the node at one end of a Veil, Volt in a Foam
+# shell. Shoot it to drop the sheet. Two frames: it pulses.
+# Format: see README.md in this folder.
+
+..5555..
+.577775.
+57722775
+57277275
+57277275
+57722775
+.577775.
+..5555..
+
+..5555..
+.577775.
+57755775
+57577575
+57577575
+57755775
+.577775.
+..5555..

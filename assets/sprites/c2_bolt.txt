@@ -1,0 +1,15 @@
+# Cabinet 2 Spitter bolt, 5x5: a Volt spark with a Foam outline. Two frames:
+# it crackles.
+# Format: see README.md in this folder.
+
+..5..
+.575.
+57775
+.575.
+..5..
+
+.5.5.
+57575
+.575.
+57575
+.5.5.

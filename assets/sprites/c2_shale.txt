@@ -1,0 +1,22 @@
+# Cabinet 2 Shale, 8x8: a loose slab of rock hanging from the ceiling, Clay
+# with Plum cracks. Frame 0 still; frame 1 shaking (shifted a pixel, the
+# crack opened), shown for the warning before it falls.
+# Format: see README.md in this folder.
+
+88888888
+88828888
+82888828
+.888888.
+.882888.
+..8888..
+..888...
+...8....
+
+.8888888
+.8882888
+.8282882
+..882888
+..882888
+...8888.
+...888..
+....8...
