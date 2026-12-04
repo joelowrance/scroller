@@ -9,7 +9,7 @@
 use bevy::math::Vec2;
 
 use super::cavern::Cavern;
-use super::flight::{Flight, HEADINGS, State, Wants, steps_from_upright};
+use super::flight::{Engine, Flight, HEADINGS, State, Wants, steps_from_upright};
 use super::tuning::ThrustFlierTuning;
 
 /// A route point this close above a Pad's top is a landing.
@@ -20,6 +20,8 @@ const CRUISE: f32 = 40.0;
 const REACHED: f32 = 10.0;
 /// Descent speed over a Pad, px/s: gentle enough for a soft landing.
 const SETTLE: f32 = 12.0;
+/// Within this of a Pad's centre, the autopilot is lined up to land.
+const LINED_UP: f32 = 6.0;
 /// Most the autopilot tilts: three steps (67.5°) from upright.
 const MAX_TILT: i8 = 3;
 
@@ -57,7 +59,7 @@ impl Autopilot {
         cavern: &Cavern,
         dt: f32,
         t: &ThrustFlierTuning,
-        tank: f32,
+        engine: Engine,
     ) -> Wants {
         let Some(&target) = cavern.route.get(self.next) else {
             return Wants::default();
@@ -66,7 +68,9 @@ impl Autopilot {
         if let State::Landed(pad) = f.state {
             if land_on == Some(pad) {
                 self.parked += dt;
-                if self.parked < 0.5 || f.fuel < tank * 0.95 {
+                // Long enough for a waiting Miner to board, and to refuel.
+                let wait = 0.5f32.max(t.miner.board_seconds + 0.1);
+                if self.parked < wait || f.fuel < engine.tank * 0.95 {
                     return Wants::default();
                 }
             }
@@ -91,7 +95,7 @@ impl Autopilot {
             let pad = cavern.pads[pad];
             let hover = pad.top + t.wren.underside;
             want_vel.x = (pad.centre() - f.pos.x).clamp(-CRUISE, CRUISE) * 1.2;
-            want_vel.y = if (pad.centre() - f.pos.x).abs() > 6.0 {
+            want_vel.y = if (pad.centre() - f.pos.x).abs() > LINED_UP {
                 // Line up first, holding a little above the Pad.
                 ((hover + 16.0 - f.pos.y) * 1.2).clamp(-CRUISE, CRUISE)
             } else {
@@ -115,8 +119,13 @@ impl Autopilot {
             f.heading as i8
         };
         let turn = (aim - now).signum();
-        // Close to a Pad, come upright whatever the aim says.
-        let near_pad = land_on.is_some() && (f.pos.y - cavern.pads[land_on.unwrap()].top) < 24.0;
+        // Over a Pad and close to it, come upright whatever the aim says.
+        // Only once lined up: while lining up it holds about this high, and
+        // must still tilt to slide across.
+        let near_pad = land_on.is_some_and(|pad| {
+            let pad = cavern.pads[pad];
+            (pad.centre() - f.pos.x).abs() <= LINED_UP && f.pos.y - pad.top < 24.0
+        });
         let (turn, level) = if near_pad && steps_from_upright(f.heading) > 0 {
             (0, true)
         } else {
@@ -125,6 +134,7 @@ impl Autopilot {
         let lined_up = (aim - now).abs() <= 1;
         let thrust = want_accel.y > 0.0
             && lined_up
+            // The base thrust, so a stronger engine (T) thrusts no less often.
             && want_accel.length() >= t.wren.thrust * 0.5
             && f.vel.length() < t.wren.max_speed;
         Wants {

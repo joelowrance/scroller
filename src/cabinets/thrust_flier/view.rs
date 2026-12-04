@@ -212,7 +212,8 @@ pub(super) fn show_fuel(
 ) {
     let t: &ThrustFlierTuning = &tuning.thrust_flier;
     let fuel = pilot.flight.fuel;
-    let w = (GAUGE_W * fuel / t.fuel.tank).round().max(0.0);
+    // The bar is the whole tank, however big F has made it.
+    let w = (GAUGE_W * fuel / engine.0.tank.max(1.0)).round().max(0.0);
     let (sprite, transform, vis) = &mut *fill;
     sprite.custom_size = Some(Vec2::new(w.max(0.5), 3.0));
     transform.translation.x = -HALF_W + 5.0 + w / 2.0;

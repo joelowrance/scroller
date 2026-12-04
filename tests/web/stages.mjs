@@ -33,7 +33,7 @@ const SECONDS_SLACK = 3;
 // enemies, so their autopilot pace says nothing about the designed time:
 // their clear times are not checked.
 const CHECK_TIME = cabinet !== 2 && cabinet !== 3;
-const CLEAR_BONUS = { 1: 3000 };
+const CLEAR_BONUS = { 1: 3000, 2: 3000 };
 
 const failures = [];
 const fail = (msg) => {
