@@ -99,6 +99,14 @@ Rules that #4 builds and #11 checks in the screenshots:
 - **Every enemy has a 1 px Foam outline** around a Sea or Rust hull, and a
   Signal eye or core. Because backgrounds never use Foam, an enemy reads
   against water, cliffs and terrain alike, even when its hull matches them.
+- **The big ships are rim-lit instead (#134).** The Lamplighter and the
+  Ferry are dark spacecraft: Slate plating, Rust armour, Night panel lines,
+  lit ports and glowing nozzles. Their outline is Foam only where the light
+  falls (top and front edges) and Sea on the shadow side. A full Foam
+  outline round a big, light hull made them look like bath toys (the
+  user, #12). They still read against every background: they are big, the
+  Foam rim and the Signal core are on top, and Sea stands off Night and
+  Slate.
 - The Wren is the only sprite with a Foam *body* and an Ember engine, so it
   never reads as an enemy.
 
@@ -372,7 +380,8 @@ teaches the player that hugging the bottom isn't free.
 
 ### 4. Lamplighter: the gunner
 
-A squat craft with a lamp on its nose. It comes in from the right at 80 px/s
+An angular armoured gunship with a lamp (its Signal sensor) on its nose,
+a swept fin, a chin gun and twin drives. It comes in from the right at 80 px/s
 (`lamplighter.speed: 80.0`), brakes over its last 24 px
 (`lamplighter.brake_distance: 24.0`), never slower than 15% of that speed
 (`lamplighter.brake_floor: 0.15`) so it always arrives, to stop at x = +100
@@ -413,7 +422,9 @@ tall (`side_shooter.terrain.hook_min_gap: 120.0`), so the pass rows have room.
 
 ### 6. Ferry: the carrier
 
-A wide barge. The whole hull takes damage, and it flashes on each hit. It
+A long, hard-plated carrier: a chisel prow on a spine, hangar modules
+above and below the bow that launch its Skiffs, a command bridge aft (its
+viewport is the Signal core) and a tall three-nozzle drive. The whole hull takes damage, and it flashes on each hit. It
 crawls in from the right at 25 px/s (`ferry.speed: 25.0`) and stops with its
 centre at x = +60 (`ferry.hold_x: 60.0`), about 5 s after appearing. It holds
 there for up to 18 s (`ferry.hold_seconds: 18.0`; 15 before #65) and then sinks off the
