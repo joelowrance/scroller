@@ -191,7 +191,13 @@ fn show(
     *shown = want;
 }
 
-/// Spawns the view of `field` at `offset`, tagged with its index.
+/// The wreck and its fire, drawn on a Field with a shaft floor. The 2 → 3
+/// Transition shows them as the Wren crashes.
+#[derive(Component)]
+pub struct Wreck;
+
+/// Spawns the view of `field` at `offset`, tagged with its index, and
+/// returns its root.
 pub fn spawn_field(
     commands: &mut Commands,
     sprites: &Sprites,
@@ -199,7 +205,7 @@ pub fn spawn_field(
     field: &Field,
     index: usize,
     offset: Vec2,
-) {
+) -> Entity {
     let root = commands
         .spawn((
             FieldRoot(index),
@@ -262,6 +268,7 @@ pub fn spawn_field(
 
     if Field::cells().any(|at| field.tile(at) == Tile::Shaft) {
         commands.spawn((
+            Wreck,
             sprites.sprite("c3_wreck", CABINET),
             SpriteAnimation::looping([0, 1], 0.25),
             Transform::from_xyz(WRECK_CENTRE.x, WRECK_CENTRE.y, 0.05),
@@ -269,12 +276,14 @@ pub fn spawn_field(
         ));
         let flame = WRECK_CENTRE + FLAME_OFFSET;
         commands.spawn((
+            Wreck,
             sprites.sprite("c3_flame", CABINET),
             SpriteAnimation::looping([0, 1, 2], 0.1),
             Transform::from_xyz(flame.x, flame.y, 0.5),
             ChildOf(root),
         ));
     }
+    root
 }
 
 fn spawn_strut(commands: &mut Commands, sprites: &Sprites, root: Entity, at: IVec2, axis: Axis) {

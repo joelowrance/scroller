@@ -136,7 +136,10 @@ pub(super) fn wren_pose(t: f32, from: Vec2, land: Vec2) -> (Vec2, f32) {
     let at = glide + Vec2::new(0.0, 10.0 * bank);
     let settle = SETTLE.at(t);
     // Fast at first, then braking onto the Pad.
-    let at = at.lerp(turned_scene(land), (ease_out(settle) + smooth(settle)) / 2.0);
+    let at = at.lerp(
+        turned_scene(land),
+        (ease_out(settle) + smooth(settle)) / 2.0,
+    );
     (at, bank * BANK_DEGREES.to_radians())
 }
 
@@ -231,12 +234,8 @@ fn spawn(
 
     // The Flue under its cover, waiting for the shaft to give way.
     let cavern = thrust_flier::stage_cavern(0);
-    let root = view::spawn_cavern_scene(
-        &mut commands,
-        &sprites,
-        &cavern,
-        Screen::CabinetTransition,
-    );
+    let root =
+        view::spawn_cavern_scene(&mut commands, &sprites, &cavern, Screen::CabinetTransition);
     commands
         .entity(root)
         .insert(Transform::from_xyz(0.0, view::scene_y(camera), 0.0));
@@ -374,9 +373,8 @@ fn update(
     let shaft_alpha = 1.0 - arrived;
     let streak_alpha = GLIDE.at(t * 2.0) * (1.0 - STREAKS_OUT.at(t));
     let recolour = smooth(RECOLOUR.at(t));
-    let wall_y = WALL_Y
-        + WALL_CLOSE_IN * (1.0 - ease_out(GLIDE.at(t)))
-        + WALL_FALL_AWAY * arrived * arrived;
+    let wall_y =
+        WALL_Y + WALL_CLOSE_IN * (1.0 - ease_out(GLIDE.at(t))) + WALL_FALL_AWAY * arrived * arrived;
     let period = BLOCK.x * BLOCK_COUNT as f32;
     let (wren_at, nose) = wren_pose(t, state.from, state.land);
     let swap_wren = !state.recoloured && recolour >= 0.5;
@@ -483,7 +481,11 @@ mod tests {
     #[test]
     fn the_flue_takes_over_only_after_the_turn() {
         assert_eq!(backdrop_at(0.0), CABINETS[0].backdrop);
-        assert_eq!(backdrop_at(TURN.1), CABINETS[0].backdrop, "still in the shaft");
+        assert_eq!(
+            backdrop_at(TURN.1),
+            CABINETS[0].backdrop,
+            "still in the shaft"
+        );
         assert_eq!(backdrop_at(ARRIVE.1), CABINETS[1].backdrop);
         assert_eq!(backdrop_at(SECONDS), CABINETS[1].backdrop);
         assert_eq!(wall_body_color(SECONDS), two::PLUM);

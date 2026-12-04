@@ -96,7 +96,10 @@ pub struct WrenLastSeen {
 pub fn launch_view(cavern: &Cavern, t: &tuning::ThrustFlierTuning) -> (CavernCamera, Vec2) {
     let pad = cavern.pads[cavern.launch_pad()];
     let at = Vec2::new(pad.centre(), pad.top + t.wren.underside);
-    (CavernCamera(CavernCamera::clamped(at.y, cavern.height())), at)
+    (
+        CavernCamera(CavernCamera::clamped(at.y, cavern.height())),
+        at,
+    )
 }
 
 pub fn stage_cavern(stage: usize) -> Cavern {
