@@ -22,15 +22,6 @@ pub fn fan(aim: Vec2, count: u32, width: f32) -> Vec<Vec2> {
         .collect()
 }
 
-/// `count` directions evenly around a full circle, starting at `offset`.
-// Only the retired vertical shooter uses it (#135 removes both).
-#[allow(dead_code)]
-pub fn ring(count: u32, offset: f32) -> Vec<Vec2> {
-    let n = count.max(1);
-    let step = 360.0 / n as f32;
-    (0..n).map(|i| dir(offset + step * i as f32)).collect()
-}
-
 /// Rotates `heading` (radians) toward `target` by at most `max` radians.
 pub fn turn_toward(heading: f32, target: f32, max: f32) -> f32 {
     let diff = (target - heading + PI).rem_euclid(TAU) - PI;
@@ -59,7 +50,7 @@ pub fn home(
     *pos += Vec2::from_angle(*heading) * speed * dt;
 }
 
-/// An on/off hazard cycle (an Arc Gate or a Tether line): off, a warning
+/// An on/off hazard cycle (an Arc Gate): off, a warning
 /// flicker at the end of the off time, then live.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pulse {
@@ -86,14 +77,6 @@ impl Pulse {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_ring_is_evenly_spaced() {
-        let r = ring(4, 0.0);
-        assert_eq!(r.len(), 4);
-        assert!((r[1] - Vec2::Y).length() < 1e-5);
-        assert!((r[2] - Vec2::NEG_X).length() < 1e-5);
-    }
 
     #[test]
     fn turning_takes_the_short_way_and_stops_at_the_target() {

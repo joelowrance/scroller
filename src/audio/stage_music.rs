@@ -8,9 +8,9 @@
 //! Cabinet 3's tunneler has no scroll either: its second Stage rises when
 //! the last Field's Gate opens, cued by [`RunOutCue`].
 //!
-//! Cabinet 2's thrust flier (#135) has no scroll: its Sink thickens toward
-//! the bottom, so the switch to `OuterYardAlarm` (The Sink, Depths) will be
-//! made by depth when the Stages land.
+//! Cabinet 2's thrust flier has no scroll either: its Stage clock follows the
+//! Wren's progress along the route, so The Sink switches to `SinkDepths` for
+//! the last 20 s of route at the designed pace, toward the bottom.
 
 use bevy::prelude::*;
 
@@ -34,9 +34,9 @@ pub fn stage_song(cabinet: usize, stage: usize, seconds_left: f32) -> Option<Son
         (0, 0) => Song::LowTide,
         (0, _) if run_out => Song::FoundryClimb,
         (0, _) => Song::Foundry,
-        (1, 0) => Song::Cloudline,
-        (1, _) if run_out => Song::OuterYardAlarm,
-        (1, _) => Song::OuterYard,
+        (1, 0) => Song::Flue,
+        (1, _) if run_out => Song::SinkDepths,
+        (1, _) => Song::Sink,
         (2, 0) => Song::Wreckfall,
         (2, _) if run_out => Song::RootsClimb,
         (2, _) => Song::Roots,
@@ -105,9 +105,9 @@ mod tests {
         assert_eq!(stage_song(0, 0, 5.0), Some(Song::LowTide));
         assert_eq!(stage_song(0, 1, 60.0), Some(Song::Foundry));
         assert_eq!(stage_song(0, 1, 19.9), Some(Song::FoundryClimb));
-        assert_eq!(stage_song(1, 0, 5.0), Some(Song::Cloudline));
-        assert_eq!(stage_song(1, 1, 60.0), Some(Song::OuterYard));
-        assert_eq!(stage_song(1, 1, 0.0), Some(Song::OuterYardAlarm));
+        assert_eq!(stage_song(1, 0, 5.0), Some(Song::Flue));
+        assert_eq!(stage_song(1, 1, 60.0), Some(Song::Sink));
+        assert_eq!(stage_song(1, 1, 0.0), Some(Song::SinkDepths));
         assert_eq!(stage_song(2, 0, 5.0), Some(Song::Wreckfall));
         assert_eq!(stage_song(2, 1, 60.0), Some(Song::Roots));
         // The Strider Standoff holds the scroll at exactly 20 s left: the

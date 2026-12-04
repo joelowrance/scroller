@@ -17,11 +17,8 @@ pub mod on_foot;
 mod placeholder;
 pub mod shooter;
 pub mod side_shooter;
-#[cfg(test)]
-mod stage_checks;
 pub mod thrust_flier;
 pub mod tunneler;
-pub mod vertical_shooter;
 
 pub const CABINET_COUNT: usize = 4;
 

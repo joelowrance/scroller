@@ -95,34 +95,7 @@ sfx_list! {
     ArcHum,
     /// The chevron warning before a Hook.
     HookWarning,
-    // Cabinet 2 (docs/cabinets/2-vertical-shooter.md). Shots, lances,
-    // Power-ups G/S/W/B, the medal, hits, explosions, shield sparks
-    // (ShellPing) and the Ward reuse the sounds above.
-    PowerUpPod,
-    PowerUpRockets,
-    /// A pair of rockets; twice a second, so a soft hiss.
-    RocketLaunch,
-    /// The Squall bomb.
-    Squall,
-    /// The chevron warning before a Swift.
-    SwiftWarning,
-    /// A Flak Battery marks the Hero with its crosshair.
-    FlakMark,
-    /// The flak shell bursts at the mark.
-    FlakBurst,
-    /// A Riser throws a pod: a thump and a whistle over the 1 s climb.
-    RiserLaunch,
-    /// A Loom's shield drops (its last shuttle is gone).
-    LoomShieldBreak,
-    /// A destroyed Loom shuttle falls away.
-    ShuttleFall,
-    /// One volley of the Loom's spiral.
-    LoomTick,
-    /// A Silo's hatch opens.
-    SiloClank,
-    /// A Tether's line goes live.
-    TetherHum,
-    /// The flak hit that ends Cabinet 2 and starts the 2 → 3 Transition.
+    /// The crash that ends Cabinet 2 and starts the 2 → 3 Transition.
     FinalHit,
     // Cabinet 2, the thrust flier (docs/cabinets/2-thrust-flier.md). The crash
     // (LifeLost, ExplosionLarge), shot hits (EnemyHit, ExplosionSmall), the
@@ -296,13 +269,13 @@ pub enum Song {
     FoundryClimb,
     /// A one-shot sting on the Stage Card after a Stage is cleared.
     StageClear,
-    /// Cabinet 2, Stage 1: The Flue (renamed in slice H of #135).
-    Cloudline,
-    /// Cabinet 2, Stage 2: The Sink (renamed in slice H of #135).
-    OuterYard,
+    /// Cabinet 2, Stage 1: The Flue.
+    Flue,
+    /// Cabinet 2, Stage 2: The Sink.
+    Sink,
     /// Cabinet 2, Stage 2 toward the bottom: The Sink with its percussion at
-    /// its thickest (renamed in slice H of #135).
-    OuterYardAlarm,
+    /// its thickest.
+    SinkDepths,
     /// The sting under the 1 → 2 Cabinet Transition (plays once).
     BankUp,
     /// Cabinet 3, Stage 1.
@@ -332,9 +305,9 @@ impl Song {
         Song::Foundry,
         Song::FoundryClimb,
         Song::StageClear,
-        Song::Cloudline,
-        Song::OuterYard,
-        Song::OuterYardAlarm,
+        Song::Flue,
+        Song::Sink,
+        Song::SinkDepths,
         Song::BankUp,
         Song::Wreckfall,
         Song::Roots,
@@ -687,11 +660,10 @@ mod tests {
         assert_eq!(defs[&Song::LowTide].bpm, 150.0);
         assert_eq!(defs[&Song::Foundry].bpm, 160.0);
         assert_eq!(defs[&Song::FoundryClimb].bpm, 160.0);
-        // docs/cabinets/2-thrust-flier.md: about 120 and 100 BPM (the Flue and
-        // the Sink, still under the old shooter's variant names until #135 H).
-        assert_eq!(defs[&Song::Cloudline].bpm, 120.0);
-        assert_eq!(defs[&Song::OuterYard].bpm, 100.0);
-        assert_eq!(defs[&Song::OuterYardAlarm].bpm, 100.0);
+        // docs/cabinets/2-thrust-flier.md: about 120 and 100 BPM.
+        assert_eq!(defs[&Song::Flue].bpm, 120.0);
+        assert_eq!(defs[&Song::Sink].bpm, 100.0);
+        assert_eq!(defs[&Song::SinkDepths].bpm, 100.0);
         // docs/cabinets/retired/3-run-and-gun.md: about 120 and 150 BPM.
         assert_eq!(defs[&Song::Wreckfall].bpm, 120.0);
         assert_eq!(defs[&Song::Roots].bpm, 150.0);
