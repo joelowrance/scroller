@@ -83,6 +83,22 @@ pub struct InCavern;
 /// The debug enemy gallery: every kind of the Static along one climb.
 pub(crate) const GALLERY: &str = include_str!("../../../assets/stages/2-static.ron");
 
+/// How the Stage last looked, for the 2 → 3 Transition, which starts from
+/// it: the camera, and the Wren in cavern space.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq)]
+pub struct WrenLastSeen {
+    pub camera: f32,
+    pub at: Vec2,
+}
+
+/// How a Stage starts: the camera, and the Wren landed on the Launch Pad
+/// (cavern space), as play first shows it. The 1 → 2 Transition ends on it.
+pub fn launch_view(cavern: &Cavern, t: &tuning::ThrustFlierTuning) -> (CavernCamera, Vec2) {
+    let pad = cavern.pads[cavern.launch_pad()];
+    let at = Vec2::new(pad.centre(), pad.top + t.wren.underside);
+    (CavernCamera(CavernCamera::clamped(at.y, cavern.height())), at)
+}
+
 pub fn stage_cavern(stage: usize) -> Cavern {
     Cavern::parse(STAGES[stage.min(1)]).expect("Cabinet 2 Stage files must be valid")
 }
@@ -218,8 +234,7 @@ impl Plugin for ThrustFlierPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(enemies::StaticPlugin)
             .add_message::<WrenLanded>()
-            // Read by the 2 → 3 Transition (slice G moves it here).
-            .init_resource::<crate::cabinets::vertical_shooter::WrenLastSeen>()
+            .init_resource::<WrenLastSeen>()
             .add_systems(
                 OnEnter(Screen::Playing),
                 spawn_stage.run_if(cabinet_is(CABINET)),

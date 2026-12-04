@@ -43,7 +43,26 @@ const GAUGE_W: f32 = 40.0;
 /// Speed of the wind streaks, px/s.
 const STREAK_SPEED: f32 = 24.0;
 
+/// One of a Pad's pieces (its top or a light), for the 2 → 3 Transition,
+/// which drops the Exit Pad.
+#[derive(Component)]
+pub struct PadPiece(pub usize);
+
 pub(super) fn spawn_cavern(commands: &mut Commands, sprites: &Sprites, cavern: &Cavern) {
+    let root = spawn_cavern_scene(commands, sprites, cavern, Screen::Playing);
+    commands.entity(root).insert(CavernView);
+}
+
+/// Draws a cavern under a new root, with no camera: the root's position is
+/// the screen position of cavern space's origin (see [`scene_y`]). The
+/// Cabinet Transitions draw Stage caverns with it too, so they match play.
+/// Everything is despawned on leaving `screen`.
+pub fn spawn_cavern_scene(
+    commands: &mut Commands,
+    sprites: &Sprites,
+    cavern: &Cavern,
+    screen: Screen,
+) -> Entity {
     let rock_tiles = sprites.frame_count("c2_rock") >= 16;
     let mut children: Vec<(Sprite, Transform)> = Vec::new();
     let air = |c: i32, r: i32| !cavern.tile(c, r).solid();
@@ -87,10 +106,9 @@ pub(super) fn spawn_cavern(commands: &mut Commands, sprites: &Sprites, cavern: &
     }
     let root = commands
         .spawn((
-            CavernView,
             Transform::default(),
             Visibility::default(),
-            DespawnOnExit(Screen::Playing),
+            DespawnOnExit(screen),
         ))
         .id();
     for child in children {
@@ -106,12 +124,14 @@ pub(super) fn spawn_cavern(commands: &mut Commands, sprites: &Sprites, cavern: &
         let at = Vec2::new(pad.centre(), pad.top - TILE / 2.0);
         if sprites.frame_count(name) > 0 {
             commands.spawn((
+                PadPiece(i),
                 sprites.sprite(name, CABINET),
                 Transform::from_translation(at.extend(2.0)),
                 ChildOf(root),
             ));
         } else {
             commands.spawn((
+                PadPiece(i),
                 Sprite::from_color(STEEL, Vec2::new(w, TILE)),
                 Transform::from_translation(at.extend(2.0)),
                 ChildOf(root),
@@ -120,6 +140,7 @@ pub(super) fn spawn_cavern(commands: &mut Commands, sprites: &Sprites, cavern: &
         for side in [-1.0, 1.0] {
             commands.spawn((
                 PadLight(i),
+                PadPiece(i),
                 Sprite::from_color(ORCHID, Vec2::splat(2.0)),
                 Transform::from_xyz(pad.centre() + side * (w / 2.0 - 2.0), pad.top + 1.0, 3.0),
                 ChildOf(root),
@@ -140,20 +161,29 @@ pub(super) fn spawn_cavern(commands: &mut Commands, sprites: &Sprites, cavern: &
             let corner = cavern.corner(c as f32, r as f32);
             // The streak is drawn upright; a crosswind turns it.
             let turn = if dir.x == 0.0 { 0.0 } else { FRAC_PI_2 };
+            let home = corner + Vec2::new(TILE / 2.0, -TILE / 2.0);
             commands.spawn((
                 Streak {
-                    home: corner + Vec2::new(TILE / 2.0, -TILE / 2.0),
+                    home,
                     dir,
                     phase: ((c * 7 + r * 3) % 8) as f32,
                     gust: cavern.gusts.iter().position(|g| g.tiles.contains(&(c, r))),
                 },
                 sprites.sprite("c2_wind", CABINET),
                 SpriteAnimation::looping([0, 1], 0.2),
-                Transform::from_xyz(0.0, 0.0, 0.5).with_rotation(Quat::from_rotation_z(turn)),
+                // In place even where nothing drifts it (a Transition).
+                Transform::from_translation(home.extend(0.5))
+                    .with_rotation(Quat::from_rotation_z(turn)),
                 ChildOf(root),
             ));
         }
     }
+    root
+}
+
+/// Where a cavern scene's root goes on screen under this camera.
+pub fn scene_y(camera: CavernCamera) -> f32 {
+    PLAY_CENTER_Y - camera.0
 }
 
 /// Keeps the cavern under the camera.
@@ -161,7 +191,7 @@ pub(super) fn place_cavern(
     camera: Res<CavernCamera>,
     mut root: Single<&mut Transform, With<CavernView>>,
 ) {
-    root.translation.y = PLAY_CENTER_Y - camera.0;
+    root.translation.y = scene_y(*camera);
 }
 
 /// Drifts the wind streaks (gone while a gusting vent rests, flickering
