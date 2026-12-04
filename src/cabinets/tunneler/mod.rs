@@ -43,9 +43,21 @@ pub const STAGES: [&str; 2] = [
     include_str!("../../../assets/stages/3-2.ron"),
 ];
 
+/// The debug enemy gallery: one Field that replaces the Stage.
+pub const GALLERY: &str = include_str!("../../../assets/stages/3-gallery.ron");
+
 /// A Stage file's Fields.
 pub fn stage(index: usize) -> StageSpec {
     StageSpec::parse(STAGES[index.min(1)]).expect("Cabinet 3 Stage files are checked by the tests")
+}
+
+/// The Fields to play: the Stage's, or the gallery's when it is switched on.
+fn stage_to_play(index: usize, tuning: &Tuning) -> StageSpec {
+    if tuning.debug_keys && tuning.tunneler.enemy_gallery {
+        StageSpec::parse(GALLERY).expect("the gallery file is checked by the tests")
+    } else {
+        stage(index)
+    }
 }
 
 fn spawn_stage(
@@ -55,7 +67,7 @@ fn spawn_stage(
     sprites: Res<Sprites>,
 ) {
     let t = &tuning.tunneler;
-    let fields = stage(session.stage).fields;
+    let fields = stage_to_play(session.stage, &tuning).fields;
     let power = PowerUps::from_session(&session.power_ups, t);
     let under = Underground::new(fields, &power, t);
     view::spawn_field(

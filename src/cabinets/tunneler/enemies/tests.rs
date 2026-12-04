@@ -467,3 +467,67 @@ fn touching_counts_only_harmful_enemies_by_hitbox() {
     e.list[0].state = State::Stunned { left: 1.0 };
     assert!(!e.touching(&f, creep, hero_box, &t));
 }
+
+/// The debug gallery (`assets/stages/3-gallery.ron`) shows what its comments
+/// promise, played on the plain model with the Hero standing at the entry:
+/// the Creep surfaces from the seam, the Seeper puddles, the Auger buries
+/// itself under its strut, and the Sleeper wakes only with the Stir.
+#[test]
+fn the_gallery_shows_each_enemy_at_work() {
+    use crate::cabinets::tunneler::field::StageSpec;
+    let t = t();
+    let spec = StageSpec::parse(crate::cabinets::tunneler::GALLERY).unwrap();
+    assert_eq!(spec.fields.len(), 1);
+    let mut f = Field::parse(&spec.fields[0]).unwrap();
+    let mut e = Enemies::from_field(&f);
+    let mut kinds: Vec<_> = e.list.iter().map(|x| x.kind).collect();
+    kinds.sort_by_key(|k| *k as u8);
+    assert_eq!(
+        kinds,
+        [
+            EnemyKind::Creep,
+            EnemyKind::Seeper,
+            EnemyKind::Auger,
+            EnemyKind::Sleeper
+        ]
+    );
+    let hero = f.entry;
+    let (mut bulged, mut puddles, mut knocked, mut buried) = (false, 0, false, Vec::new());
+    let mut woke_at = None;
+    let mut seconds = 0.0;
+    while seconds < t.field.stir_seconds + 5.0 {
+        let was_stirred = stirred(seconds, &t.field);
+        seconds += DT;
+        let mut events = Vec::new();
+        if stirred(seconds, &t.field) && !was_stirred {
+            events.extend(e.stir(&t));
+        }
+        events.extend(e.tick(&mut f, hero, false, speed_factor(seconds, &t.field), DT, &t));
+        for event in events {
+            match event {
+                EnemyEvent::Bulge(_) => bulged = true,
+                EnemyEvent::Puddle(_) => puddles += 1,
+                EnemyEvent::StrutKnocked(_) => knocked = true,
+                EnemyEvent::Woke(_) => woke_at = woke_at.or(Some(seconds)),
+                EnemyEvent::Bored(_) => {}
+            }
+        }
+        for cave in f.tick(DT, t.strut.reach_tiles) {
+            buried.extend(e.bury(&cave, &f));
+        }
+    }
+    assert!(bulged, "the Creep never surfaced");
+    assert!(puddles >= 3, "the Seeper left {puddles} puddles");
+    assert!(knocked, "the Auger never reached its strut");
+    assert_eq!(buried, [EnemyKind::Auger]);
+    let woke = woke_at.expect("the Sleeper never woke");
+    assert!(
+        woke >= t.field.stir_seconds,
+        "the Sleeper woke at {woke:.1} s, before the Stir"
+    );
+    let sleeper = of(&e, EnemyKind::Sleeper);
+    assert!(
+        !sleeper.in_soil(),
+        "the Sleeper is still in the soil after the Stir"
+    );
+}

@@ -482,6 +482,11 @@ other Cabinets do.
   without Bevy.
 - The old `run_and_gun.` section of `tuning.ron` goes with the old module,
   and with it the code comments that still name `3-run-and-gun.md`.
+- **Gallery:** `assets/stages/3-gallery.ron`, shown with `?debug&gallery`
+  (`tunneler.enemy_gallery`), is one Field with the Hero standing at the
+  entry. A Creep climbs a seam and surfaces, a Seeper puddles its ring, an
+  Auger bores into a strut and buries itself, and a Sleeper waits for the
+  Stir at 40 s. `scripts/gallery-web.sh 3` screenshots it.
 
 ## Proposed `tuning.ron` section
 
