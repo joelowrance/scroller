@@ -558,3 +558,43 @@ fn a_shot_flashes_at_the_nose_and_trails_along_its_path() {
         );
     }
 }
+
+/// How the autopilot paces each Stage: every landing's time, fuel on
+/// arrival and Miner, the lowest fuel between Pads and the clear time.
+/// `cargo test flight_report -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn flight_report() {
+    for stage in 0..2 {
+        let mut session = Session::new_run(&autopilot_tuning());
+        session.cabinet = CABINET;
+        session.stage = stage;
+        let mut app = build_app_in(autopilot_tuning(), session, DT, None);
+        app.add_systems(PostUpdate, clear_the_static)
+            .init_resource::<Landings>()
+            .add_systems(Update, log_landings);
+        let cavern = app.world().resource::<Cavern>().clone();
+        let tank = pilot(&mut app).flight.fuel;
+        let (mut seconds, mut low, mut seen) = (0.0f32, f32::INFINITY, 0);
+        println!("Stage 2-{}: tank {tank}", stage + 1);
+        while seconds < 200.0 && app.world().resource::<Log>().cleared == 0 {
+            app.update();
+            seconds += DT;
+            let f = pilot(&mut app).flight;
+            low = low.min(f.fuel);
+            let landings = app.world().resource::<Landings>().0.clone();
+            for &pad in &landings[seen..] {
+                let p = cavern.pads[pad];
+                println!(
+                    "  {seconds:6.1}s pad {pad:2} {:?}{} fuel {:5.1}, lowest since last {low:5.1}",
+                    p.kind,
+                    if p.miner { " (Miner)" } else { "" },
+                    f.fuel
+                );
+                low = f32::INFINITY;
+            }
+            seen = landings.len();
+        }
+        println!("  cleared after {seconds:.1}s");
+    }
+}

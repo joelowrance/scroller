@@ -186,7 +186,10 @@ impl Plugin for KitPlugin {
             Update,
             clock::report_clock.run_if(in_state(Screen::Playing)),
         )
-        .add_systems(OnExit(Screen::Playing), clock::report_final_clock);
+        .add_systems(
+            OnExit(Screen::Playing),
+            clock::report_final_clock.before(stage::end_stage),
+        );
     }
 }
 

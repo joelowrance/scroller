@@ -59,10 +59,21 @@ pub(super) fn report_clock(
     }
 }
 
-/// The final reading as the Stage ends.
+/// The final reading as the Stage ends. The progress is read again from
+/// the Stage itself: a Cabinet whose Hero ends the Stage (UPDRAFT's Exit
+/// Pad) may do so after this frame's [`tick_clock`], and the Stage is
+/// gone by the next.
 #[cfg(target_arch = "wasm32")]
-pub(super) fn report_final_clock(tuning: Res<crate::tuning::Tuning>, clock: Res<StageClock>) {
+pub(super) fn report_final_clock(
+    tuning: Res<crate::tuning::Tuning>,
+    stage: Option<Res<StageRun>>,
+    clock: Res<StageClock>,
+) {
     if tuning.debug_keys {
-        crate::storage::store("debug.stage", &*clock);
+        let mut clock = *clock;
+        if let Some(stage) = stage {
+            clock.progress = stage.progress();
+        }
+        crate::storage::store("debug.stage", &clock);
     }
 }
