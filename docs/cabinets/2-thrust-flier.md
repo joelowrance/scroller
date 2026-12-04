@@ -206,7 +206,8 @@ cavern. Pads are the only safe surfaces.
 - **The Launch Pad** starts each Stage; the Wren starts landed on it.
 - **The Exit Pad** ends the Stage: landing on it is the Stage clear. In
   Stage 1 it is at the top of the Flue, in Stage 2 at the bottom of the Sink.
-- Each Stage has 4–5 Pads between Launch and Exit.
+- Each Stage has 6–7 Pads between Launch and Exit, so no Pad on the route
+  is more than 25 s from the next (see [Stage files](#stage-files)).
 
 ## Miners
 
@@ -280,8 +281,10 @@ passage.
 
 ## Stage 1: The Flue (climb)
 
-About 2,400 px tall (300 rows), 2:00–2:30 for a decent player. Rows count up
-from the Launch Pad.
+About 1,960 px tall (245 rows), 2:00–2:30 for a decent player. Rows count up
+from the Launch Pad. The rows below are the beats as designed; the built
+cavern (#135 slice F) shortens the straight stretches to fit the 2:30, so its
+rows are fewer.
 
 | Beat | Rows | What happens |
 |---|---|---|
@@ -296,17 +299,18 @@ from the Launch Pad.
 
 ## Stage 2: The Sink (descent)
 
-About 2,300 px deep (285 rows), 2:00–2:30. Gravity now helps, so the skill
-is braking, and the twist is moving rock.
+About 2,040 px deep (255 rows), 2:00–2:30. Gravity now helps, so the skill
+is braking, and the twist is moving rock. As for Stage 1, the built cavern's
+straight stretches are shorter than the rows below.
 
 | Beat | Rows (from the top) | What happens |
 |---|---|---|
 | Launch | 0–25 | The Launch Pad over the drop. A Miner on a Pad off to the right. |
-| Free fall | 25–70 | A long open drop with Pads at the walls: learn to brake. Power-up F. |
+| Free fall | 25–70 | A long open drop with a Pad on the wall: learn to brake. A Miner on that Pad. Power-up F. |
 | Crosswinds | 70–115 | Crosswind bands push across a staggered descent. Pad with a Miner. |
-| Shale | 115–150 | A low-ceilinged run under Shale. Power-up S. |
-| Crushers | 150–195 | Two Crushers out of step across a narrowing pit. Pad with a Miner up a side passage. |
-| Updraft brake | 195–235 | An updraft rising out of the depths: dive through it, or ride it to hover. Drifters. Power-up T. Pad with a Miner. |
+| Shale | 115–150 | A low-ceilinged run under Shale. Power-up S just past it, up the Crushers' side passage. |
+| Crushers | 150–195 | Two Crushers out of step across a narrowing pit. Pad with a Miner (and S) up a side passage. |
+| Updraft brake | 195–235 | An updraft rising out of the depths: dive through it, or ride it to hover. Drifters. Pad with a Miner, with Power-up T just over it. |
 | The roots | 235–285 | Static everywhere: Blooms, two Spitters and a Veil above the Exit Pad. A last Miner beside it. |
 
 The Stage ends on the Exit Pad, which starts the 2 → 3 Transition.
@@ -320,14 +324,20 @@ one character per 8 px tile, plus lists of placed things:
   crosswind (on air tiles), `=` Pad top (4 in a row);
 - `pads`: each Pad's tile position, and whether it is the Launch Pad, the
   Exit Pad, or has a Miner;
+- `route`: the way through as tile positions, from the Launch Pad to the
+  Exit Pad, landing on every Pad; the autopilot flies it and the Stage tests
+  time it. `side_passages` names the legs of it that leave the main way;
 - `vents`: gusting settings for vents that gust;
 - `spawns`: enemies, Power-ups and scenery, by tile position.
 
-**Stage tests** check that every passage on the route between Pads is at
-least 5 tiles wide (side passages to Miners and Power-ups at least 4), that
-Pads on the route are at most 25 s apart at a reference speed of 30 px/s along
-the route, that every Pad top has air above it, and that the route's total
-time estimate is 120–150 s.
+**Stage tests** (`thrust_flier/stage_checks.rs`) check that every passage on
+the route between Pads is at least 5 tiles wide (side passages to Miners and
+Power-ups at least 4), that Pads on the route are at most 25 s apart at a
+reference speed of 30 px/s along the route, that every Pad top has air above
+it, and that the route's total time estimate (30 px/s plus 4 s a landing) is
+120–150 s. They also hold the Miners, the Power-ups' order and places, and a
+perfect Stage's points to this doc, and the autopilot must fly both Stages
+without losing a life.
 
 ## Scoring
 
@@ -342,7 +352,7 @@ time estimate is 120–150 s.
 | Stage clear | 3,000 | `thrust_flier.score.stage_clear: 3000` |
 | No-miss bonus | 5,000 | `thrust_flier.score.no_miss: 5000` |
 
-A perfect Stage should come to about 30,000 (Stage 1) and 34,000 (Stage 2),
+A perfect Stage should come to about 30,000 (Stage 1) and 31,000 (Stage 2),
 so the third extra life (120,000) still lands around the end of Cabinet 2 for
 a perfect player and early in Cabinet 3 for a decent one, as before. A
 balance test recomputes the totals from the Stage files and tuning.

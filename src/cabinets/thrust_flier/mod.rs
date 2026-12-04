@@ -8,6 +8,7 @@
 //!   fuel gauge.
 //! - `power_ups.rs`: F, T and S, kept in the Save; `miners.rs`: Miners and
 //!   the Stage's points.
+//! - `stage_checks.rs`: tests that hold The Flue and The Sink to the doc.
 //!
 //! The kit still runs lives, hit-stop, the Shield and the restart: a crash
 //! is a [`HeroStruck`](crate::kit::HeroStruck), and on
@@ -40,6 +41,8 @@ pub mod flight;
 pub mod miners;
 pub mod palette;
 pub mod power_ups;
+#[cfg(test)]
+mod stage_checks;
 pub mod tuning;
 pub mod view;
 pub mod wren;
@@ -55,12 +58,16 @@ use wren::{WrenEngine, WrenLanded};
 /// This Cabinet's place in the Run.
 pub const CABINET: usize = 1;
 
-/// The Stage files. Until slice F builds The Flue and The Sink, both
-/// Stages fly the same small test cavern.
+/// The Stage files: The Flue (the climb) and The Sink (the descent).
 const STAGES: [&str; 2] = [
-    include_str!("../../../assets/stages/2-flight.ron"),
-    include_str!("../../../assets/stages/2-flight.ron"),
+    include_str!("../../../assets/stages/2-1.ron"),
+    include_str!("../../../assets/stages/2-2.ron"),
 ];
+
+/// A small cavern with one of everything, quick to fly: the headless tests
+/// play it instead of a Stage.
+#[cfg(test)]
+const TEST_CAVERN: &str = include_str!("../../../assets/stages/2-flight.ron");
 
 /// The reference pace the Stage clock is designed against (doc, "Stage
 /// files"): 30 px/s along the route, plus this long for each landing.
@@ -74,6 +81,16 @@ pub struct InCavern;
 pub fn stage_cavern(stage: usize) -> Cavern {
     Cavern::parse(STAGES[stage.min(1)]).expect("Cabinet 2 Stage files must be valid")
 }
+
+#[cfg(test)]
+pub fn test_cavern() -> Cavern {
+    Cavern::parse(TEST_CAVERN).expect("the test cavern must be valid")
+}
+
+/// When present, the Stage is flown in this cavern instead of its own:
+/// the test cavern in the headless tests (and, later, an enemy gallery).
+#[derive(Resource, Clone, Debug)]
+pub struct CavernOverride(pub Cavern);
 
 /// Seconds a Stage should take at the reference pace.
 pub fn designed_seconds(cavern: &Cavern) -> f32 {
@@ -108,9 +125,13 @@ fn spawn_stage(
     tuning: Res<Tuning>,
     session: Res<Session>,
     sprites: Res<Sprites>,
+    cavern_override: Option<Res<CavernOverride>>,
     mut spawns: MessageWriter<SpawnRequested>,
 ) {
-    let cavern = stage_cavern(session.stage);
+    let cavern = match cavern_override {
+        Some(o) => o.0.clone(),
+        None => stage_cavern(session.stage),
+    };
     let power = PowerUps::from_session(&session.power_ups, &tuning.thrust_flier);
     let engine = power.engine(&tuning.thrust_flier);
     let launch = cavern.pads[cavern.launch_pad()];

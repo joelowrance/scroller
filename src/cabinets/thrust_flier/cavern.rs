@@ -109,6 +109,10 @@ struct StageFile {
     /// Stage checks time it.
     #[serde(default)]
     route: Vec<(f32, f32)>,
+    /// Legs of the route, as (first point, last point), that leave the main
+    /// way for a Miner or a Power-up.
+    #[serde(default)]
+    side_passages: Vec<(usize, usize)>,
     #[serde(default)]
     spawns: Vec<CavernSpawn>,
 }
@@ -152,6 +156,8 @@ pub struct Cavern {
     pub pads: Vec<Pad>,
     /// The route in cavern space.
     pub route: Vec<Vec2>,
+    /// Route legs off the main way, as (first point, last point).
+    pub side_passages: Vec<(usize, usize)>,
     pub spawns: Vec<CavernSpawn>,
 }
 
@@ -180,6 +186,7 @@ impl Cavern {
             tiles,
             pads: Vec::new(),
             route: Vec::new(),
+            side_passages: file.side_passages,
             spawns: file.spawns,
         };
         for entry in &file.pads {
@@ -210,6 +217,13 @@ impl Cavern {
             .iter()
             .map(|&(c, r)| cavern.corner(c, r))
             .collect();
+        if let Some(&(a, b)) = cavern
+            .side_passages
+            .iter()
+            .find(|&&(a, b)| a >= b || b >= cavern.route.len())
+        {
+            return Err(format!("side passage ({a}, {b}) is not a leg of the route"));
+        }
         Ok(cavern)
     }
 
