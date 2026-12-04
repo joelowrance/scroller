@@ -10,12 +10,6 @@ pub fn stirred(seconds: f32, t: &FieldTuning) -> bool {
     seconds >= t.stir_seconds
 }
 
-/// Whether the clock passed the Stir between `before` and `after`: the
-/// moment for the pulse, the warning sound and waking the Sleepers.
-pub fn stirs_now(before: f32, after: f32, t: &FieldTuning) -> bool {
-    !stirred(before, t) && stirred(after, t)
-}
-
 /// The enemies' speed factor at `seconds` on the clock.
 pub fn speed_factor(seconds: f32, t: &FieldTuning) -> f32 {
     if stirred(seconds, t) {

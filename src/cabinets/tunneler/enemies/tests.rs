@@ -1,6 +1,6 @@
 use bevy::math::{IVec2, Vec2};
 
-use super::stir::{speed_factor, stirred, stirs_now};
+use super::stir::{speed_factor, stirred};
 use super::*;
 use crate::cabinets::tunneler::field::{CaveIn, Exit, FieldSpec};
 
@@ -431,8 +431,6 @@ fn the_field_stirs_after_forty_seconds() {
     let t = t();
     assert!(!stirred(39.9, &t.field));
     assert!(stirred(40.0, &t.field));
-    assert!(stirs_now(39.99, 40.01, &t.field));
-    assert!(!stirs_now(40.01, 40.02, &t.field));
     assert_eq!(speed_factor(10.0, &t.field), 1.0);
     assert_eq!(speed_factor(41.0, &t.field), 1.25);
 

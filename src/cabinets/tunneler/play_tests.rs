@@ -35,10 +35,16 @@ fn collect(
     log.score.extend(score.read().map(|s| s.0));
 }
 
-/// The autopilot on, the Hero invincible to cave-ins, no hit-stop.
+/// The autopilot on, the Hero invincible to enemies and cave-ins (as
+/// `scripts/stages-web.sh` plays it), no hit-stop.
 fn app(stage: usize) -> App {
+    app_with(stage, true)
+}
+
+fn app_with(stage: usize, invincible: bool) -> App {
     let mut tuning = Tuning {
         debug_keys: true,
+        invincible_hero: invincible,
         ..Tuning::default()
     };
     tuning.tunneler.debug_autopilot = true;
@@ -159,4 +165,61 @@ fn a_lost_life_goes_back_to_the_current_fields_entry() {
     assert_eq!(app.world().resource::<Log>().lives_lost, 1);
     let p = app.world().resource::<StageRun>().progress();
     assert!((0.33..0.67).contains(&p), "still in Field 2: {p}");
+}
+
+#[test]
+fn the_enemies_hunt_get_buried_and_move_on_with_the_fields() {
+    use super::enemies::play::FieldEnemies;
+    let mut app = app(0);
+    let dens = |a: &App| a.world().resource::<FieldEnemies>().enemies.list.len();
+    let start = dens(&app);
+    assert_eq!(start, 3, "Field 1-1's Creeps");
+    run_until(&mut app, 200.0, |a| field_index(a) == 1);
+    let log = app.world().resource::<Log>();
+    assert!(
+        log.score.iter().any(|&s| s == 300 || s == 1200),
+        "the autopilot buried a Creep: {:?}",
+        log.score
+    );
+    // After the pan the roster is Field 1-2's.
+    run_until(&mut app, 5.0, |a| {
+        a.world().resource::<Underground>().pan.is_none()
+    });
+    app.update();
+    let roster = app.world().resource::<FieldEnemies>();
+    assert_eq!(roster.field, 1);
+    let field = &app.world().resource::<Underground>().field;
+    assert_eq!(roster.enemies.list.len(), field.dens.len());
+}
+
+#[test]
+fn touching_an_enemy_costs_a_life_and_sends_them_home() {
+    use super::enemies::State;
+    use super::enemies::play::FieldEnemies;
+    let mut app = app_with(0, false);
+    // Let the Hero's respawn grace run out, then put a Creep on the Hero.
+    run_until(&mut app, 2.5, |_| false);
+    let hero = app
+        .world_mut()
+        .query::<&Digger>()
+        .single(app.world())
+        .unwrap()
+        .cell;
+    {
+        let mut roster = app.world_mut().resource_mut::<FieldEnemies>();
+        let creep = &mut roster.enemies.list[0];
+        creep.cell = hero;
+        creep.target = None;
+        creep.state = State::Active;
+    }
+    run_until(&mut app, 1.0, |a| {
+        a.world().resource::<Log>().lives_lost > 0
+    });
+    app.update();
+    assert_eq!(app.world().resource::<Log>().lives_lost, 1);
+    let roster = app.world().resource::<FieldEnemies>();
+    for e in &roster.enemies.list {
+        assert_eq!(e.cell, e.den, "back in the den");
+        assert!(matches!(e.state, State::DenWait { .. } | State::Active));
+    }
 }
