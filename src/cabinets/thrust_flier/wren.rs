@@ -23,14 +23,13 @@ use crate::tuning::Tuning;
 
 use super::palette;
 
-/// The Wren's engine and tank after Power-ups. Slice D changes it.
+/// The Wren's engine and tank after Power-ups (`power_ups.rs` sets it).
 #[derive(Resource, Clone, Copy, Debug)]
 pub struct WrenEngine(pub Engine);
 
 /// The Wren touched down on a Pad: `speed` is how fast it was falling.
-/// Miners and soft landings (slice D) read it.
+/// Soft landings and the Exit Pad's points read it.
 #[derive(Message, Clone, Copy, Debug)]
-#[allow(dead_code)]
 pub struct WrenLanded {
     pub pad: usize,
     pub speed: f32,
@@ -187,9 +186,7 @@ pub(super) fn fly(
     for _ in 0..steps as usize {
         let wants = if auto {
             let flight = pilot.flight;
-            pilot
-                .autopilot
-                .wants(&flight, &cavern, step, t, engine.tank)
+            pilot.autopilot.wants(&flight, &cavern, step, t, engine)
         } else {
             wants_from(&controls)
         };

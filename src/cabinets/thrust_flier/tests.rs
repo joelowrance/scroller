@@ -21,13 +21,16 @@ const DT: f32 = 1.0 / 60.0;
 struct Log {
     cleared: usize,
     lost: usize,
+    points: u64,
 }
 
 fn log(
     mut log: ResMut<Log>,
     mut cleared: MessageReader<StageCleared>,
     mut lost: MessageReader<LifeLost>,
+    mut points: MessageReader<ScoreGained>,
 ) {
+    log.points += points.read().map(|p| p.0).sum::<u64>();
     log.cleared += cleared.read().count();
     log.lost += lost.read().count();
 }
@@ -36,10 +39,22 @@ fn app_with(tuning: Tuning) -> App {
     app_stepping(tuning, DT)
 }
 
+/// The App with the Session's Power-ups set before the Stage starts.
+fn app_with_power_ups(tuning: Tuning, power_ups: PowerUps) -> App {
+    let mut session = Session::new_run(&tuning);
+    session.cabinet = CABINET;
+    session.power_ups = power_ups.to_json();
+    build_app(tuning, session, DT)
+}
+
 /// The App stepping `step` seconds per frame.
 fn app_stepping(tuning: Tuning, step: f32) -> App {
     let mut session = Session::new_run(&tuning);
     session.cabinet = CABINET;
+    build_app(tuning, session, step)
+}
+
+fn build_app(tuning: Tuning, session: Session, step: f32) -> App {
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, StatesPlugin))
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(
@@ -56,6 +71,7 @@ fn app_stepping(tuning: Tuning, step: f32) -> App {
         .add_message::<ScoreGained>()
         .add_message::<LifeLost>()
         .add_message::<StageCleared>()
+        .add_message::<crate::audio::PlaySfx>()
         .add_plugins((KitPlugin, ThrustFlierPlugin))
         .add_systems(Update, log);
     app.world_mut().spawn((GameCamera, Transform::default()));
@@ -202,5 +218,149 @@ fn every_heading_is_a_drawn_step_turned_by_quarter_turns() {
         assert!(frame < 4);
         // 22.5° per step: the drawn step plus the quarter turns is the heading.
         assert_eq!(frame as f32 * 22.5 + quarters * 90.0, h as f32 * 22.5);
+    }
+}
+
+fn autopilot_tuning() -> Tuning {
+    let mut t = Tuning {
+        debug_keys: true,
+        ..Tuning::default()
+    };
+    t.thrust_flier.debug_autopilot = true;
+    t
+}
+
+/// The test cavern flown cleanly: its Miner boards, both capsules are taken,
+/// and the Exit Pad pays the fuel, clear and no-miss bonuses.
+#[test]
+fn a_clean_flight_rescues_the_miner_takes_the_power_ups_and_scores() {
+    let mut app = app_with(autopilot_tuning());
+    let mut steps = 0;
+    while steps < (150.0 / DT) as usize && app.world().resource::<Log>().cleared == 0 {
+        app.update();
+        steps += 1;
+    }
+    let t = Tuning::default().thrust_flier;
+    let cavern = app.world().resource::<Cavern>().clone();
+    let score = app.world().resource::<StageScore>().clone();
+    assert_eq!(score.aboard(), miners::miner_count(&cavern));
+    assert_eq!(score.misses, 0);
+    let power = *app.world().resource::<PowerUps>();
+    assert_eq!((power.thrust, power.tank, power.shield), (1, 0, true));
+    assert_eq!(app.world().resource::<Session>().power_ups, power.to_json());
+    let fuel = pilot(&mut app).flight.fuel;
+    let soft = score.soft_paid.iter().filter(|&&p| p).count() as u64;
+    let log = app.world().resource::<Log>();
+    assert_eq!(log.cleared, 1);
+    // The fuel is read a frame after the landing paid for it, and the tank
+    // refills on the Pad meanwhile: allow that one unit.
+    let rest = log.points - 2000 - 5000 - soft * t.score.soft_landing;
+    let paid = miners::exit_points(fuel, 0, &t);
+    assert!(
+        rest == paid || rest + t.score.fuel_per_unit == paid,
+        "paid {rest}, fuel {fuel} would pay {paid}"
+    );
+}
+
+#[test]
+fn the_shield_takes_a_crash_and_is_gone() {
+    let shield = PowerUps {
+        shield: true,
+        ..PowerUps::default()
+    };
+    let mut app = app_with_power_ups(app().world().resource::<Tuning>().clone(), shield);
+    app.update();
+    press(&mut app, &[Button::A, Button::Right]);
+    seconds(&mut app, 0.3);
+    press(&mut app, &[Button::A]);
+    for _ in 0..(4.0 / DT) as usize {
+        app.update();
+        if !app.world().resource::<PowerUps>().shield {
+            break;
+        }
+    }
+    assert!(!app.world().resource::<PowerUps>().shield, "never crashed");
+    seconds(&mut app, 0.1);
+    assert_eq!(app.world().resource::<Log>().lost, 0);
+    assert_eq!(pilot(&mut app).flight.state, State::Flying);
+    let mut q = app
+        .world_mut()
+        .query_filtered::<&crate::kit::Shield, With<Wren>>();
+    assert_eq!(q.single(app.world()).unwrap().charges, 0);
+}
+
+#[test]
+fn fuel_and_thrust_power_ups_set_the_engine_from_the_save() {
+    let full = PowerUps {
+        tank: 2,
+        thrust: 2,
+        shield: false,
+    };
+    let mut app = app_with_power_ups(app().world().resource::<Tuning>().clone(), full);
+    let engine = app.world().resource::<wren::WrenEngine>().0;
+    assert_eq!((engine.tank, engine.thrust), (150.0, 150.0));
+    assert_eq!(pilot(&mut app).flight.fuel, 150.0);
+}
+
+#[test]
+fn a_taken_capsule_stays_taken_after_a_lost_life_and_the_rest_come_back() {
+    let mut app = app();
+    let capsules = |app: &mut App| {
+        let mut q = app.world_mut().query::<&power_ups::Capsule>();
+        q.iter(app.world()).count()
+    };
+    assert_eq!(capsules(&mut app), 2);
+    // Take the first capsule by hand, then crash.
+    let first = app
+        .world()
+        .resource::<Cavern>()
+        .spawns
+        .iter()
+        .position(|s| s.kind.starts_with("power_up:"))
+        .unwrap();
+    app.world_mut().resource_mut::<Taken>().0[first] = true;
+    press(&mut app, &[Button::A, Button::Right]);
+    seconds(&mut app, 0.3);
+    press(&mut app, &[Button::A]);
+    for _ in 0..(8.0 / DT) as usize {
+        app.update();
+        if app.world().resource::<Log>().lost > 0 {
+            break;
+        }
+    }
+    press(&mut app, &[]);
+    seconds(&mut app, 0.2);
+    assert_eq!(app.world().resource::<Log>().lost, 1);
+    assert_eq!(capsules(&mut app), 1);
+    assert_eq!(app.world().resource::<StageScore>().misses, 1);
+}
+
+/// Stage 2 starts with what Stage 1 picked up: the autopilot still flies it
+/// with full thrust and a Shield, in short and long frames.
+#[test]
+fn the_autopilot_clears_with_every_power_up() {
+    let full = PowerUps {
+        tank: 2,
+        thrust: 2,
+        shield: true,
+    };
+    for step in [DT, 0.25] {
+        let mut session = Session::new_run(&autopilot_tuning());
+        session.cabinet = CABINET;
+        session.stage = 1;
+        session.power_ups = full.to_json();
+        let mut app = build_app(autopilot_tuning(), session, step);
+        for _ in 0..(150.0 / step) as usize {
+            app.update();
+            if app.world().resource::<Log>().cleared > 0 {
+                break;
+            }
+        }
+        let flight = pilot(&mut app).flight;
+        assert_eq!(
+            app.world().resource::<Log>().cleared,
+            1,
+            "step {step}: {flight:?}"
+        );
     }
 }

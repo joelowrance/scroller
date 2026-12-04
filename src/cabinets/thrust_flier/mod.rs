@@ -6,6 +6,8 @@
 //!   flies a Stage's route by it.
 //! - `wren.rs`: the Wren in play; `view.rs`: drawing the cavern and the
 //!   fuel gauge.
+//! - `power_ups.rs`: F, T and S, kept in the Save; `miners.rs`: Miners and
+//!   the Stage's points.
 //!
 //! The kit still runs lives, hit-stop, the Shield and the restart: a crash
 //! is a [`HeroStruck`](crate::kit::HeroStruck), and on
@@ -35,7 +37,9 @@ use crate::tuning::Tuning;
 pub mod autopilot;
 pub mod cavern;
 pub mod flight;
+pub mod miners;
 pub mod palette;
+pub mod power_ups;
 pub mod tuning;
 pub mod view;
 pub mod wren;
@@ -44,7 +48,8 @@ pub mod wren;
 mod tests;
 
 use cavern::{Cavern, CavernCamera};
-use flight::Engine;
+use miners::StageScore;
+use power_ups::{PowerUps, Taken};
 use wren::{WrenEngine, WrenLanded};
 
 /// This Cabinet's place in the Run.
@@ -106,7 +111,8 @@ fn spawn_stage(
     mut spawns: MessageWriter<SpawnRequested>,
 ) {
     let cavern = stage_cavern(session.stage);
-    let engine = Engine::base(&tuning.thrust_flier);
+    let power = PowerUps::from_session(&session.power_ups, &tuning.thrust_flier);
+    let engine = power.engine(&tuning.thrust_flier);
     let launch = cavern.pads[cavern.launch_pad()];
     let camera = CavernCamera(CavernCamera::clamped(launch.top, cavern.height()));
     commands.insert_resource(StageRun::new(timeline(&cavern)));
@@ -116,6 +122,19 @@ fn spawn_stage(
     view::spawn_gauge(&mut commands);
     wren::spawn_wren(&mut commands, &sprites, &cavern, &tuning, engine);
     request_spawns(&cavern, camera, &mut spawns);
+    let taken = Taken(vec![false; cavern.spawns.len()]);
+    power_ups::spawn_capsules(
+        &mut commands,
+        &sprites,
+        tuning.kit.capsule_frame_seconds,
+        &cavern,
+        camera,
+        &taken,
+    );
+    miners::spawn_miners(&mut commands, &sprites, &cavern);
+    commands.insert_resource(StageScore::new(&cavern));
+    commands.insert_resource(taken);
+    commands.insert_resource(power);
     commands.insert_resource(camera);
     commands.insert_resource(cavern);
 }
@@ -123,8 +142,10 @@ fn spawn_stage(
 /// Asks for everything the Stage file places, at its screen position under
 /// the camera: at the start, and again after a lost life (the kit clears
 /// enemies and pickups then). Each kind's owner spawns it with [`InCavern`].
+/// Power-up capsules are `power_ups.rs`'s own, since a taken one stays taken.
 fn request_spawns(cavern: &Cavern, camera: CavernCamera, out: &mut MessageWriter<SpawnRequested>) {
-    for s in &cavern.spawns {
+    let capsule = |kind: &str| kind.starts_with(power_ups::KIND_PREFIX);
+    for s in cavern.spawns.iter().filter(|s| !capsule(&s.kind)) {
         let at = camera.to_screen(cavern.corner(s.at.0, s.at.1));
         out.write(SpawnRequested {
             kind: s.kind.clone(),
@@ -150,6 +171,9 @@ fn end_stage(mut commands: Commands) {
     commands.remove_resource::<CavernCamera>();
     commands.remove_resource::<WrenEngine>();
     commands.remove_resource::<DrivenScroll>();
+    commands.remove_resource::<PowerUps>();
+    commands.remove_resource::<Taken>();
+    commands.remove_resource::<StageScore>();
 }
 
 pub struct ThrustFlierPlugin;
@@ -173,17 +197,42 @@ impl Plugin for ThrustFlierPlugin {
                     wren::stop_shots_at_rock
                         .after(KitSet::Move)
                         .before(KitSet::Collide),
-                    (wren::after_resolve, respawn_after_restart)
+                    (
+                        power_ups::collect,
+                        power_ups::shield_spent,
+                        wren::after_resolve,
+                        respawn_after_restart,
+                        power_ups::respawn_after_restart,
+                    )
                         .chain()
                         .after(KitSet::Resolve)
                         .before(KitSet::Effects),
-                    (view::animate, view::show_fuel).after(KitSet::Effects),
+                    (view::animate, view::show_fuel, power_ups::apply).after(KitSet::Effects),
+                    power_ups::bob.after(wren::follow).before(KitSet::Move),
                 )
                     .run_if(cabinet_is(CABINET))
                     // The Session moves to this Cabinet one frame before
                     // Cabinet 1's Stage ends; wait for this Cabinet's own.
                     .run_if(resource_exists::<Cavern>)
                     .run_if(stage_live),
+            )
+            .add_systems(
+                Update,
+                // Before the flow, which saves the score when the Stage clears.
+                miners::score
+                    .after(wren::follow)
+                    .before(crate::flow::FlowSet)
+                    .run_if(cabinet_is(CABINET))
+                    .run_if(resource_exists::<StageScore>)
+                    .run_if(stage_live),
+            )
+            .add_systems(
+                Update,
+                miners::count_misses
+                    .before(miners::score)
+                    .run_if(cabinet_is(CABINET))
+                    .run_if(resource_exists::<StageScore>)
+                    .run_if(in_state(Screen::Playing)),
             )
             .add_systems(OnExit(Screen::Playing), end_stage);
     }
