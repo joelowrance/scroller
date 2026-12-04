@@ -1,5 +1,5 @@
 //! Cabinet 3's colours by their design-doc names
-//! (`docs/cabinets/3-run-and-gun.md`, "Palette"). The palette itself is
+//! (`docs/cabinets/3-tunneler.md`, "Palette"). The palette itself is
 //! defined once, in `sprites::palette`.
 
 #![allow(dead_code)]

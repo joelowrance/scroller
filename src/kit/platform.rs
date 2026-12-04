@@ -52,7 +52,7 @@ pub struct LadderParams {
     pub jump_speed_fraction: f32,
 }
 
-/// The jump keys (`run_and_gun.jump` in Cabinet 3).
+/// The jump keys (`climber.jump` in Cabinet 4).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct JumpParams {
     pub speed: f32,

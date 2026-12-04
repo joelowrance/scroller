@@ -61,17 +61,6 @@ pub enum Exit {
     Up,
 }
 
-impl Exit {
-    /// The step that leaves the Field through this edge.
-    pub fn step(self) -> IVec2 {
-        match self {
-            Exit::Down => IVec2::Y,
-            Exit::Right => IVec2::X,
-            Exit::Up => IVec2::NEG_Y,
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Axis {
     Horizontal,
@@ -172,6 +161,9 @@ pub enum PropError {
 }
 
 #[derive(Clone, Debug)]
+// `seed`, `dens` and `cores_total` are for the enemies (#136 S3) and the
+// Gate's pips (S4).
+#[allow(dead_code)]
 pub struct Field {
     tiles: Vec<Tile>,
     pub exit: Exit,
@@ -337,6 +329,7 @@ impl Field {
     }
 
     /// Creeps and woken Sleepers walk tunnels and seams.
+    #[allow(dead_code)] // the enemies are #136 S3
     pub fn creep_can_enter(&self, at: IVec2) -> bool {
         self.tile(at) != Tile::Gate && (self.is_open(at) || self.tile(at) == Tile::Seam)
     }
@@ -361,6 +354,7 @@ impl Field {
 
     /// An Auger bores through soil only (not clay, seams or bedrock), and
     /// leaves tunnel behind. Returns whether it could.
+    #[allow(dead_code)] // the enemies are #136 S3
     pub fn bore(&mut self, at: IVec2) -> bool {
         if self.tile(at) == Tile::Soil {
             self.set(at, Tile::Tunnel);
@@ -467,6 +461,7 @@ impl Field {
             .collect()
     }
 
+    #[allow(dead_code)] // the Seeper is #136 S3
     pub fn add_puddle(&mut self, at: IVec2, seconds: f32) {
         if let Some(p) = self.puddles.iter_mut().find(|p| p.at == at) {
             p.left = p.left.max(seconds);
@@ -475,6 +470,7 @@ impl Field {
         }
     }
 
+    #[allow(dead_code)] // the Seeper is #136 S3
     pub fn puddle_at(&self, at: IVec2) -> Option<&Puddle> {
         self.puddles.iter().find(|p| p.at == at)
     }
@@ -492,6 +488,7 @@ impl Field {
 
     /// The step a Creep takes from `from` toward `to`, through tunnels and
     /// seams: the first cell of a shortest path, or `None` if there is none.
+    #[allow(dead_code)] // the enemies are #136 S3
     pub fn creep_step(&self, from: IVec2, to: IVec2) -> Option<IVec2> {
         cheapest_path(
             from,
