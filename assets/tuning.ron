@@ -232,6 +232,7 @@
     // Cabinet 2, UPDRAFT (docs/cabinets/2-thrust-flier.md).
     thrust_flier: (
         debug_autopilot: false,
+        enemy_gallery: false,
         camera: (dead_zone: 40.0, lead_seconds: 0.4, max_lead: 56.0),
         wren: (
             gravity: 45.0, thrust: 120.0, empty_thrust: 0.25, drag: 0.15,
@@ -258,7 +259,8 @@
             spitter: (hp: 3, score: 400, glow_seconds: 0.8, interval_seconds: 2.5,
                       bolt_speed: (60.0, 70.0)),
             veil: (core_hp: 3, score: 500),
-            crusher: (period_seconds: 4.0, warn_seconds: 0.6),
+            crusher: (period_seconds: 4.0, warn_seconds: 0.6, slam_seconds: 0.2,
+                  retract_seconds: 0.6),
             shale: (warn_seconds: 0.6, trigger_width: 24.0),
         ),
         score: (miner: 2000, all_miners: 5000, soft_landing: 200,

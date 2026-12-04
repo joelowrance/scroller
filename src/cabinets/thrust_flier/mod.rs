@@ -9,6 +9,7 @@
 //! - `power_ups.rs`: F, T and S, kept in the Save; `miners.rs`: Miners and
 //!   the Stage's points.
 //! - `stage_checks.rs`: tests that hold The Flue and The Sink to the doc.
+//! - `enemies/`: the Static.
 //!
 //! The kit still runs lives, hit-stop, the Shield and the restart: a crash
 //! is a [`HeroStruck`](crate::kit::HeroStruck), and on
@@ -37,6 +38,7 @@ use crate::tuning::Tuning;
 
 pub mod autopilot;
 pub mod cavern;
+pub mod enemies;
 pub mod flight;
 pub mod miners;
 pub mod palette;
@@ -78,6 +80,9 @@ pub const PACE_LANDING_SECONDS: f32 = 4.0;
 #[derive(Component, Clone, Copy, Debug, Default)]
 pub struct InCavern;
 
+/// The debug enemy gallery: every kind of the Static along one climb.
+pub(crate) const GALLERY: &str = include_str!("../../../assets/stages/2-static.ron");
+
 pub fn stage_cavern(stage: usize) -> Cavern {
     Cavern::parse(STAGES[stage.min(1)]).expect("Cabinet 2 Stage files must be valid")
 }
@@ -87,10 +92,23 @@ pub fn test_cavern() -> Cavern {
     Cavern::parse(TEST_CAVERN).expect("the test cavern must be valid")
 }
 
-/// When present, the Stage is flown in this cavern instead of its own:
-/// the test cavern in the headless tests (and, later, an enemy gallery).
+/// When present, the Stage is flown in this cavern instead of its own: the
+/// test cavern in the headless tests. The enemy gallery, when it is
+/// switched on, still wins.
 #[derive(Resource, Clone, Debug)]
 pub struct CavernOverride(pub Cavern);
+
+/// The enemy gallery when it is switched on (`?debug&gallery`), else the
+/// override if there is one, else the Session's Stage.
+pub fn cavern_for(stage: usize, tuning: &Tuning, over: Option<&CavernOverride>) -> Cavern {
+    if tuning.debug_keys && tuning.thrust_flier.enemy_gallery {
+        Cavern::parse(GALLERY).expect("Cabinet 2 enemy gallery must be valid")
+    } else if let Some(o) = over {
+        o.0.clone()
+    } else {
+        stage_cavern(stage)
+    }
+}
 
 /// Seconds a Stage should take at the reference pace.
 pub fn designed_seconds(cavern: &Cavern) -> f32 {
@@ -128,10 +146,7 @@ fn spawn_stage(
     cavern_override: Option<Res<CavernOverride>>,
     mut spawns: MessageWriter<SpawnRequested>,
 ) {
-    let cavern = match cavern_override {
-        Some(o) => o.0.clone(),
-        None => stage_cavern(session.stage),
-    };
+    let cavern = cavern_for(session.stage, &tuning, cavern_override.as_deref());
     let power = PowerUps::from_session(&session.power_ups, &tuning.thrust_flier);
     let engine = power.engine(&tuning.thrust_flier);
     let launch = cavern.pads[cavern.launch_pad()];
@@ -201,7 +216,8 @@ pub struct ThrustFlierPlugin;
 
 impl Plugin for ThrustFlierPlugin {
     fn build(&self, app: &mut App) {
-        app.add_message::<WrenLanded>()
+        app.add_plugins(enemies::StaticPlugin)
+            .add_message::<WrenLanded>()
             // Read by the 2 → 3 Transition (slice G moves it here).
             .init_resource::<crate::cabinets::vertical_shooter::WrenLastSeen>()
             .add_systems(

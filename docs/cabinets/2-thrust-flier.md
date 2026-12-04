@@ -259,6 +259,23 @@ Contact with any of them costs a life.
 | **Shale** | Loose rock on the ceiling. When the Wren passes below, it shakes for 0.6 s and falls under gravity. Can't be destroyed. | 8×8 | — | — | 2 |
 
 Crusher and Shale are rock, so they are Clay, not Volt; their dust is Steel.
+
+How they move, as built:
+
+- A **Crusher** rests in its wall for the first half of its cycle and is
+  across the passage for the second. It slams out in `slam_seconds` (0.2 s)
+  and draws back in `retract_seconds` (0.6 s), so that it is home as the
+  cycle ends. The quick slam gives the dust its meaning, and the slower
+  return gives the player time to see the gap opening. Each Crusher's
+  `depth` (tiles across the passage, default 2) and `phase` (seconds into
+  its cycle at the start, so that two Crushers can be out of step) are
+  fields of its spawn in the Stage file. A lost life restarts its clock at
+  `phase`, so the player meets the same timing at every try.
+- **Shale** falls under the Wren's own gravity (`wren.gravity`), so it
+  drops as the player expects the Wren to, and breaks to dust on the rock it
+  lands on.
+- A **Spitter** only looks for the Wren while it is on screen, so it never
+  fires from out of sight.
 Keys: `thrust_flier.enemies.<name>.<property>`, as in the proposed section.
 
 ## Power-ups
@@ -328,7 +345,8 @@ one character per 8 px tile, plus lists of placed things:
   Exit Pad, landing on every Pad; the autopilot flies it and the Stage tests
   time it. `side_passages` names the legs of it that leave the main way;
 - `vents`: gusting settings for vents that gust;
-- `spawns`: enemies, Power-ups and scenery, by tile position.
+- `spawns`: enemies, Power-ups and scenery, by tile position, with
+  per-kind fields (a Crusher's `dir`, `depth` and `phase`; see The Static).
 
 **Stage tests** (`thrust_flier/stage_checks.rs`) check that every passage on
 the route between Pads is at least 5 tiles wide (side passages to Miners and
@@ -409,7 +427,8 @@ thrust_flier: (
         spitter: (hp: 3, score: 400, glow_seconds: 0.8, interval_seconds: 2.5,
                   bolt_speed: (60.0, 70.0)),
         veil: (core_hp: 3, score: 500),
-        crusher: (period_seconds: 4.0, warn_seconds: 0.6),
+        crusher: (period_seconds: 4.0, warn_seconds: 0.6, slam_seconds: 0.2,
+                  retract_seconds: 0.6),
         shale: (warn_seconds: 0.6, trigger_width: 24.0),
     ),
     score: (miner: 2000, all_miners: 5000, soft_landing: 200,

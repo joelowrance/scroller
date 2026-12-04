@@ -31,6 +31,8 @@ pub struct Streak {
     home: Vec2,
     dir: Vec2,
     phase: f32,
+    /// The gusting vent it is in, if its vent gusts.
+    gust: Option<usize>,
 }
 
 #[derive(Component)]
@@ -128,7 +130,7 @@ pub(super) fn spawn_cavern(commands: &mut Commands, sprites: &Sprites, cavern: &
     // Every other vent tile carries a streak.
     for r in 0..cavern.rows() as i32 {
         for c in 0..COLS as i32 {
-            let Tile::Wind(wind) = cavern.tile(c, r) else {
+            let (Tile::Wind(wind) | Tile::Calm(wind)) = cavern.tile(c, r) else {
                 continue;
             };
             if (c + r) % 2 != 0 {
@@ -143,6 +145,7 @@ pub(super) fn spawn_cavern(commands: &mut Commands, sprites: &Sprites, cavern: &
                     home: corner + Vec2::new(TILE / 2.0, -TILE / 2.0),
                     dir,
                     phase: ((c * 7 + r * 3) % 8) as f32,
+                    gust: cavern.gusts.iter().position(|g| g.tiles.contains(&(c, r))),
                 },
                 sprites.sprite("c2_wind", CABINET),
                 SpriteAnimation::looping([0, 1], 0.2),
@@ -161,19 +164,31 @@ pub(super) fn place_cavern(
     root.translation.y = PLAY_CENTER_Y - camera.0;
 }
 
-/// Drifts the wind streaks, and blinks the lights of Pads not yet landed on.
+/// Drifts the wind streaks (gone while a gusting vent rests, flickering
+/// while it sputters), and blinks the lights of Pads not yet landed on.
 pub(super) fn animate(
     time: Res<Time>,
+    cavern: Res<Cavern>,
     pilot: Single<&Pilot, With<Wren>>,
-    mut streaks: Query<(&Streak, &mut Transform)>,
-    mut lights: Query<(&PadLight, &mut Visibility)>,
+    mut streaks: Query<(&Streak, &mut Transform, &mut Visibility), Without<PadLight>>,
+    mut lights: Query<(&PadLight, &mut Visibility), Without<Streak>>,
 ) {
     let now = time.elapsed_secs();
-    for (s, mut t) in &mut streaks {
+    let flicker = (now * 10.0).fract() < 0.5;
+    for (s, mut t, mut vis) in &mut streaks {
         let along = (now * STREAK_SPEED + s.phase) % TILE - TILE / 2.0;
         let at = s.home + s.dir * along;
         t.translation.x = at.x;
         t.translation.y = at.y;
+        let shown = s.gust.and_then(|i| cavern.gusts.get(i)).is_none_or(|g| {
+            // A sputter shows streaks flickering whichever way it switches.
+            if g.sputter { flicker } else { g.blowing }
+        });
+        vis.set_if_neq(if shown {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        });
     }
     let on = (now * 2.0).fract() < 0.5;
     for (light, mut vis) in &mut lights {

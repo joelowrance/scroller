@@ -15,13 +15,13 @@ use crate::flow::Paused;
 use crate::input::{Button, Controls};
 use crate::kit::{KitPlugin, StageClock};
 
-const DT: f32 = 1.0 / 60.0;
+pub(super) const DT: f32 = 1.0 / 60.0;
 
 #[derive(Resource, Default)]
-struct Log {
-    cleared: usize,
-    lost: usize,
-    points: u64,
+pub(super) struct Log {
+    pub cleared: usize,
+    pub lost: usize,
+    pub points: u64,
 }
 
 fn log(
@@ -35,7 +35,7 @@ fn log(
     log.lost += lost.read().count();
 }
 
-fn app_with(tuning: Tuning) -> App {
+pub(super) fn app_with(tuning: Tuning) -> App {
     app_stepping(tuning, DT)
 }
 
@@ -102,7 +102,7 @@ fn app() -> App {
     app_with(t)
 }
 
-fn pilot(app: &mut App) -> Pilot {
+pub(super) fn pilot(app: &mut App) -> Pilot {
     let mut q = app.world_mut().query_filtered::<&Pilot, With<Wren>>();
     q.single(app.world()).unwrap().clone()
 }
@@ -111,7 +111,7 @@ fn press(app: &mut App, buttons: &[Button]) {
     *app.world_mut().resource_mut::<Controls>() = Controls::pressing(buttons);
 }
 
-fn seconds(app: &mut App, s: f32) {
+pub(super) fn seconds(app: &mut App, s: f32) {
     for _ in 0..(s / DT).round() as usize {
         app.update();
     }
@@ -373,11 +373,19 @@ fn the_autopilot_clears_with_every_power_up() {
     }
 }
 
+/// Despawns the Static as soon as it appears.
+fn clear_the_static(mut commands: Commands, statics: Query<Entity, With<enemies::Static>>) {
+    for e in &statics {
+        commands.entity(e).despawn();
+    }
+}
+
 /// The autopilot flies The Flue and The Sink from the Launch Pad to the
 /// Exit Pad within the doc's 2:30 without losing a life, in short frames
 /// and in the long ones of a sped-up browser run; in short frames it also
-/// rescues every Miner and takes every Power-up. The Static is slice E's, so here the caverns
-/// themselves are the threat.
+/// rescues every Miner and takes every Power-up. The autopilot doesn't
+/// shoot, so the Static is cleared as it spawns: this holds the caverns
+/// themselves to the doc. The enemies are flown past in their own tests.
 #[test]
 fn the_autopilot_flies_both_stages_cleanly() {
     for stage in 0..2 {
@@ -386,6 +394,7 @@ fn the_autopilot_flies_both_stages_cleanly() {
             session.cabinet = CABINET;
             session.stage = stage;
             let mut app = build_app_in(autopilot_tuning(), session, step, None);
+            app.add_systems(PostUpdate, clear_the_static);
             let mut seconds = 0.0;
             while seconds < 150.0 && app.world().resource::<Log>().cleared == 0 {
                 app.update();
