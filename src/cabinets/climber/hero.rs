@@ -22,8 +22,9 @@ use crate::flow::Screen;
 use crate::input::{Button, Controls};
 use crate::kit::platform::{self, Body, Control, TileQuery};
 use crate::kit::{
-    Damage, DrivenScroll, Explode, Hero, HeroStruck, HitStop, Hitbox, Invulnerable, Layer, Pierce,
-    Shield, ShieldAbsorbed, StageRestarted, StageRun, combat::hero_invincible, projectile,
+    Damage, DrivenScroll, Explode, Hero, HeroStruck, HitStop, Hitbox, Invulnerable, Layer,
+    MuzzleFlash, Pierce, Shield, ShieldAbsorbed, StageRestarted, StageRun, Trail,
+    combat::hero_invincible, projectile,
 };
 use crate::sprites::Sprites;
 use crate::tuning::Tuning;
@@ -708,13 +709,15 @@ pub(super) fn fire(
     demo: Option<Res<crate::demo::Demo>>,
     power: Res<PowerUps>,
     stage: Res<StageRun>,
-    mut hero: Single<&mut Climber>,
+    mut hero: Single<(Entity, &mut Climber)>,
     shots: Query<&Layer>,
     mut sfx: MessageWriter<PlaySfx>,
+    mut flashes: MessageWriter<MuzzleFlash>,
 ) {
     let t = &tuning.climber;
     let dt = time.delta_secs();
-    let c = &mut **hero;
+    let (hero_id, c) = &mut *hero;
+    let c = &mut **c;
     c.gun_cooldown -= dt;
     let auto = demo.is_some() || (tuning.debug_keys && t.debug_autopilot);
     if c.entering || c.fell || !(auto || controls.held(Button::B)) {
@@ -745,6 +748,12 @@ pub(super) fn fire(
     } else {
         Sfx::Shot
     }));
+    // The Hero's sprite is centred half its height above the feet.
+    let centre = Vec2::new(0.0, t.hero.body.1 / 2.0);
+    flashes.write_batch(MuzzleFlash::for_volley(
+        *hero_id,
+        volley.iter().map(|s| (s.offset - centre, s.direction)),
+    ));
     for shot in volley {
         let at = feet + shot.offset;
         let mut e = commands.spawn(projectile(
@@ -759,6 +768,7 @@ pub(super) fn fire(
             Transform::from_translation(at.extend(8.0))
                 .with_rotation(Quat::from_rotation_z(shot.direction.to_angle())),
             Damage(shot.damage),
+            Trail::default(),
         ));
         if shot.pierce {
             e.insert(Pierce {

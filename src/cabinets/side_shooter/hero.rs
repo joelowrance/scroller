@@ -17,8 +17,8 @@ use crate::display::{HALF_H, HALF_W};
 use crate::flow::Screen;
 use crate::input::{Button, Controls};
 use crate::kit::{
-    Damage, Explode, Hero, HitStop, Hitbox, Hurt, Invulnerable, Layer, Shield, ShieldAbsorbed,
-    StageRestarted, TerrainHitbox, projectile,
+    Damage, Explode, Hero, HitStop, Hitbox, Hurt, Invulnerable, Layer, MuzzleFlash, Shield,
+    ShieldAbsorbed, StageRestarted, TerrainHitbox, Trail, projectile,
 };
 use crate::sprites::{SpriteAnimation, Sprites};
 use crate::tuning::Tuning;
@@ -325,12 +325,13 @@ pub(super) fn fire(
     tuning: Res<Tuning>,
     controls: Res<Controls>,
     power: Res<PowerUps>,
-    mut wren: Single<(&mut Gun, &Transform, Has<Entry>), With<Wren>>,
+    mut wren: Single<(Entity, &mut Gun, &Transform, Has<Entry>), With<Wren>>,
     shots: Query<&Layer>,
     mut sfx: MessageWriter<PlaySfx>,
+    mut flashes: MessageWriter<MuzzleFlash>,
 ) {
     let t = &tuning.side_shooter;
-    let (gun, transform, entering) = &mut *wren;
+    let (wren_id, gun, transform, entering) = &mut *wren;
     gun.cooldown -= time.delta_secs();
     if *entering || !controls.held(Button::A) {
         gun.cooldown = gun.cooldown.max(0.0);
@@ -353,6 +354,10 @@ pub(super) fn fire(
     let lance = volley.iter().any(|s| s.damage > t.shot.damage);
     sfx.write(PlaySfx(if lance { Sfx::Lance } else { Sfx::Shot }));
     let at = transform.translation.truncate();
+    flashes.write_batch(MuzzleFlash::for_volley(
+        *wren_id,
+        volley.iter().map(|s| (s.offset, s.direction)),
+    ));
     for shot in volley {
         let from = at + shot.offset;
         commands
@@ -370,6 +375,7 @@ pub(super) fn fire(
                 Transform::from_translation(from.extend(8.0))
                     .with_rotation(Quat::from_rotation_z(shot.direction.to_angle())),
                 Damage(shot.damage),
+                Trail::default(),
             ));
     }
 }

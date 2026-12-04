@@ -46,7 +46,9 @@ pub use combat::{
     Damage, EnemyDestroyed, Health, Hero, HeroStruck, HitStop, Hurt, Immune, Invulnerable, Pickup,
     PickupCollected, Pierce, ScoreValue, Shield, ShieldAbsorbed,
 };
-pub use effects::{Blast, BlastSize, Explode, Flash, ImpactFreeze, Shake, Spark};
+pub use effects::{
+    Blast, BlastSize, Explode, Flash, ImpactFreeze, MuzzleFlash, Shake, Spark, Trail,
+};
 pub use motion::{DespawnOffscreen, Lifetime, Velocity, projectile};
 pub use stage::{HitStopTimer, StageRestarted, stage_live};
 pub use timeline::{DrivenScroll, SpawnRequested, StageRun, StageTimeline};
@@ -86,6 +88,7 @@ impl Plugin for KitPlugin {
             .add_message::<Explode>()
             .add_message::<Blast>()
             .add_message::<Spark>()
+            .add_message::<MuzzleFlash>()
             .add_message::<Flash>()
             .add_message::<Shake>()
             .add_message::<Hurt>()
@@ -135,6 +138,9 @@ impl Plugin for KitPlugin {
                         effects::spawn_explosions,
                         effects::run_pending_blasts,
                         effects::spawn_sparks,
+                        effects::spawn_muzzle_flashes,
+                        effects::add_trails,
+                        effects::grow_trails,
                         effects::start_impact_freeze,
                         effects::drag_particles,
                         effects::fade_particles,
