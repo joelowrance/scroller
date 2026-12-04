@@ -69,11 +69,15 @@ impl Pan {
 
 /// A Jolt went off: S3's enemies are stunned by it.
 #[derive(Message, Clone, Debug)]
-#[allow(dead_code)]
 pub struct Jolted {
     pub from: IVec2,
     pub facing: IVec2,
     pub cells: Vec<IVec2>,
+    /// It knocked out a strut.
+    pub took_strut: bool,
+    /// Where its arc ends, in world pixels: a Jolt that takes nothing
+    /// sparks there.
+    pub arc_end: Vec2,
 }
 
 /// A span fell in: everything in `cells` is buried (S3 buries the enemies).

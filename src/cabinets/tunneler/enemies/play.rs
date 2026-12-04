@@ -204,6 +204,10 @@ pub(in crate::cabinets::tunneler) fn take_jolts(
                 });
                 sfx.write(PlaySfx(Sfx::ShellPing));
             }
+            // A Jolt that takes nothing sparks at its arc's end.
+            None if !jolt.took_strut => {
+                spark.write(Spark { at: jolt.arc_end });
+            }
             None => {}
         }
     }
