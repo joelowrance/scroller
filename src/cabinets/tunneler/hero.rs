@@ -246,6 +246,7 @@ pub(super) fn drive(
     mut score: MessageWriter<ScoreGained>,
     mut sfx: MessageWriter<PlaySfx>,
     mut jolted: MessageWriter<Jolted>,
+    enemies: Option<Res<super::enemies::play::FieldEnemies>>,
 ) {
     if under.pan.is_some() || under.leaving {
         return;
@@ -304,7 +305,12 @@ pub(super) fn drive(
     }
 
     let jolt = if auto {
-        autopilot::strut_to_spring(&under.field, digger.cell, digger.facing, &[], t).is_some()
+        // Jolt an enemy in reach ahead, or a strut with one in its span.
+        let foes = super::enemies::play::enemy_tiles(enemies.as_deref(), &under.field);
+        let ahead = jolt_cells(&under.field, digger.cell, digger.facing, t.jolt.reach);
+        ahead.iter().any(|c| foes.contains(c))
+            || autopilot::strut_to_spring(&under.field, digger.cell, digger.facing, &foes, t)
+                .is_some()
     } else {
         controls.just_pressed(Button::B)
     };

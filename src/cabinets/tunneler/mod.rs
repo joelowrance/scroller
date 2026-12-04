@@ -5,8 +5,9 @@
 //! (`underground.rs`). The Hero digs on the grid and uses Prop and Jolt
 //! (`hero.rs`); the Field is drawn by `view.rs`. The kit runs collisions,
 //! the Ward, hit-stops, restarts and the Stage clear (see `underground.rs`
-//! for how its timeline maps onto Fields). Enemies are #136's S3; S4's
-//! sprites are not drawn yet (stand-ins for now); the Stages and audio are S5.
+//! for how its timeline maps onto Fields). The enemies and the Stir are
+//! `enemies/` (brains as plain data, `enemies/play.rs` in play). The tiles
+//! still use stand-in art; the Stages and audio are S5.
 
 use bevy::prelude::*;
 
@@ -68,6 +69,7 @@ fn spawn_stage(
     hero::spawn_hero(&mut commands, t, &power, under.field.entry);
     commands.insert_resource(StageRun::new(Underground::timeline(&under.fields)));
     commands.insert_resource(DrivenScroll(0.0));
+    commands.insert_resource(enemies::play::FieldEnemies::new(&under.field, 0));
     commands.insert_resource(under);
     commands.insert_resource(power);
     commands.insert_resource(Misses::default());
@@ -134,6 +136,7 @@ fn save_power_ups(
 fn end_stage(mut commands: Commands) {
     commands.remove_resource::<PowerUps>();
     commands.remove_resource::<Underground>();
+    commands.remove_resource::<enemies::play::FieldEnemies>();
     commands.remove_resource::<DrivenScroll>();
     commands.remove_resource::<Misses>();
 }
@@ -163,14 +166,23 @@ impl Plugin for TunnelerPlugin {
                 (
                     (
                         hero::drive,
+                        enemies::play::take_jolts,
+                        enemies::play::run_enemies,
                         underground::run_field,
+                        enemies::play::bury_enemies,
+                        enemies::play::hit_the_hero,
                         underground::leave_through_gate,
                         underground::run_pan,
+                        enemies::play::follow_field,
                     )
                         .chain()
                         .after(KitSet::Timeline)
                         .before(KitSet::Move),
-                    (underground::ward_absorbed, underground::after_restart)
+                    (
+                        underground::ward_absorbed,
+                        underground::after_restart,
+                        enemies::play::send_home,
+                    )
                         .chain()
                         .after(KitSet::Resolve)
                         .before(KitSet::Effects),
@@ -180,6 +192,7 @@ impl Plugin for TunnelerPlugin {
                     // The Session can move to this Cabinet a frame before the
                     // last one's Stage ends; wait for this Cabinet's own.
                     .run_if(resource_exists::<Underground>)
+                    .run_if(resource_exists::<enemies::play::FieldEnemies>)
                     .run_if(resource_exists::<PowerUps>)
                     .run_if(stage_live),
             )
@@ -190,11 +203,14 @@ impl Plugin for TunnelerPlugin {
                     view::sync_field,
                     hero::fade_jolts,
                     hero::turn_visor,
+                    enemies::play::draw_enemies,
+                    enemies::play::fade_effects,
                 )
                     .chain()
                     .after(KitSet::Effects)
                     .run_if(cabinet_is(CABINET))
                     .run_if(resource_exists::<Underground>)
+                    .run_if(resource_exists::<enemies::play::FieldEnemies>)
                     .run_if(in_state(Screen::Playing)),
             )
             .add_systems(
