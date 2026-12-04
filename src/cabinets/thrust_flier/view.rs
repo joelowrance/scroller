@@ -5,11 +5,15 @@
 //! whole cavern with the camera. Rock uses the `c2_rock` tiles when the
 //! sprite exists (one frame per air-neighbour mask: N=1 E=2 S=4 W=8) and
 //! plain Clay blocks otherwise; Pads likewise use `c2_pad` / `c2_pad_exit`
-//! when they exist.
+//! when they exist. The Stage's far rock (its `far` sprite) sits behind
+//! the open air under the same root, scrolling at half the camera's speed
+//! ([`FarRock`]).
 
 use bevy::prelude::*;
 
-use super::cavern::{COLS, Cavern, CavernCamera, PAD_TILES, PLAY_CENTER_Y, TILE, Tile};
+use super::cavern::{
+    COLS, Cavern, CavernCamera, PAD_TILES, PLAY_CENTER_Y, PLAY_HALF_H, TILE, Tile,
+};
 use super::palette::{CLAY, FOAM, ORCHID, STEEL};
 use super::wren::{Pilot, Wren, WrenEngine};
 use super::{CABINET, tuning::ThrustFlierTuning};
@@ -42,6 +46,47 @@ pub struct FuelFill;
 const GAUGE_W: f32 = 40.0;
 /// Speed of the wind streaks, px/s.
 const STREAK_SPEED: f32 = 24.0;
+
+/// The far rock layer, a child of a cavern scene's root, holding the range
+/// of camera heights play can reach in this cavern.
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+pub struct FarRock {
+    lo: f32,
+    hi: f32,
+}
+
+/// How fast the far rock moves on screen, as a share of the cavern's speed.
+pub const FAR_PARALLAX: f32 = 0.5;
+/// Its depth under the cavern root: behind the vents' streaks and the rock.
+const FAR_Z: f32 = -0.5;
+
+impl FarRock {
+    fn new(cavern: &Cavern) -> Self {
+        Self {
+            lo: CavernCamera::clamped(f32::NEG_INFINITY, cavern.height()),
+            hi: CavernCamera::clamped(f32::INFINITY, cavern.height()),
+        }
+    }
+
+    /// The layer's height under the cavern root when the root is at
+    /// `root_y`. Within play's camera range the layer lags the rock by
+    /// [`FAR_PARALLAX`]; beyond it (a Transition scrolling the cavern
+    /// away) it holds still against the rock, so it leaves with it.
+    pub fn offset(self, root_y: f32) -> f32 {
+        let camera = (PLAY_CENTER_Y - root_y).clamp(self.lo, self.hi);
+        ((1.0 - FAR_PARALLAX) * (camera - self.lo)).round()
+    }
+
+    /// The layer's own span (bottom, top), cavern space at offset 0: just
+    /// enough to fill the play area at every camera height, so it never
+    /// shows past the cavern's ends.
+    pub fn span(self) -> (f32, f32) {
+        (
+            self.lo - PLAY_HALF_H,
+            self.lo + FAR_PARALLAX * (self.hi - self.lo) + PLAY_HALF_H,
+        )
+    }
+}
 
 /// One of a Pad's pieces (its top or a light), for the 2 → 3 Transition,
 /// which drops the Exit Pad.
@@ -114,6 +159,7 @@ pub fn spawn_cavern_scene(
     for child in children {
         commands.spawn((child, ChildOf(root)));
     }
+    spawn_far_rock(commands, sprites, cavern, root);
 
     for (i, pad) in cavern.pads.iter().enumerate() {
         let w = PAD_TILES as f32 * TILE;
@@ -179,6 +225,55 @@ pub fn spawn_cavern_scene(
         }
     }
     root
+}
+
+/// Tiles the cavern's far rock over [`FarRock::span`], under `root`.
+fn spawn_far_rock(commands: &mut Commands, sprites: &Sprites, cavern: &Cavern, root: Entity) {
+    let Some(name) = cavern.far.as_deref() else {
+        return;
+    };
+    if sprites.frame_count(name) == 0 {
+        return;
+    }
+    let size = sprites.frame_size(name).as_vec2();
+    let far = FarRock::new(cavern);
+    let (bottom, top) = far.span();
+    let layer = commands
+        .spawn((
+            far,
+            Transform::from_xyz(0.0, 0.0, FAR_Z),
+            Visibility::default(),
+            ChildOf(root),
+        ))
+        .id();
+    let rows = ((top - bottom) / size.y).ceil().max(1.0) as usize;
+    let cols = (2.0 * HALF_W / size.x).ceil().max(1.0) as usize;
+    for row in 0..rows {
+        for col in 0..cols {
+            let at = Vec2::new(
+                -HALF_W + (col as f32 + 0.5) * size.x,
+                bottom + (row as f32 + 0.5) * size.y,
+            );
+            commands.spawn((
+                sprites.sprite(name, CABINET),
+                Transform::from_translation(at.extend(0.0)),
+                ChildOf(layer),
+            ));
+        }
+    }
+}
+
+/// Keeps each far rock layer at its parallax offset under its cavern root,
+/// wherever the root went this frame (play's camera or a Transition).
+pub fn place_far_rock(
+    mut layers: Query<(&FarRock, &ChildOf, &mut Transform)>,
+    roots: Query<&Transform, Without<FarRock>>,
+) {
+    for (far, parent, mut transform) in &mut layers {
+        if let Ok(root) = roots.get(parent.parent()) {
+            transform.translation.y = far.offset(root.translation.y);
+        }
+    }
 }
 
 /// Where a cavern scene's root goes on screen under this camera.
@@ -269,4 +364,69 @@ pub(super) fn show_fuel(
     } else {
         Visibility::Inherited
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cabinets::thrust_flier::stage_cavern;
+    use crate::sprites::sprite_text;
+
+    fn cameras(far: FarRock) -> impl Iterator<Item = f32> {
+        (0..=64).map(move |i| far.lo + (far.hi - far.lo) * i as f32 / 64.0)
+    }
+
+    fn root_y(camera: f32) -> f32 {
+        scene_y(CavernCamera(camera))
+    }
+
+    #[test]
+    fn both_stages_name_far_rock_that_exists() {
+        for (stage, name) in [(0, "c2_cave_far_a"), (1, "c2_cave_far_b")] {
+            let cavern = stage_cavern(stage);
+            assert_eq!(cavern.far.as_deref(), Some(name));
+            assert!(sprite_text(name).is_some(), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_far_rock_moves_at_half_the_cavern_speed() {
+        for stage in [0, 1] {
+            let far = FarRock::new(&stage_cavern(stage));
+            let on_screen = |camera: f32| root_y(camera) + far.offset(root_y(camera));
+            for camera in cameras(far) {
+                let ahead = (camera + 40.0).min(far.hi);
+                let moved = on_screen(ahead) - on_screen(camera);
+                let want = FAR_PARALLAX * (root_y(ahead) - root_y(camera));
+                assert!((moved - want).abs() <= 1.0, "{moved} vs {want}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_far_rock_fills_the_play_area_and_stays_inside_the_cavern() {
+        for stage in [0, 1] {
+            let cavern = stage_cavern(stage);
+            let far = FarRock::new(&cavern);
+            let (bottom, top) = far.span();
+            for camera in cameras(far) {
+                let o = far.offset(root_y(camera));
+                // Cavern-space span of the layer at this camera.
+                let (low, high) = (bottom + o, top + o);
+                assert!(low <= camera - PLAY_HALF_H + 1.0, "{stage} at {camera}");
+                assert!(high >= camera + PLAY_HALF_H - 1.0, "{stage} at {camera}");
+                assert!(low >= -1.0 && high <= cavern.height() + 1.0);
+            }
+        }
+    }
+
+    #[test]
+    fn past_the_play_range_the_far_rock_holds_still_against_the_rock() {
+        let far = FarRock::new(&stage_cavern(1));
+        let bottom = far.offset(root_y(far.lo));
+        let top = far.offset(root_y(far.hi));
+        // A Transition scrolling the cavern away, up or down.
+        assert_eq!(far.offset(root_y(far.lo) + 500.0), bottom);
+        assert_eq!(far.offset(root_y(far.hi) - 500.0), top);
+    }
 }

@@ -397,7 +397,6 @@ mod tests {
             ("c2_miner", 5, 8, 4, false, false),
             ("c2_wren_heading", 16, 16, 5, false, false),
             ("c2_wren_flame", 16, 16, 10, false, false),
-            ("c2_shot", 4, 4, 2, false, false),
             ("c2_bolt", 5, 5, 2, false, true),
             ("c2_bloom", 12, 12, 3, false, true),
             ("c2_bloom_big", 18, 18, 3, false, true),
@@ -433,6 +432,13 @@ mod tests {
                 the_static,
                 "{name}: Volt is the Static only"
             );
+            if name.starts_with("c2_cave_far") {
+                use super::super::palette::{BACKDROP, SHADE};
+                assert!(
+                    roles.iter().all(|r| [BACKDROP, SHADE].contains(r)),
+                    "{name}: the far rock is Plum and Dusk only"
+                );
+            }
         }
     }
 

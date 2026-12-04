@@ -153,6 +153,9 @@ struct StageFile {
     vents: Vec<VentEntry>,
     #[serde(default)]
     spawns: Vec<CavernSpawn>,
+    /// The far rock sprite seen through the open air, if any.
+    #[serde(default)]
+    far: Option<String>,
 }
 
 /// A Pad in cavern space.
@@ -199,6 +202,8 @@ pub struct Cavern {
     pub spawns: Vec<CavernSpawn>,
     /// The vents that gust; the slice E air system switches them.
     pub gusts: Vec<Gust>,
+    /// The far rock sprite behind the open air (`view.rs`), if any.
+    pub far: Option<String>,
 }
 
 impl Cavern {
@@ -229,6 +234,7 @@ impl Cavern {
             side_passages: file.side_passages,
             spawns: file.spawns,
             gusts: Vec::new(),
+            far: file.far,
         };
         for entry in &file.pads {
             for c in entry.col..entry.col + PAD_TILES {

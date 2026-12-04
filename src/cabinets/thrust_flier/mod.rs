@@ -238,6 +238,11 @@ impl Plugin for ThrustFlierPlugin {
         app.add_plugins(enemies::StaticPlugin)
             .add_message::<WrenLanded>()
             .init_resource::<WrenLastSeen>()
+            // Any screen: the Cabinet Transitions draw caverns too.
+            .add_systems(
+                PostUpdate,
+                view::place_far_rock.before(bevy::transform::TransformSystems::Propagate),
+            )
             .add_systems(
                 OnEnter(Screen::Playing),
                 spawn_stage.run_if(cabinet_is(CABINET)),
