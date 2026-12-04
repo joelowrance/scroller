@@ -2,7 +2,7 @@
 //! (`docs/cabinets/2-thrust-flier.md`, "Palette"). The palette itself is
 //! defined once, in `sprites::palette`.
 
-// Later slices (Miners, the Static, the art) use the rest.
+// All eight colours are named, whether or not the code uses each one.
 #![allow(dead_code)]
 
 use bevy::prelude::Color;

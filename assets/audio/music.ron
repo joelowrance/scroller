@@ -478,8 +478,8 @@
     ),
 
     // "The Flue" (Cabinet 2, Stage 1): original. E Lydian, 120 BPM, airy and rising,
-    // quieter than a shooter track. Rename in slice H of #135; the variant name is the old track's.
-    Cloudline: (
+    // quieter than a shooter track.
+    Flue: (
         bpm: 120,
         rows_per_beat: 4,
         channels: [
@@ -569,8 +569,8 @@
     ),
 
     // "The Sink" (Cabinet 2, Stage 2): original. D Phrygian, 100 BPM, low and heavy.
-    // The percussion thickens in "The Sink, Depths" below. Rename in slice H of #135.
-    OuterYard: (
+    // The percussion thickens in "The Sink, Depths" below.
+    Sink: (
         bpm: 100,
         rows_per_beat: 4,
         channels: [
@@ -674,8 +674,8 @@
     ),
 
     // "The Sink, Depths" (Cabinet 2, Stage 2, toward the bottom): original. The Sink
-    // with its percussion at its thickest, 100 BPM. Rename in slice H of #135.
-    OuterYardAlarm: (
+    // with its percussion at its thickest, 100 BPM.
+    SinkDepths: (
         bpm: 100,
         rows_per_beat: 4,
         channels: [

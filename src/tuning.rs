@@ -11,7 +11,6 @@ use crate::cabinets::climber::tuning::ClimberTuning;
 use crate::cabinets::side_shooter::tuning::SideShooterTuning;
 use crate::cabinets::thrust_flier::tuning::ThrustFlierTuning;
 use crate::cabinets::tunneler::tuning::TunnelerTuning;
-use crate::cabinets::vertical_shooter::tuning::VerticalShooterTuning;
 use crate::presentation::PresentationTuning;
 
 const EMBEDDED: &str = include_str!("../assets/tuning.ron");
@@ -45,7 +44,6 @@ pub struct Tuning {
     pub presentation: PresentationTuning,
     pub placeholder: PlaceholderTuning,
     pub side_shooter: SideShooterTuning,
-    pub vertical_shooter: VerticalShooterTuning,
     pub thrust_flier: ThrustFlierTuning,
     pub tunneler: TunnelerTuning,
     pub climber: ClimberTuning,
@@ -194,7 +192,6 @@ impl Default for Tuning {
             presentation: PresentationTuning::default(),
             placeholder: PlaceholderTuning::default(),
             side_shooter: SideShooterTuning::default(),
-            vertical_shooter: VerticalShooterTuning::default(),
             thrust_flier: ThrustFlierTuning::default(),
             tunneler: TunnelerTuning::default(),
             climber: ClimberTuning::default(),
@@ -265,7 +262,6 @@ impl Tuning {
                 "gallery" => {
                     let on = value != "0" && value != "false";
                     self.side_shooter.enemy_gallery = on;
-                    self.vertical_shooter.enemy_gallery = on;
                     self.thrust_flier.enemy_gallery = on;
                     self.climber.enemy_gallery = on;
                     self.tunneler.enemy_gallery = on;
