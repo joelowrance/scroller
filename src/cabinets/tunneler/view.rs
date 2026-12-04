@@ -1,53 +1,194 @@
-//! Drawing the Field: one sprite per tile plus a small mark for what it
-//! holds, the struts and the Power-up capsules, and the pan between Fields.
-//!
-//! Stand-in art in the Cabinet's colours (`docs/cabinets/3-tunneler.md`,
-//! "Palette"); the art slice (S4) swaps in the sprite files.
+//! Drawing the Field from the sprite files (`docs/cabinets/3-tunneler.md`,
+//! "Sprites"): each cell's ground, what it holds, the marks along strut
+//! spans, the struts, the Gate and its pips, cave-ins, the props left on the
+//! rule line, Field 1-1's wreck, and the pan between Fields.
+
+use std::collections::HashMap;
 
 use bevy::prelude::*;
 
-use super::field::{Axis, Field, TILE, Tile, cell_center};
-use super::palette::{BARK, ICE, IRON, OCHRE, SPROUT};
-use super::underground::Underground;
+use super::field::{Axis, Field, ORIGIN, Tile, cell_center};
+use super::underground::{CaveInFell, Underground};
 use crate::flow::Screen;
 use crate::kit::capsule_visual;
-use crate::sprites::Sprites;
+use crate::sprites::{SpriteAnimation, Sprites};
 use crate::tuning::Tuning;
+
+const CABINET: usize = super::CABINET;
+/// How long the Gate shows its opening flash.
+const GATE_FLASH_SECONDS: f32 = 0.3;
+/// Seconds per frame of the slow core glint and the looping dust.
+const GLINT_SECONDS: f32 = 0.6;
+const DUST_SECONDS: f32 = 0.1;
+/// The cave-in's three frames play over this long (`c3_cavein`).
+const CAVE_IN_SECONDS: f32 = 0.2;
+/// Where the wreck sits on Field 1-1's shaft floor: its centre, with its
+/// bottom on the soil under the three `~` rows (y = 56), on the right.
+pub const WRECK_CENTRE: Vec2 = Vec2::new(104.0, 69.0);
+/// The flame over the wreck's burning tail, from the wreck's centre.
+const FLAME_OFFSET: Vec2 = Vec2::new(-18.0, 9.0);
+
+/// One frame of one sprite file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Frame(pub &'static str, pub usize);
 
 /// Holds everything drawn for one Field, so a pan can slide it.
 #[derive(Component)]
 pub struct FieldRoot(pub usize);
 
-#[derive(Component)]
-pub struct CellView(pub IVec2);
+/// What a cell layer draws: its ground, what the tile holds (a seam's
+/// veins, a core), or the mark of the span over it (cracks, falling dust).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Part {
+    Ground,
+    Item,
+    Span,
+}
 
-/// The small mark on a tile: a core, a seam's flecks, clay streaks.
 #[derive(Component)]
-pub struct CellMark;
+pub(super) struct CellLayer {
+    at: IVec2,
+    part: Part,
+    shown: Option<Frame>,
+}
 
 #[derive(Component)]
-pub struct StrutView(pub IVec2);
+pub(super) struct StrutView {
+    at: IVec2,
+    frame: usize,
+}
 
 #[derive(Component)]
-pub struct CapsuleView(pub IVec2);
+pub(super) struct CapsuleView(IVec2);
 
-/// A tile's colour, and its mark's colour and size if it has one.
-pub fn look(field: &Field, at: IVec2) -> (Color, Option<(Color, Vec2)>) {
+/// The `n`th of the Gate's pips, one per core.
+#[derive(Component)]
+pub(super) struct GatePip(u32);
+
+#[derive(Component)]
+pub(super) struct PropTick;
+
+#[derive(Component)]
+pub(super) struct CaveInDust;
+
+/// The Gate's opening flash, per Field.
+#[derive(Default)]
+pub(super) struct GateFlash {
+    index: usize,
+    was_open: bool,
+    left: f32,
+}
+
+/// Bit set for each neighbour (N=1 E=2 S=4 W=8) where `hit` holds: the
+/// frame of the 16-frame tile sprites.
+pub fn mask(at: IVec2, hit: impl Fn(IVec2) -> bool) -> usize {
+    [
+        (IVec2::NEG_Y, 1),
+        (IVec2::X, 2),
+        (IVec2::Y, 4),
+        (IVec2::NEG_X, 8),
+    ]
+    .into_iter()
+    .filter(|(d, _)| hit(at + *d))
+    .map(|(_, bit)| bit)
+    .sum()
+}
+
+/// The cell's ground. Tunnels draw nothing (the backdrop shows); the Gate
+/// is drawn at `gate_frame` (0 closed, 1 flash, 2 open).
+pub fn ground(field: &Field, at: IVec2, gate_frame: usize) -> Option<Frame> {
+    let open = |n| field.is_open(n);
     match field.tile(at) {
-        Tile::Tunnel => (Color::NONE, None),
-        Tile::Shaft => (BARK.with_alpha(0.35), None),
-        Tile::Soil => (OCHRE, None),
-        Tile::Clay => (BARK, Some((OCHRE, Vec2::new(10.0, 2.0)))),
-        Tile::Seam => (OCHRE, Some((ICE, Vec2::new(12.0, 1.0)))),
-        Tile::Rubble => (BARK.mix(&OCHRE, 0.5), None),
-        Tile::Bedrock => (IRON, None),
-        Tile::Core => (OCHRE, Some((SPROUT, Vec2::new(8.0, 8.0)))),
-        Tile::PowerUp(_) => (OCHRE, None),
-        Tile::Gate => {
-            let pip = if field.gate_open() { SPROUT } else { ICE };
-            (IRON, Some((pip, Vec2::new(10.0, 4.0))))
+        Tile::Tunnel => None,
+        Tile::Shaft => {
+            // The shaft's rock faces are where it meets the Field's edge.
+            let wall = |n| !Field::in_bounds(n);
+            let frame = if wall(at + IVec2::NEG_X) {
+                1
+            } else if wall(at + IVec2::X) {
+                2
+            } else {
+                0
+            };
+            Some(Frame("c3_shaft", frame))
+        }
+        Tile::Soil | Tile::Seam | Tile::Core | Tile::PowerUp(_) => {
+            Some(Frame("c3_soil", mask(at, open)))
+        }
+        Tile::Clay => Some(Frame("c3_clay", mask(at, open))),
+        Tile::Rubble => Some(Frame("c3_rubble", mask(at, open))),
+        Tile::Bedrock => Some(Frame("c3_bedrock", ((at.x + at.y) % 2) as usize)),
+        Tile::Gate => Some(Frame("c3_gate", gate_frame)),
+    }
+}
+
+/// What the tile holds over its ground: a seam's veins (joined to the
+/// seams beside it) or a core at glint frame `glint`.
+pub fn item(field: &Field, at: IVec2, glint: usize) -> Option<Frame> {
+    match field.tile(at) {
+        Tile::Seam => Some(Frame("c3_seam", mask(at, |n| field.tile(n) == Tile::Seam))),
+        Tile::Core => Some(Frame("c3_core", glint)),
+        _ => None,
+    }
+}
+
+/// The marks along the struts' spans: cracks over the open cells a
+/// standing strut holds up, so the player sees where a cave-in would fall,
+/// and falling dust over every cell of a rumbling one.
+pub fn span_marks(field: &Field, reach: u32, dust: usize) -> HashMap<IVec2, Frame> {
+    let mut marks = HashMap::new();
+    for strut in field.struts.iter().filter(|s| s.rumble.is_none()) {
+        let crack = match strut.axis {
+            Axis::Horizontal => 0,
+            Axis::Vertical => 1,
+        };
+        for at in field.span(strut, reach) {
+            if at != strut.at {
+                marks.insert(at, Frame("c3_crack", crack));
+            }
         }
     }
+    for at in field.rumbling_cells(reach) {
+        marks.insert(at, Frame("c3_dustfall", dust));
+    }
+    marks
+}
+
+/// The `c3_timber` frame: 0 `=`, 1 `H`, 2–3 the same knocked loose.
+fn timber_frame(axis: Axis, rumbling: bool) -> usize {
+    let base = match axis {
+        Axis::Horizontal => 0,
+        Axis::Vertical => 1,
+    };
+    base + if rumbling { 2 } else { 0 }
+}
+
+/// The Gate's pips sit in its plate in a 3×3 grid, row by row; this is pip
+/// `n`'s centre from the tile's centre.
+fn pip_offset(n: u32) -> Vec2 {
+    let corner = |i: u32| 2.0 + 4.0 * i as f32 + 1.5;
+    Vec2::new(corner(n % 3) - 8.0, 8.0 - corner(n / 3))
+}
+
+/// Puts `frame` on `sprite` (or hides it), only when it changed.
+fn show(
+    sprites: &Sprites,
+    shown: &mut Option<Frame>,
+    want: Option<Frame>,
+    sprite: &mut Sprite,
+    visibility: &mut Visibility,
+) {
+    if *shown == want {
+        return;
+    }
+    match want {
+        Some(Frame(name, frame)) => {
+            *sprite = sprites.frame(name, CABINET, frame);
+            *visibility = Visibility::Inherited;
+        }
+        None => *visibility = Visibility::Hidden,
+    }
+    *shown = want;
 }
 
 /// Spawns the view of `field` at `offset`, tagged with its index.
@@ -67,27 +208,33 @@ pub fn spawn_field(
             DespawnOnExit(Screen::Playing),
         ))
         .id();
+    let gate_frame = if field.gate_open() { 2 } else { 0 };
+    let marks = span_marks(field, tuning.tunneler.strut.reach_tiles, 0);
     for at in Field::cells() {
-        let (base, mark) = look(field, at);
         let centre = cell_center(at);
-        let (mark_color, mark_size) = mark.unwrap_or((Color::NONE, Vec2::ONE));
-        commands.spawn((
-            CellView(at),
-            Sprite::from_color(base, Vec2::splat(TILE)),
-            Transform::from_xyz(centre.x, centre.y, 0.0),
-            ChildOf(root),
-            children![(
-                CellMark,
-                Sprite::from_color(mark_color, mark_size),
-                Transform::from_xyz(0.0, 0.0, 0.1),
-            )],
-        ));
+        for (part, z, want) in [
+            (Part::Ground, 0.0, ground(field, at, gate_frame)),
+            (Part::Item, 0.1, item(field, at, 0)),
+            (Part::Span, 0.2, marks.get(&at).copied()),
+        ] {
+            let mut sprite = Sprite::default();
+            let mut visibility = Visibility::Hidden;
+            let mut shown = None;
+            show(sprites, &mut shown, want, &mut sprite, &mut visibility);
+            commands.spawn((
+                CellLayer { at, part, shown },
+                sprite,
+                visibility,
+                Transform::from_xyz(centre.x, centre.y, z),
+                ChildOf(root),
+            ));
+        }
         if let Tile::PowerUp(kind) = field.tile(at) {
             commands.spawn((
                 CapsuleView(at),
                 capsule_visual(
                     sprites,
-                    super::CABINET,
+                    CABINET,
                     kind.letter(),
                     tuning.kit.capsule_frame_seconds,
                 ),
@@ -96,94 +243,169 @@ pub fn spawn_field(
             ));
         }
     }
+
+    let gate = cell_center(field.gate);
+    let taken = field.cores_total - field.cores_left;
+    for n in 0..field.cores_total {
+        let at = gate + pip_offset(n);
+        commands.spawn((
+            GatePip(n),
+            sprites.frame("c3_pip", CABINET, usize::from(n < taken)),
+            Transform::from_xyz(at.x, at.y, 0.15),
+            ChildOf(root),
+        ));
+    }
+
+    for strut in &field.struts {
+        spawn_strut(commands, sprites, root, strut.at, strut.axis);
+    }
+
+    if Field::cells().any(|at| field.tile(at) == Tile::Shaft) {
+        commands.spawn((
+            sprites.sprite("c3_wreck", CABINET),
+            SpriteAnimation::looping([0, 1], 0.25),
+            Transform::from_xyz(WRECK_CENTRE.x, WRECK_CENTRE.y, 0.05),
+            ChildOf(root),
+        ));
+        let flame = WRECK_CENTRE + FLAME_OFFSET;
+        commands.spawn((
+            sprites.sprite("c3_flame", CABINET),
+            SpriteAnimation::looping([0, 1, 2], 0.1),
+            Transform::from_xyz(flame.x, flame.y, 0.5),
+            ChildOf(root),
+        ));
+    }
 }
 
-fn strut_sprite(axis: Axis) -> Sprite {
-    // A post holds up a span along a horizontal tunnel; a beam a vertical one.
-    let size = match axis {
-        Axis::Horizontal => Vec2::new(4.0, 14.0),
-        Axis::Vertical => Vec2::new(14.0, 4.0),
-    };
-    Sprite::from_color(OCHRE, size)
+fn spawn_strut(commands: &mut Commands, sprites: &Sprites, root: Entity, at: IVec2, axis: Axis) {
+    let centre = cell_center(at);
+    let frame = timber_frame(axis, false);
+    commands.spawn((
+        StrutView { at, frame },
+        sprites.frame("c3_timber", CABINET, frame),
+        Transform::from_xyz(centre.x, centre.y, 0.4),
+        ChildOf(root),
+    ));
 }
 
 /// Brings the current Field's view in step with the Field: tiles, marks,
-/// rumbling spans, struts and capsules.
-#[allow(clippy::type_complexity)]
+/// spans, struts, the Gate and its pips, and capsules.
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 pub(super) fn sync_field(
     mut commands: Commands,
     time: Res<Time>,
+    sprites: Res<Sprites>,
     tuning: Res<Tuning>,
     under: Res<Underground>,
+    mut flash: Local<GateFlash>,
     roots: Query<(Entity, &FieldRoot)>,
-    mut cells: Query<(&CellView, &mut Sprite, &Children, &ChildOf), Without<CellMark>>,
-    mut marks: Query<&mut Sprite, (With<CellMark>, Without<CellView>)>,
-    mut struts: Query<(Entity, &StrutView, &mut Transform, &ChildOf)>,
+    mut cells: Query<(&mut CellLayer, &mut Sprite, &mut Visibility, &ChildOf)>,
+    mut struts: Query<
+        (
+            Entity,
+            &mut StrutView,
+            &mut Sprite,
+            &mut Transform,
+            &ChildOf,
+        ),
+        Without<CellLayer>,
+    >,
+    mut pips: Query<
+        (&GatePip, &mut Sprite, &mut Visibility, &ChildOf),
+        (Without<CellLayer>, Without<StrutView>),
+    >,
     capsules: Query<(Entity, &CapsuleView, &ChildOf)>,
 ) {
     let Some((root, _)) = roots.iter().find(|(_, r)| r.0 == under.index) else {
         return;
     };
     let field = &under.field;
-    let reach = tuning.tunneler.strut.reach_tiles;
-    let rumbling = field.rumbling_cells(reach);
-    let flicker = 0.45 + 0.2 * (time.elapsed_secs() * 30.0).sin();
-    for (cell, mut sprite, children, parent) in &mut cells {
+    let now = time.elapsed_secs();
+
+    // The Gate flashes as it opens, then stands open.
+    if flash.index != under.index {
+        *flash = GateFlash {
+            index: under.index,
+            was_open: field.gate_open(),
+            left: 0.0,
+        };
+    }
+    if field.gate_open() && !flash.was_open {
+        flash.left = GATE_FLASH_SECONDS;
+    }
+    flash.was_open = field.gate_open();
+    flash.left = (flash.left - time.delta_secs()).max(0.0);
+    let gate_frame = match (field.gate_open(), flash.left > 0.0) {
+        (false, _) => 0,
+        (true, true) => 1,
+        (true, false) => 2,
+    };
+
+    let glint = (now / GLINT_SECONDS) as usize % 2;
+    let dust = (now / DUST_SECONDS) as usize % 3;
+    let marks = span_marks(field, tuning.tunneler.strut.reach_tiles, dust);
+    for (mut layer, mut sprite, mut visibility, parent) in &mut cells {
         if parent.parent() != root {
             continue;
         }
-        let (mut base, mark) = look(field, cell.0);
-        if rumbling.contains(&cell.0) {
-            base = BARK.with_alpha(flicker);
+        let want = match layer.part {
+            Part::Ground => ground(field, layer.at, gate_frame),
+            Part::Item => item(field, layer.at, glint),
+            Part::Span => marks.get(&layer.at).copied(),
+        };
+        show(
+            &sprites,
+            &mut layer.shown,
+            want,
+            &mut sprite,
+            &mut visibility,
+        );
+    }
+
+    let taken = field.cores_total - field.cores_left;
+    for (pip, mut sprite, mut visibility, parent) in &mut pips {
+        if parent.parent() != root {
+            continue;
         }
-        if sprite.color != base {
-            sprite.color = base;
+        let frame = usize::from(pip.0 < taken);
+        if let Some(atlas) = &mut sprite.texture_atlas
+            && atlas.index != frame
+        {
+            atlas.index = frame;
         }
-        let (color, size) = mark.unwrap_or((Color::NONE, Vec2::ONE));
-        for &child in children {
-            if let Ok(mut m) = marks.get_mut(child)
-                && (m.color != color || m.custom_size != Some(size))
-            {
-                m.color = color;
-                m.custom_size = Some(size);
-            }
-        }
+        // The open Gate is a hole: its plate and pips are gone.
+        visibility.set_if_neq(if gate_frame == 2 {
+            Visibility::Hidden
+        } else {
+            Visibility::Inherited
+        });
     }
 
     // Struts: drop the gone, add the new, shake the rumbling.
-    for (e, view, mut transform, parent) in &mut struts {
+    for (e, mut view, mut sprite, mut transform, parent) in &mut struts {
         if parent.parent() != root {
             continue;
         }
-        match field.strut_at(view.0) {
+        match field.strut_at(view.at) {
             None => commands.entity(e).despawn(),
             Some(strut) => {
-                let centre = cell_center(strut.at);
-                let shake = if strut.rumble.is_some() {
-                    (time.elapsed_secs() * 70.0).sin()
-                } else {
-                    0.0
-                };
-                transform.translation.x = centre.x + shake;
+                let rumbling = strut.rumble.is_some();
+                let frame = timber_frame(strut.axis, rumbling);
+                if view.frame != frame {
+                    view.frame = frame;
+                    *sprite = sprites.frame("c3_timber", CABINET, frame);
+                }
+                let shake = if rumbling { (now * 70.0).sin() } else { 0.0 };
+                transform.translation.x = cell_center(strut.at).x + shake;
             }
         }
     }
     for strut in &field.struts {
         let drawn = struts
             .iter()
-            .any(|(_, v, _, p)| v.0 == strut.at && p.parent() == root);
+            .any(|(_, v, _, _, p)| v.at == strut.at && p.parent() == root);
         if !drawn {
-            let centre = cell_center(strut.at);
-            commands.spawn((
-                StrutView(strut.at),
-                strut_sprite(strut.axis),
-                Transform::from_xyz(centre.x, centre.y, 0.4),
-                ChildOf(root),
-                children![(
-                    Sprite::from_color(IRON, Vec2::new(6.0, 3.0)),
-                    Transform::from_xyz(0.0, 0.0, 0.1),
-                )],
-            ));
+            spawn_strut(&mut commands, &sprites, root, strut.at, strut.axis);
         }
     }
 
@@ -191,6 +413,63 @@ pub(super) fn sync_field(
         if parent.parent() == root && !matches!(field.tile(view.0), Tile::PowerUp(_)) {
             commands.entity(e).despawn();
         }
+    }
+}
+
+/// A span falls in: each of its cells plays `c3_cavein` once over the new
+/// rubble.
+pub(super) fn show_cave_ins(
+    mut commands: Commands,
+    sprites: Res<Sprites>,
+    under: Res<Underground>,
+    mut fell: MessageReader<CaveInFell>,
+    roots: Query<(Entity, &FieldRoot)>,
+    dust: Query<(Entity, &SpriteAnimation), With<CaveInDust>>,
+) {
+    for (e, animation) in &dust {
+        if animation.finished() {
+            commands.entity(e).despawn();
+        }
+    }
+    let Some((root, _)) = roots.iter().find(|(_, r)| r.0 == under.index) else {
+        fell.clear();
+        return;
+    };
+    for cave in fell.read() {
+        for &at in &cave.cells {
+            let centre = cell_center(at);
+            commands.spawn((
+                CaveInDust,
+                sprites.sprite("c3_cavein", CABINET),
+                SpriteAnimation::once([0, 1, 2], CAVE_IN_SECONDS / 3.0),
+                Transform::from_xyz(centre.x, centre.y, 0.25),
+                ChildOf(root),
+            ));
+        }
+    }
+}
+
+/// The props left, as ticks along the rule line over the Field.
+pub(super) fn show_props_left(
+    mut commands: Commands,
+    sprites: Res<Sprites>,
+    under: Res<Underground>,
+    ticks: Query<Entity, With<PropTick>>,
+) {
+    let have = ticks.iter().count() as u32;
+    if have == under.props_left {
+        return;
+    }
+    for e in &ticks {
+        commands.entity(e).despawn();
+    }
+    for n in 0..under.props_left {
+        commands.spawn((
+            PropTick,
+            sprites.sprite("c3_prop_tick", CABINET),
+            Transform::from_xyz(ORIGIN.x + 4.5 + 5.0 * n as f32, ORIGIN.y + 2.0, 2.0),
+            DespawnOnExit(Screen::Playing),
+        ));
     }
 }
 
@@ -229,5 +508,82 @@ pub(super) fn follow_pan(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cabinets::tunneler::field::Exit;
+    use crate::cabinets::tunneler::field::FieldSpec;
+
+    fn field(rows: &[&str]) -> Field {
+        let mut rows: Vec<String> = rows.iter().map(|r| format!("{r:.<20}")).collect();
+        while rows.len() < 13 {
+            rows.push(".".repeat(20));
+        }
+        rows.push(format!("{:#<20}", "G"));
+        Field::parse(&FieldSpec {
+            name: "test".into(),
+            exit: Exit::Down,
+            par: 40.0,
+            seed: 1,
+            rows,
+        })
+        .expect("test field parses")
+    }
+
+    #[test]
+    fn soil_frames_are_the_open_neighbour_mask() {
+        let f = field(&[".....", ". E .", "....."]);
+        // North of the entry: tunnel below it only.
+        assert_eq!(ground(&f, IVec2::new(2, 0), 0), Some(Frame("c3_soil", 4)));
+        // Between two tunnels, east and west.
+        assert_eq!(ground(&f, IVec2::new(2, 1), 0), None);
+        assert_eq!(ground(&f, IVec2::new(0, 1), 0), Some(Frame("c3_soil", 2)));
+        // Buried.
+        assert_eq!(ground(&f, IVec2::new(10, 5), 0), Some(Frame("c3_soil", 0)));
+    }
+
+    #[test]
+    fn seams_join_their_neighbours_and_cores_glint() {
+        let f = field(&["E", ".%%%.", "..*.."]);
+        assert_eq!(item(&f, IVec2::new(2, 1), 0), Some(Frame("c3_seam", 2 | 8)));
+        assert_eq!(item(&f, IVec2::new(1, 1), 0), Some(Frame("c3_seam", 2)));
+        assert_eq!(item(&f, IVec2::new(2, 2), 1), Some(Frame("c3_core", 1)));
+        assert_eq!(item(&f, IVec2::new(0, 2), 0), None);
+    }
+
+    #[test]
+    fn spans_crack_then_dust_while_rumbling() {
+        let mut f = field(&["E", ".", ".  =  ."]);
+        let strut = IVec2::new(3, 2);
+        let marks = span_marks(&f, 2, 0);
+        assert_eq!(marks.get(&IVec2::new(1, 2)), Some(&Frame("c3_crack", 0)));
+        assert_eq!(marks.get(&IVec2::new(5, 2)), Some(&Frame("c3_crack", 0)));
+        assert_eq!(marks.get(&strut), None);
+        assert!(f.knock_out(strut, 0.8));
+        let marks = span_marks(&f, 2, 2);
+        assert_eq!(marks.get(&strut), Some(&Frame("c3_dustfall", 2)));
+        assert_eq!(marks.len(), 5);
+    }
+
+    #[test]
+    fn shaft_walls_sit_at_the_shaft_edges() {
+        let f = field(&["~~~~~~~~~~~~~~~~~~~~", "~~E~~~~~~~~~~~~~~~~~"]);
+        assert_eq!(ground(&f, IVec2::new(0, 0), 0), Some(Frame("c3_shaft", 1)));
+        // Beside the entry's tunnel tile the shaft stays open.
+        assert_eq!(ground(&f, IVec2::new(1, 1), 0), Some(Frame("c3_shaft", 0)));
+        assert_eq!(ground(&f, IVec2::new(3, 1), 0), Some(Frame("c3_shaft", 0)));
+        assert_eq!(ground(&f, IVec2::new(19, 0), 0), Some(Frame("c3_shaft", 2)));
+        assert_eq!(ground(&f, IVec2::new(7, 1), 0), Some(Frame("c3_shaft", 0)));
+    }
+
+    #[test]
+    fn pips_fill_the_plate_row_by_row() {
+        assert_eq!(pip_offset(0), Vec2::new(-4.5, 4.5));
+        assert_eq!(pip_offset(2), Vec2::new(3.5, 4.5));
+        assert_eq!(pip_offset(4), Vec2::new(-0.5, 0.5));
+        assert_eq!(pip_offset(8), Vec2::new(3.5, -3.5));
     }
 }

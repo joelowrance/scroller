@@ -216,6 +216,8 @@ impl Plugin for TunnelerPlugin {
                 (
                     view::follow_pan,
                     view::sync_field,
+                    view::show_cave_ins,
+                    view::show_props_left,
                     hero::fade_jolts,
                     hero::turn_visor,
                     enemies::play::draw_enemies,
