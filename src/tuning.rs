@@ -238,6 +238,7 @@ impl Tuning {
                     self.side_shooter.enemy_gallery = on;
                     self.vertical_shooter.enemy_gallery = on;
                     self.climber.enemy_gallery = on;
+                    self.tunneler.enemy_gallery = on;
                 }
                 "autopilot" => {
                     let on = value != "0" && value != "false";

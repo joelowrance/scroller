@@ -37,6 +37,10 @@ tuning_struct!(TunnelerTuning {
     /// Debug (needs `debug_keys`): the Hero plays by itself.
     /// `?autopilot` on the web URL sets it too.
     debug_autopilot: bool = false,
+    /// Debug (needs `debug_keys`): play the enemy gallery
+    /// (`assets/stages/3-gallery.ron`) instead of the Stage. `?gallery` on
+    /// the web URL sets it too.
+    enemy_gallery: bool = false,
 });
 
 tuning_struct!(FieldTuning {

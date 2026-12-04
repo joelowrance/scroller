@@ -283,6 +283,7 @@
         score: (core: 250, field_clear: 1000, par_bonus: 50,
                 maxed_power_up: 1000, stage_clear: 3000, no_miss: 5000),
         debug_autopilot: false,
+        enemy_gallery: false,
     ),
     // Cabinet 4: HIGHWIRE (docs/cabinets/4-climber.md).
     climber: (

@@ -1,24 +1,29 @@
-// Plays Cabinet 1's debug enemy gallery in headless Chromium and screenshots
-// each enemy type, for review. Not part of the smoke test.
-// Usage: node gallery.mjs <base-url> <screenshot-dir>
+// Plays a Cabinet's debug enemy gallery in headless Chromium and screenshots
+// each enemy type, for review. Not part of the smoke test. Cabinet 1 is the
+// default; Cabinet 3 (UNDERFIELD) is reached by clearing the Stages before it
+// with the developer key C, as tests/web/stages.mjs does.
+// Usage: node gallery.mjs <base-url> <screenshot-dir> [cabinet 1|3]
 // Normally run through scripts/gallery-web.sh.
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
-const [base, out] = process.argv.slice(2);
-if (!base || !out) {
-  console.error("usage: node gallery.mjs <base-url> <screenshot-dir>");
+const [base, out, cabinetArg = "1"] = process.argv.slice(2);
+const cabinet = Number(cabinetArg);
+if (!base || !out || ![1, 3].includes(cabinet)) {
+  console.error("usage: node gallery.mjs <base-url> <screenshot-dir> [cabinet 1|3]");
   process.exit(2);
 }
 await mkdir(out, { recursive: true });
 
-// Game seconds run twice as fast as real ones.
-const SCALE = 2;
+// Cabinet 1: game seconds run twice as fast as real ones, timed by the wall
+// clock. Cabinet 3 runs at normal speed and is timed by the game's own Stage
+// clock (`scroller.debug.stage`), since its moments are close together.
+const SCALE = cabinet === 1 ? 2 : 1;
 const url = `${base}?debug&gallery&invincible&time_scale=${SCALE}`;
 
 // When to look, in game seconds after the Stage starts (see
 // assets/stages/1-gallery.ron, which scrolls 30 px per second).
-const moments = [
+const moments1 = [
   [3.0, "skiff-v-peeling"],
   [13.5, "gull-snake"],
   [27.5, "bellbuoys-ringing"],
@@ -33,6 +38,23 @@ const moments = [
   [96.0, "arc-gate"],
   [102.8, "gulls-firing"],
 ];
+
+// Cabinet 3 (see assets/stages/3-gallery.ron; the times are what
+// `the_gallery_shows_each_enemy_at_work` measures on the model, less about
+// 0.6 s for the Auger, which in play reaches its strut sooner).
+const moments3 = [
+  [0.5, "dens"],
+  [1.0, "auger-boring"],
+  [2.0, "strut-rumble"],
+  [3.2, "auger-buried"],
+  [6.0, "creep-in-seam-seeper-puddles"],
+  [10.4, "creep-bulge"],
+  [12.0, "creep-surfaced"],
+  [39.0, "before-the-stir"],
+  [40.4, "stir-sleeper-waking"],
+  [43.0, "sleeper-out"],
+];
+const moments = cabinet === 1 ? moments1 : moments3;
 
 const errors = [];
 const browser = await chromium.launch({
@@ -50,18 +72,61 @@ const tap = async (key) => {
   await wait(250);
 };
 
+const read = (key) =>
+  page.evaluate((k) => JSON.parse(localStorage.getItem(`scroller.${k}`) ?? "null"), key);
+const clock = () => read("debug.stage");
+const save = () => read("save");
+const shot = (at, name) =>
+  page.screenshot({ path: `${out}/${at.toFixed(1).padStart(5, "0")}-${name}.png` });
+// Presses A until Cabinet `c`'s Stage `s` (0-based) is playing.
+const startStage = async (c, s) => {
+  for (let tries = 0; tries < 60; tries++) {
+    const k = await clock();
+    if (k && k.cabinet === c - 1 && k.stage === s) return true;
+    await tap("Space");
+    await wait(350);
+  }
+  return false;
+};
+
 await page.goto(url);
 await page.waitForSelector("#loading", { state: "detached", timeout: 60_000 });
 await page.click("#game");
 await wait(500);
 await tap("Space"); // NEW RUN
 await wait(500);
-await tap("Space"); // play 1-1: the gallery
-const start = Date.now();
-for (const [at, name] of moments) {
-  const due = start + (at * 1000) / SCALE;
-  await wait(Math.max(0, due - Date.now()));
-  await page.screenshot({ path: `${out}/${at.toFixed(1).padStart(5, "0")}-${name}.png` });
+if (cabinet === 1) {
+  await tap("Space"); // play 1-1: the gallery
+  const start = Date.now();
+  for (const [at, name] of moments) {
+    const due = start + (at * 1000) / SCALE;
+    await wait(Math.max(0, due - Date.now()));
+    await shot(at, name);
+  }
+} else {
+  // Clear every Stage before this Cabinet with the developer key C: each
+  // clear writes a Save naming the next Stage.
+  for (let c = 1; c < cabinet; c++) {
+    for (let s = 0; s < 2; s++) {
+      if (!(await startStage(c, s))) throw new Error(`could not start Stage ${c}-${s + 1}`);
+      const next = s === 0 ? { cabinet: c - 1, stage: 1 } : { cabinet: c, stage: 0 };
+      for (let tries = 0; tries < 10; tries++) {
+        const v = await save();
+        if (v && v.cabinet === next.cabinet && v.stage === next.stage) break;
+        await tap("KeyC");
+        await wait(400);
+      }
+    }
+  }
+  if (!(await startStage(cabinet, 0))) throw new Error(`could not start Stage ${cabinet}-1`);
+  for (const [at, name] of moments) {
+    for (;;) {
+      const k = await clock();
+      if (k && k.cabinet === cabinet - 1 && k.seconds >= at) break;
+      await wait(30);
+    }
+    await shot(at, name);
+  }
 }
 await browser.close();
 if (errors.length) {

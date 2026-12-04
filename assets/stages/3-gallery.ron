@@ -1,0 +1,37 @@
+// Cabinet 3's debug enemy gallery (`?debug&gallery`, or
+// `tunneler.enemy_gallery` with debug keys on): one Field that replaces the
+// Stage so each enemy can be watched and screenshot by scripts/gallery-web.sh
+// (tests/web/gallery.mjs, cabinet 3). The Hero stands still at the entry.
+// - A Creep (bottom left) climbs the seam, bulges and surfaces by the Hero.
+// - A Seeper wanders its ring (bottom right) and leaves puddles.
+// - An Auger bores up through two soil tiles into its strut and buries
+//   itself in the cave-in.
+// - A Sleeper lies in the soil under the Hero until the Stir at 40 s, then
+//   digs out and chases.
+// Tile key: see 3-1.ron.
+(
+    fields: [
+        (
+            name: "Gallery",
+            exit: Down,
+            par: 60.0,
+            seed: 31,
+            rows: [
+                "........  E  .......",
+                "...%%%%%     .......",
+                "...%................",
+                "...%........ ....*..",
+                "...%......s.H.......",
+                "...%........ .......",
+                "...%................",
+                "...%................",
+                "...%........a.......",
+                "...%................",
+                "...%........       .",
+                " c    ......p..... .",
+                "............       .",
+                "#########G##########",
+            ],
+        ),
+    ],
+)
