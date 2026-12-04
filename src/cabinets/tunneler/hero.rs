@@ -6,10 +6,10 @@
 //! reaches.
 
 use bevy::prelude::*;
+use bevy::sprite::Anchor;
 
 use super::autopilot;
 use super::field::{Axis, Field, Ground, TILE, cell_at, cell_center};
-use super::palette::{EMBER, FOAM, SPROUT};
 use super::power_ups::{Collected, PowerUps};
 use super::tuning::{HeroTuning, TunnelerTuning};
 use super::underground::{Jolted, Underground};
@@ -18,6 +18,7 @@ use crate::cabinets::ScoreGained;
 use crate::flow::Screen;
 use crate::input::{Button, Controls};
 use crate::kit::{Hero, HitStop, Hitbox, Invulnerable, Layer, Shield};
+use crate::sprites::{SpriteAnimation, Sprites};
 use crate::tuning::Tuning;
 
 /// Where the Hero is on the grid and what it is doing.
@@ -199,20 +200,56 @@ pub fn jolt_cells(field: &Field, from: IVec2, facing: IVec2, reach: f32) -> Vec<
     cells
 }
 
-/// The Visor shows which way the Hero faces.
-#[derive(Component)]
-pub struct Visor;
+/// `c3_digger`'s frames (`docs/cabinets/3-tunneler.md`, "Sprites").
+mod frame {
+    pub const WALK: usize = 0;
+    pub const DIG: usize = 2;
+    pub const UP_DOWN: usize = 4;
+    pub const PROP: usize = 6;
+    pub const JOLT: usize = 7;
+}
+/// Seconds per step of the Digger's two-frame walk and dig.
+const STEP_SECONDS: f32 = 0.12;
+
+/// How far the Digger's walk or dig has stepped, for its frames.
+#[derive(Component, Default)]
+pub struct DiggerStride(f32);
+
+/// The Digger's frame, and whether it is mirrored to face left. Movers face
+/// right; up and down use the frames from behind instead of turning.
+pub fn digger_frame(digger: &Digger, field: &Field, jolting: bool, stride: f32) -> (usize, bool) {
+    let step = (stride / STEP_SECONDS) as usize % 2;
+    let flip = digger.facing.x < 0;
+    let frame = if digger.busy > 0.0 {
+        frame::PROP
+    } else if jolting {
+        frame::JOLT
+    } else if digger.facing.y != 0 {
+        frame::UP_DOWN + step
+    } else if digger.target.is_some_and(|to| !field.is_open(to)) {
+        frame::DIG + step
+    } else {
+        frame::WALK + step
+    };
+    (frame, flip)
+}
 
 /// A Jolt's arc on screen, for its seconds.
 #[derive(Component)]
 pub struct JoltArc(pub f32);
 
-pub fn spawn_hero(commands: &mut Commands, t: &TunnelerTuning, power: &PowerUps, cell: IVec2) {
+pub fn spawn_hero(
+    commands: &mut Commands,
+    t: &TunnelerTuning,
+    sprites: &Sprites,
+    power: &PowerUps,
+    cell: IVec2,
+) {
     let digger = Digger::at(cell);
     let at = digger.position();
     commands.spawn((
-        // Stand-in art until the art slice (S4) draws `c3_digger`.
-        Sprite::from_color(FOAM, Vec2::new(12.0, 14.0)),
+        sprites.frame("c3_digger", super::CABINET, frame::WALK),
+        DiggerStride::default(),
         Transform::from_xyz(at.x, at.y, 5.0),
         (Hero, Layer::Hero),
         Hitbox::new(t.hero.hitbox.0, t.hero.hitbox.1),
@@ -224,11 +261,6 @@ pub fn spawn_hero(commands: &mut Commands, t: &TunnelerTuning, power: &PowerUps,
         HitStop(t.hero.hit_stop_seconds),
         digger,
         DespawnOnExit(Screen::Playing),
-        children![(
-            Visor,
-            Sprite::from_color(SPROUT, Vec2::new(4.0, 4.0)),
-            Transform::from_xyz(3.0, 3.0, 0.1),
-        )],
     ));
 }
 
@@ -238,6 +270,7 @@ pub(super) fn drive(
     mut commands: Commands,
     time: Res<Time>,
     tuning: Res<Tuning>,
+    sprites: Res<Sprites>,
     controls: Res<Controls>,
     demo: Option<Res<crate::demo::Demo>>,
     mut under: ResMut<Underground>,
@@ -334,18 +367,19 @@ pub(super) fn drive(
             sfx.write(PlaySfx(Sfx::StrutKnock));
             sfx.write(PlaySfx(Sfx::Rumble));
         }
+        // The arc runs from the prod tip, cropped where a solid tile stops it.
         let facing = digger.facing.as_vec2() * Vec2::new(1.0, -1.0);
-        let length = t.jolt.reach;
-        let centre = at + facing * (TILE / 2.0 + length / 2.0);
-        let size = if facing.x != 0.0 {
-            Vec2::new(length, 4.0)
-        } else {
-            Vec2::new(4.0, length)
-        };
+        let tip = at + facing * PROD_TIP;
+        let length = jolt_length(cells.len(), t.jolt.reach);
+        let mut arc = sprites.sprite("c3_jolt", super::CABINET);
+        arc.rect = Some(Rect::new(0.0, 0.0, length, 8.0));
         commands.spawn((
             JoltArc(t.jolt.active_seconds),
-            Sprite::from_color(EMBER, size),
-            Transform::from_xyz(centre.x, centre.y, 6.0),
+            arc,
+            Anchor::CENTER_LEFT,
+            SpriteAnimation::looping([0, 1], t.jolt.active_seconds / 2.0),
+            Transform::from_xyz(tip.x, tip.y, 6.0)
+                .with_rotation(Quat::from_rotation_z(facing.to_angle())),
             DespawnOnExit(Screen::Playing),
         ));
         jolted.write(Jolted {
@@ -381,14 +415,39 @@ pub(super) fn fade_jolts(
     }
 }
 
-/// The visor sits on the side the Hero faces.
-pub(super) fn turn_visor(
-    hero: Single<&Digger, Changed<Digger>>,
-    mut visor: Single<&mut Transform, With<Visor>>,
+/// How far the prod tip is ahead of the Hero's centre (`c3_digger` is 12
+/// wide).
+const PROD_TIP: f32 = 6.0;
+
+/// The Jolt arc's drawn length: its reach, cut short at the far edge of the
+/// last open cell it got into (`cells` of them) when a solid tile stops it.
+pub fn jolt_length(cells: usize, reach: f32) -> f32 {
+    let open = TILE / 2.0 - PROD_TIP + cells as f32 * TILE;
+    reach.min(open).max(0.0)
+}
+
+/// Shows the Digger's frame for what it is doing.
+pub(super) fn draw_digger(
+    time: Res<Time>,
+    tuning: Res<Tuning>,
+    under: Res<Underground>,
+    mut hero: Single<(&Digger, &mut DiggerStride, &mut Sprite), With<Hero>>,
 ) {
-    let f = hero.facing.as_vec2() * Vec2::new(1.0, -1.0);
-    visor.translation.x = f.x * 3.0;
-    visor.translation.y = 3.0 + f.y * 2.0;
+    let t = &tuning.tunneler.jolt;
+    let (digger, stride, sprite) = &mut *hero;
+    if digger.target.is_some() {
+        stride.0 += time.delta_secs();
+    }
+    let jolting = digger.jolt_cooldown > t.cooldown_seconds - t.active_seconds;
+    let (frame, flip) = digger_frame(digger, &under.field, jolting, stride.0);
+    if let Some(atlas) = &mut sprite.texture_atlas
+        && atlas.index != frame
+    {
+        atlas.index = frame;
+    }
+    if sprite.flip_x != flip {
+        sprite.flip_x = flip;
+    }
 }
 
 #[cfg(test)]
@@ -528,5 +587,42 @@ mod tests {
         let f = field(&[(0, 3, '*')]);
         let d = Digger::at(IVec2::new(0, 0));
         assert_eq!(autopilot_wish(&f, &d), IVec2::Y);
+    }
+
+    #[test]
+    fn the_digger_shows_what_it_is_doing() {
+        let f = field(&[(1, 0, ' ')]);
+        let mut d = Digger::at(IVec2::new(0, 0));
+        assert_eq!(digger_frame(&d, &f, false, 0.0), (frame::WALK, false));
+        // Walking into the open cell, a step later.
+        d.target = Some(IVec2::new(1, 0));
+        assert_eq!(
+            digger_frame(&d, &f, false, STEP_SECONDS),
+            (frame::WALK + 1, false)
+        );
+        // Digging down into soil uses the frames from behind.
+        d.facing = IVec2::Y;
+        d.target = Some(IVec2::new(0, 1));
+        assert_eq!(digger_frame(&d, &f, false, 0.0), (frame::UP_DOWN, false));
+        // Digging left: mirrored.
+        d = Digger::at(IVec2::new(1, 0));
+        d.facing = IVec2::NEG_X;
+        d.target = Some(IVec2::new(0, 0));
+        let mut f = f;
+        f.dig(IVec2::new(1, 0));
+        assert_eq!(digger_frame(&d, &f, false, 0.0), (frame::WALK, true));
+        d.target = Some(IVec2::new(0, 1));
+        d.facing = IVec2::X;
+        assert_eq!(digger_frame(&d, &f, false, 0.0), (frame::DIG, false));
+        assert_eq!(digger_frame(&d, &f, true, 0.0), (frame::JOLT, false));
+        d.busy = 0.2;
+        assert_eq!(digger_frame(&d, &f, true, 0.0), (frame::PROP, false));
+    }
+
+    #[test]
+    fn the_jolt_arc_stops_at_a_solid_tile() {
+        assert_eq!(jolt_length(0, 24.0), 2.0);
+        assert_eq!(jolt_length(1, 24.0), 18.0);
+        assert_eq!(jolt_length(2, 24.0), 24.0);
     }
 }

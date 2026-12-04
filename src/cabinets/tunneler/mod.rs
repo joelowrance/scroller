@@ -79,7 +79,7 @@ fn spawn_stage(
         0,
         Vec2::ZERO,
     );
-    hero::spawn_hero(&mut commands, t, &power, under.field.entry);
+    hero::spawn_hero(&mut commands, t, &sprites, &power, under.field.entry);
     commands.insert_resource(StageRun::new(Underground::timeline(&under.fields)));
     commands.insert_resource(DrivenScroll(0.0));
     commands.insert_resource(enemies::play::FieldEnemies::new(&under.field, 0));
@@ -216,8 +216,10 @@ impl Plugin for TunnelerPlugin {
                 (
                     view::follow_pan,
                     view::sync_field,
+                    view::show_cave_ins,
+                    view::show_props_left,
                     hero::fade_jolts,
-                    hero::turn_visor,
+                    hero::draw_digger,
                     enemies::play::draw_enemies,
                     enemies::play::fade_effects,
                 )
