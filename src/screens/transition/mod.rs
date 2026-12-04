@@ -118,7 +118,7 @@ mod tests {
 
     #[test]
     fn captions_name_the_cabinets_by_marquee_and_fit_the_canvas() {
-        assert_eq!(subtitle(1), "CABINET 2  VERTICAL SHOOTER");
+        assert_eq!(subtitle(1), "CABINET 2  THRUST FLIER");
         assert_eq!(CABINETS[1].marquee, "UPDRAFT");
         let width = |text: &str, scale: u32| text.len() as u32 * crate::font::CELL_W * scale;
         for (i, info) in CABINETS.iter().enumerate() {

@@ -23,6 +23,8 @@ pub fn fan(aim: Vec2, count: u32, width: f32) -> Vec<Vec2> {
 }
 
 /// `count` directions evenly around a full circle, starting at `offset`.
+// Only the retired vertical shooter uses it (#135 removes both).
+#[allow(dead_code)]
 pub fn ring(count: u32, offset: f32) -> Vec<Vec2> {
     let n = count.max(1);
     let step = 360.0 / n as f32;

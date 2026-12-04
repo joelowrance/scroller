@@ -88,7 +88,7 @@ mostly the cavern itself, and shooting is rare and costs fuel.
   `max_lead: 56.0`).
 - The camera stops at the top and bottom of the cavern.
 - **HUD additions:** a fuel gauge (bar, bottom-left of the play area, where
-  Cabinet 1 shows bombs) that flashes under 20%, and "MINERS n/m" beside it.
+  Cabinet 1 shows bombs) that flashes under 20% (`thrust_flier.fuel.low: 0.2`), and "MINERS n/m" beside it.
 
 ## Palette
 
@@ -160,16 +160,22 @@ most about 25 s of flying apart.
 
 ### Landing
 
-The Wren lands when its underside touches the top of a Pad and all of these
-hold; otherwise touching a Pad is a crash, like touching rock:
+**Which point decides it.** A landing is judged at the moment the Wren's
+*underside*, 8 px below its centre (`thrust_flier.wren.underside: 8.0`),
+comes down to a Pad's top while the Wren's *centre* is over the Pad (Pads
+are 4 tiles, 32 px, wide). It lands if all of these hold:
 
 - heading 0 or one step either side (`thrust_flier.landing.max_heading_steps: 1`),
 - falling at 45 px/s or less (`max_fall_speed: 45.0`),
-- moving sideways at 30 px/s or less (`max_side_speed: 30.0`),
-- the Wren's centre over the Pad's top (Pads are 4 tiles, 32 px, wide).
+- moving sideways at 30 px/s or less (`max_side_speed: 30.0`).
+
+If any of them fails, it is a crash. Any other touch of a Pad (the hitbox
+circle clipping its ends or underside, with the centre not over the top) is
+also a crash, the same as touching rock.
 
 Once landed it snaps upright and stops, and refuels. Thrust takes off.
-Landing at 15 px/s or less is a **soft landing** and scores (once per Pad).
+Landing at 15 px/s or less (`thrust_flier.landing.soft_speed: 15.0`) is a
+**soft landing** and scores (once per Pad).
 
 ### Shots
 
@@ -226,6 +232,12 @@ Wren as an extra acceleration, shown by the Steel streaks:
 | Downdraft | 55 px/s² down | `thrust_flier.air.downdraft: 55.0` |
 | Crosswind (Stage 2) | 45 px/s² sideways | `thrust_flier.air.crosswind: 45.0` |
 
+**The air has a top speed.** A vent stops pushing once the Wren is already
+moving 60 px/s its way (`thrust_flier.air.max_wind_speed: 60.0`). Without
+the cap, updraft minus gravity (25 px/s²) against the drag would carry the
+Wren to about 167 px/s, past its top speed, in a 5-tile chimney. With the
+cap, an updraft lifts at a steady, steerable pace.
+
 Some vents **gust**: on for 3 s, off for 2 s, and they sputter for 0.6 s
 before switching (per vent in the Stage file; defaults
 `thrust_flier.air.gust_on_seconds: 3.0`, `gust_off_seconds: 2.0`,
@@ -260,7 +272,9 @@ Save and clear at the Cabinet Transition, as DESIGN.md says.
 | T | Thrust | thrust +15 px/s² | 2 (thrust 150) |
 | S | Shield | the next crash is absorbed: the Wren bounces off at 60 px/s with 1 s of blinking, and the Shield is gone | 1 at a time |
 
-A Power-up taken when already at its max scores 1,000. Stage 1 places T, S, F
+Keys: `thrust_flier.power_ups.tank_step: 25.0`, `tank_max_steps: 2`,
+`thrust_step: 15.0`, `thrust_max_steps: 2`, `shield_bounce_speed: 60.0`,
+`shield_blink_seconds: 1.0`. A Power-up taken when already at its max scores 1,000. Stage 1 places T, S, F
 in that order; Stage 2 places F, S, T. One of each Stage's three is on a side
 passage.
 
@@ -358,20 +372,22 @@ balance test recomputes the totals from the Stage files and tuning.
 
 ```ron
 thrust_flier: (
+    debug_autopilot: false,
     camera: (dead_zone: 40.0, lead_seconds: 0.4, max_lead: 56.0),
     wren: (
         gravity: 45.0, thrust: 120.0, empty_thrust: 0.25, drag: 0.15,
         max_speed: 140.0, turn_repeat_seconds: 0.08,
         turn_first_repeat_seconds: 0.18, hitbox_radius: 5.0,
-        bolt_hitbox_radius: 3.0, respawn_invulnerable_seconds: 2.0,
-        hit_stop_seconds: 0.15,
+        bolt_hitbox_radius: 3.0, underside: 8.0,
+        respawn_invulnerable_seconds: 2.0, hit_stop_seconds: 0.15,
+        debug_bounce_speed: 40.0,
     ),
-    fuel: (tank: 100.0, burn: 7.0, shot_cost: 4.0, refill: 60.0),
+    fuel: (tank: 100.0, burn: 7.0, shot_cost: 4.0, refill: 60.0, low: 0.2),
     landing: (max_heading_steps: 1, max_fall_speed: 45.0, max_side_speed: 30.0,
               soft_speed: 15.0),
     shot: (speed: 200.0, life_seconds: 0.6, cooldown_seconds: 0.35, damage: 1),
     miner: (board_seconds: 0.6),
-    air: (updraft: 70.0, downdraft: 55.0, crosswind: 45.0,
+    air: (updraft: 70.0, downdraft: 55.0, crosswind: 45.0, max_wind_speed: 60.0,
           gust_on_seconds: 3.0, gust_off_seconds: 2.0, gust_warn_seconds: 0.6),
     power_ups: (tank_step: 25.0, tank_max_steps: 2, thrust_step: 15.0,
                 thrust_max_steps: 2, shield_bounce_speed: 60.0,
@@ -381,7 +397,7 @@ thrust_flier: (
                 pulse_warn_seconds: 0.5),
         drifter: (hp: 1, score: 150, speed: 18.0, wake_range: 120.0),
         spitter: (hp: 3, score: 400, glow_seconds: 0.8, interval_seconds: 2.5,
-                  bolt_speed: [60.0, 70.0]),
+                  bolt_speed: (60.0, 70.0)),
         veil: (core_hp: 3, score: 500),
         crusher: (period_seconds: 4.0, warn_seconds: 0.6),
         shale: (warn_seconds: 0.6, trigger_width: 24.0),

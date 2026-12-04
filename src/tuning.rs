@@ -10,6 +10,7 @@ use serde::Deserialize;
 use crate::cabinets::climber::tuning::ClimberTuning;
 use crate::cabinets::run_and_gun::tuning::RunAndGunTuning;
 use crate::cabinets::side_shooter::tuning::SideShooterTuning;
+use crate::cabinets::thrust_flier::tuning::ThrustFlierTuning;
 use crate::cabinets::tunneler::tuning::TunnelerTuning;
 use crate::cabinets::vertical_shooter::tuning::VerticalShooterTuning;
 use crate::presentation::PresentationTuning;
@@ -46,6 +47,7 @@ pub struct Tuning {
     pub placeholder: PlaceholderTuning,
     pub side_shooter: SideShooterTuning,
     pub vertical_shooter: VerticalShooterTuning,
+    pub thrust_flier: ThrustFlierTuning,
     pub run_and_gun: RunAndGunTuning,
     pub tunneler: TunnelerTuning,
     pub climber: ClimberTuning,
@@ -167,6 +169,7 @@ impl Default for Tuning {
             placeholder: PlaceholderTuning::default(),
             side_shooter: SideShooterTuning::default(),
             vertical_shooter: VerticalShooterTuning::default(),
+            thrust_flier: ThrustFlierTuning::default(),
             run_and_gun: RunAndGunTuning::default(),
             tunneler: TunnelerTuning::default(),
             climber: ClimberTuning::default(),
@@ -245,6 +248,7 @@ impl Tuning {
                     self.run_and_gun.debug_autopilot = on;
                     self.tunneler.debug_autopilot = on;
                     self.climber.debug_autopilot = on;
+                    self.thrust_flier.debug_autopilot = on;
                 }
                 "time_scale" => {
                     if let Ok(scale) = value.parse() {

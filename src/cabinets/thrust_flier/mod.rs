@@ -1,0 +1,190 @@
+//! Cabinet 2: UPDRAFT, the thrust-and-gravity flier.
+//! Design: `docs/cabinets/2-thrust-flier.md`.
+//!
+//! - `cavern.rs`: the Stage file's cavern, its geometry and the camera.
+//! - `flight.rs`: the flight model (no Bevy), and `autopilot.rs`, which
+//!   flies a Stage's route by it.
+//! - `wren.rs`: the Wren in play; `view.rs`: drawing the cavern and the
+//!   fuel gauge.
+//!
+//! The kit still runs lives, hit-stop, the Shield and the restart: a crash
+//! is a [`HeroStruck`](crate::kit::HeroStruck), and on
+//! [`StageRestarted`](crate::kit::StageRestarted) the Wren goes back to its
+//! Restart Pad. The kit's timeline does not scroll here ([`DrivenScroll`]
+//! is 0); its position is set to how far the Wren has got, for the Stage
+//! clock, and the Stage clears by landing on the Exit Pad.
+//!
+//! **Screen space and cavern space.** The cavern and anything placed in it
+//! for good (Pads, Miners, vents) are children of the `CavernView` root and
+//! use cavern space. Things the kit moves with a `Velocity` (shots, the
+//! Static) live in screen space like every other Cabinet's, and carry
+//! [`InCavern`] so the camera shifts them as it moves.
+
+use bevy::prelude::*;
+
+use super::cabinet_is;
+use crate::flow::Screen;
+use crate::kit::timeline::{RestartPoint, SpeedKey};
+use crate::kit::{
+    DrivenScroll, KitSet, SpawnRequested, StageRestarted, StageRun, StageTimeline, stage_live,
+};
+use crate::run::Session;
+use crate::sprites::Sprites;
+use crate::tuning::Tuning;
+
+pub mod autopilot;
+pub mod cavern;
+pub mod flight;
+pub mod palette;
+pub mod tuning;
+pub mod view;
+pub mod wren;
+
+#[cfg(test)]
+mod tests;
+
+use cavern::{Cavern, CavernCamera};
+use flight::Engine;
+use wren::{WrenEngine, WrenLanded};
+
+/// This Cabinet's place in the Run.
+pub const CABINET: usize = 1;
+
+/// The Stage files. Until slice F builds The Flue and The Sink, both
+/// Stages fly the same small test cavern.
+const STAGES: [&str; 2] = [
+    include_str!("../../../assets/stages/2-flight.ron"),
+    include_str!("../../../assets/stages/2-flight.ron"),
+];
+
+/// The reference pace the Stage clock is designed against (doc, "Stage
+/// files"): 30 px/s along the route, plus this long for each landing.
+pub const PACE_SPEED: f32 = 30.0;
+pub const PACE_LANDING_SECONDS: f32 = 4.0;
+
+/// Kept in screen space but placed in the cavern: the camera shifts it.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct InCavern;
+
+pub fn stage_cavern(stage: usize) -> Cavern {
+    Cavern::parse(STAGES[stage.min(1)]).expect("Cabinet 2 Stage files must be valid")
+}
+
+/// Seconds a Stage should take at the reference pace.
+pub fn designed_seconds(cavern: &Cavern) -> f32 {
+    let landings = cavern
+        .route
+        .iter()
+        .filter(|&&p| autopilot::landing_pad(cavern, p).is_some())
+        .count();
+    cavern.route_length() / PACE_SPEED + landings as f32 * PACE_LANDING_SECONDS
+}
+
+/// A timeline that never scrolls by itself, as long as the route, so the
+/// kit's Stage clock reads the Wren's progress and the designed time.
+fn timeline(cavern: &Cavern) -> StageTimeline {
+    let length = cavern.route_length().max(1.0);
+    StageTimeline {
+        length,
+        speed: vec![SpeedKey {
+            from: 0.0,
+            speed: length / designed_seconds(cavern).max(1.0),
+        }],
+        restart_points: vec![RestartPoint {
+            at: 0.0,
+            hero: (0.0, 0.0),
+        }],
+        spawns: Vec::new(),
+    }
+}
+
+fn spawn_stage(
+    mut commands: Commands,
+    tuning: Res<Tuning>,
+    session: Res<Session>,
+    sprites: Res<Sprites>,
+    mut spawns: MessageWriter<SpawnRequested>,
+) {
+    let cavern = stage_cavern(session.stage);
+    let engine = Engine::base(&tuning.thrust_flier);
+    let launch = cavern.pads[cavern.launch_pad()];
+    let camera = CavernCamera(CavernCamera::clamped(launch.top, cavern.height()));
+    commands.insert_resource(StageRun::new(timeline(&cavern)));
+    commands.insert_resource(DrivenScroll(0.0));
+    commands.insert_resource(WrenEngine(engine));
+    view::spawn_cavern(&mut commands, &sprites, &cavern);
+    view::spawn_gauge(&mut commands);
+    wren::spawn_wren(&mut commands, &sprites, &cavern, &tuning, engine);
+    request_spawns(&cavern, camera, &mut spawns);
+    commands.insert_resource(camera);
+    commands.insert_resource(cavern);
+}
+
+/// Asks for everything the Stage file places, at its screen position under
+/// the camera: at the start, and again after a lost life (the kit clears
+/// enemies and pickups then). Each kind's owner spawns it with [`InCavern`].
+fn request_spawns(cavern: &Cavern, camera: CavernCamera, out: &mut MessageWriter<SpawnRequested>) {
+    for s in &cavern.spawns {
+        let at = camera.to_screen(cavern.corner(s.at.0, s.at.1));
+        out.write(SpawnRequested {
+            kind: s.kind.clone(),
+            pos: at,
+            params: s.params.clone(),
+        });
+    }
+}
+
+fn respawn_after_restart(
+    cavern: Res<Cavern>,
+    camera: Res<CavernCamera>,
+    mut restarted: MessageReader<StageRestarted>,
+    mut spawns: MessageWriter<SpawnRequested>,
+) {
+    if restarted.read().count() > 0 {
+        request_spawns(&cavern, *camera, &mut spawns);
+    }
+}
+
+fn end_stage(mut commands: Commands) {
+    commands.remove_resource::<Cavern>();
+    commands.remove_resource::<CavernCamera>();
+    commands.remove_resource::<WrenEngine>();
+    commands.remove_resource::<DrivenScroll>();
+}
+
+pub struct ThrustFlierPlugin;
+
+impl Plugin for ThrustFlierPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_message::<WrenLanded>()
+            // Read by the 2 → 3 Transition (slice G moves it here).
+            .init_resource::<crate::cabinets::vertical_shooter::WrenLastSeen>()
+            .add_systems(
+                OnEnter(Screen::Playing),
+                spawn_stage.run_if(cabinet_is(CABINET)),
+            )
+            .add_systems(
+                Update,
+                (
+                    (wren::fly, wren::follow, view::place_cavern)
+                        .chain()
+                        .after(KitSet::Timeline)
+                        .before(KitSet::Move),
+                    wren::stop_shots_at_rock
+                        .after(KitSet::Move)
+                        .before(KitSet::Collide),
+                    (wren::after_resolve, respawn_after_restart)
+                        .chain()
+                        .after(KitSet::Resolve)
+                        .before(KitSet::Effects),
+                    (view::animate, view::show_fuel).after(KitSet::Effects),
+                )
+                    .run_if(cabinet_is(CABINET))
+                    // The Session moves to this Cabinet one frame before
+                    // Cabinet 1's Stage ends; wait for this Cabinet's own.
+                    .run_if(resource_exists::<Cavern>)
+                    .run_if(stage_live),
+            )
+            .add_systems(OnExit(Screen::Playing), end_stage);
+    }
+}

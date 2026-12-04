@@ -222,6 +222,42 @@
         score: (formation_bonus_per_enemy: 100, maxed_power_up: 1000, bomb_cancel: 10,
                 stage_clear: 3000, no_miss: 5000),
     ),
+    // Cabinet 2, UPDRAFT (docs/cabinets/2-thrust-flier.md).
+    thrust_flier: (
+        debug_autopilot: false,
+        camera: (dead_zone: 40.0, lead_seconds: 0.4, max_lead: 56.0),
+        wren: (
+            gravity: 45.0, thrust: 120.0, empty_thrust: 0.25, drag: 0.15,
+            max_speed: 140.0, turn_repeat_seconds: 0.08,
+            turn_first_repeat_seconds: 0.18, hitbox_radius: 5.0,
+            bolt_hitbox_radius: 3.0, underside: 8.0,
+            respawn_invulnerable_seconds: 2.0, hit_stop_seconds: 0.15,
+            debug_bounce_speed: 40.0,
+        ),
+        fuel: (tank: 100.0, burn: 7.0, shot_cost: 4.0, refill: 60.0, low: 0.2),
+        landing: (max_heading_steps: 1, max_fall_speed: 45.0, max_side_speed: 30.0,
+                  soft_speed: 15.0),
+        shot: (speed: 200.0, life_seconds: 0.6, cooldown_seconds: 0.35, damage: 1),
+        miner: (board_seconds: 0.6),
+        air: (updraft: 70.0, downdraft: 55.0, crosswind: 45.0, max_wind_speed: 60.0,
+              gust_on_seconds: 3.0, gust_off_seconds: 2.0, gust_warn_seconds: 0.6),
+        power_ups: (tank_step: 25.0, tank_max_steps: 2, thrust_step: 15.0,
+                    thrust_max_steps: 2, shield_bounce_speed: 60.0,
+                    shield_blink_seconds: 1.0),
+        enemies: (
+            bloom: (hp: 2, score: 100, pulse_grow: 6.0, pulse_seconds: 2.5,
+                    pulse_warn_seconds: 0.5),
+            drifter: (hp: 1, score: 150, speed: 18.0, wake_range: 120.0),
+            spitter: (hp: 3, score: 400, glow_seconds: 0.8, interval_seconds: 2.5,
+                      bolt_speed: (60.0, 70.0)),
+            veil: (core_hp: 3, score: 500),
+            crusher: (period_seconds: 4.0, warn_seconds: 0.6),
+            shale: (warn_seconds: 0.6, trigger_width: 24.0),
+        ),
+        score: (miner: 2000, all_miners: 5000, soft_landing: 200,
+                fuel_per_unit: 20, maxed_power_up: 1000, stage_clear: 3000,
+                no_miss: 5000),
+    ),
     // Cabinet 3: UNDERFIELD (docs/cabinets/3-run-and-gun.md).
     // Debug (need debug_keys): `?gallery` plays the enemy gallery, and
     // `?autopilot` makes the Hero run, fire and jump by itself.

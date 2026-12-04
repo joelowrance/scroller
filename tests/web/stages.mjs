@@ -28,9 +28,10 @@ const MAX_STAGE_SECONDS = 150;
 // One long frame (up to 2 game seconds at 8x) may overshoot the end.
 const SECONDS_SLACK = 3;
 // Score a Stage clear must have reached, where a Cabinet pays a clear bonus.
-// Cabinet 3's scroll follows the Hero's run, so the autopilot's pace says
-// nothing about the designed time: its clear time is not checked.
-const CHECK_TIME = cabinet !== 3;
+// Cabinet 3's scroll follows the Hero's run, and Cabinet 2 has no scroll
+// (the Wren flies its cavern), so the autopilot's pace says nothing about
+// the designed time: their clear times are not checked.
+const CHECK_TIME = cabinet !== 2 && cabinet !== 3;
 const CLEAR_BONUS = { 1: 3000 };
 
 const failures = [];
