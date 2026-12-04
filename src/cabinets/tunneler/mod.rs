@@ -10,6 +10,7 @@
 #![allow(dead_code)]
 
 pub mod autopilot;
+pub mod enemies;
 pub mod field;
 pub mod tuning;
 
