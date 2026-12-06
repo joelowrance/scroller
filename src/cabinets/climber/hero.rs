@@ -13,7 +13,7 @@ use bevy::prelude::*;
 use super::palette;
 use super::power_ups::PowerUps;
 use super::tower::{Tower, screen_y, tower_y};
-use super::tuning::{ClimberTuning, vec2};
+use super::tuning::{ClimberTuning, ShotTuning, vec2};
 use crate::audio::{PlaySfx, Sfx};
 use crate::cabinets::on_foot::standoff::Standoff;
 use crate::cabinets::on_foot::{self, aim_for};
@@ -646,6 +646,30 @@ pub(super) fn run(
 }
 
 /// The sprite frame for the Hero's state.
+/// Where a shot leaves, relative to the feet: the gun as the Hero's frame
+/// draws it. Aiming straight up on foot shows the up-aim frame, with the gun
+/// raised in front of the face (`up_muzzle`). On a ladder the climb frame
+/// (seen from behind) raises one hand, and the shot leaves that hand
+/// (`ladder_muzzle`), so it swaps sides with each rung. Every other aim uses
+/// the shared on-foot muzzle.
+fn gun_at(c: &Climber, aim: Vec2, shot: &ShotTuning) -> Vec2 {
+    if c.on_ladder() {
+        // Climb frame 0 raises the hand on the left, frame 1 on the right.
+        let side = if look_frame(c, false) == frame::CLIMB[0] {
+            -1.0
+        } else {
+            1.0
+        };
+        let (x, y) = shot.ladder_muzzle;
+        return Vec2::new(x * side * c.facing, y);
+    }
+    if aim == Vec2::Y && look_frame(c, false) == frame::AIM_UP {
+        let (x, y) = shot.up_muzzle;
+        return Vec2::new(x * c.facing, y);
+    }
+    on_foot::muzzle(aim, c.facing, c.crouching, shot.muzzle, shot.crouch_muzzle)
+}
+
 fn look_frame(c: &Climber, running: bool) -> usize {
     if c.on_ladder() {
         return frame::CLIMB[(c.anim * 6.0) as usize % 2];
@@ -731,13 +755,7 @@ pub(super) fn fire(
     c.gun_cooldown = (c.gun_cooldown + on_foot::fire_interval(power.gun, &gun)).max(0.0);
     let aim = if auto { Vec2::Y } else { c.aim };
     let feet = Vec2::new(c.body.x, screen_y(c.body.feet, stage.cursor.position));
-    let from = on_foot::muzzle(
-        aim,
-        c.facing,
-        c.crouching,
-        t.shot.muzzle,
-        t.shot.crouch_muzzle,
-    );
+    let from = gun_at(c, aim, &t.shot);
     let volley = on_foot::volley(power.gun, aim, from, &gun);
     let alive = shots.iter().filter(|l| **l == Layer::HeroShot).count();
     if alive + volley.len() > t.shot.max_on_screen {
@@ -949,6 +967,37 @@ mod tests {
             c.body.grounded && c.body.feet == 176.0,
             "on the landing above"
         );
+    }
+
+    #[test]
+    fn straight_up_shots_leave_the_gun_the_frame_draws() {
+        let w = tower();
+        let p = PowerUps::fresh();
+        let t = t();
+        // Aiming up on foot: the up-aim frame's raised gun, on the facing side.
+        let mut c = standing(-96.0, 40.0);
+        go(&mut c, &w, &p, 300.0, 0.1, |_| hold(Vec2::Y));
+        assert_eq!(look_frame(&c, false), frame::AIM_UP);
+        assert_eq!(gun_at(&c, c.aim, &t.shot), Vec2::new(3.5, 22.0));
+        c.facing = -1.0;
+        assert_eq!(gun_at(&c, c.aim, &t.shot), Vec2::new(-3.5, 22.0));
+        // Other aims keep the chest-height muzzle.
+        c.facing = 1.0;
+        assert_eq!(gun_at(&c, Vec2::X, &t.shot), Vec2::new(8.0, 14.0));
+
+        // On a ladder: the raised hand, which swaps sides with the climb frame.
+        let mut c = standing(92.0, 40.0);
+        go(&mut c, &w, &p, 300.0, 0.5, |_| hold(Vec2::Y));
+        assert!(c.on_ladder(), "climbing: {:?}", c.body);
+        // The climb animation (`anim`, advanced while climbing) picks the frame.
+        c.anim = 0.0;
+        assert_eq!(look_frame(&c, false), frame::CLIMB[0]);
+        assert_eq!(gun_at(&c, c.aim, &t.shot), Vec2::new(-4.0, 22.0));
+        c.anim = 0.2;
+        assert_eq!(look_frame(&c, false), frame::CLIMB[1]);
+        assert_eq!(gun_at(&c, c.aim, &t.shot), Vec2::new(4.0, 22.0));
+        c.facing = -1.0;
+        assert_eq!(gun_at(&c, c.aim, &t.shot), Vec2::new(-4.0, 22.0));
     }
 
     #[test]

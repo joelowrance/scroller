@@ -243,6 +243,7 @@
         shot: (
             fire_interval: 0.125, fire_interval_fast: 0.1, speed: 300.0, damage: 1,
             size: (6.0, 2.0), muzzle: (8.0, 14.0), crouch_muzzle: (8.0, 6.0),
+            up_muzzle: (3.5, 22.0), ladder_muzzle: (4.0, 22.0),
             spread_degrees: 12.0, bolt_size: (10.0, 3.0), bolt_damage: 2, max_on_screen: 64,
         ),
         power_up: (
