@@ -114,6 +114,8 @@ tuning_struct!(ShotTuning {
     size: (f32, f32) = (6.0, 2.0),
     muzzle: (f32, f32) = (8.0, 14.0),
     crouch_muzzle: (f32, f32) = (8.0, 6.0),
+    up_muzzle: (f32, f32) = (3.5, 22.0),
+    ladder_muzzle: (f32, f32) = (4.0, 22.0),
     spread_degrees: f32 = 12.0,
     bolt_size: (f32, f32) = (10.0, 3.0),
     bolt_damage: u32 = 2,

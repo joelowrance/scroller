@@ -209,6 +209,14 @@ As in Cabinet 3 (`climber.shot.*`): 6×2 Ember dashes at 300 px/s, 8
 directions in the air, and the muzzle at chest height. Holding Up aims
 straight up, which is this Cabinet's main aim.
 
+A straight-up shot leaves the gun as the Hero's frame draws it (#162). In
+the up-aim frame that is the raised gun, 3.5 px in front of the Hero's
+middle (`climber.shot.up_muzzle: (3.5, 22.0)`). On a ladder the climb
+frame, seen from behind, raises one hand, and the shot leaves that hand, 4
+px to its side (`climber.shot.ladder_muzzle: (4.0, 22.0)`). So it swaps
+sides with each rung. Both start 22 px above the feet, the height the
+shared muzzle already gave a straight-up shot, so only the side moves.
+
 **One change from Cabinet 3, after the Cabinet 1 playtest (#65):** gun 1
 fires 8 volleys/s (`climber.shot.fire_interval: 0.125`), as in Cabinet 3, but
 gun 2 and up fire 10 volleys/s (`climber.shot.fire_interval_fast: 0.1`), not
@@ -960,6 +968,25 @@ change a rule above, the rule above now reads with this note.
   Underfield's lights, which show in the gaps between billows. The Ending's
   summit and its HIGHWIRE panel use `c4_cloud_dawn` too (#126), and the old
   16 px `c4_cloud_sea` is gone.
+- **Straight-up shots leave the drawn gun (#162).** The shared on-foot
+  muzzle put a straight-up shot at the Hero's middle, but the up-aim art
+  raises the gun 3.5 px to the front, and the muzzle flash (#159) showed
+  the gap. The art stays and the shot moves (see "B: fire"). On a ladder
+  the shot follows the raised hand of the climb frame. That is the only
+  gun-like thing in a view from behind, and redrawing both climb frames
+  with a gun would cost more than it gains. What changes for hits: a
+  shot's hitbox is 6×2 and isn't rotated, so a straight-up shot sweeps a
+  column 6 px wide. That column was the Hero's middle ±3 px. It is now
+  0.5–6.5 px to the facing side (1–7 px to the raised hand's side on a
+  ladder), so it moves 3.5 px (4 px) forward. An enemy above the Hero is
+  missed now if all of its hitbox lies more than 0.5 px behind the Hero's
+  middle (it used to be hit up to 3 px behind). It is hit now if its
+  hitbox reaches to within 6.5 px in front (it used to need 3 px). The
+  start height doesn't change, so nothing closer above the head is hit or
+  missed for that reason. The Stage tests pass unchanged.
+  Shots that don't show the up-aim or climb frames keep the shared
+  muzzle: jumping or falling, and the autopilot (which fires up from
+  whatever frame it shows).
 
 ## Revisit after the playtests
 
@@ -1006,6 +1033,7 @@ climber: (
     shot: (
         fire_interval: 0.125, fire_interval_fast: 0.1, speed: 300.0, damage: 1,
         size: (6.0, 2.0), muzzle: (8.0, 14.0), crouch_muzzle: (8.0, 6.0),
+        up_muzzle: (3.5, 22.0), ladder_muzzle: (4.0, 22.0),
         spread_degrees: 12.0, bolt_size: (10.0, 3.0), bolt_damage: 2, max_on_screen: 64,
     ),
     power_up: (
