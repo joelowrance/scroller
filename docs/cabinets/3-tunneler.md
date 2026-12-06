@@ -411,7 +411,7 @@ The sprite files in `assets/sprites/`, and how the drawing code uses them.
 
 | Sprite | Size × frames | Use |
 |---|---|---|
-| `c3_soil`, `c3_clay`, `c3_rubble` | 16×16 × 16 | the frame is the tile's open-neighbour mask, N=1 E=2 S=4 W=8 (open = tunnel, shaft floor, strut, open Gate). Frame 0 is buried and fills the tile |
+| `c3_soil`, `c3_clay`, `c3_rubble` | 16×16 × 48 | three textures of 16 frames each: the frame is the tile's open-neighbour mask, N=1 E=2 S=4 W=8 (open = tunnel, shaft floor, strut, open Gate), plus 16 × the texture. Mask 0 is buried and fills the tile. The texture comes from the tile's position (`view::variant`), never the same three in a row or column. Sides open to the north and west are a lit rim of clean Ochre; sides open to the south and east a shadowed lip (#173) |
 | `c3_seam` | 16×16 × 16 | drawn over the seam tile's `c3_soil` frame. Its frame is the mask of neighbouring **seam** tiles, so veins join up |
 | `c3_bedrock` | 16×16 × 2 | two variants, laid by `(x + y) % 2` |
 | `c3_shaft` | 16×16 × 3 | `~` tiles: 0 open, 1 left wall, 2 right wall (the walls are the shaft's ends at the Field's edges) |
@@ -433,6 +433,10 @@ The sprite files in `assets/sprites/`, and how the drawing code uses them.
 | `c3_puff` | 14×14 × 3 | an enemy leaving for its den after a lost life, and arriving there |
 | `c3_ripple`, `c3_bulge` | 16×16 × 3, × 2 | an enemy in a seam; the 0.4 s surfacing warning on the tunnel tile |
 | `c3_puddle` | 12×12 × 2 | centred in its tile; code blinks it for its last second |
+
+`scripts/art/c3_terrain.py` draws the terrain files (`c3_soil`, `c3_clay`,
+`c3_rubble`, `c3_seam`, `c3_bedrock`) from a seed; rerunning it overwrites
+hand edits.
 
 Movers face right. Code mirrors them for left and turns them a quarter for
 up and down; the Digger uses frames 4–5 instead of turning. A Jolt that
