@@ -220,6 +220,14 @@ cavern. Pads are the only safe surfaces.
 - Each Stage has 6–7 Pads between Launch and Exit, so no Pad on the route
   is more than 25 s from the next (see [Stage files](#stage-files)).
 
+How a Pad reads (#172, looks only): the deck fills its row of `=` tiles
+(32×8), so its top row is the landing surface. It's a Steel deck with Plum
+plate seams over a tapering truss, and the Exit Pad adds Orchid chevrons
+along the deck face. Each end carries a lamp post, a Steel post whose lamp
+goes dark and lit while it blinks, so the Pad's ends always show. While a
+Pad refills the Wren's tank, a pair of lights runs along its deck face
+(Orchid, or Foam on the Exit Pad's chevrons).
+
 ## Miners
 
 A Miner is a small figure (5×8: Orchid helmet, Foam face, Steel overalls)
@@ -232,6 +240,9 @@ lost later.
   rest are up side passages that cost fuel and nerve.
 - Miners are the Stage's goal for score, not to clear it: the Exit Pad
   always ends the Stage.
+- How a Miner moves (#172, looks only): they wave slowly, and faster with a
+  1 px hop while the Wren is within 64 px. They run aboard with a four-step
+  stride. They stand 7 px in from the Pad's left end, clear of its lamp.
 
 ## Air: updrafts, downdrafts and crosswinds
 
