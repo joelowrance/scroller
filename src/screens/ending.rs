@@ -10,8 +10,8 @@
 //!   to watch it. "THE CROWN FALLS SILENT".
 //! - **Looking back** ([`LOOK_BACK`]): "YOU FINISHED!" and one panel per
 //!   Cabinet, each in its own palette, calling back to the Run: the Wren over
-//!   the sea, the Wren climbing over the clouds, the Hero under the
-//!   parachute, and the Hero at the dark beacon. Under each, that Cabinet's
+//!   the sea, the Wren over a Pad in the cavern, the Hero digging toward a
+//!   core, and the Hero at the dark beacon. Under each, that Cabinet's
 //!   points (`Session::cabinet_scores`).
 //! - **The tally**: lives left, the lives bonus (`ending_life_bonus` in
 //!   `assets/tuning.ron` for each one) counting into the total, then
@@ -25,7 +25,7 @@
 //!
 //! [`Song::Daybreak`]: crate::audio::Song::Daybreak
 
-use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI};
+use std::f32::consts::{FRAC_PI_4, PI};
 
 use bevy::prelude::*;
 
@@ -369,47 +369,43 @@ fn panel_scene(p: &mut ChildSpawnerCommands, sprites: &Sprites, cabinet: usize) 
                 },
             ));
         }
-        // The Wren climbing over the clouds, nose up.
+        // The Wren hovering nose up over a lit Pad in the cavern, a Miner
+        // waving from it.
         1 => {
-            put(p, sprites.sprite("c2_cloud_a", 1), 0.0, bottom + 9.0, 0.1);
-            p.spawn((
-                sprites.sprite("hero", 1),
-                Transform::from_xyz(0.0, 8.0, 0.3).with_rotation(Quat::from_rotation_z(FRAC_PI_2)),
-                Bob {
-                    from: Vec3::new(0.0, 8.0, 0.3),
-                    phase: 1.3,
-                },
-            ));
-        }
-        // The Hero coming down under the parachute.
-        2 => {
-            for i in 0..8 {
+            for i in 0..9 {
                 put(
                     p,
-                    sprites.sprite("c3_ground_top", 2),
-                    -28.0 + 8.0 * i as f32,
+                    sprites.frame("c2_rock", 1, 1),
+                    -32.0 + 8.0 * i as f32,
                     bottom + 4.0,
                     0.1,
                 );
             }
+            put(p, sprites.frame("c2_pad", 1, 1), 0.0, bottom + 11.0, 0.2);
+            put(p, sprites.frame("c2_miner", 1, 0), 10.0, bottom + 18.0, 0.3);
             p.spawn((
-                Transform::from_xyz(0.0, 0.0, 0.3),
-                Visibility::default(),
+                sprites.frame("c2_wren_heading", 1, 0),
+                Transform::from_xyz(-4.0, 6.0, 0.3),
                 Bob {
-                    from: Vec3::new(0.0, 0.0, 0.3),
-                    phase: 2.1,
+                    from: Vec3::new(-4.0, 6.0, 0.3),
+                    phase: 1.3,
                 },
-            ))
-            .with_children(|c| {
-                c.spawn((
-                    sprites.sprite("parachute", 2),
-                    Transform::from_xyz(0.0, 12.0, 0.0),
-                ));
-                c.spawn((
-                    sprites.sprite("pilot", 2),
-                    Transform::from_xyz(0.0, -6.0, 0.1),
-                ));
-            });
+            ));
+        }
+        // The Hero underground, digging toward a core in the soil.
+        2 => {
+            for i in 0..4 {
+                put(
+                    p,
+                    sprites.frame("c3_soil", 2, 1),
+                    -24.0 + 16.0 * i as f32,
+                    bottom + 8.0,
+                    0.1,
+                );
+            }
+            put(p, sprites.frame("c3_soil", 2, 8), 24.0, bottom + 24.0, 0.1);
+            put(p, sprites.frame("c3_core", 2, 0), 24.0, bottom + 24.0, 0.2);
+            put(p, sprites.frame("c3_digger", 2, 3), 6.0, bottom + 24.0, 0.3);
         }
         // The Hero beside the dark beacon, the sun up behind.
         _ => {
