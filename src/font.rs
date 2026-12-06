@@ -255,47 +255,57 @@ fn rebuild_text(
             Align::Center => (-width / 2.0).floor(),
             Align::Right => -width,
         };
-        let mut glyphs = Vec::new();
-        let mut e = commands.entity(entity);
-        e.despawn_related::<Children>();
-        e.with_children(|parent| {
-            for (i, c) in text.text.chars().enumerate() {
-                if c == ' ' {
-                    continue;
-                }
-                let glyph = |color: Color| {
-                    let mut sprite = Sprite::from_atlas_image(
-                        font.image.clone(),
-                        TextureAtlas {
-                            layout: font.layout.clone(),
-                            index: glyph_index(c),
-                        },
-                    );
-                    sprite.color = color;
-                    sprite
-                };
-                let x = start + i as f32 * CELL_W as f32 + CELL_W as f32 / 2.0;
-                if let Some(shadow) = text.shadow {
-                    glyphs.push(
-                        parent
-                            .spawn((glyph(shadow), Transform::from_xyz(x + 1.0, -1.0, -0.01)))
-                            .id(),
-                    );
-                }
-                glyphs.push(
-                    parent
-                        .spawn((glyph(text.color), Transform::from_xyz(x, 0.0, 0.0)))
-                        .id(),
-                );
-            }
-        });
-        e.insert(DrawnText {
-            spaces: text.text.chars().map(|c| c == ' ').collect(),
-            color: text.color,
-            shadow: text.shadow,
-            align: text.align,
-            glyphs,
-        });
+        let (image, layout, text) = (font.image.clone(), font.layout.clone(), text.clone());
+        // One silenced command, so a text despawned in the same frame (an
+        // overlay paged faster than one page per frame, #148) is skipped
+        // whole instead of failing, or leaving orphan glyphs behind.
+        commands
+            .entity(entity)
+            .queue_silenced(move |mut e: EntityWorldMut| {
+                let mut glyphs = Vec::new();
+                e.despawn_related::<Children>();
+                e.with_children(|parent| {
+                    for (i, c) in text.text.chars().enumerate() {
+                        if c == ' ' {
+                            continue;
+                        }
+                        let glyph = |color: Color| {
+                            let mut sprite = Sprite::from_atlas_image(
+                                image.clone(),
+                                TextureAtlas {
+                                    layout: layout.clone(),
+                                    index: glyph_index(c),
+                                },
+                            );
+                            sprite.color = color;
+                            sprite
+                        };
+                        let x = start + i as f32 * CELL_W as f32 + CELL_W as f32 / 2.0;
+                        if let Some(shadow) = text.shadow {
+                            glyphs.push(
+                                parent
+                                    .spawn((
+                                        glyph(shadow),
+                                        Transform::from_xyz(x + 1.0, -1.0, -0.01),
+                                    ))
+                                    .id(),
+                            );
+                        }
+                        glyphs.push(
+                            parent
+                                .spawn((glyph(text.color), Transform::from_xyz(x, 0.0, 0.0)))
+                                .id(),
+                        );
+                    }
+                });
+                e.insert(DrawnText {
+                    spaces: text.text.chars().map(|c| c == ' ').collect(),
+                    color: text.color,
+                    shadow: text.shadow,
+                    align: text.align,
+                    glyphs,
+                });
+            });
     }
 }
 
@@ -366,6 +376,32 @@ mod tests {
                 (c, sprite.texture_atlas.as_ref().unwrap().index)
             })
             .collect()
+    }
+
+    /// A text despawned in the same frame it is first drawn (paging the F2
+    /// sprite sheet faster than one page per frame) must not panic (#148).
+    #[test]
+    fn a_text_despawned_before_it_is_drawn_is_skipped() {
+        #[derive(Component)]
+        struct Doomed;
+        let mut app = app();
+        app.add_systems(
+            Update,
+            (|mut commands: Commands, doomed: Query<Entity, With<Doomed>>| {
+                for e in &doomed {
+                    commands.entity(e).despawn();
+                }
+            })
+            .before_ignore_deferred(rebuild_text),
+        );
+        let text = app
+            .world_mut()
+            .spawn((Doomed, PixelText::new("GONE", Color::WHITE)))
+            .id();
+        app.update();
+        assert!(app.world().get_entity(text).is_err());
+        let mut sprites = app.world_mut().query::<&Sprite>();
+        assert_eq!(sprites.iter(app.world()).count(), 0, "no orphan glyphs");
     }
 
     #[test]
