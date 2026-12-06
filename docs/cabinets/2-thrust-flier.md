@@ -89,6 +89,9 @@ mostly the cavern itself, and shooting is rare and costs fuel.
 - The camera stops at the top and bottom of the cavern.
 - **HUD additions:** a fuel gauge (bar, bottom-left of the play area, where
   Cabinet 1 shows bombs) that flashes under 20% (`thrust_flier.fuel.low: 0.2`), and "MINERS n/m" beside it.
+  The bar is Foam in a dark slot inside a Steel frame, so a low tank reads as
+  a short bar in a long slot; under 20% it turns Ember as it flashes, and
+  while a Pad refills it an Orchid tick blinks at its end (#172).
 
 ## Palette
 
@@ -131,6 +134,14 @@ The same craft as Cabinet 1, side-on, nose up at rest. The sprite is the
 existing Cabinet 2 nose-up Wren (10×16, Foam body, Orchid canopy), with an
 Ember flame under the tail that flickers only while thrusting. It has 16
 headings; heading 0 is nose up.
+
+How it reads (#172, looks only): the flame (`c2_wren_flame`, 24×24 so it
+has room to reach past the tail) is Ember with a white-hot Foam core and an
+Orchid tip, flickering through three lengths. With an empty tank it shrinks
+to a short, coreless sputter, so the player sees the engine is down to its
+quarter thrust before the gauge tells them. Thrusting within 14 px of a
+Pad's top blows Steel dust off it, sideways and harder the lower the Wren
+is, and a touchdown kicks up a puff either side.
 
 | Property | Value | Key |
 |---|---|---|

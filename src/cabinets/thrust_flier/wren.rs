@@ -47,7 +47,23 @@ pub struct WrenLook;
 pub struct WrenFlame;
 
 /// Seconds per flame flicker frame.
-const FLICKER_SECONDS: f32 = 0.06;
+pub const FLICKER_SECONDS: f32 = 0.06;
+
+/// `c2_wren_flame` frames per drawn heading: three at full thrust, then two
+/// of an empty tank's sputter.
+const FLAME_FRAMES: usize = 5;
+
+/// The flame's flicker frames for drawn heading `frame` (see
+/// [`heading_look`]): the full flame, or the short sputter when the tank is
+/// empty and the engine gives only its `empty_thrust`.
+pub fn flame_frames(frame: usize, empty: bool) -> Vec<usize> {
+    let first = frame * FLAME_FRAMES;
+    if empty {
+        vec![first + 3, first + 4]
+    } else {
+        vec![first, first + 1, first + 2]
+    }
+}
 
 /// How a heading is drawn: which of the drawn steps (`c2_wren_heading`
 /// frames 0-3: 0°, 22.5°, 45°, 67.5°) and how many quarter turns clockwise.
@@ -56,6 +72,16 @@ pub fn heading_look(heading: u8) -> (usize, f32) {
     let h = heading % HEADINGS;
     ((h % 4) as usize, (h / 4) as f32)
 }
+
+/// How high over a Pad the Wren's thrust still blows dust off it, px from
+/// the underside to the Pad's top.
+const WASH_HEIGHT: f32 = 14.0;
+/// Seconds between puffs of the wash.
+const WASH_EVERY: f32 = 0.07;
+/// How fast dust leaves the Wren's feet, px/s: the wash at its strongest,
+/// and a touchdown.
+const WASH_SPEED: f32 = 26.0;
+const TOUCHDOWN_SPEED: f32 = 20.0;
 
 /// A shot from the Wren.
 #[derive(Component)]
@@ -126,7 +152,7 @@ pub(super) fn spawn_wren(
                 WrenLook,
                 WrenFlame,
                 sprites.sprite("c2_wren_flame", CABINET),
-                SpriteAnimation::looping([0, 1], FLICKER_SECONDS),
+                SpriteAnimation::looping(flame_frames(0, false), FLICKER_SECONDS),
                 Transform::from_xyz(0.0, 0.0, -0.1),
                 Visibility::Hidden,
             ),
@@ -374,10 +400,11 @@ pub(super) fn follow(
     for (mut t, mut sprite, mut visibility, animation) in &mut look {
         t.rotation = rotation;
         if let Some(mut animation) = animation {
-            // The flame: this heading's two flicker frames, while thrusting.
-            let frames = [frame * 2, frame * 2 + 1];
+            // The flame: this heading's flicker frames, while thrusting;
+            // a dry tank only sputters.
+            let frames = flame_frames(frame, f.fuel <= 0.0);
             if animation.frames != frames {
-                animation.frames = frames.to_vec();
+                animation.frames = frames;
             }
             visibility.set_if_neq(if f.thrusting {
                 Visibility::Inherited
@@ -389,5 +416,60 @@ pub(super) fn follow(
         {
             atlas.index = frame;
         }
+    }
+}
+
+/// Dust off the Pad under the Wren (a look only): a puff either side on
+/// touchdown, and a steady wash blown outward while it thrusts low over a
+/// Pad, stronger the lower it is.
+pub(super) fn pad_dust(
+    mut commands: Commands,
+    time: Res<Time>,
+    tuning: Res<Tuning>,
+    sprites: Res<Sprites>,
+    cavern: Res<Cavern>,
+    mut landed: MessageReader<WrenLanded>,
+    wren: Single<&Pilot, With<Wren>>,
+    mut wait: Local<f32>,
+    mut puffs: Local<u32>,
+) {
+    let f = wren.flight;
+    let under = tuning.thrust_flier.wren.underside;
+    let mut puff = |commands: &mut Commands, x: f32, top: f32, speed: f32| {
+        *puffs += 1;
+        // A small, repeatable spread so puffs don't stack.
+        let lift = ((*puffs * 5) % 4) as f32 * 2.0 + 2.0;
+        for side in [-1.0, 1.0] {
+            super::enemies::rock::dust(
+                commands,
+                &sprites,
+                Vec2::new(x + side * 4.0, top + 2.0),
+                Vec2::new(side * speed, lift),
+            );
+        }
+    };
+    for l in landed.read() {
+        if let Some(pad) = cavern.pads.get(l.pad) {
+            puff(&mut commands, f.pos.x, pad.top, TOUCHDOWN_SPEED);
+        }
+    }
+    *wait -= time.delta_secs();
+    if !f.thrusting || *wait > 0.0 {
+        return;
+    }
+    let over = cavern.pads.iter().find(|p| {
+        let height = f.pos.y - under - p.top;
+        p.spans(f.pos.x) && (-1.0..WASH_HEIGHT).contains(&height)
+    });
+    if let Some(pad) = over {
+        *wait = WASH_EVERY;
+        let height = (f.pos.y - under - pad.top).max(0.0);
+        let strength = 1.0 - height / WASH_HEIGHT;
+        puff(
+            &mut commands,
+            f.pos.x,
+            pad.top,
+            WASH_SPEED * (0.5 + strength / 2.0),
+        );
     }
 }

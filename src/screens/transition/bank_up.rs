@@ -85,8 +85,6 @@ const FIELD: f32 = 210.0;
 const STREAK_COUNT: u32 = 72;
 const SCROLL_SPEED: f32 = 140.0;
 const BANK_DEGREES: f32 = 40.0;
-/// Seconds per flame flicker frame (as in play).
-const FLICKER_SECONDS: f32 = 0.06;
 /// Draw order: the cavern, then the cover that fades it in, then the
 /// turning scene.
 const COVER_Z: f32 = 3.5;
@@ -295,7 +293,10 @@ fn spawn(
             scene.spawn((
                 Part::Flame,
                 hidden(sprites.sprite("c2_wren_flame", thrust_flier::CABINET)),
-                SpriteAnimation::looping([0, 1], FLICKER_SECONDS),
+                SpriteAnimation::looping(
+                    thrust_flier::wren::flame_frames(0, false),
+                    thrust_flier::wren::FLICKER_SECONDS,
+                ),
                 Transform::from_translation(from.extend(4.9)),
             ));
             scene.spawn((

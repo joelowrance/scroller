@@ -509,6 +509,7 @@ impl Plugin for StaticPlugin {
                 )
                     .chain()
                     .after(super::wren::follow)
+                    .after(super::wren::pad_dust)
                     .before(KitSet::Move),
                 (stop_bolts_at_rock, rock::rock_stops_shots)
                     .after(KitSet::Move)
