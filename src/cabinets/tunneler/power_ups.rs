@@ -42,8 +42,12 @@ pub enum Collected {
 }
 
 /// Everything the Hero has taken this Cabinet.
+///
+/// Unknown keys make the whole state unreadable, so it reads as fresh: a
+/// Save from an older build, whose Cabinet 3 was a run-and-gun
+/// (`gun`, `flare`, `jet`, `ward`, `hustle`), must not pass on its Ward.
 #[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, deny_unknown_fields)]
 pub struct PowerUps {
     pub drill: u32,
     pub props: u32,
@@ -138,5 +142,17 @@ mod tests {
         // Another Cabinet's state (a gun level) reads as fresh.
         let other = serde_json::json!({ "gun": 3 });
         assert_eq!(PowerUps::from_session(&other, &t), PowerUps::default());
+    }
+
+    #[test]
+    fn an_older_builds_cabinet_3_save_gives_no_ward() {
+        // Before #136, Cabinet 3 was a run-and-gun whose Save also had a
+        // `ward` key. A Save from then, resumed at Stage 3-2, must not hand
+        // UNDERFIELD a Ward it never earned (#174).
+        let t = TunnelerTuning::default();
+        let old = serde_json::json!({
+            "gun": 3, "flare": true, "jet": true, "ward": true, "hustle": true
+        });
+        assert_eq!(PowerUps::from_session(&old, &t), PowerUps::default());
     }
 }
