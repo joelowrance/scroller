@@ -94,10 +94,33 @@ pub fn mask(at: IVec2, hit: impl Fn(IVec2) -> bool) -> usize {
     .sum()
 }
 
+/// How many textures each of `c3_soil`, `c3_clay` and `c3_rubble` has: its
+/// frames are 16 open-neighbour masks per texture.
+pub const GROUND_VARIANTS: usize = 3;
+
+/// Which texture the ground at `at` uses: the textures cycle along each row
+/// and column, and a hash of the position nudges some cells on by one, so
+/// the pattern doesn't run in diagonals and never shows the same texture
+/// three times in a row or a column.
+pub fn variant(at: IVec2) -> usize {
+    let mut h = (at.x as u32)
+        .wrapping_mul(0x27d4_eb2d)
+        .wrapping_add((at.y as u32).wrapping_mul(0x1656_67b1))
+        .wrapping_add(0x9e37_79b9);
+    h ^= h >> 15;
+    h = h.wrapping_mul(0x85eb_ca6b);
+    h ^= h >> 13;
+    h = h.wrapping_mul(0xc2b2_ae35);
+    h ^= h >> 16;
+    let cycle = at.x + 2 * at.y + (h % 2) as i32;
+    cycle.rem_euclid(GROUND_VARIANTS as i32) as usize
+}
+
 /// The cell's ground. Tunnels draw nothing (the backdrop shows); the Gate
 /// is drawn at `gate_frame` (0 closed, 1 flash, 2 open).
 pub fn ground(field: &Field, at: IVec2, gate_frame: usize) -> Option<Frame> {
     let open = |n| field.is_open(n);
+    let textured = |name| Some(Frame(name, mask(at, open) + 16 * variant(at)));
     match field.tile(at) {
         Tile::Tunnel => None,
         Tile::Shaft => {
@@ -112,11 +135,9 @@ pub fn ground(field: &Field, at: IVec2, gate_frame: usize) -> Option<Frame> {
             };
             Some(Frame("c3_shaft", frame))
         }
-        Tile::Soil | Tile::Seam | Tile::Core | Tile::PowerUp(_) => {
-            Some(Frame("c3_soil", mask(at, open)))
-        }
-        Tile::Clay => Some(Frame("c3_clay", mask(at, open))),
-        Tile::Rubble => Some(Frame("c3_rubble", mask(at, open))),
+        Tile::Soil | Tile::Seam | Tile::Core | Tile::PowerUp(_) => textured("c3_soil"),
+        Tile::Clay => textured("c3_clay"),
+        Tile::Rubble => textured("c3_rubble"),
         Tile::Bedrock => Some(Frame("c3_bedrock", ((at.x + at.y) % 2) as usize)),
         Tile::Gate => Some(Frame("c3_gate", gate_frame)),
     }
@@ -545,13 +566,42 @@ mod tests {
     #[test]
     fn soil_frames_are_the_open_neighbour_mask() {
         let f = field(&[".....", ". E .", "....."]);
+        let soil = |at: IVec2, mask| Some(Frame("c3_soil", mask + 16 * variant(at)));
         // North of the entry: tunnel below it only.
-        assert_eq!(ground(&f, IVec2::new(2, 0), 0), Some(Frame("c3_soil", 4)));
+        let at = IVec2::new(2, 0);
+        assert_eq!(ground(&f, at, 0), soil(at, 4));
         // Between two tunnels, east and west.
         assert_eq!(ground(&f, IVec2::new(2, 1), 0), None);
-        assert_eq!(ground(&f, IVec2::new(0, 1), 0), Some(Frame("c3_soil", 2)));
+        let at = IVec2::new(0, 1);
+        assert_eq!(ground(&f, at, 0), soil(at, 2));
         // Buried.
-        assert_eq!(ground(&f, IVec2::new(10, 5), 0), Some(Frame("c3_soil", 0)));
+        let at = IVec2::new(10, 5);
+        assert_eq!(ground(&f, at, 0), soil(at, 0));
+    }
+
+    /// Every texture shows up across a Field, and no row or column shows
+    /// the same one three times running.
+    #[test]
+    fn ground_textures_scatter_across_the_field() {
+        let mut seen = [0; GROUND_VARIANTS];
+        for at in Field::cells() {
+            seen[variant(at)] += 1;
+        }
+        assert!(seen.iter().all(|&n| n > 40), "{seen:?}");
+        for y in 0..14 {
+            let row: Vec<_> = (0..20).map(|x| variant(IVec2::new(x, y))).collect();
+            assert!(
+                row.windows(3).all(|w| w.iter().any(|&v| v != w[0])),
+                "row {y}: {row:?}"
+            );
+        }
+        for x in 0..20 {
+            let col: Vec<_> = (0..14).map(|y| variant(IVec2::new(x, y))).collect();
+            assert!(
+                col.windows(3).all(|w| w.iter().any(|&v| v != w[0])),
+                "column {x}: {col:?}"
+            );
+        }
     }
 
     #[test]

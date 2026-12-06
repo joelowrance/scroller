@@ -2,14 +2,15 @@
 //! drawing code relies on, and the palette rules in
 //! `docs/cabinets/3-tunneler.md`.
 
+use super::view::GROUND_VARIANTS;
 use crate::sprites::{is_background, sprite_text};
 
 /// Every sprite this Cabinet draws: name, width, height, frames.
 const SPRITES: &[(&str, usize, usize, usize)] = &[
     ("c3_digger", 12, 16, 8),
-    ("c3_soil", 16, 16, 16),
-    ("c3_clay", 16, 16, 16),
-    ("c3_rubble", 16, 16, 16),
+    ("c3_soil", 16, 16, 16 * GROUND_VARIANTS),
+    ("c3_clay", 16, 16, 16 * GROUND_VARIANTS),
+    ("c3_rubble", 16, 16, 16 * GROUND_VARIANTS),
     ("c3_seam", 16, 16, 16),
     ("c3_bedrock", 16, 16, 2),
     ("c3_cavein", 16, 16, 3),
@@ -101,12 +102,17 @@ fn terrain_is_background_art_with_no_outline() {
 /// no backdrop shows through solid ground.
 #[test]
 fn buried_ground_fills_its_tile() {
-    for name in ["c3_soil", "c3_clay", "c3_rubble", "c3_bedrock"] {
-        let frame = &frames(name)[0];
-        assert!(
-            frame.iter().flatten().all(|&c| c != '.'),
-            "{name} frame 0 is solid"
-        );
+    for name in ["c3_soil", "c3_clay", "c3_rubble"] {
+        for variant in 0..GROUND_VARIANTS {
+            let frame = &frames(name)[16 * variant];
+            assert!(
+                frame.iter().flatten().all(|&c| c != '.'),
+                "{name} texture {variant} buried is solid"
+            );
+        }
+    }
+    for frame in frames("c3_bedrock") {
+        assert!(frame.iter().flatten().all(|&c| c != '.'), "c3_bedrock");
     }
 }
 
