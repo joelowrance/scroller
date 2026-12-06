@@ -483,3 +483,22 @@ fn falling_shale_breaks_on_rock_and_is_gone() {
             .all(|s| matches!(s.state, brain::ShaleState::Hanging))
     );
 }
+
+/// The Static's looks (#172): a Spitter breathes while idle, pulses its
+/// glow through the warning and opens up to spit; a Drifter opens its eye
+/// once awake.
+#[test]
+fn a_spitter_breathes_pulses_its_warning_and_spits_and_a_drifter_wakes() {
+    use super::{drifter_frames, spitter_frame};
+    let idle: Vec<usize> = (0..4)
+        .map(|i| spitter_frame(false, false, i as f32 * 0.5 + 0.01))
+        .collect();
+    assert_eq!(idle, [0, 1, 0, 1]);
+    let glow: Vec<usize> = (0..4)
+        .map(|i| spitter_frame(false, true, i as f32 * 0.1 + 0.01))
+        .collect();
+    assert_eq!(glow, [2, 3, 2, 3]);
+    assert_eq!(spitter_frame(true, true, 0.3), 4);
+    assert_eq!(drifter_frames(false), [0, 1]);
+    assert_eq!(drifter_frames(true), [2, 3]);
+}

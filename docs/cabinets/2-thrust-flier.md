@@ -282,6 +282,14 @@ Contact with any of them costs a life.
 
 Crusher and Shale are rock, so they are Clay, not Volt; their dust is Steel.
 
+How the Static reads (#172, looks only): each is lit from the top left, with
+a Foam glint, and shaded to the bottom right with Plum dithered into the
+Volt, inside its Foam outline. Blooms (both sizes), the Veil's sheet and its
+core crackle through four frames. A Drifter's filaments turn as it drifts,
+and its eye opens once it has seen the Wren. A Spitter's vents breathe while
+it is idle, its glow pulses through the 0.8 s warning, and its mouth opens
+to spit.
+
 How they move, as built:
 
 - A **Crusher** rests in its wall for the first half of its cycle and is
