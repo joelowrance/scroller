@@ -17,7 +17,7 @@ use crate::audio::{PlaySfx, Sfx};
 use crate::cabinets::ScoreGained;
 use crate::flow::Screen;
 use crate::input::{Button, Controls};
-use crate::kit::{Hero, HitStop, Hitbox, Invulnerable, Layer, Shield};
+use crate::kit::{Hero, HitStop, Hitbox, Invulnerable, Layer, MuzzleFlash, Shield, Spark};
 use crate::sprites::{SpriteAnimation, Sprites};
 use crate::tuning::Tuning;
 
@@ -278,17 +278,19 @@ pub(super) fn drive(
     demo: Option<Res<crate::demo::Demo>>,
     mut under: ResMut<Underground>,
     mut power: ResMut<PowerUps>,
-    mut hero: Single<(&mut Digger, &mut Transform), With<Hero>>,
+    mut hero: Single<(Entity, &mut Digger, &mut Transform), With<Hero>>,
     mut score: MessageWriter<ScoreGained>,
     mut sfx: MessageWriter<PlaySfx>,
     mut jolted: MessageWriter<Jolted>,
+    mut fx: (MessageWriter<MuzzleFlash>, MessageWriter<Spark>),
     enemies: Option<Res<super::enemies::play::FieldEnemies>>,
 ) {
     if under.pan.is_some() || under.leaving {
         return;
     }
     let t = &tuning.tunneler;
-    let (digger, transform) = &mut *hero;
+    let (hero, digger, transform) = &mut *hero;
+    let hero = *hero;
     let auto = demo.is_some() || (tuning.debug_keys && t.debug_autopilot);
     let held = wish_from(controls.direction());
     let drill = power.drill;
@@ -367,6 +369,9 @@ pub(super) fn drive(
                 .is_some_and(|s| s.rumble.is_none())
         }) {
             under.field.knock_out(strut, t.strut.rumble_seconds);
+            fx.1.write(Spark {
+                at: cell_center(strut),
+            });
             sfx.write(PlaySfx(Sfx::StrutKnock));
             sfx.write(PlaySfx(Sfx::Rumble));
             true
@@ -376,6 +381,11 @@ pub(super) fn drive(
         // The arc runs from the prod tip, cropped where a solid tile stops it.
         let facing = digger.facing.as_vec2() * Vec2::new(1.0, -1.0);
         let tip = at + facing * PROD_TIP;
+        fx.0.write(MuzzleFlash {
+            on: hero,
+            offset: facing * PROD_TIP,
+            direction: facing,
+        });
         let length = jolt_length(cells.len(), t.jolt.reach);
         let mut arc = sprites.sprite("c3_jolt", super::CABINET);
         arc.rect = Some(Rect::new(0.0, 0.0, length, 8.0));

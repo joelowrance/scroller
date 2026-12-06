@@ -531,3 +531,24 @@ fn the_gallery_shows_each_enemy_at_work() {
         "the Sleeper is still in the soil after the Stir"
     );
 }
+
+#[test]
+fn a_burial_blast_is_sized_by_what_the_enemy_paid() {
+    let tuning = crate::tuning::Tuning::default();
+    // Alone, a Creep (300) and an Auger (600) go up medium; in a crowd of
+    // two an Auger pays 1,200 and a crowd of three Creeps 900 each: large.
+    assert_eq!(
+        burial_blast(EnemyKind::Creep, 1, &tuning),
+        BlastSize::Medium
+    );
+    assert_eq!(
+        burial_blast(EnemyKind::Auger, 1, &tuning),
+        BlastSize::Medium
+    );
+    assert_eq!(
+        burial_blast(EnemyKind::Creep, 2, &tuning),
+        BlastSize::Medium
+    );
+    assert_eq!(burial_blast(EnemyKind::Auger, 2, &tuning), BlastSize::Large);
+    assert_eq!(burial_blast(EnemyKind::Creep, 3, &tuning), BlastSize::Large);
+}
