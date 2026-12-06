@@ -27,12 +27,19 @@ use crate::tuning::Tuning;
 
 use super::palette::FOAM;
 
-/// The Miner sprite is 5×8; it stands this far in from the Pad's left end.
+/// The Miner sprite is 5×8; it stands this far in from the Pad's left end,
+/// clear of the Pad's lamp post.
 const MINER_HALF_H: f32 = 4.0;
-const MINER_INSET: f32 = 5.0;
+const MINER_INSET: f32 = 7.0;
 const WAVE_FRAMES: [usize; 2] = [0, 1];
-const RUN_FRAMES: [usize; 2] = [2, 3];
+/// The four-step stride (`c2_miner` frames 2-5).
+const RUN_FRAMES: [usize; 4] = [2, 4, 3, 5];
 const FRAME_SECONDS: f32 = 0.2;
+/// Seconds per frame of the run.
+const RUN_SECONDS: f32 = 0.1;
+/// With the Wren this close (px), the Miner waves faster and hops.
+const CHEER_RANGE: f32 = 64.0;
+const CHEER_SECONDS: f32 = 0.12;
 
 /// The Stage's Miners and points so far.
 #[derive(Resource, Clone, Debug, Default)]
@@ -257,13 +264,18 @@ pub(super) fn score(
     for (entity, mut miner, mut transform, mut sprite, mut animation) in &mut miners {
         let running = on == Some(miner.pad);
         miner.run = if running { board } else { 0.0 };
-        let frames = if running { RUN_FRAMES } else { WAVE_FRAMES };
-        if animation.frames != frames {
-            animation.frames = frames.to_vec();
+        let (look, hop) = miner_look(
+            running,
+            miner.home.distance(pilot.flight.pos),
+            animation.current(),
+        );
+        if animation.frames != look.frames {
+            animation.frames = look.frames.to_vec();
         }
+        animation.frame_time = look.seconds;
         let x = miner.home.x + (pilot.flight.pos.x - miner.home.x) * miner.run;
         sprite.flip_x = pilot.flight.pos.x < miner.home.x;
-        let at = camera.to_screen(Vec2::new(x, miner.home.y));
+        let at = camera.to_screen(Vec2::new(x, miner.home.y + hop));
         transform.translation.x = at.x.round();
         transform.translation.y = at.y.round();
         if running && board >= 1.0 {
@@ -278,10 +290,56 @@ pub(super) fn score(
     }
 }
 
+/// How a Miner moves: which frames, how fast.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MinerLook {
+    pub frames: &'static [usize],
+    pub seconds: f32,
+}
+
+/// A Miner's look, `distance` from the Wren, showing frame `showing` now:
+/// running aboard, waving fast and hopping (1 px on the hand-up frame) while
+/// the Wren is close, or waving slowly. A look only.
+pub fn miner_look(running: bool, distance: f32, showing: usize) -> (MinerLook, f32) {
+    if running {
+        let look = MinerLook {
+            frames: &RUN_FRAMES,
+            seconds: RUN_SECONDS,
+        };
+        return (look, 0.0);
+    }
+    let close = distance <= CHEER_RANGE;
+    let look = MinerLook {
+        frames: &WAVE_FRAMES,
+        seconds: if close { CHEER_SECONDS } else { FRAME_SECONDS },
+    };
+    let hop = if close && showing == WAVE_FRAMES[1] {
+        1.0
+    } else {
+        0.0
+    };
+    (look, hop)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::cabinets::thrust_flier::test_cavern;
+
+    #[test]
+    fn a_miner_waves_hops_when_the_wren_is_close_and_runs_aboard() {
+        let (far, hop) = miner_look(false, 200.0, WAVE_FRAMES[1]);
+        assert_eq!(
+            (far.frames, far.seconds, hop),
+            (&WAVE_FRAMES[..], FRAME_SECONDS, 0.0)
+        );
+        let (near, hop) = miner_look(false, 30.0, WAVE_FRAMES[1]);
+        assert!(near.seconds < far.seconds);
+        assert_eq!(hop, 1.0);
+        assert_eq!(miner_look(false, 30.0, WAVE_FRAMES[0]).1, 0.0);
+        let (run, hop) = miner_look(true, 0.0, RUN_FRAMES[0]);
+        assert_eq!((run.frames, hop), (&RUN_FRAMES[..], 0.0));
+    }
 
     fn t() -> ThrustFlierTuning {
         ThrustFlierTuning::default()

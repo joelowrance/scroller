@@ -392,9 +392,10 @@ mod tests {
         // (name, width, height, frames, is rock, is the Static)
         let art = [
             ("c2_rock", 8, 8, 16, true, false),
-            ("c2_pad", 32, 6, 2, false, false),
-            ("c2_pad_exit", 32, 6, 2, false, false),
-            ("c2_miner", 5, 8, 4, false, false),
+            ("c2_pad", 32, 8, 3, false, false),
+            ("c2_pad_exit", 32, 8, 3, false, false),
+            ("c2_pad_light", 3, 5, 2, false, false),
+            ("c2_miner", 5, 8, 6, false, false),
             ("c2_wren_heading", 16, 16, 5, false, false),
             ("c2_wren_flame", 24, 24, 20, false, false),
             ("c2_bolt", 5, 5, 2, false, true),

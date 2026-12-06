@@ -25,9 +25,23 @@ use std::f32::consts::FRAC_PI_2;
 #[derive(Component)]
 pub struct CavernView;
 
-/// One of a Pad's two lights.
+/// One of a Pad's two lamps.
 #[derive(Component)]
 pub struct PadLight(pub usize);
+
+/// A Pad's deck, drawn from its sprite: its running lights chase while it
+/// refuels the Wren.
+#[derive(Component)]
+pub struct PadDeck(pub usize);
+
+/// `c2_pad_light` frames.
+const LAMP_OFF: usize = 0;
+const LAMP_LIT: usize = 1;
+/// `c2_pad` / `c2_pad_exit` frames: at rest, then the two chase frames.
+const DECK_REST: usize = 0;
+const DECK_CHASE: [usize; 2] = [1, 2];
+/// Seconds per chase frame.
+const CHASE_SECONDS: f32 = 0.1;
 
 /// A wind streak drifting through its vent tile.
 #[derive(Component)]
@@ -175,6 +189,7 @@ pub fn spawn_cavern_scene(
         if sprites.frame_count(name) > 0 {
             commands.spawn((
                 PadPiece(i),
+                PadDeck(i),
                 sprites.sprite(name, CABINET),
                 Transform::from_translation(at.extend(2.0)),
                 ChildOf(root),
@@ -187,12 +202,25 @@ pub fn spawn_cavern_scene(
                 ChildOf(root),
             ));
         }
+        let lamp = sprites.frame_count("c2_pad_light") > 0;
         for side in [-1.0, 1.0] {
+            // A lamp post on each end of the deck, lit (play blinks it).
+            let (look, at) = if lamp {
+                (
+                    sprites.frame("c2_pad_light", CABINET, LAMP_LIT),
+                    Vec2::new(pad.centre() + side * (w / 2.0 - 1.5), pad.top + 2.5),
+                )
+            } else {
+                (
+                    Sprite::from_color(ORCHID, Vec2::splat(2.0)),
+                    Vec2::new(pad.centre() + side * (w / 2.0 - 2.0), pad.top + 1.0),
+                )
+            };
             commands.spawn((
                 PadLight(i),
                 PadPiece(i),
-                Sprite::from_color(ORCHID, Vec2::splat(2.0)),
-                Transform::from_xyz(pad.centre() + side * (w / 2.0 - 2.0), pad.top + 1.0, 3.0),
+                look,
+                Transform::from_translation(at.extend(3.0)),
                 ChildOf(root),
             ));
         }
@@ -294,13 +322,20 @@ pub(super) fn place_cavern(
 }
 
 /// Drifts the wind streaks (gone while a gusting vent rests, flickering
-/// while it sputters), and blinks the lights of Pads not yet landed on.
+/// while it sputters), blinks the lamps of Pads not yet landed on, and runs
+/// the deck lights of the Pad refuelling the Wren.
+#[allow(clippy::type_complexity)]
 pub(super) fn animate(
     time: Res<Time>,
     cavern: Res<Cavern>,
+    engine: Res<WrenEngine>,
     pilot: Single<&Pilot, With<Wren>>,
     mut streaks: Query<(&Streak, &mut Transform, &mut Visibility), Without<PadLight>>,
-    mut lights: Query<(&PadLight, &mut Visibility), Without<Streak>>,
+    mut lights: Query<
+        (&PadLight, &mut Sprite, &mut Visibility),
+        (Without<Streak>, Without<PadDeck>),
+    >,
+    mut decks: Query<(&PadDeck, &mut Sprite), Without<PadLight>>,
 ) {
     let now = time.elapsed_secs();
     let flicker = (now * 10.0).fract() < 0.5;
@@ -320,13 +355,48 @@ pub(super) fn animate(
         });
     }
     let on = (now * 2.0).fract() < 0.5;
-    for (light, mut vis) in &mut lights {
-        let steady = pilot.visited.get(light.0).copied().unwrap_or(false);
-        vis.set_if_neq(if steady || on {
-            Visibility::Inherited
+    for (light, mut sprite, mut vis) in &mut lights {
+        let lit = on || pilot.visited.get(light.0).copied().unwrap_or(false);
+        if let Some(atlas) = &mut sprite.texture_atlas {
+            // A lamp post stays; only its lamp goes dark.
+            let frame = if lit { LAMP_LIT } else { LAMP_OFF };
+            if atlas.index != frame {
+                atlas.index = frame;
+            }
         } else {
-            Visibility::Hidden
-        });
+            vis.set_if_neq(if lit {
+                Visibility::Inherited
+            } else {
+                Visibility::Hidden
+            });
+        }
+    }
+    let refuelling = refuelling_pad(&pilot.flight, engine.0.tank);
+    for (deck, mut sprite) in &mut decks {
+        let frame = deck_frame(deck.0, refuelling, now);
+        if let Some(atlas) = &mut sprite.texture_atlas
+            && atlas.index != frame
+        {
+            atlas.index = frame;
+        }
+    }
+}
+
+/// The Pad refilling the Wren's tank, if it is landed and not yet full.
+pub fn refuelling_pad(f: &super::flight::Flight, tank: f32) -> Option<usize> {
+    match f.state {
+        super::flight::State::Landed(pad) if f.fuel < tank => Some(pad),
+        _ => None,
+    }
+}
+
+/// Pad `pad`'s deck frame at time `now`: its lights chase while it is the
+/// one refuelling the Wren.
+pub fn deck_frame(pad: usize, refuelling: Option<usize>, now: f32) -> usize {
+    if refuelling == Some(pad) {
+        DECK_CHASE[(now / CHASE_SECONDS) as usize % DECK_CHASE.len()]
+    } else {
+        DECK_REST
     }
 }
 
@@ -413,6 +483,28 @@ mod tests {
 
     fn root_y(camera: f32) -> f32 {
         scene_y(CavernCamera(camera))
+    }
+
+    #[test]
+    fn only_the_pad_refuelling_the_wren_runs_its_deck_lights() {
+        use crate::cabinets::thrust_flier::{
+            flight::Flight, test_cavern, tuning::ThrustFlierTuning,
+        };
+        let t = ThrustFlierTuning::default();
+        let cavern = test_cavern();
+        let engine = crate::cabinets::thrust_flier::flight::Engine::base(&t);
+        let p = cavern.pads[1];
+        let mut f = Flight::landed(1, p.centre(), p.top, &t, engine);
+        assert_eq!(refuelling_pad(&f, engine.tank), None, "a full tank");
+        f.fuel = engine.tank / 2.0;
+        assert_eq!(refuelling_pad(&f, engine.tank), Some(1));
+        let frames: Vec<usize> = (0..4)
+            .map(|i| deck_frame(1, Some(1), i as f32 * CHASE_SECONDS + 0.01))
+            .collect();
+        assert_eq!(frames, [1, 2, 1, 2]);
+        assert_eq!(deck_frame(0, Some(1), 0.15), DECK_REST);
+        f.state = crate::cabinets::thrust_flier::flight::State::Flying;
+        assert_eq!(refuelling_pad(&f, engine.tank), None);
     }
 
     #[test]
