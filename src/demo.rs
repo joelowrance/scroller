@@ -11,9 +11,9 @@
 use bevy::prelude::*;
 
 use crate::cabinets::{CABINET_COUNT, CABINETS};
-use crate::display::HALF_H;
+use crate::display::{HALF_H, HALF_W};
 use crate::flow::{Paused, Screen};
-use crate::font::{Blink, PixelText, text_at};
+use crate::font::{Align, Blink, PixelText, text_at};
 use crate::input::{Button, Controls, read_controls};
 use crate::presentation::marquee;
 use crate::run::{Mode, Session};
@@ -118,6 +118,9 @@ fn drive(
 const MARQUEE_SECONDS: f32 = 2.5;
 /// Where it hangs: in the upper middle of the play area.
 const MARQUEE_Y: f32 = 48.0;
+/// The "DEMO" line hugs the bottom-right corner: the bottom-left and the
+/// middle hold Cabinet readouts (UPDRAFT's fuel gauge and Miner count, #174).
+const LABEL_AT: Vec2 = Vec2::new(HALF_W - 4.0, -HALF_H + 8.0);
 
 /// The demo Cabinet's marquee, lit at the start of the demo.
 #[derive(Component)]
@@ -144,9 +147,9 @@ fn label(
     ));
     commands.spawn((
         text_at(
-            PixelText::new("DEMO  PRESS ANY BUTTON", Color::WHITE),
-            0.0,
-            -HALF_H + 8.0,
+            PixelText::new("DEMO  PRESS ANY BUTTON", Color::WHITE).aligned(Align::Right),
+            LABEL_AT.x,
+            LABEL_AT.y,
             1,
         ),
         Blink::every(0.6),
