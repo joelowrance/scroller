@@ -1,0 +1,18 @@
+#! background
+# UNDERFIELD crumbs, 3x3, thrown back from the dig face while the Hero digs
+# and in a handful when a tile breaks open (src/cabinets/tunneler/crumbs.rs).
+# Frames: 0 soil (Ochre, Bark shade), 1 clay (Bark, an Ochre streak),
+# 2 rubble (an Iron chip on Ochre). Terrain, so no outline.
+# Format: see README.md in this folder.
+
+.3.
+332
+.2.
+
+.2.
+232
+.2.
+
+33.
+382
+.22

@@ -21,6 +21,7 @@ use crate::sprites::Sprites;
 use crate::tuning::Tuning;
 
 pub mod autopilot;
+pub mod crumbs;
 pub mod enemies;
 pub mod field;
 pub mod hero;
@@ -201,6 +202,10 @@ impl Plugin for TunnelerPlugin {
                         .chain()
                         .after(KitSet::Resolve)
                         .before(KitSet::Effects),
+                    (crumbs::spray, crumbs::fall)
+                        .chain()
+                        .after(hero::drive)
+                        .before(KitSet::Move),
                     (underground::sync_shield, save_power_ups).after(KitSet::Effects),
                 )
                     .run_if(cabinet_is(CABINET))

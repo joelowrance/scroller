@@ -203,13 +203,16 @@ pub fn jolt_cells(field: &Field, from: IVec2, facing: IVec2, reach: f32) -> Vec<
 /// `c3_digger`'s frames (`docs/cabinets/3-tunneler.md`, "Sprites").
 mod frame {
     pub const WALK: usize = 0;
+    /// Four frames: one stroke of the prod into the face.
     pub const DIG: usize = 2;
-    pub const UP_DOWN: usize = 4;
-    pub const PROP: usize = 6;
-    pub const JOLT: usize = 7;
+    pub const UP_DOWN: usize = 6;
+    pub const PROP: usize = 8;
+    pub const JOLT: usize = 9;
 }
-/// Seconds per step of the Digger's two-frame walk and dig.
+/// Seconds per step of the Digger's two-frame walk and climb.
 const STEP_SECONDS: f32 = 0.12;
+/// Seconds per frame of its four-frame dig stroke.
+const DIG_STEP_SECONDS: f32 = 0.1;
 
 /// How far the Digger's walk or dig has stepped, for its frames.
 #[derive(Component, Default)]
@@ -227,7 +230,7 @@ pub fn digger_frame(digger: &Digger, field: &Field, jolting: bool, stride: f32) 
     } else if digger.facing.y != 0 {
         frame::UP_DOWN + step
     } else if digger.target.is_some_and(|to| !field.is_open(to)) {
-        frame::DIG + step
+        frame::DIG + (stride / DIG_STEP_SECONDS) as usize % 4
     } else {
         frame::WALK + step
     };
@@ -619,6 +622,11 @@ mod tests {
         d.target = Some(IVec2::new(0, 1));
         d.facing = IVec2::X;
         assert_eq!(digger_frame(&d, &f, false, 0.0), (frame::DIG, false));
+        // The dig stroke runs through its four frames and round again.
+        let strokes: Vec<_> = (0..5)
+            .map(|i| digger_frame(&d, &f, false, (i as f32 + 0.5) * DIG_STEP_SECONDS).0)
+            .collect();
+        assert_eq!(strokes, [2, 3, 4, 5, 2]);
         assert_eq!(digger_frame(&d, &f, true, 0.0), (frame::JOLT, false));
         d.busy = 0.2;
         assert_eq!(digger_frame(&d, &f, true, 0.0), (frame::PROP, false));

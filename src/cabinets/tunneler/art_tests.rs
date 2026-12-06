@@ -7,7 +7,8 @@ use crate::sprites::{is_background, sprite_text};
 
 /// Every sprite this Cabinet draws: name, width, height, frames.
 const SPRITES: &[(&str, usize, usize, usize)] = &[
-    ("c3_digger", 12, 16, 8),
+    ("c3_digger", 12, 16, 10),
+    ("c3_crumb", 3, 3, 3),
     ("c3_soil", 16, 16, 16 * GROUND_VARIANTS),
     ("c3_clay", 16, 16, 16 * GROUND_VARIANTS),
     ("c3_rubble", 16, 16, 16 * GROUND_VARIANTS),
@@ -49,6 +50,7 @@ const TERRAIN: &[&str] = &[
     "c3_crack",
     "c3_dustfall",
     "c3_prop_tick",
+    "c3_crumb",
 ];
 
 const FOAM: char = '5';

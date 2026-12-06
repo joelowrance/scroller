@@ -423,7 +423,8 @@ The sprite files in `assets/sprites/`, and how the drawing code uses them.
 | `c3_core` | 10×10 × 2 | centred on its soil tile, glint looped slowly |
 | `c3_gate`, `c3_pip` | 16×16 × 3, 3×3 × 2 | Gate 0 closed, 1 opening flash, 2 open. Pips (0 Ice, 1 Sprout) sit in the plate in a 3×3 grid, row by row, top-left corners at x, y = 2, 6, 10. Square, so it's the same in every edge |
 | `c3_prop_tick` | 3×4 | one per prop left, on the rule line |
-| `c3_digger` | 12×16 × 8 | 0–1 walk, 2–3 dig, 4–5 up or down (from behind), 6 Prop, 7 Jolt. Faces right |
+| `c3_digger` | 12×16 × 10 | 0–1 walk, 2–5 dig (one stroke of the prod: wind-up, thrust, bite, lift; 0.1 s a frame), 6–7 up or down (from behind), 8 Prop, 9 Jolt. Faces right |
+| `c3_crumb` | 3×3 × 3 | crumbs thrown back from the dig face while the Hero digs, and five more when the tile breaks open (`crumbs.rs`): 0 soil, 1 clay, 2 rubble. Looks only |
 | `c3_jolt` | 24×8 × 2 | from the prod tip, cropped where a solid tile stops it |
 | `c3_creep` | 14×14 × 3 | 0–1 crawl, 2 stunned |
 | `c3_seeper` | 14×14 × 4 | 0–1 crawl, 2 drip, 3 stunned |
