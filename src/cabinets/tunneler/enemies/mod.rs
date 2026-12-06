@@ -20,6 +20,8 @@ use super::field::{
     COLS, CaveIn, EnemyKind, Field, ROWS, STEPS, TILE, Tile, cell_center, cheapest_path, manhattan,
 };
 use super::tuning::TunnelerTuning;
+use crate::kit::BlastSize;
+use crate::tuning::Tuning;
 
 /// Tiles from the Hero an enemy in a seam may not surface within.
 pub const SURFACE_GAP: i32 = 2;
@@ -362,17 +364,25 @@ impl Enemies {
 
 /// Points for one cave-in: each buried enemy's base × how many it buried.
 pub fn burial_points(buried: &[EnemyKind], t: &TunnelerTuning) -> u64 {
-    let e = &t.enemies;
-    let base: u64 = buried
-        .iter()
-        .map(|k| match k {
-            EnemyKind::Creep => e.creep.score,
-            EnemyKind::Seeper => e.seeper.score,
-            EnemyKind::Auger => e.auger.score,
-            EnemyKind::Sleeper => e.sleeper.score,
-        })
-        .sum();
+    let base: u64 = buried.iter().map(|&k| burial_base(k, t)).sum();
     base * buried.len() as u64
+}
+
+/// What one enemy of `kind` is worth before the crowd multiplier.
+pub fn burial_base(kind: EnemyKind, t: &TunnelerTuning) -> u64 {
+    let e = &t.enemies;
+    match kind {
+        EnemyKind::Creep => e.creep.score,
+        EnemyKind::Seeper => e.seeper.score,
+        EnemyKind::Auger => e.auger.score,
+        EnemyKind::Sleeper => e.sleeper.score,
+    }
+}
+
+/// How big the blast is for one enemy buried with `crowd` in all: sized by
+/// what it paid (its base × the crowd), as the kit sizes any enemy's blast.
+pub fn burial_blast(kind: EnemyKind, crowd: usize, t: &Tuning) -> BlastSize {
+    BlastSize::for_score(burial_base(kind, &t.tunneler) * crowd as u64, &t.kit)
 }
 
 #[allow(clippy::too_many_arguments)]

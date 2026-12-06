@@ -7,7 +7,7 @@
 use bevy::prelude::*;
 
 use super::stir::{speed_factor, stirred};
-use super::{Enemies, Enemy, EnemyEvent, JoltHit, State, burial_points};
+use super::{Enemies, Enemy, EnemyEvent, JoltHit, State, burial_blast, burial_points};
 use crate::audio::{PlaySfx, Sfx};
 use crate::cabinets::ScoreGained;
 use crate::cabinets::tunneler::CABINET;
@@ -19,7 +19,7 @@ use crate::cabinets::tunneler::palette::ICE;
 use crate::cabinets::tunneler::underground::{CaveInFell, Jolted, Underground};
 use crate::flow::Screen;
 use crate::kit::combat::hero_invincible;
-use crate::kit::{Blast, BlastSize, Hero, HeroStruck, Spark, StageRestarted};
+use crate::kit::{Blast, Hero, HeroStruck, Spark, StageRestarted};
 use crate::sprites::Sprites;
 use crate::tuning::Tuning;
 
@@ -113,6 +113,7 @@ pub(in crate::cabinets::tunneler) fn run_enemies(
     mut roster: ResMut<FieldEnemies>,
     hero: Single<&Digger, With<Hero>>,
     mut sfx: MessageWriter<PlaySfx>,
+    mut spark: MessageWriter<Spark>,
     mut commands: Commands,
     mut ripple: Local<f32>,
 ) {
@@ -163,7 +164,10 @@ pub(in crate::cabinets::tunneler) fn run_enemies(
             EnemyEvent::Bulge(_) => Sfx::Surface,
             EnemyEvent::Puddle(_) => Sfx::SeeperDrip,
             EnemyEvent::Bored(_) => continue,
-            EnemyEvent::StrutKnocked(_) => {
+            EnemyEvent::StrutKnocked(strut) => {
+                spark.write(Spark {
+                    at: cell_center(strut),
+                });
                 sfx.write(PlaySfx(Sfx::Rumble));
                 Sfx::StrutKnock
             }
@@ -195,7 +199,10 @@ pub(in crate::cabinets::tunneler) fn take_jolts(
             }
         }
         match roster.enemies.jolt(&cells, jolt.facing, &under.field, t) {
-            Some(JoltHit::Stunned(_)) => {
+            Some(JoltHit::Stunned(i)) => {
+                spark.write(Spark {
+                    at: roster.enemies.list[i].position(),
+                });
                 sfx.write(PlaySfx(Sfx::Stun));
             }
             Some(JoltHit::Spark(i)) => {
@@ -227,12 +234,12 @@ pub(in crate::cabinets::tunneler) fn bury_enemies(
         let cave = super::CaveIn {
             cells: cave.cells.clone(),
         };
-        let at: Vec<Vec2> = roster
+        let gone: Vec<(Vec2, EnemyKind)> = roster
             .enemies
             .list
             .iter()
             .filter(|e| e.buried_by(&cave.cells, &under.field))
-            .map(Enemy::position)
+            .map(|e| (e.position(), e.kind))
             .collect();
         let buried = roster.enemies.bury(&cave, &under.field);
         if buried.is_empty() {
@@ -240,10 +247,11 @@ pub(in crate::cabinets::tunneler) fn bury_enemies(
         }
         score.write(ScoreGained(burial_points(&buried, &tuning.tunneler)));
         sfx.write(PlaySfx(Sfx::Bury));
-        for at in at {
+        // Each blast is sized by what its enemy paid, so a crowd goes up big.
+        for (at, kind) in gone {
             blast.write(Blast {
                 at,
-                size: BlastSize::Small,
+                size: burial_blast(kind, buried.len(), &tuning),
             });
         }
     }

@@ -310,3 +310,66 @@ fn a_jolt_that_takes_nothing_sparks_at_its_arcs_end() {
 fn stage_field_entry() -> IVec2 {
     field::Field::parse(&stage(0).fields[0]).unwrap().entry
 }
+
+#[test]
+fn a_jolt_that_stuns_sparks_on_the_enemy() {
+    let tuning = Tuning::default();
+    let under = Underground::new(
+        stage(0).fields,
+        &power_ups::PowerUps::from_session(&serde_json::Value::Null, &tuning.tunneler),
+        &tuning.tunneler,
+    );
+    let creep = enemies::play::FieldEnemies::new(&under.field, 0)
+        .enemies
+        .list[0]
+        .clone();
+    let sparks = sparks_from(underground::Jolted {
+        from: creep.cell - IVec2::X,
+        facing: IVec2::X,
+        cells: vec![creep.cell],
+        took_strut: false,
+        arc_end: Vec2::ZERO,
+    });
+    assert_eq!(sparks.len(), 1);
+    assert_eq!(sparks[0].at, creep.position());
+}
+
+#[derive(Resource, Default)]
+struct JoltLog {
+    jolts: Vec<IVec2>,
+    flashes: Vec<crate::kit::MuzzleFlash>,
+}
+
+fn log_jolts(
+    mut log: ResMut<JoltLog>,
+    mut jolted: MessageReader<underground::Jolted>,
+    mut flashes: MessageReader<crate::kit::MuzzleFlash>,
+) {
+    log.jolts.extend(jolted.read().map(|j| j.facing));
+    log.flashes.extend(flashes.read().copied());
+}
+
+#[test]
+fn every_jolt_flashes_at_the_prod_tip() {
+    let mut app = app(0);
+    app.init_resource::<JoltLog>().add_systems(Last, log_jolts);
+    run_until(&mut app, 40.0, |app| {
+        app.world().resource::<JoltLog>().jolts.len() >= 3
+    });
+    let log = app.world().resource::<JoltLog>();
+    assert!(log.jolts.len() >= 3, "the autopilot Jolts on 1-1");
+    assert_eq!(log.flashes.len(), log.jolts.len(), "one flash a Jolt");
+    let hero = app
+        .world_mut()
+        .query_filtered::<Entity, With<crate::kit::Hero>>()
+        .single(app.world())
+        .unwrap();
+    let log = app.world().resource::<JoltLog>();
+    for (flash, facing) in log.flashes.iter().zip(&log.jolts) {
+        // Grid rows run down the screen; the screen's y runs up.
+        let along = facing.as_vec2() * Vec2::new(1.0, -1.0);
+        assert_eq!(flash.on, hero);
+        assert_eq!(flash.direction, along);
+        assert_eq!(flash.offset, along * 6.0);
+    }
+}
