@@ -426,18 +426,20 @@ The sprite files in `assets/sprites/`, and how the drawing code uses them.
 | `c3_digger` | 12×16 × 10 | 0–1 walk, 2–5 dig (one stroke of the prod: wind-up, thrust, bite, lift; 0.1 s a frame), 6–7 up or down (from behind), 8 Prop, 9 Jolt. Faces right |
 | `c3_crumb` | 3×3 × 3 | crumbs thrown back from the dig face while the Hero digs, and five more when the tile breaks open (`crumbs.rs`): 0 soil, 1 clay, 2 rubble. Looks only |
 | `c3_jolt` | 24×8 × 2 | from the prod tip, cropped where a solid tile stops it |
-| `c3_creep` | 14×14 × 3 | 0–1 crawl, 2 stunned |
-| `c3_seeper` | 14×14 × 4 | 0–1 crawl, 2 drip, 3 stunned |
-| `c3_auger` | 14×14 × 3 | 0–1 drilling, 2 stunned |
-| `c3_sleeper` | 14×14 × 5 | 0 asleep, 1 eye open (the wake), 2–3 crawl, 4 stunned |
+| `c3_creep` | 14×14 × 7 | 0–1 idle (the eye looks round), 2–5 crawl (the legs step, the body bobs mid-stride), 6 stunned |
+| `c3_seeper` | 14×14 × 8 | 0–1 idle (the bead swells), 2–5 crawl, 6 drip, 7 stunned |
+| `c3_auger` | 14×14 × 7 | 0–1 idle (the drill turns slowly), 2–5 drilling, 6 stunned |
+| `c3_sleeper` | 14×14 × 10 | 0–1 asleep (breathing), 2 eye open (the wake), 3–4 idle, 5–8 crawl, 9 stunned |
 | `c3_stun` | 14×6 × 2 | over a stunned enemy's top edge, looped; code flashes the enemy too |
 | `c3_puff` | 14×14 × 3 | an enemy leaving for its den after a lost life, and arriving there |
 | `c3_ripple`, `c3_bulge` | 16×16 × 3, × 2 | an enemy in a seam; the 0.4 s surfacing warning on the tunnel tile |
 | `c3_puddle` | 12×12 × 2 | centred in its tile; code blinks it for its last second |
 
 `scripts/art/c3_terrain.py` draws the terrain files (`c3_soil`, `c3_clay`,
-`c3_rubble`, `c3_seam`, `c3_bedrock`) from a seed; rerunning it overwrites
-hand edits.
+`c3_rubble`, `c3_seam`, `c3_bedrock`) from a seed, and
+`scripts/art/c3_enemies.py` the four enemies; rerunning either overwrites
+hand edits. An enemy shows its idle whenever it isn't moving (waiting in
+its den, or sealed off), so nothing walks on the spot.
 
 Movers face right. Code mirrors them for left and turns them a quarter for
 up and down; the Digger uses frames 4–5 instead of turning. A Jolt that

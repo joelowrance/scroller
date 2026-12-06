@@ -25,10 +25,10 @@ const SPRITES: &[(&str, usize, usize, usize)] = &[
     ("c3_gate", 16, 16, 3),
     ("c3_pip", 3, 3, 2),
     ("c3_prop_tick", 3, 4, 1),
-    ("c3_creep", 14, 14, 3),
-    ("c3_seeper", 14, 14, 4),
-    ("c3_auger", 14, 14, 3),
-    ("c3_sleeper", 14, 14, 5),
+    ("c3_creep", 14, 14, 7),
+    ("c3_seeper", 14, 14, 8),
+    ("c3_auger", 14, 14, 7),
+    ("c3_sleeper", 14, 14, 10),
     ("c3_stun", 14, 6, 2),
     ("c3_puff", 14, 14, 3),
     ("c3_ripple", 16, 16, 3),
@@ -181,7 +181,7 @@ fn the_palette_rules_hold() {
     let sleeper = frames("c3_sleeper");
     for (i, frame) in sleeper.iter().enumerate() {
         let foam = frame.iter().flatten().filter(|&&c| c == FOAM).count();
-        if i < 2 {
+        if i < 3 {
             assert!(foam <= 1, "asleep frame {i} has no Foam outline");
         } else {
             assert!(foam > 10, "awake frame {i} has a Foam outline");
