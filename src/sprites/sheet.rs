@@ -396,7 +396,7 @@ mod tests {
             ("c2_pad_exit", 32, 6, 2, false, false),
             ("c2_miner", 5, 8, 4, false, false),
             ("c2_wren_heading", 16, 16, 5, false, false),
-            ("c2_wren_flame", 16, 16, 10, false, false),
+            ("c2_wren_flame", 24, 24, 20, false, false),
             ("c2_bolt", 5, 5, 2, false, true),
             ("c2_bloom", 12, 12, 3, false, true),
             ("c2_bloom_big", 18, 18, 3, false, true),

@@ -268,6 +268,8 @@ impl Plugin for ThrustFlierPlugin {
                         .after(KitSet::Resolve)
                         .before(KitSet::Effects),
                     (view::animate, view::show_fuel, power_ups::apply).after(KitSet::Effects),
+                    // Before the Static's dust drifts and is placed.
+                    wren::pad_dust.after(wren::follow).before(KitSet::Move),
                     power_ups::bob.after(wren::follow).before(KitSet::Move),
                 )
                     .run_if(cabinet_is(CABINET))

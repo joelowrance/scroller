@@ -14,7 +14,7 @@ use bevy::prelude::*;
 use super::cavern::{
     COLS, Cavern, CavernCamera, PAD_TILES, PLAY_CENTER_Y, PLAY_HALF_H, TILE, Tile,
 };
-use super::palette::{CLAY, FOAM, ORCHID, STEEL};
+use super::palette::{CLAY, DUSK, EMBER, FOAM, ORCHID, STEEL};
 use super::wren::{Pilot, Wren, WrenEngine};
 use super::{CABINET, tuning::ThrustFlierTuning};
 use crate::display::{HALF_H, HALF_W};
@@ -41,6 +41,10 @@ pub struct Streak {
 
 #[derive(Component)]
 pub struct FuelFill;
+
+/// The bright tick at the fuel bar's end while a Pad refuels the Wren.
+#[derive(Component)]
+pub struct FuelTick;
 
 /// Width of the fuel gauge's bar at a full base tank, px.
 const GAUGE_W: f32 = 40.0;
@@ -334,35 +338,66 @@ pub(super) fn spawn_gauge(commands: &mut Commands) {
         Transform::from_xyz(x + GAUGE_W / 2.0, y, 40.0),
         DespawnOnExit(Screen::Playing),
     ));
+    // The empty track, so a low tank reads as a short bar in a long slot.
+    commands.spawn((
+        Sprite::from_color(DUSK, Vec2::new(GAUGE_W, 3.0)),
+        Transform::from_xyz(x + GAUGE_W / 2.0, y, 40.5),
+        DespawnOnExit(Screen::Playing),
+    ));
     commands.spawn((
         FuelFill,
         Sprite::from_color(FOAM, Vec2::new(GAUGE_W, 3.0)),
         Transform::from_xyz(x + GAUGE_W / 2.0, y, 41.0),
         DespawnOnExit(Screen::Playing),
     ));
+    commands.spawn((
+        FuelTick,
+        Sprite::from_color(ORCHID, Vec2::new(1.0, 3.0)),
+        Transform::from_xyz(x, y, 42.0),
+        Visibility::Hidden,
+        DespawnOnExit(Screen::Playing),
+    ));
 }
 
-/// The fuel gauge: the bar's length is the fuel, and it flashes when low.
+/// The fuel gauge: the bar's length is the fuel. Low, it turns Ember and
+/// flashes; while a Pad refills it, an Orchid tick blinks at its end.
+#[allow(clippy::type_complexity)]
 pub(super) fn show_fuel(
     time: Res<Time>,
     tuning: Res<crate::tuning::Tuning>,
     engine: Res<WrenEngine>,
     pilot: Single<&Pilot, With<Wren>>,
-    mut fill: Single<(&mut Sprite, &mut Transform, &mut Visibility), With<FuelFill>>,
+    mut fill: Single<
+        (&mut Sprite, &mut Transform, &mut Visibility),
+        (With<FuelFill>, Without<FuelTick>),
+    >,
+    mut tick: Single<(&mut Transform, &mut Visibility), (With<FuelTick>, Without<FuelFill>)>,
+    mut last: Local<f32>,
 ) {
     let t: &ThrustFlierTuning = &tuning.thrust_flier;
     let fuel = pilot.flight.fuel;
+    let now = time.elapsed_secs();
     // The bar is the whole tank, however big F has made it.
     let w = (GAUGE_W * fuel / engine.0.tank.max(1.0)).round().max(0.0);
     let (sprite, transform, vis) = &mut *fill;
     sprite.custom_size = Some(Vec2::new(w.max(0.5), 3.0));
     transform.translation.x = -HALF_W + 5.0 + w / 2.0;
     let low = fuel < engine.0.tank * t.fuel.low;
-    let flash = low && (time.elapsed_secs() * 4.0).fract() < 0.5;
+    sprite.color = if low { EMBER } else { FOAM };
+    let flash = low && (now * 4.0).fract() < 0.5;
     vis.set_if_neq(if flash || w <= 0.0 {
         Visibility::Hidden
     } else {
         Visibility::Inherited
+    });
+    let refuelling = fuel > *last && fuel < engine.0.tank;
+    *last = fuel;
+    let (tick_at, tick_vis) = &mut *tick;
+    tick_at.translation.x = -HALF_W + 5.0 + w - 0.5;
+    tick_vis.set_if_neq(if refuelling && (now * 8.0).fract() < 0.5 {
+        Visibility::Inherited
+    } else {
+        Visibility::Hidden
     });
 }
 

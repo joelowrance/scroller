@@ -193,7 +193,14 @@ pub(super) fn spawn_shale(commands: &mut Commands, sprites: &Sprites, at: Vec2) 
     ));
 }
 
-fn dust(commands: &mut Commands, sprites: &Sprites, at: Vec2, vel: Vec2) {
+/// A puff of dust at `at` (cavern space), drifting at `vel`. The Wren's
+/// rocket wash on a Pad raises it too.
+pub(in crate::cabinets::thrust_flier) fn dust(
+    commands: &mut Commands,
+    sprites: &Sprites,
+    at: Vec2,
+    vel: Vec2,
+) {
     commands.spawn((
         CavernPos(at),
         Transform::from_translation(at.extend(Z + 0.2)),

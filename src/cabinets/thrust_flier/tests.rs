@@ -229,6 +229,62 @@ fn every_heading_is_a_drawn_step_turned_by_quarter_turns() {
     }
 }
 
+/// Each drawn heading has its own flame frames in `c2_wren_flame` (20
+/// frames, held by the sprite tests): three at full thrust and two of a dry
+/// tank's sputter, none shared.
+#[test]
+fn each_heading_has_its_own_full_and_sputtering_flame() {
+    use super::wren::flame_frames;
+    let mut seen = Vec::new();
+    for frame in 0..4 {
+        let full = flame_frames(frame, false);
+        let dry = flame_frames(frame, true);
+        assert_eq!((full.len(), dry.len()), (3, 2));
+        for f in full.into_iter().chain(dry) {
+            assert!(f < 20 && !seen.contains(&f), "{frame}: {f}");
+            seen.push(f);
+        }
+    }
+    assert_eq!(seen.len(), 20);
+}
+
+fn dust_count(app: &mut App) -> usize {
+    let mut q = app
+        .world_mut()
+        .query_filtered::<(), With<enemies::rock::Dust>>();
+    q.iter(app.world()).count()
+}
+
+/// Thrusting low over a Pad blows dust off it and high above one doesn't;
+/// a touchdown kicks up a puff either side. Looks only.
+#[test]
+fn thrust_low_over_a_pad_and_a_touchdown_raise_dust() {
+    let mut app = app();
+    app.update();
+    assert_eq!(dust_count(&mut app), 0, "landed and idle");
+    press(&mut app, &[Button::A]);
+    seconds(&mut app, 0.15);
+    assert!(dust_count(&mut app) > 0, "the take-off wash");
+    // Climb well clear, and the wash's dust is gone.
+    seconds(&mut app, 1.0);
+    let cavern = app.world().resource::<Cavern>().clone();
+    let pad = cavern.pads[cavern.launch_pad()];
+    let p = pilot(&mut app);
+    assert!(
+        p.flight.thrusting && p.flight.pos.y - pad.top > 30.0,
+        "{:?}",
+        p.flight
+    );
+    assert_eq!(dust_count(&mut app), 0, "high over the Pad");
+    press(&mut app, &[]);
+    app.world_mut().write_message(WrenLanded {
+        pad: cavern.launch_pad(),
+        speed: 10.0,
+    });
+    app.update();
+    assert_eq!(dust_count(&mut app), 2, "the touchdown puff");
+}
+
 fn autopilot_tuning() -> Tuning {
     let mut t = Tuning {
         debug_keys: true,
