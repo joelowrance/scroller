@@ -552,3 +552,49 @@ fn a_burial_blast_is_sized_by_what_the_enemy_paid() {
     assert_eq!(burial_blast(EnemyKind::Auger, 2, &tuning), BlastSize::Large);
     assert_eq!(burial_blast(EnemyKind::Creep, 3, &tuning), BlastSize::Large);
 }
+
+/// An enemy standing still shows its idle, a moving one its crawl, and a
+/// stunned one its stunned frame (#173).
+#[test]
+fn enemies_idle_when_still_and_crawl_when_moving() {
+    use super::play::look;
+    let f = field(&row(5, 2, 8));
+    let frames = |kind, state: State, moving: bool| -> Vec<usize> {
+        let mut e = Enemy::new(kind, at(4, 5), 1);
+        e.state = state;
+        e.target = moving.then(|| at(5, 5));
+        (0..40).map(|i| look(&e, &f, i as f32 * 0.05).1).collect()
+    };
+    let only = |frames: &[usize], allowed: &[usize]| frames.iter().all(|f| allowed.contains(f));
+    for (kind, stunned) in [
+        (EnemyKind::Creep, 6),
+        (EnemyKind::Seeper, 7),
+        (EnemyKind::Auger, 6),
+    ] {
+        let idle = frames(kind, State::Active, false);
+        assert!(
+            only(&idle, &[0, 1]) && idle.contains(&1),
+            "{kind:?} idle {idle:?}"
+        );
+        let crawl = frames(kind, State::Active, true);
+        assert!(only(&crawl, &[2, 3, 4, 5]), "{kind:?} crawl {crawl:?}");
+        assert!(
+            (2..6).all(|n| crawl.contains(&n)),
+            "{kind:?} crawl {crawl:?}"
+        );
+        let waiting = frames(kind, State::DenWait { left: 1.0 }, false);
+        assert!(only(&waiting, &[0, 1]), "{kind:?} waits idle {waiting:?}");
+        let stun = frames(kind, State::Stunned { left: 1.0 }, false);
+        assert!(only(&stun, &[stunned]), "{kind:?} stunned {stun:?}");
+    }
+    let sleeper = |state, moving| frames(EnemyKind::Sleeper, state, moving);
+    let asleep = sleeper(State::Asleep, false);
+    assert!(
+        only(&asleep, &[0, 1]) && asleep.contains(&1),
+        "breathing {asleep:?}"
+    );
+    assert!(only(&sleeper(State::Waking { left: 0.5 }, false), &[2]));
+    assert!(only(&sleeper(State::Active, false), &[3, 4]));
+    assert!(only(&sleeper(State::Active, true), &[5, 6, 7, 8]));
+    assert!(only(&sleeper(State::Stunned { left: 1.0 }, false), &[9]));
+}

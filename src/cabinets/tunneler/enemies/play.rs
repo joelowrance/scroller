@@ -29,6 +29,12 @@ const ENEMY_Z: f32 = 4.0;
 const OVERLAY_Z: f32 = 4.5;
 /// Frames per second of the crawl and shimmer loops.
 const CRAWL_FPS: f32 = 6.0;
+/// Frames per second of the four-frame crawl (`c3_creep` and the rest).
+const STEP_FPS: f32 = 10.0;
+/// Frames per second of an enemy's idle while it stands still.
+const IDLE_FPS: f32 = 1.5;
+/// Frames per second of a Sleeper breathing in the soil.
+const BREATH_FPS: f32 = 1.0;
 /// Seconds the Stir's pulse runs round the Field's edge.
 const PULSE_SECONDS: f32 = 1.2;
 /// Seconds a puddle blinks for before it dries.
@@ -366,33 +372,43 @@ pub(in crate::cabinets::tunneler) fn fade_effects(
     }
 }
 
-/// The sprite and frame an enemy shows now.
-fn look(e: &Enemy, field: &Field, clock: f32) -> (&'static str, usize) {
-    let crawl = (clock * CRAWL_FPS) as usize % 2;
+/// The sprite and frame an enemy shows now (`docs/cabinets/3-tunneler.md`,
+/// "Sprites"). Each awake enemy has a two-frame idle while it stands still
+/// (waiting in its den, or sealed off) and a four-frame crawl while it moves.
+pub(in crate::cabinets::tunneler) fn look(
+    e: &Enemy,
+    field: &Field,
+    clock: f32,
+) -> (&'static str, usize) {
     if e.in_seam(field) {
         return ("c3_ripple", (clock * CRAWL_FPS) as usize % 3);
     }
+    let stride = if e.target.is_some() {
+        2 + (clock * STEP_FPS) as usize % 4
+    } else {
+        (clock * IDLE_FPS) as usize % 2
+    };
     let stunned = matches!(e.state, State::Stunned { .. });
     match e.kind {
-        EnemyKind::Creep => ("c3_creep", if stunned { 2 } else { crawl }),
+        EnemyKind::Creep => ("c3_creep", if stunned { 6 } else { stride }),
         EnemyKind::Seeper => {
             let dripping = e.until_puddle == 1 && e.target.is_some() && e.progress > 0.6;
             let frame = if stunned {
-                3
+                7
             } else if dripping {
-                2
+                6
             } else {
-                crawl
+                stride
             };
             ("c3_seeper", frame)
         }
-        EnemyKind::Auger => ("c3_auger", if stunned { 2 } else { crawl }),
+        EnemyKind::Auger => ("c3_auger", if stunned { 6 } else { stride }),
         EnemyKind::Sleeper => {
             let frame = match e.state {
-                State::Asleep => 0,
-                State::Waking { .. } => 1,
-                State::Stunned { .. } => 4,
-                _ => 2 + crawl,
+                State::Asleep => (clock * BREATH_FPS) as usize % 2,
+                State::Waking { .. } => 2,
+                State::Stunned { .. } => 9,
+                _ => 3 + stride,
             };
             ("c3_sleeper", frame)
         }
