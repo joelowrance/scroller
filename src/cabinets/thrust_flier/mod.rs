@@ -104,7 +104,13 @@ pub fn launch_view(cavern: &Cavern, t: &tuning::ThrustFlierTuning) -> (CavernCam
 }
 
 pub fn stage_cavern(stage: usize) -> Cavern {
-    Cavern::parse(STAGES[stage.min(1)]).expect("Cabinet 2 Stage files must be valid")
+    Cavern::parse(stage_text(stage)).expect("Cabinet 2 Stage files must be valid")
+}
+
+/// A Stage's cavern file, for the 2 → 3 Transition, which draws the Sink
+/// with its walls carried on below.
+pub fn stage_text(stage: usize) -> &'static str {
+    STAGES[stage.min(1)]
 }
 
 #[cfg(test)]

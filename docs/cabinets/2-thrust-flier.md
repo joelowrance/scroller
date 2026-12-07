@@ -527,7 +527,10 @@ thrust_flier: (
     with a short trail), a medium Blast on the Wren with a shake, the Hero
     ejects, and then the Pad gives way. The Sink's floor breaks outward
     from the Pad, and the Sink's walls run on down to the Field, so no
-    empty band shows between them. The Wren no longer drops out of sight.
+    empty band shows between them. The walls are drawn from a copy of the
+    Sink's cavern with rows added under it, which continue its last room's
+    rock. Play's drawing code then shades them like the rest of the rock,
+    and the far rock shows between them. The Wren no longer drops out of sight.
     It falls, tumbling and trailing smoke, onto the spot where Field 1-1
     draws its wreck (`tunneler::view::WRECK_CENTRE`). It lands there with
     the Field in view, 1 s into the drop, as a large Blast whose debris

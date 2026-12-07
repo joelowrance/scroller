@@ -37,7 +37,7 @@ use crate::audio::{PlaySfx, Sfx, Song, TransitionMusic};
 use crate::cabinets::CABINETS;
 use crate::cabinets::thrust_flier::cavern::{COLS, Cavern, CavernCamera, TILE, Tile};
 use crate::cabinets::thrust_flier::view::{self as flier_view, PadPiece};
-use crate::cabinets::thrust_flier::{self, WrenLastSeen, palette as two};
+use crate::cabinets::thrust_flier::{self, WrenLastSeen};
 use crate::cabinets::tunneler;
 use crate::cabinets::tunneler::field::{Field, cell_center};
 use crate::cabinets::tunneler::view::{self as field_view, FieldRoot, Wreck};
@@ -292,18 +292,48 @@ fn room_row(cavern: &Cavern) -> i32 {
         .unwrap_or(0)
 }
 
-/// The floor under the Sink's last room, in cavern space: each tile under
-/// open air or a Pad, as its centre and its frame of `c2_rock`, and the strip the
-/// tiles cover (centre, size).
-fn breaking_floor(cavern: &Cavern) -> (Vec<(Vec2, usize)>, Vec2, Vec2) {
+/// The Sink's cavern as the Transition draws it: the Stage's own, with
+/// `extra` rows added under it that carry the last room's rock walls on
+/// down (where the room has air or a Pad, the new rows are open), so they
+/// reach Field 1-1 as the view drops. Play's own drawing then shades them
+/// with the rest of the rock, and its far rock shows between them.
+fn sink_with_shaft(text: &str, cavern: &Cavern, extra: usize) -> Cavern {
     let room = room_row(cavern);
+    let row: String = (0..COLS as i32)
+        .map(|c| {
+            if cavern.tile(c, room) == Tile::Rock {
+                '#'
+            } else {
+                '.'
+            }
+        })
+        .collect();
+    // Added at the end of the rows list: before the first line after
+    // `rows: [` that opens with `]`.
+    let rows_at = text.find("rows: [").expect("a cavern file has rows");
+    let mut end = rows_at + text[rows_at..].find('\n').expect("rows run on") + 1;
+    while !text[end..].trim_start().starts_with(']') {
+        end += text[end..].find('\n').expect("the rows list closes") + 1;
+    }
+    let added: String = (0..extra)
+        .map(|_| format!("        \"{row}\",\n"))
+        .collect();
+    let text = format!("{}{added}{}", &text[..end], &text[end..]);
+    Cavern::parse(&text).expect("the Sink with its shaft added parses")
+}
+
+/// The floor under the Sink's last room (`floor` rows of it, under row
+/// `room`), in the space of `drawn`, the cavern it is drawn from: each tile
+/// under open air or a Pad, as its centre and its frame of `c2_rock`, and
+/// the strip the tiles cover (centre, size).
+fn breaking_floor(drawn: &Cavern, room: i32, floor: i32) -> (Vec<(Vec2, usize)>, Vec2, Vec2) {
     let open: Vec<i32> = (0..COLS as i32)
-        .filter(|&c| cavern.tile(c, room) != Tile::Rock)
+        .filter(|&c| drawn.tile(c, room) != Tile::Rock)
         .collect();
     let mut tiles = Vec::new();
-    for r in room + 1..cavern.rows() as i32 {
+    for r in room + 1..=room + floor {
         for &c in &open {
-            let corner = cavern.corner(c as f32, r as f32);
+            let corner = drawn.corner(c as f32, r as f32);
             let frame = usize::from(r == room + 1);
             tiles.push((corner + Vec2::new(TILE / 2.0, -TILE / 2.0), frame));
         }
@@ -311,75 +341,15 @@ fn breaking_floor(cavern: &Cavern) -> (Vec<(Vec2, usize)>, Vec2, Vec2) {
     let (Some(&first), Some(&last)) = (open.first(), open.last()) else {
         return (tiles, Vec2::ZERO, Vec2::ZERO);
     };
-    let x0 = cavern.corner(first as f32, 0.0).x;
-    let x1 = cavern.corner(last as f32 + 1.0, 0.0).x;
-    let top = cavern.corner(0.0, room as f32 + 1.0).y;
+    let x0 = drawn.corner(first as f32, 0.0).x;
+    let x1 = drawn.corner(last as f32 + 1.0, 0.0).x;
+    let top = drawn.corner(0.0, room as f32 + 1.0).y;
+    let bottom = drawn.corner(0.0, (room + floor + 1) as f32).y;
     (
         tiles,
-        Vec2::new((x0 + x1) / 2.0, top / 2.0),
-        Vec2::new(x1 - x0, top),
+        Vec2::new((x0 + x1) / 2.0, (top + bottom) / 2.0),
+        Vec2::new(x1 - x0, top - bottom),
     )
-}
-
-/// The Sink's rock walls carried on down from its last row to the top of
-/// Field 1-1, so no empty band opens between them as the view drops: a
-/// plain Clay run for each stretch of solid columns, with `c2_rock` edges
-/// where they face the shaft. Spawned under the Sink's root (cavern space,
-/// whose origin is its bottom edge) for a gap of `depth` px.
-fn spawn_shaft_walls(
-    commands: &mut Commands,
-    sprites: &Sprites,
-    cavern: &Cavern,
-    root: Entity,
-    depth: f32,
-) {
-    if depth <= 0.0 {
-        return;
-    }
-    let rows = (depth / TILE).ceil() as i32;
-    // The walls carry on the room's, not its floor, which breaks away.
-    let room = room_row(cavern);
-    // Pads stand in the room; they aren't wall.
-    let solid = |c: i32| cavern.tile(c, room) == Tile::Rock;
-    let rock_tiles = sprites.frame_count("c2_rock") >= 16;
-    let mut c = 0;
-    while c < COLS as i32 {
-        if !solid(c) {
-            c += 1;
-            continue;
-        }
-        let start = c;
-        while c < COLS as i32 && solid(c) {
-            c += 1;
-        }
-        let x0 = cavern.corner(start as f32, 0.0).x;
-        let x1 = cavern.corner(c as f32, 0.0).x;
-        let h = rows as f32 * TILE;
-        commands.spawn((
-            Sprite::from_color(two::CLAY, Vec2::new(x1 - x0, h)),
-            Transform::from_xyz((x0 + x1) / 2.0, -h / 2.0, 0.9),
-            ChildOf(root),
-        ));
-        if !rock_tiles {
-            continue;
-        }
-        // The faces: air to the right of the run's last column (mask bit
-        // 2), to the left of its first (bit 8).
-        for (col, mask) in [(c - 1, 2), (start, 8)] {
-            let open = col + if mask == 2 { 1 } else { -1 };
-            if !(0..COLS as i32).contains(&open) {
-                continue;
-            }
-            let x = cavern.corner(col as f32, 0.0).x + TILE / 2.0;
-            for r in 0..rows {
-                commands.spawn((
-                    sprites.frame("c2_rock", thrust_flier::CABINET, mask),
-                    Transform::from_xyz(x, -(r as f32 + 0.5) * TILE, 1.0),
-                    ChildOf(root),
-                ));
-            }
-        }
-    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -396,24 +366,31 @@ fn spawn(
     backdrop.0 = backdrop_at(0.0);
     music.0 = Some(Song::BailOut);
 
-    // The Sink as play left it, its walls running on down to the Field.
+    // The Sink as play left it, its walls running on down to the Field:
+    // drawn from a copy with rows added below, so its root sits that much
+    // lower.
     let cavern = thrust_flier::stage_cavern(1);
     let (camera, wren_at) = sink_view(&cavern, &last_seen, &tuning);
-    let sink_y = flier_view::scene_y(camera);
+    let field_top = FIELD_TOP - DROP_BY;
+    let extra = ((flier_view::scene_y(camera) - field_top) / TILE)
+        .ceil()
+        .max(0.0) as usize;
+    let drawn = sink_with_shaft(thrust_flier::stage_text(1), &cavern, extra);
+    let sink_y = flier_view::scene_y(camera) - extra as f32 * TILE;
     let sink = flier_view::spawn_cavern_scene(
         &mut commands,
         &sprites,
         &mut images,
-        &cavern,
+        &drawn,
         Screen::CabinetTransition,
     );
     commands
         .entity(sink)
         .insert((Sink, Transform::from_xyz(0.0, sink_y, 0.0)));
-    let field_top = FIELD_TOP - DROP_BY;
-    spawn_shaft_walls(&mut commands, &sprites, &cavern, sink, sink_y - field_top);
     // The floor that breaks away under the room, from the Exit Pad outward.
-    let (tiles, gap_at, gap_size) = breaking_floor(&cavern);
+    let room = room_row(&cavern);
+    let floor_rows = cavern.rows() as i32 - 1 - room;
+    let (tiles, gap_at, gap_size) = breaking_floor(&drawn, room, floor_rows);
     let pad_x = cavern.pads[cavern.exit_pad()].centre();
     commands.spawn((
         FloorGap,
@@ -976,19 +953,52 @@ mod tests {
     }
 
     #[test]
+    fn the_sink_is_drawn_with_its_room_walls_carried_on_below() {
+        let cavern = thrust_flier::stage_cavern(1);
+        let extra = 9;
+        let drawn = sink_with_shaft(thrust_flier::stage_text(1), &cavern, extra);
+        assert_eq!(drawn.rows(), cavern.rows() + extra);
+        for r in 0..cavern.rows() as i32 {
+            for c in 0..COLS as i32 {
+                assert_eq!(
+                    drawn.tile(c, r),
+                    cavern.tile(c, r),
+                    "({c}, {r}) as play has it"
+                );
+            }
+        }
+        let room = room_row(&cavern);
+        for r in cavern.rows() as i32..drawn.rows() as i32 {
+            for c in 0..COLS as i32 {
+                let wall = cavern.tile(c, room) == Tile::Rock;
+                assert_eq!(drawn.tile(c, r) == Tile::Rock, wall, "({c}, {r})");
+            }
+        }
+        // The same Pads, the extra rows higher up in cavern space.
+        assert_eq!(drawn.pads.len(), cavern.pads.len());
+        for (a, b) in drawn.pads.iter().zip(&cavern.pads) {
+            assert_eq!(a.top, b.top + extra as f32 * TILE);
+        }
+    }
+
+    #[test]
     fn the_sinks_floor_breaks_under_its_last_room_only() {
         let cavern = thrust_flier::stage_cavern(1);
+        let drawn = sink_with_shaft(thrust_flier::stage_text(1), &cavern, 6);
         let room = room_row(&cavern);
-        let pad = cavern.pads[cavern.exit_pad()];
-        let (tiles, at, size) = breaking_floor(&cavern);
+        let floor = cavern.rows() as i32 - 1 - room;
+        assert!(floor >= 1);
+        let pad = drawn.pads[drawn.exit_pad()];
+        let (tiles, at, size) = breaking_floor(&drawn, room, floor);
         assert!(!tiles.is_empty());
         // The Exit Pad, a tile deep, rests on the floor that breaks.
         assert_eq!(pad.top - TILE, at.y + size.y / 2.0);
+        assert_eq!(size.y, floor as f32 * TILE);
         assert!((pad.centre() - at.x).abs() < size.x / 2.0);
         for (home, _) in &tiles {
-            let (c, r) = cavern.tile_of(*home);
-            assert!(r > room, "under the room");
-            assert_ne!(cavern.tile(c, room), Tile::Rock, "under the room");
+            let (c, r) = drawn.tile_of(*home);
+            assert!(r > room && r <= room + floor, "in the floor under the room");
+            assert_ne!(drawn.tile(c, room), Tile::Rock, "under the room");
             assert!((home.x - at.x).abs() <= size.x / 2.0);
         }
     }
