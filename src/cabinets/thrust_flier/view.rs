@@ -12,15 +12,15 @@
 use bevy::prelude::*;
 
 use super::cavern::{
-    COLS, Cavern, CavernCamera, PAD_TILES, PLAY_CENTER_Y, PLAY_HALF_H, TILE, Tile,
+    COLS, Cavern, CavernCamera, PAD_TILES, PLAY_CENTER_Y, PLAY_HALF_H, TILE, Tile, Wind,
 };
 use super::palette::{DUSK, EMBER, FOAM, ORCHID, STEEL};
 use super::wren::{Pilot, Wren, WrenEngine};
 use super::{CABINET, rock_art, tuning::ThrustFlierTuning};
 use crate::display::{HALF_H, HALF_W};
 use crate::flow::Screen;
-use crate::sprites::{SpriteAnimation, Sprites};
-use std::f32::consts::FRAC_PI_2;
+use crate::sprites::Sprites;
+use std::f32::consts::{FRAC_PI_2, PI};
 
 #[derive(Component)]
 pub struct CavernView;
@@ -52,6 +52,22 @@ pub struct Streak {
     /// The gusting vent it is in, if its vent gusts.
     gust: Option<usize>,
 }
+
+/// A vent's grille, set into the rock face its air blows out of: open while
+/// the vent blows, shut while a gusting vent rests.
+#[derive(Component)]
+pub struct VentGrille {
+    /// The gusting vent it feeds, if its vent gusts.
+    gust: Option<usize>,
+}
+
+/// `c2_vent` frames: open, open with its slots stirred, shut.
+const VENT_OPEN: [usize; 2] = [0, 1];
+const VENT_SHUT: usize = 2;
+/// Seconds per frame of an open grille's flutter.
+const VENT_FLUTTER_SECONDS: f32 = 0.12;
+/// `c2_wind` frames, picked by how far a streak has crossed its tile.
+const STREAK_FRAMES: usize = 4;
 
 #[derive(Component)]
 pub struct FuelFill;
@@ -222,10 +238,9 @@ pub fn spawn_cavern_scene(
                     home,
                     dir,
                     phase: ((c * 7 + r * 3) % 8) as f32,
-                    gust: cavern.gusts.iter().position(|g| g.tiles.contains(&(c, r))),
+                    gust: gust_of(cavern, (c, r)),
                 },
-                sprites.sprite("c2_wind", CABINET),
-                SpriteAnimation::looping([0, 1], 0.2),
+                sprites.frame("c2_wind", CABINET, STREAK_FRAMES / 2),
                 // In place even where nothing drifts it (a Transition).
                 Transform::from_translation(home.extend(0.5))
                     .with_rotation(Quat::from_rotation_z(turn)),
@@ -233,7 +248,88 @@ pub fn spawn_cavern_scene(
             ));
         }
     }
+
+    for grille in vent_grilles(cavern) {
+        let corner = cavern.corner(grille.rock.0 as f32, grille.rock.1 as f32);
+        let at = corner + Vec2::new(TILE / 2.0, -TILE / 2.0);
+        commands.spawn((
+            VentGrille {
+                gust: gust_of(cavern, grille.vent),
+            },
+            sprites.frame("c2_vent", CABINET, VENT_OPEN[0]),
+            Transform::from_translation(at.extend(1.5))
+                .with_rotation(Quat::from_rotation_z(grille.turn)),
+            ChildOf(root),
+        ));
+    }
     root
+}
+
+/// The gusting vent holding a vent tile, if it gusts.
+fn gust_of(cavern: &Cavern, tile: (i32, i32)) -> Option<usize> {
+    cavern.gusts.iter().position(|g| g.tiles.contains(&tile))
+}
+
+/// Where a vent's grille goes: in the rock tile `rock` that the air of the
+/// vent tile `vent` blows out of, turned by `turn` from upright (its slats
+/// on the tile's top face, for an updraft).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GrilleAt {
+    pub rock: (i32, i32),
+    pub vent: (i32, i32),
+    pub turn: f32,
+}
+
+/// Every vent grille: one in each rock tile directly upwind of a vent tile.
+/// A vent that opens out of the air has none there.
+pub fn vent_grilles(cavern: &Cavern) -> Vec<GrilleAt> {
+    let mut grilles = Vec::new();
+    for r in 0..cavern.rows() as i32 {
+        for c in 0..COLS as i32 {
+            let (Tile::Wind(wind) | Tile::Calm(wind)) = cavern.tile(c, r) else {
+                continue;
+            };
+            // Rows count down, so the air's +y is one row up.
+            let (dc, dr, turn) = match wind {
+                Wind::Up => (0, 1, 0.0),
+                Wind::Down => (0, -1, PI),
+                Wind::Left => (1, 0, FRAC_PI_2),
+                Wind::Right => (-1, 0, -FRAC_PI_2),
+            };
+            let rock = (c + dc, r + dr);
+            let inside = rock.0 >= 0 && rock.0 < COLS as i32;
+            if inside && cavern.tile(rock.0, rock.1) == Tile::Rock {
+                grilles.push(GrilleAt {
+                    rock,
+                    vent: (c, r),
+                    turn,
+                });
+            }
+        }
+    }
+    grilles
+}
+
+/// Whether a vent shows as blowing: always, unless it gusts; a gusting vent
+/// while it blows, flickering (`flicker`) while it sputters.
+fn vent_shown(gust: Option<&super::cavern::Gust>, flicker: bool) -> bool {
+    gust.is_none_or(|g| if g.sputter { flicker } else { g.blowing })
+}
+
+/// The `c2_wind` frame of a streak `along` px into its tile (from
+/// `-TILE / 2` to `TILE / 2`): it grows in, runs, and breaks up.
+pub fn streak_frame(along: f32) -> usize {
+    let crossed = (along / TILE + 0.5).clamp(0.0, 0.999);
+    (crossed * STREAK_FRAMES as f32) as usize
+}
+
+/// The `c2_vent` frame of a grille `now` seconds into play.
+pub fn grille_frame(open: bool, now: f32) -> usize {
+    if open {
+        VENT_OPEN[(now / VENT_FLUTTER_SECONDS) as usize % VENT_OPEN.len()]
+    } else {
+        VENT_SHUT
+    }
 }
 
 /// Tiles the cavern's far rock over [`FarRock::span`], under `root`.
@@ -298,8 +394,20 @@ pub(super) fn place_cavern(
     root.translation.y = scene_y(*camera);
 }
 
+/// Sets a sprite's atlas frame, touching it only when it changes.
+fn set_frame(sprite: &mut Mut<Sprite>, frame: usize) {
+    let stale = sprite
+        .texture_atlas
+        .as_ref()
+        .is_some_and(|a| a.index != frame);
+    if stale && let Some(atlas) = &mut sprite.texture_atlas {
+        atlas.index = frame;
+    }
+}
+
 /// Drifts the wind streaks (gone while a gusting vent rests, flickering
-/// while it sputters), blinks the lamps of Pads not yet landed on, and runs
+/// while it sputters) and steps their frames, opens and shuts the vent
+/// grilles the same way, blinks the lamps of Pads not yet landed on, and runs
 /// the deck lights of the Pad refuelling the Wren.
 #[allow(clippy::type_complexity)]
 pub(super) fn animate(
@@ -307,7 +415,14 @@ pub(super) fn animate(
     cavern: Res<Cavern>,
     engine: Res<WrenEngine>,
     pilot: Single<&Pilot, With<Wren>>,
-    mut streaks: Query<(&Streak, &mut Transform, &mut Visibility), Without<PadLight>>,
+    mut streaks: Query<
+        (&Streak, &mut Sprite, &mut Transform, &mut Visibility),
+        (Without<PadLight>, Without<PadDeck>, Without<VentGrille>),
+    >,
+    mut grilles: Query<
+        (&VentGrille, &mut Sprite),
+        (Without<Streak>, Without<PadLight>, Without<PadDeck>),
+    >,
     mut lights: Query<
         (&PadLight, &mut Sprite, &mut Visibility),
         (Without<Streak>, Without<PadDeck>),
@@ -316,20 +431,23 @@ pub(super) fn animate(
 ) {
     let now = time.elapsed_secs();
     let flicker = (now * 10.0).fract() < 0.5;
-    for (s, mut t, mut vis) in &mut streaks {
+    for (s, mut sprite, mut t, mut vis) in &mut streaks {
         let along = (now * STREAK_SPEED + s.phase) % TILE - TILE / 2.0;
         let at = s.home + s.dir * along;
         t.translation.x = at.x;
         t.translation.y = at.y;
-        let shown = s.gust.and_then(|i| cavern.gusts.get(i)).is_none_or(|g| {
-            // A sputter shows streaks flickering whichever way it switches.
-            if g.sputter { flicker } else { g.blowing }
-        });
+        set_frame(&mut sprite, streak_frame(along));
+        // A sputter shows streaks flickering whichever way it switches.
+        let shown = vent_shown(s.gust.and_then(|i| cavern.gusts.get(i)), flicker);
         vis.set_if_neq(if shown {
             Visibility::Inherited
         } else {
             Visibility::Hidden
         });
+    }
+    for (grille, mut sprite) in &mut grilles {
+        let open = vent_shown(grille.gust.and_then(|i| cavern.gusts.get(i)), flicker);
+        set_frame(&mut sprite, grille_frame(open, now));
     }
     let on = (now * 2.0).fract() < 0.5;
     for (light, mut sprite, mut vis) in &mut lights {
@@ -460,6 +578,72 @@ mod tests {
 
     fn root_y(camera: f32) -> f32 {
         scene_y(CavernCamera(camera))
+    }
+
+    /// Vents read clearly (#172): each vent the air blows out of rock has a
+    /// grille in that rock, turned to face its air, and both Stages have some.
+    #[test]
+    fn every_vent_out_of_rock_has_a_grille_facing_its_air() {
+        for stage in 0..2 {
+            let cavern = stage_cavern(stage);
+            let grilles = vent_grilles(&cavern);
+            assert!(!grilles.is_empty(), "Stage {stage} has no grilles");
+            for g in &grilles {
+                assert_eq!(cavern.tile(g.rock.0, g.rock.1), Tile::Rock);
+                let (Tile::Wind(wind) | Tile::Calm(wind)) = cavern.tile(g.vent.0, g.vent.1) else {
+                    panic!("{g:?} feeds no vent");
+                };
+                // Upright faces +y; the turn must face the grille along the air.
+                let faces = Vec2::from_angle(g.turn).rotate(Vec2::Y);
+                assert!(faces.distance(wind.dir()) < 1e-4, "{g:?} faces {faces}");
+                let step = (g.vent.0 - g.rock.0, g.rock.1 - g.vent.1);
+                assert_eq!(Vec2::new(step.0 as f32, step.1 as f32), wind.dir());
+            }
+            for r in 0..cavern.rows() as i32 {
+                for c in 0..COLS as i32 {
+                    let (Tile::Wind(wind) | Tile::Calm(wind)) = cavern.tile(c, r) else {
+                        continue;
+                    };
+                    let d = wind.dir();
+                    let up = (c - d.x as i32, r + d.y as i32);
+                    if up.0 >= 0 && up.0 < COLS as i32 && cavern.tile(up.0, up.1) == Tile::Rock {
+                        assert!(grilles.iter().any(|g| g.rock == up && g.vent == (c, r)));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_streak_grows_in_runs_and_breaks_up_across_its_tile() {
+        let frames: Vec<usize> = (0..8)
+            .map(|i| streak_frame(-TILE / 2.0 + i as f32 + 0.5))
+            .collect();
+        assert_eq!(frames, [0, 0, 1, 1, 2, 2, 3, 3]);
+        assert_eq!(streak_frame(TILE / 2.0), 3);
+    }
+
+    #[test]
+    fn a_grille_flutters_while_its_vent_blows_and_shuts_while_it_rests() {
+        let open: Vec<usize> = (0..4)
+            .map(|i| grille_frame(true, i as f32 * VENT_FLUTTER_SECONDS + 0.01))
+            .collect();
+        assert_eq!(open, [0, 1, 0, 1]);
+        assert_eq!(grille_frame(false, 0.3), VENT_SHUT);
+        let gust = |blowing, sputter| super::super::cavern::Gust {
+            wind: Wind::Up,
+            tiles: vec![],
+            on: 0.0,
+            off: 0.0,
+            clock: 0.0,
+            blowing,
+            sputter,
+        };
+        assert!(vent_shown(None, false));
+        assert!(vent_shown(Some(&gust(true, false)), false));
+        assert!(!vent_shown(Some(&gust(false, false)), true));
+        assert!(vent_shown(Some(&gust(false, true)), true));
+        assert!(!vent_shown(Some(&gust(true, true)), false));
     }
 
     #[test]
