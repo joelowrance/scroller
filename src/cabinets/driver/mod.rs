@@ -8,7 +8,7 @@
 //! - `road.rs`: a Stage file's road and its shape at any distance.
 //! - `drive.rs`: how the Kestrel drives (no Bevy).
 //! - `kestrel.rs`: the Kestrel in play: controls, crashes, the finish.
-//! - `view.rs`: drawing the road (flat colours until the art lands).
+//! - `view.rs`: drawing the road with slice F1's art.
 //! - `sound.rs`: the Kestrel's engine and driving sounds.
 //!
 //! **Placing things on the road.** Anything that sits on or drives along
@@ -30,6 +30,7 @@ use crate::flow::Screen;
 use crate::kit::timeline::{RestartPoint, SpeedKey};
 use crate::kit::{DrivenScroll, KitSet, StageRun, StageTimeline, stage_live};
 use crate::run::Session;
+use crate::sprites::Sprites;
 use crate::tuning::Tuning;
 
 pub mod drive;
@@ -126,6 +127,8 @@ fn spawn_stage(
     mut commands: Commands,
     tuning: Res<Tuning>,
     session: Res<Session>,
+    sprites: Res<Sprites>,
+    mut images: ResMut<Assets<Image>>,
     over: Option<Res<RoadOverride>>,
 ) {
     let road = over.map_or_else(|| stage_road(session.stage, &tuning), |o| o.0.clone());
@@ -136,14 +139,22 @@ fn spawn_stage(
         distance: car.distance,
         screen_y: car.screen_y,
     });
-    kestrel::spawn_kestrel(&mut commands, &tuning, car);
-    view::spawn_road(&mut commands, &road);
+    kestrel::spawn_kestrel(&mut commands, &tuning, &sprites, car);
+    view::spawn_road(
+        &mut commands,
+        &road,
+        session.stage,
+        &sprites,
+        &mut images,
+        &tuning,
+    );
     commands.insert_resource(road);
 }
 
 fn end_stage(mut commands: Commands) {
     commands.remove_resource::<Road>();
     commands.remove_resource::<RoadCamera>();
+    commands.remove_resource::<view::RoadArt>();
     commands.remove_resource::<DrivenScroll>();
 }
 
@@ -171,6 +182,7 @@ impl Plugin for DriverPlugin {
                 sound::kestrel_sounds
                     .after(view::knock_cones)
                     .after(kestrel::after_restart),
+                (view::relay_lamps, view::hide_fallen_cones).after(view::place_on_road),
             )
                 .run_if(cabinet_is(CABINET))
                 .run_if(driver_on)
