@@ -7,7 +7,8 @@
 //! Pads likewise use `c2_pad` / `c2_pad_exit`
 //! when they exist. The Stage's far rock (its `far` sprite) sits behind
 //! the open air under the same root, scrolling at half the camera's speed
-//! ([`FarRock`]).
+//! ([`FarRock`]), with the deep rock (`c2_cave_deep`) composited into its
+//! gaps ([`compose_backdrop`]).
 
 use bevy::prelude::*;
 
@@ -19,7 +20,7 @@ use super::wren::{Pilot, Wren, WrenEngine};
 use super::{CABINET, rock_art, tuning::ThrustFlierTuning};
 use crate::display::{HALF_H, HALF_W};
 use crate::flow::Screen;
-use crate::sprites::Sprites;
+use crate::sprites::{SheetPixels, Sprites, pixel_image, sprite_pixels};
 use std::f32::consts::{FRAC_PI_2, PI};
 
 #[derive(Component)]
@@ -93,6 +94,8 @@ pub struct FarRock {
 pub const FAR_PARALLAX: f32 = 0.5;
 /// Its depth under the cavern root: behind the vents' streaks and the rock.
 const FAR_Z: f32 = -0.5;
+/// The deep rock's sprite, seen through the far rock's gaps (#172).
+const DEEP_SPRITE: &str = "c2_cave_deep";
 
 impl FarRock {
     fn new(cavern: &Cavern) -> Self {
@@ -170,7 +173,7 @@ pub fn spawn_cavern_scene(
             ChildOf(root),
         ));
     }
-    spawn_far_rock(commands, sprites, cavern, root);
+    spawn_far_rock(commands, sprites, images, cavern, root);
 
     for (i, pad) in cavern.pads.iter().enumerate() {
         let w = PAD_TILES as f32 * TILE;
@@ -372,8 +375,31 @@ pub fn grille_frame(open: bool, now: f32) -> usize {
     }
 }
 
-/// Tiles the cavern's far rock over [`FarRock::span`], under `root`.
-fn spawn_far_rock(commands: &mut Commands, sprites: &Sprites, cavern: &Cavern, root: Entity) {
+/// The far rock with the deep rock filling its gaps, as RGBA pixels: one
+/// image, so the deep rock costs nothing to draw. `None` unless both are one
+/// frame of the same size.
+pub fn compose_backdrop(far: &SheetPixels, deep: &SheetPixels) -> Option<Vec<u8>> {
+    if far.frames != 1 || deep.frames != 1 || far.frame_size != deep.frame_size {
+        return None;
+    }
+    let mut rgba = far.rgba.clone();
+    for (px, behind) in rgba.chunks_mut(4).zip(deep.rgba.chunks(4)) {
+        if px[3] == 0 {
+            px.copy_from_slice(behind);
+        }
+    }
+    Some(rgba)
+}
+
+/// Tiles the cavern's far rock over [`FarRock::span`], under `root`, with
+/// the deep rock composited into its gaps when there is one.
+fn spawn_far_rock(
+    commands: &mut Commands,
+    sprites: &Sprites,
+    images: &mut Assets<Image>,
+    cavern: &Cavern,
+    root: Entity,
+) {
     let Some(name) = cavern.far.as_deref() else {
         return;
     };
@@ -381,6 +407,14 @@ fn spawn_far_rock(commands: &mut Commands, sprites: &Sprites, cavern: &Cavern, r
         return;
     }
     let size = sprites.frame_size(name).as_vec2();
+    let composed = sprite_pixels(name, CABINET)
+        .zip(sprite_pixels(DEEP_SPRITE, CABINET))
+        .and_then(|(far, deep)| compose_backdrop(&far, &deep))
+        .map(|rgba| images.add(pixel_image(size.as_uvec2(), rgba)));
+    let tile = || match &composed {
+        Some(image) => Sprite::from_image(image.clone()),
+        None => sprites.sprite(name, CABINET),
+    };
     let far = FarRock::new(cavern);
     let (bottom, top) = far.span();
     let layer = commands
@@ -400,7 +434,7 @@ fn spawn_far_rock(commands: &mut Commands, sprites: &Sprites, cavern: &Cavern, r
                 bottom + (row as f32 + 0.5) * size.y,
             );
             commands.spawn((
-                sprites.sprite(name, CABINET),
+                tile(),
                 Transform::from_translation(at.extend(0.0)),
                 ChildOf(layer),
             ));
@@ -783,6 +817,32 @@ mod tests {
                 assert!(high >= camera + PLAY_HALF_H - 1.0, "{stage} at {camera}");
                 assert!(low >= -1.0 && high <= cavern.height() + 1.0);
             }
+        }
+    }
+
+    /// The deep rock (#172) shows only through the far rock's gaps, and is
+    /// faint: mostly the void, so the far rock stands in front of it.
+    #[test]
+    fn the_deep_rock_fills_only_the_far_rocks_gaps_and_is_faint() {
+        assert!(crate::sprites::is_background(DEEP_SPRITE));
+        let deep = sprite_pixels(DEEP_SPRITE, CABINET).expect("c2_cave_deep exists");
+        let lit = deep.rgba.chunks(4).filter(|p| p[3] > 0).count();
+        let all = deep.rgba.len() / 4;
+        assert!(lit > 0 && lit * 5 < all, "{lit} of {all}");
+        for name in ["c2_cave_far_a", "c2_cave_far_b"] {
+            let far = sprite_pixels(name, CABINET).unwrap();
+            let out = compose_backdrop(&far, &deep).expect("same size");
+            let px = |v: &[u8], i: usize| v[i * 4..i * 4 + 4].to_vec();
+            let mut through = 0;
+            for i in 0..all {
+                if far.rgba[i * 4 + 3] > 0 {
+                    assert_eq!(px(&out, i), px(&far.rgba, i));
+                } else {
+                    assert_eq!(px(&out, i), px(&deep.rgba, i));
+                    through += (deep.rgba[i * 4 + 3] > 0) as usize;
+                }
+            }
+            assert!(through > 0, "no deep rock shows through {name}");
         }
     }
 

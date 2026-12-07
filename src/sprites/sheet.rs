@@ -412,6 +412,7 @@ mod tests {
             ("c2_vent", 8, 8, 3, false, false),
             ("c2_cave_far_a", 160, 120, 1, false, false),
             ("c2_cave_far_b", 160, 120, 1, false, false),
+            ("c2_cave_deep", 160, 120, 1, false, false),
         ];
         for (name, w, h, frames, rock, the_static) in art {
             let source = SOURCES.iter().find(|s| s.name == name);

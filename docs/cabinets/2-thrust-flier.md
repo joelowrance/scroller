@@ -119,6 +119,17 @@ Cabinet 2's palette stays as it is (#4, `PALETTES[1]`), with new roles:
   `scripts/art/c2_rock.py`) holds the edge frames. The view bakes the rock
   into one image per 32 rows when a cavern is drawn
   (`src/cabinets/thrust_flier/rock_art.rs`).
+- The backdrop behind the open air (#172):
+  - The far rock (the Stage's `far` sprite) scrolls at half the camera's
+    speed. It is Plum, with its lower-right edges dithered into Dusk, so its
+    shapes have the same top-left light as the cavern rock.
+  - The deep rock (`c2_cave_deep`) shows through the far rock's gaps: faint
+    distant columns, a quarter Plum on the void. Further back reads darker.
+  - The view composites the deep rock into the far rock's image when it
+    draws a cavern, so it scrolls with the far rock. A separate, slower
+    layer was tried, but drawing another full screen of mostly empty pixels
+    every frame measured about 1 ms slower in the browser.
+  - `scripts/art/c2_backdrop.py` draws both.
 - **Anything Volt is the Static and kills on touch.**
 - Wind streaks are thin Steel dashes moving with the air: up in an updraft,
   down in a downdraft, sideways in a crosswind.
