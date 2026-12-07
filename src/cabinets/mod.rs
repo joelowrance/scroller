@@ -13,6 +13,7 @@ use crate::run::Session;
 use crate::sprites::palette::{ACCENT, BACKDROP, PALETTES};
 
 pub mod climber;
+pub mod driver;
 pub mod on_foot;
 mod placeholder;
 pub mod shooter;
@@ -49,8 +50,10 @@ pub const CABINETS: [CabinetInfo; CABINET_COUNT] = [
         accent: PALETTES[0].color(ACCENT),
     },
     CabinetInfo {
-        marquee: "UPDRAFT",
-        genre: "THRUST FLIER",
+        // The top-down driver (#206). Until slice H swaps it in for good,
+        // the thrust flier plays here unless `driver.enabled` is set.
+        marquee: "HEADLONG",
+        genre: "TOP-DOWN DRIVER",
         scroll: Scroll::Upward,
         backdrop: PALETTES[1].color(BACKDROP),
         accent: PALETTES[1].color(ACCENT),
@@ -100,6 +103,7 @@ impl Plugin for CabinetsPlugin {
                 placeholder::PlaceholderCabinetPlugin,
                 side_shooter::SideShooterPlugin,
                 thrust_flier::ThrustFlierPlugin,
+                driver::DriverPlugin,
                 tunneler::TunnelerPlugin,
                 climber::ClimberPlugin,
             ));

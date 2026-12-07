@@ -8,6 +8,7 @@ use bevy::prelude::*;
 use serde::Deserialize;
 
 use crate::cabinets::climber::tuning::ClimberTuning;
+use crate::cabinets::driver::tuning::DriverTuning;
 use crate::cabinets::side_shooter::tuning::SideShooterTuning;
 use crate::cabinets::thrust_flier::tuning::ThrustFlierTuning;
 use crate::cabinets::tunneler::tuning::TunnelerTuning;
@@ -48,6 +49,9 @@ pub struct Tuning {
     pub placeholder: PlaceholderTuning,
     pub side_shooter: SideShooterTuning,
     pub thrust_flier: ThrustFlierTuning,
+    /// Cabinet 2's replacement, the top-down driver (#206).
+    #[serde(default)]
+    pub driver: DriverTuning,
     pub tunneler: TunnelerTuning,
     pub climber: ClimberTuning,
 }
@@ -197,6 +201,7 @@ impl Default for Tuning {
             placeholder: PlaceholderTuning::default(),
             side_shooter: SideShooterTuning::default(),
             thrust_flier: ThrustFlierTuning::default(),
+            driver: DriverTuning::default(),
             tunneler: TunnelerTuning::default(),
             climber: ClimberTuning::default(),
         }
@@ -275,7 +280,11 @@ impl Tuning {
                     self.tunneler.debug_autopilot = on;
                     self.climber.debug_autopilot = on;
                     self.thrust_flier.debug_autopilot = on;
+                    self.driver.debug_autopilot = on;
                 }
+                // Cabinet 2 is the top-down driver instead of the thrust
+                // flier, until #206 swaps them for good.
+                "driver" => self.driver.enabled = value != "0" && value != "false",
                 "time_scale" => {
                     if let Ok(scale) = value.parse() {
                         self.time_scale = scale;

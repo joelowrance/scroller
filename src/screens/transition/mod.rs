@@ -141,8 +141,8 @@ mod tests {
 
     #[test]
     fn captions_name_the_cabinets_by_marquee_and_fit_the_canvas() {
-        assert_eq!(subtitle(1), "CABINET 2  THRUST FLIER");
-        assert_eq!(CABINETS[1].marquee, "UPDRAFT");
+        assert_eq!(subtitle(1), "CABINET 2  TOP-DOWN DRIVER");
+        assert_eq!(CABINETS[1].marquee, "HEADLONG");
         let width = |text: &str, scale: u32| text.len() as u32 * crate::font::CELL_W * scale;
         for (i, info) in CABINETS.iter().enumerate() {
             assert!(width(info.marquee, 2) <= crate::display::WIDTH);

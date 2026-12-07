@@ -21,7 +21,7 @@
 //! - [`SETTLE`]: the Wren brakes, flame lit, and settles on the Launch Pad,
 //!   kicking up dust: where play starts, so the Stage Card hands over
 //!   without a jump.
-//! - [`CAPTION_2`]: "UPDRAFT / CABINET 2  THRUST FLIER".
+//! - [`CAPTION_2`]: "HEADLONG / CABINET 2  TOP-DOWN DRIVER".
 //!
 //! Then Cabinet 2's Stage Card. A music sting, [`Song::BankUp`], runs under it.
 //!

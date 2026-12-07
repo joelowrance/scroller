@@ -254,7 +254,9 @@ impl Plugin for ThrustFlierPlugin {
             )
             .add_systems(
                 OnEnter(Screen::Playing),
-                spawn_stage.run_if(cabinet_is(CABINET)),
+                spawn_stage
+                    .run_if(cabinet_is(CABINET))
+                    .run_if(crate::cabinets::driver::flier_on),
             )
             .add_systems(
                 Update,
@@ -283,6 +285,7 @@ impl Plugin for ThrustFlierPlugin {
                     power_ups::bob.after(wren::follow).before(KitSet::Move),
                 )
                     .run_if(cabinet_is(CABINET))
+                    .run_if(crate::cabinets::driver::flier_on)
                     // The Session moves to this Cabinet one frame before
                     // Cabinet 1's Stage ends; wait for this Cabinet's own.
                     .run_if(resource_exists::<Cavern>)
@@ -295,6 +298,7 @@ impl Plugin for ThrustFlierPlugin {
                     .after(wren::follow)
                     .before(crate::flow::FlowSet)
                     .run_if(cabinet_is(CABINET))
+                    .run_if(crate::cabinets::driver::flier_on)
                     .run_if(resource_exists::<StageScore>)
                     .run_if(stage_live),
             )
@@ -303,6 +307,7 @@ impl Plugin for ThrustFlierPlugin {
                 miners::count_misses
                     .before(miners::score)
                     .run_if(cabinet_is(CABINET))
+                    .run_if(crate::cabinets::driver::flier_on)
                     .run_if(resource_exists::<StageScore>)
                     .run_if(in_state(Screen::Playing)),
             )

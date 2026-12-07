@@ -12,9 +12,9 @@ Terms are from [GLOSSARY.md](../../GLOSSARY.md), and the settled design is in
 [Cabinet 1](1-side-shooter.md) rule applies unchanged. The user can override
 anything here by commenting on #206.
 
-**Marquee name.** HEADLONG is a proposal, and the user picks the name (see
+**Marquee name.** HEADLONG, the user's pick (#206; see
 [Marquee name](#marquee-name)). Code and tuning use the genre name `driver`,
-as the other Cabinets do, so a rename touches only the text on screen.
+as the other Cabinets do.
 
 **Where things live.**
 
@@ -219,7 +219,7 @@ the road, not about wrestling the car. Lean frames follow sideways speed.
 | Any car from behind, closing at 60 px/s or less | A bump: the Kestrel drops to that car's speed − 20 px/s (`bump_slowdown: 20.0`), and the car is nudged ahead. |
 | Any car from behind, closing faster than 60 px/s | **Crash** (`crash_closing_speed: 60.0`). |
 | A rail, side-on | A scrape: sparks, a push back onto the road, and the Kestrel loses 120 px/s² while it touches (`scrape_drag: 120.0`). |
-| A rail's nose (fork medians, bridge ends) | **Crash.** |
+| The median's point, where a fork splits | **Crash**, when the Kestrel's centre is on the point. Rubbing the median's side is a scrape, as for a rail. Bridge ends and lane drops taper (see [The road](#the-road)), so their rails slant and only scrape. |
 | A cone | It flies off, and the Kestrel loses 30 px/s (`cone_slowdown: 30.0`). |
 | Sand | Top speed drops to 90 px/s while the Kestrel's centre is on it (`sand_speed: 90.0`, slowing at `sand_drag: 200.0`). |
 | Any Static hazard (Spark, Arc, Root, Snarl) | **Crash**, unless Charged. |
@@ -610,11 +610,11 @@ thickens toward the Sink. Decisions:
 
 ## Marquee name
 
-The name is the user's choice. The proposal is **HEADLONG**: one word, like
+The user picked **HEADLONG** (#206), from these proposals. One word, like
 UPDRAFT and HIGHWIRE. It means fast and reckless, which is the game's one
 idea, and it reads well in the marquee font.
 
-Alternatives:
+The alternatives were:
 
 - **CAUSEWAY**: the road across the Salt. It's about place, like UNDERFIELD.
 - **NIGHT RELAY**: the courier car, running Relay to Relay. It's two words,
