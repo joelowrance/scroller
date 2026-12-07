@@ -6,9 +6,10 @@
   rock. Plum within one pixel of the open void to its east or south is
   dithered half into Dusk, and within two pixels a quarter. This only reads
   the void ('.'), never its own Dusk, so running it again changes nothing.
-- c2_cave_deep (160x120, new): the deep rock behind the far rock, scrolling
-  slower. Faint distant columns: a quarter of their pixels Plum on the
-  void, half along their lit edges. Seeded and periodic, so it tiles.
+- c2_cave_deep (160x120, new): the deep rock seen through the far rock's
+  gaps (the view composites it in). Faint distant columns: a quarter of
+  their pixels Plum on the void, half along their lit edges. Seeded and
+  periodic, so it tiles.
 
     python3 scripts/art/c2_backdrop.py
 
@@ -108,8 +109,8 @@ def deep():
         "#! background",
         "# The deep rock behind UPDRAFT's far rock, 160x120: distant cave columns,",
         "# some pinched into hanging and rising points, a quarter Plum on the void",
-        "# (half along their lit left edges). The view scrolls it at a quarter of",
-        "# the cavern's speed, behind the far rock. Tiles in both directions.",
+        "# (half along their lit left edges). The view composites it into the far",
+        "# rock's gaps (view::compose_backdrop). Tiles in both directions.",
         "# Drawn by scripts/art/c2_backdrop.py. Format: see README.md in this folder.",
     ]
     write("c2_cave_deep", header, g)

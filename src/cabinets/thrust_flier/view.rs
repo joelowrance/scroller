@@ -6,8 +6,9 @@
 //! the `c2_rock` tiles, shaded deeper away from the air ([`rock_art`]);
 //! Pads likewise use `c2_pad` / `c2_pad_exit`
 //! when they exist. The Stage's far rock (its `far` sprite) sits behind
-//! the open air under the same root, scrolling at half the camera's speed,
-//! with the deep rock (`c2_cave_deep`) behind it at a quarter ([`FarRock`]).
+//! the open air under the same root, scrolling at half the camera's speed
+//! ([`FarRock`]), with the deep rock (`c2_cave_deep`) composited into its
+//! gaps ([`compose_backdrop`]).
 
 use bevy::prelude::*;
 
@@ -19,7 +20,7 @@ use super::wren::{Pilot, Wren, WrenEngine};
 use super::{CABINET, rock_art, tuning::ThrustFlierTuning};
 use crate::display::{HALF_H, HALF_W};
 use crate::flow::Screen;
-use crate::sprites::Sprites;
+use crate::sprites::{SheetPixels, Sprites, pixel_image, sprite_pixels};
 use std::f32::consts::{FRAC_PI_2, PI};
 
 #[derive(Component)]
@@ -81,47 +82,36 @@ const GAUGE_W: f32 = 40.0;
 /// Speed of the wind streaks, px/s.
 const STREAK_SPEED: f32 = 24.0;
 
-/// A backdrop layer (the far rock, or the deep rock behind it), a child of
-/// a cavern scene's root, holding the range of camera heights play can
-/// reach in this cavern and how fast the layer moves.
+/// The far rock layer, a child of a cavern scene's root, holding the range
+/// of camera heights play can reach in this cavern.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 pub struct FarRock {
     lo: f32,
     hi: f32,
-    /// How fast it moves on screen, as a share of the cavern's speed.
-    parallax: f32,
 }
 
 /// How fast the far rock moves on screen, as a share of the cavern's speed.
 pub const FAR_PARALLAX: f32 = 0.5;
 /// Its depth under the cavern root: behind the vents' streaks and the rock.
 const FAR_Z: f32 = -0.5;
-/// The deep rock behind the far rock (#172): slower, and further back.
-pub const DEEP_PARALLAX: f32 = 0.25;
-const DEEP_Z: f32 = -0.75;
-/// The deep rock's sprite, behind every Stage that has far rock.
+/// The deep rock's sprite, seen through the far rock's gaps (#172).
 const DEEP_SPRITE: &str = "c2_cave_deep";
 
 impl FarRock {
     fn new(cavern: &Cavern) -> Self {
-        Self::moving(cavern, FAR_PARALLAX)
-    }
-
-    fn moving(cavern: &Cavern, parallax: f32) -> Self {
         Self {
             lo: CavernCamera::clamped(f32::NEG_INFINITY, cavern.height()),
             hi: CavernCamera::clamped(f32::INFINITY, cavern.height()),
-            parallax,
         }
     }
 
     /// The layer's height under the cavern root when the root is at
     /// `root_y`. Within play's camera range the layer lags the rock by
-    /// its parallax; beyond it (a Transition scrolling the cavern
+    /// [`FAR_PARALLAX`]; beyond it (a Transition scrolling the cavern
     /// away) it holds still against the rock, so it leaves with it.
     pub fn offset(self, root_y: f32) -> f32 {
         let camera = (PLAY_CENTER_Y - root_y).clamp(self.lo, self.hi);
-        ((1.0 - self.parallax) * (camera - self.lo)).round()
+        ((1.0 - FAR_PARALLAX) * (camera - self.lo)).round()
     }
 
     /// The layer's own span (bottom, top), cavern space at offset 0: just
@@ -130,7 +120,7 @@ impl FarRock {
     pub fn span(self) -> (f32, f32) {
         (
             self.lo - PLAY_HALF_H,
-            self.lo + self.parallax * (self.hi - self.lo) + PLAY_HALF_H,
+            self.lo + FAR_PARALLAX * (self.hi - self.lo) + PLAY_HALF_H,
         )
     }
 }
@@ -183,7 +173,7 @@ pub fn spawn_cavern_scene(
             ChildOf(root),
         ));
     }
-    spawn_far_rock(commands, sprites, cavern, root);
+    spawn_far_rock(commands, sprites, images, cavern, root);
 
     for (i, pad) in cavern.pads.iter().enumerate() {
         let w = PAD_TILES as f32 * TILE;
@@ -385,35 +375,52 @@ pub fn grille_frame(open: bool, now: f32) -> usize {
     }
 }
 
-/// Tiles the cavern's far rock over [`FarRock::span`] under `root`, and the
-/// deep rock behind it.
-fn spawn_far_rock(commands: &mut Commands, sprites: &Sprites, cavern: &Cavern, root: Entity) {
+/// The far rock with the deep rock filling its gaps, as RGBA pixels: one
+/// image, so the deep rock costs nothing to draw. `None` unless both are one
+/// frame of the same size.
+pub fn compose_backdrop(far: &SheetPixels, deep: &SheetPixels) -> Option<Vec<u8>> {
+    if far.frames != 1 || deep.frames != 1 || far.frame_size != deep.frame_size {
+        return None;
+    }
+    let mut rgba = far.rgba.clone();
+    for (px, behind) in rgba.chunks_mut(4).zip(deep.rgba.chunks(4)) {
+        if px[3] == 0 {
+            px.copy_from_slice(behind);
+        }
+    }
+    Some(rgba)
+}
+
+/// Tiles the cavern's far rock over [`FarRock::span`], under `root`, with
+/// the deep rock composited into its gaps when there is one.
+fn spawn_far_rock(
+    commands: &mut Commands,
+    sprites: &Sprites,
+    images: &mut Assets<Image>,
+    cavern: &Cavern,
+    root: Entity,
+) {
     let Some(name) = cavern.far.as_deref() else {
         return;
     };
-    spawn_backdrop(commands, sprites, name, FarRock::new(cavern), FAR_Z, root);
-    let deep = FarRock::moving(cavern, DEEP_PARALLAX);
-    spawn_backdrop(commands, sprites, DEEP_SPRITE, deep, DEEP_Z, root);
-}
-
-/// Tiles one backdrop layer's sprite over its [`FarRock::span`].
-fn spawn_backdrop(
-    commands: &mut Commands,
-    sprites: &Sprites,
-    name: &str,
-    far: FarRock,
-    z: f32,
-    root: Entity,
-) {
     if sprites.frame_count(name) == 0 {
         return;
     }
     let size = sprites.frame_size(name).as_vec2();
+    let composed = sprite_pixels(name, CABINET)
+        .zip(sprite_pixels(DEEP_SPRITE, CABINET))
+        .and_then(|(far, deep)| compose_backdrop(&far, &deep))
+        .map(|rgba| images.add(pixel_image(size.as_uvec2(), rgba)));
+    let tile = || match &composed {
+        Some(image) => Sprite::from_image(image.clone()),
+        None => sprites.sprite(name, CABINET),
+    };
+    let far = FarRock::new(cavern);
     let (bottom, top) = far.span();
     let layer = commands
         .spawn((
             far,
-            Transform::from_xyz(0.0, 0.0, z),
+            Transform::from_xyz(0.0, 0.0, FAR_Z),
             Visibility::default(),
             ChildOf(root),
         ))
@@ -427,7 +434,7 @@ fn spawn_backdrop(
                 bottom + (row as f32 + 0.5) * size.y,
             );
             commands.spawn((
-                sprites.sprite(name, CABINET),
+                tile(),
                 Transform::from_translation(at.extend(0.0)),
                 ChildOf(layer),
             ));
@@ -783,60 +790,59 @@ mod tests {
     }
 
     #[test]
-    fn the_far_rock_moves_at_half_the_cavern_speed_and_the_deep_rock_at_a_quarter() {
+    fn the_far_rock_moves_at_half_the_cavern_speed() {
         for stage in [0, 1] {
-            let cavern = stage_cavern(stage);
-            for (far, parallax) in layers(&cavern) {
-                let on_screen = |camera: f32| root_y(camera) + far.offset(root_y(camera));
-                for camera in cameras(far) {
-                    let ahead = (camera + 40.0).min(far.hi);
-                    let moved = on_screen(ahead) - on_screen(camera);
-                    let want = parallax * (root_y(ahead) - root_y(camera));
-                    assert!((moved - want).abs() <= 1.0, "{moved} vs {want}");
-                }
+            let far = FarRock::new(&stage_cavern(stage));
+            let on_screen = |camera: f32| root_y(camera) + far.offset(root_y(camera));
+            for camera in cameras(far) {
+                let ahead = (camera + 40.0).min(far.hi);
+                let moved = on_screen(ahead) - on_screen(camera);
+                let want = FAR_PARALLAX * (root_y(ahead) - root_y(camera));
+                assert!((moved - want).abs() <= 1.0, "{moved} vs {want}");
             }
         }
     }
 
-    /// Both backdrop layers and the speed each should move at.
-    fn layers(cavern: &Cavern) -> [(FarRock, f32); 2] {
-        [
-            (FarRock::new(cavern), FAR_PARALLAX),
-            (FarRock::moving(cavern, DEEP_PARALLAX), DEEP_PARALLAX),
-        ]
-    }
-
-    /// The deep rock is there, and faint: mostly the void, so the far rock
-    /// stands in front of it.
     #[test]
-    fn the_deep_rock_is_faint_background_art() {
-        let text = sprite_text(DEEP_SPRITE).expect("c2_cave_deep exists");
-        assert!(crate::sprites::is_background(DEEP_SPRITE));
-        let pixels: String = text.lines().filter(|l| !l.starts_with('#')).collect();
-        let plum = pixels.chars().filter(|&c| c == '2').count();
-        assert!(
-            plum > 0 && plum * 5 < pixels.len(),
-            "{plum} of {}",
-            pixels.len()
-        );
-        const { assert!(DEEP_PARALLAX < FAR_PARALLAX && DEEP_Z < FAR_Z) };
-    }
-
-    #[test]
-    fn both_backdrop_layers_fill_the_play_area_and_stay_inside_the_cavern() {
+    fn the_far_rock_fills_the_play_area_and_stays_inside_the_cavern() {
         for stage in [0, 1] {
             let cavern = stage_cavern(stage);
-            for (far, _) in layers(&cavern) {
-                let (bottom, top) = far.span();
-                for camera in cameras(far) {
-                    let o = far.offset(root_y(camera));
-                    // Cavern-space span of the layer at this camera.
-                    let (low, high) = (bottom + o, top + o);
-                    assert!(low <= camera - PLAY_HALF_H + 1.0, "{stage} at {camera}");
-                    assert!(high >= camera + PLAY_HALF_H - 1.0, "{stage} at {camera}");
-                    assert!(low >= -1.0 && high <= cavern.height() + 1.0);
+            let far = FarRock::new(&cavern);
+            let (bottom, top) = far.span();
+            for camera in cameras(far) {
+                let o = far.offset(root_y(camera));
+                // Cavern-space span of the layer at this camera.
+                let (low, high) = (bottom + o, top + o);
+                assert!(low <= camera - PLAY_HALF_H + 1.0, "{stage} at {camera}");
+                assert!(high >= camera + PLAY_HALF_H - 1.0, "{stage} at {camera}");
+                assert!(low >= -1.0 && high <= cavern.height() + 1.0);
+            }
+        }
+    }
+
+    /// The deep rock (#172) shows only through the far rock's gaps, and is
+    /// faint: mostly the void, so the far rock stands in front of it.
+    #[test]
+    fn the_deep_rock_fills_only_the_far_rocks_gaps_and_is_faint() {
+        assert!(crate::sprites::is_background(DEEP_SPRITE));
+        let deep = sprite_pixels(DEEP_SPRITE, CABINET).expect("c2_cave_deep exists");
+        let lit = deep.rgba.chunks(4).filter(|p| p[3] > 0).count();
+        let all = deep.rgba.len() / 4;
+        assert!(lit > 0 && lit * 5 < all, "{lit} of {all}");
+        for name in ["c2_cave_far_a", "c2_cave_far_b"] {
+            let far = sprite_pixels(name, CABINET).unwrap();
+            let out = compose_backdrop(&far, &deep).expect("same size");
+            let px = |v: &[u8], i: usize| v[i * 4..i * 4 + 4].to_vec();
+            let mut through = 0;
+            for i in 0..all {
+                if far.rgba[i * 4 + 3] > 0 {
+                    assert_eq!(px(&out, i), px(&far.rgba, i));
+                } else {
+                    assert_eq!(px(&out, i), px(&deep.rgba, i));
+                    through += (deep.rgba[i * 4 + 3] > 0) as usize;
                 }
             }
+            assert!(through > 0, "no deep rock shows through {name}");
         }
     }
 
