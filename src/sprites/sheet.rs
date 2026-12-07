@@ -408,7 +408,8 @@ mod tests {
             ("c2_crusher_body", 8, 8, 1, true, false),
             ("c2_shale", 8, 8, 2, true, false),
             ("c2_dust", 4, 4, 3, false, false),
-            ("c2_wind", 1, 4, 2, false, false),
+            ("c2_wind", 1, 16, 16, false, false),
+            ("c2_vent", 8, 8, 3, false, false),
             ("c2_cave_far_a", 160, 120, 1, false, false),
             ("c2_cave_far_b", 160, 120, 1, false, false),
         ];
