@@ -81,7 +81,7 @@ const SPIT_SHOW_SECONDS: f32 = 0.2;
 /// Seconds per frame of the Static's crackle.
 const CRACKLE_SECONDS: f32 = 0.12;
 /// The crackle loop of Blooms (both sizes), the Veil's sheet and its core.
-const CRACKLE_FRAMES: [usize; 4] = [0, 1, 2, 3];
+pub(super) const CRACKLE_FRAMES: [usize; 4] = [0, 1, 2, 3];
 /// Seconds per frame of a Spitter's breathing and of its glow's pulse.
 const SPITTER_BREATH_SECONDS: f32 = 0.5;
 const SPITTER_PULSE_SECONDS: f32 = 0.1;
@@ -425,7 +425,7 @@ fn think(
                     ))
                     .insert((
                         sprites.sprite("c2_bolt", CABINET),
-                        SpriteAnimation::looping([0, 1], CRACKLE_SECONDS / 2.0),
+                        SpriteAnimation::looping(CRACKLE_FRAMES, CRACKLE_SECONDS / 2.0),
                     ));
                 sfx.write(PlaySfx(Sfx::SpitterSpit));
             }

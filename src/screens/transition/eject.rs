@@ -747,7 +747,7 @@ fn update(
                     Some(at) => {
                         set_at(&mut transform, at);
                         if let Some(atlas) = &mut sprite.texture_atlas {
-                            atlas.index = ((t / 0.05) as usize + i) % 2;
+                            atlas.index = ((t / 0.05) as usize + i) % 4;
                         }
                         sprite.color = Color::WHITE.with_alpha(1.0 - *i as f32 * 0.25);
                     }

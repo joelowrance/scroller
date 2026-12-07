@@ -334,6 +334,17 @@ and its eye opens once it has seen the Wren. A Spitter's vents breathe while
 it is idle, its glow pulses through the 0.8 s warning, and its mouth opens
 to spit.
 
+How the rock hazards and the bolt read (#172, looks only):
+
+- **Crusher:** its head and shaft are Clay lit like the cavern rock, with a
+  clean rim on the lit sides and a Plum shade band. The head has a toothed
+  Plum striking face. While the Crusher sheds dust before it moves, the
+  head strains: its cracks open to Dusk and its teeth judder.
+- **Shale:** dithered Plum along its lower right. When it shakes, its crack
+  opens.
+- **Bolt:** crackles through four frames round a hot Foam core.
+- `scripts/art/c2_hazards.py` draws all four.
+
 How they move, as built:
 
 - A **Crusher** rests in its wall for the first half of its cycle and is
