@@ -15,10 +15,14 @@ use crate::sprites::{SpriteAnimation, Sprites};
 use crate::tuning::Tuning;
 
 const CABINET: usize = super::CABINET;
-/// How long the Gate shows its opening flash.
+/// How long the Gate shows its opening flash (a burst, then a ring).
 const GATE_FLASH_SECONDS: f32 = 0.3;
-/// Seconds per frame of the slow core glint and the looping dust.
-const GLINT_SECONDS: f32 = 0.6;
+/// Seconds per frame of the open Gate's pulsing lip.
+const GATE_PULSE_SECONDS: f32 = 0.35;
+/// Seconds per frame of a core's glow (four frames: the halo swells and
+/// fades while the glint moves round), and of the looping dust.
+const CORE_SECONDS: f32 = 0.25;
+const CORE_FRAMES: usize = 4;
 const DUST_SECONDS: f32 = 0.1;
 /// The cave-in's three frames play over this long (`c3_cavein`).
 const CAVE_IN_SECONDS: f32 = 0.2;
@@ -117,7 +121,7 @@ pub fn variant(at: IVec2) -> usize {
 }
 
 /// The cell's ground. Tunnels draw nothing (the backdrop shows); the Gate
-/// is drawn at `gate_frame` (0 closed, 1 flash, 2 open).
+/// is drawn at `gate_frame` (see [`gate_frame`]).
 pub fn ground(field: &Field, at: IVec2, gate_frame: usize) -> Option<Frame> {
     let open = |n| field.is_open(n);
     let textured = |name| Some(Frame(name, mask(at, open) + 16 * variant(at)));
@@ -143,12 +147,32 @@ pub fn ground(field: &Field, at: IVec2, gate_frame: usize) -> Option<Frame> {
     }
 }
 
+/// The opening Gate's Sprout ring, the first `c3_gate` frame with no
+/// plate, and the first of the open Gate's two frames.
+const GATE_RING: usize = 2;
+const GATE_OPEN: usize = 3;
+
+/// The `c3_gate` frame: 0 closed; as it opens, 1 the burst then 2 the ring
+/// over `flash_left` seconds; then open, its lip pulsing between 3 and 4
+/// on the clock `now`.
+pub fn gate_frame(open: bool, flash_left: f32, now: f32) -> usize {
+    if !open {
+        0
+    } else if flash_left > GATE_FLASH_SECONDS / 2.0 {
+        1
+    } else if flash_left > 0.0 {
+        GATE_RING
+    } else {
+        GATE_OPEN + (now / GATE_PULSE_SECONDS) as usize % 2
+    }
+}
+
 /// What the tile holds over its ground: a seam's veins (joined to the
-/// seams beside it) or a core at glint frame `glint`.
-pub fn item(field: &Field, at: IVec2, glint: usize) -> Option<Frame> {
+/// seams beside it) or a core at glow frame `glow`.
+pub fn item(field: &Field, at: IVec2, glow: usize) -> Option<Frame> {
     match field.tile(at) {
         Tile::Seam => Some(Frame("c3_seam", mask(at, |n| field.tile(n) == Tile::Seam))),
-        Tile::Core => Some(Frame("c3_core", glint)),
+        Tile::Core => Some(Frame("c3_core", glow)),
         _ => None,
     }
 }
@@ -235,7 +259,7 @@ pub fn spawn_field(
             DespawnOnExit(Screen::Playing),
         ))
         .id();
-    let gate_frame = if field.gate_open() { 2 } else { 0 };
+    let gate_frame = gate_frame(field.gate_open(), 0.0, 0.0);
     let marks = span_marks(field, tuning.tunneler.strut.reach_tiles, 0);
     for at in Field::cells() {
         let centre = cell_center(at);
@@ -365,13 +389,9 @@ pub(super) fn sync_field(
     }
     flash.was_open = field.gate_open();
     flash.left = (flash.left - time.delta_secs()).max(0.0);
-    let gate_frame = match (field.gate_open(), flash.left > 0.0) {
-        (false, _) => 0,
-        (true, true) => 1,
-        (true, false) => 2,
-    };
+    let gate_frame = gate_frame(field.gate_open(), flash.left, now);
 
-    let glint = (now / GLINT_SECONDS) as usize % 2;
+    let glow = (now / CORE_SECONDS) as usize % CORE_FRAMES;
     let dust = (now / DUST_SECONDS) as usize % 3;
     let marks = span_marks(field, tuning.tunneler.strut.reach_tiles, dust);
     for (mut layer, mut sprite, mut visibility, parent) in &mut cells {
@@ -380,7 +400,7 @@ pub(super) fn sync_field(
         }
         let want = match layer.part {
             Part::Ground => ground(field, layer.at, gate_frame),
-            Part::Item => item(field, layer.at, glint),
+            Part::Item => item(field, layer.at, glow),
             Part::Span => marks.get(&layer.at).copied(),
         };
         show(
@@ -403,8 +423,8 @@ pub(super) fn sync_field(
         {
             atlas.index = frame;
         }
-        // The open Gate is a hole: its plate and pips are gone.
-        visibility.set_if_neq(if gate_frame == 2 {
+        // From the ring on, the Gate is a hole: its plate and pips are gone.
+        visibility.set_if_neq(if gate_frame >= GATE_RING {
             Visibility::Hidden
         } else {
             Visibility::Inherited
@@ -609,8 +629,18 @@ mod tests {
         let f = field(&["E", ".%%%.", "..*.."]);
         assert_eq!(item(&f, IVec2::new(2, 1), 0), Some(Frame("c3_seam", 2 | 8)));
         assert_eq!(item(&f, IVec2::new(1, 1), 0), Some(Frame("c3_seam", 2)));
-        assert_eq!(item(&f, IVec2::new(2, 2), 1), Some(Frame("c3_core", 1)));
+        assert_eq!(item(&f, IVec2::new(2, 2), 3), Some(Frame("c3_core", 3)));
         assert_eq!(item(&f, IVec2::new(0, 2), 0), None);
+    }
+
+    #[test]
+    fn the_gate_bursts_then_rings_as_it_opens_then_pulses() {
+        assert_eq!(gate_frame(false, 0.0, 5.0), 0);
+        assert_eq!(gate_frame(true, GATE_FLASH_SECONDS, 0.0), 1);
+        assert_eq!(gate_frame(true, GATE_FLASH_SECONDS / 4.0, 0.0), 2);
+        assert_eq!(gate_frame(true, 0.0, 0.0), 3);
+        assert_eq!(gate_frame(true, 0.0, GATE_PULSE_SECONDS * 1.5), 4);
+        assert_eq!(gate_frame(true, 0.0, GATE_PULSE_SECONDS * 2.5), 3);
     }
 
     #[test]

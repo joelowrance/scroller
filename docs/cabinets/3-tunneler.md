@@ -421,8 +421,8 @@ The sprite files in `assets/sprites/`, and how the drawing code uses them.
 | `c3_dustfall` | 16×16 × 3 | over each span tile while it rumbles, looped |
 | `c3_cavein` | 16×16 × 3 | a span tile falling in, played once, then `c3_rubble` |
 | `c3_dustcloud` | 16×16 × 3 | Iron-grey dust rising off each fallen span tile, played once, with three rubble crumbs thrown up and out and a screen shake (`impact.rs`; `knock_shake` when a strut is knocked loose, up to `fall_shake` as a span falls). Looks only |
-| `c3_core` | 10×10 × 2 | centred on its soil tile, glint looped slowly |
-| `c3_gate`, `c3_pip` | 16×16 × 3, 3×3 × 2 | Gate 0 closed, 1 opening flash, 2 open. Pips (0 Ice, 1 Sprout) sit in the plate in a 3×3 grid, row by row, top-left corners at x, y = 2, 6, 10. Square, so it's the same in every edge |
+| `c3_core` | 16×16 × 4 | over its soil tile: the gem (10×10, centred) in a Sprout halo that swells and fades while the glint moves round, looped at 0.25 s a frame (`scripts/art/c3_glow.py`) |
+| `c3_gate`, `c3_pip` | 16×16 × 5, 3×3 × 2 | Gate 0 closed; opening over 0.3 s, 1 a Foam burst then 2 the Sprout ring; open 3–4, its lip pulsing (looped, 0.35 s a frame). Pips (0 Ice, 1 Sprout) sit in the plate in a 3×3 grid, row by row, top-left corners at x, y = 2, 6, 10. Square, so it's the same in every edge |
 | `c3_prop_tick` | 3×4 | one per prop left, on the rule line |
 | `c3_digger` | 12×16 × 10 | 0–1 walk, 2–5 dig (one stroke of the prod: wind-up, thrust, bite, lift; 0.1 s a frame), 6–7 up or down (from behind), 8 Prop, 9 Jolt. Faces right |
 | `c3_crumb` | 3×3 × 3 | crumbs thrown back from the dig face while the Hero digs, and five more when the tile breaks open (`crumbs.rs`): 0 soil, 1 clay, 2 rubble. Looks only |
