@@ -5,6 +5,7 @@
 use bevy::prelude::*;
 use serde::Deserialize;
 
+pub mod arcade;
 pub mod crt;
 mod fade;
 pub mod logo;

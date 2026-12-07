@@ -45,13 +45,16 @@ impl HighScoreTable {
                 || self.entries.last().is_some_and(|last| score > last.score))
     }
 
+    /// The 0-based rank `score` would take, if it qualifies. Ties rank below
+    /// existing entries with the same score.
+    pub fn rank_for(&self, score: u64) -> Option<usize> {
+        self.qualifies(score)
+            .then(|| self.entries.partition_point(|e| e.score >= score))
+    }
+
     /// Inserts a qualifying score and returns its 0-based rank.
-    /// Ties rank below existing entries with the same score.
     pub fn insert(&mut self, initials: &str, score: u64) -> Option<usize> {
-        if !self.qualifies(score) {
-            return None;
-        }
-        let rank = self.entries.partition_point(|e| e.score >= score);
+        let rank = self.rank_for(score)?;
         self.entries.insert(
             rank,
             Entry {
@@ -62,6 +65,19 @@ impl HighScoreTable {
         self.entries.truncate(TABLE_SIZE);
         Some(rank)
     }
+}
+
+/// A 0-based rank as the table shows it: "1ST", "2ND", "3RD", "4TH"...
+pub fn ordinal(rank: usize) -> String {
+    let n = rank + 1;
+    let suffix = match (n % 10, n % 100) {
+        (_, 11..=13) => "TH",
+        (1, _) => "ST",
+        (2, _) => "ND",
+        (3, _) => "RD",
+        _ => "TH",
+    };
+    format!("{n}{suffix}")
 }
 
 #[cfg(test)]
@@ -88,8 +104,26 @@ mod tests {
         let mut t = HighScoreTable::default();
         let rank = t.insert("NEW", 42_000).unwrap();
         assert_eq!(rank, 2);
+        assert_eq!(t.rank_for(42_000), Some(3), "a tie ranks below");
         assert_eq!(t.entries[2].initials, "NEW");
         assert_eq!(t.entries.len(), TABLE_SIZE);
+    }
+
+    #[test]
+    fn rank_for_matches_where_insert_puts_it() {
+        let t = HighScoreTable::default();
+        assert_eq!(t.rank_for(60_000), Some(0));
+        assert_eq!(t.rank_for(1), None);
+        let mut copy = t.clone();
+        assert_eq!(copy.insert("NEW", 27_500), t.rank_for(27_500));
+    }
+
+    /// "1ST", "2ND", "3RD", then "4TH" on.
+    #[test]
+    fn ordinals_read_like_an_arcade_table() {
+        let all: Vec<String> = (0..TABLE_SIZE).map(ordinal).collect();
+        assert_eq!(all[..4], ["1ST", "2ND", "3RD", "4TH"]);
+        assert_eq!(all[9], "10TH");
     }
 
     #[test]
