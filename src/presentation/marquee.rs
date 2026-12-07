@@ -291,6 +291,8 @@ pub struct MarqueeLights {
     age: f32,
     /// Where `age` starts each time the marquee shows.
     start: f32,
+    /// Never switched on: a Cabinet the Run didn't reach.
+    dark: bool,
 }
 
 impl MarqueeLights {
@@ -299,7 +301,19 @@ impl MarqueeLights {
     /// running all along, such as the Cabinet just cleared.
     pub fn already_on() -> Self {
         let start = POWER_ON.len() as f32 * FLICKER_SECONDS;
-        Self { age: start, start }
+        Self {
+            age: start,
+            start,
+            dark: false,
+        }
+    }
+
+    /// Lights that stay off, frame 0 for good.
+    pub fn dark() -> Self {
+        Self {
+            dark: true,
+            ..default()
+        }
     }
 }
 
@@ -352,7 +366,8 @@ fn build(
     )
 }
 
-/// A marquee with `name` on it, in `accent`, ready to spawn.
+/// A marquee with `name` on it, in `accent`, ready to spawn. Swap in
+/// [`MarqueeLights::dark`] to leave it switched off.
 pub fn bundle(
     name: &str,
     accent: Color,
@@ -387,7 +402,7 @@ fn light(
         } else {
             lights.age = lights.start;
         }
-        let frame = frame_at(lights.age);
+        let frame = if lights.dark { 0 } else { frame_at(lights.age) };
         if let Some(atlas) = sprite.texture_atlas.as_mut()
             && atlas.index != frame
         {
