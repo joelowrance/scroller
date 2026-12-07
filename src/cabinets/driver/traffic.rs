@@ -186,7 +186,11 @@ impl Vehicle {
                     Swerve::Holding(interval(self.swerves, t))
                 } else {
                     // Alternate ways, but never off the carriageway.
-                    let mut dir = if self.swerves.is_multiple_of(2) { -1 } else { 1 };
+                    let mut dir = if self.swerves.is_multiple_of(2) {
+                        -1
+                    } else {
+                        1
+                    };
                     if self.lane == first {
                         dir = 1;
                     } else if self.lane == last {
