@@ -275,6 +275,15 @@ before switching (per vent in the Stage file; defaults
 `thrust_flier.air.gust_on_seconds: 3.0`, `gust_off_seconds: 2.0`,
 `gust_warn_seconds: 0.6`).
 
+How vents read (#172, looks only): every vent tile carries a Steel streak,
+out of step with its neighbours. As a streak crosses its tile it grows from
+a dot to a full dash and then breaks up, so the air reads as a steady flow
+with no pop where a streak starts again. Where a vent's air comes out of
+rock, that rock face has a grille (`c2_vent`): Steel slats in a Plum frame,
+turned to face the air. A grille's slots stir while its vent blows. It shuts
+to a solid plate while a gusting vent rests and flickers through the
+sputter, like the streaks.
+
 ## The Static (enemies and hazards)
 
 Few, slow, and placed by hand. All are Volt with a 1 px Foam outline.

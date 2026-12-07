@@ -219,15 +219,12 @@ pub fn spawn_cavern_scene(
         }
     }
 
-    // Every other vent tile carries a streak.
+    // Every vent tile carries a streak, out of step with its neighbours.
     for r in 0..cavern.rows() as i32 {
         for c in 0..COLS as i32 {
             let (Tile::Wind(wind) | Tile::Calm(wind)) = cavern.tile(c, r) else {
                 continue;
             };
-            if (c + r) % 2 != 0 {
-                continue;
-            }
             let dir = wind.dir();
             let corner = cavern.corner(c as f32, r as f32);
             // The streak is drawn upright; a crosswind turns it.
