@@ -16,7 +16,7 @@ files.
 
 ## Premise
 
-> The Sink drops the Wren into the Underfield: the buried spoil under the
+> The Sink drops the Hero into the Underfield: the buried spoil under the
 > plain, where the Static dumps what it can't use. The spoil is shot
 > through with the Static's old service galleries, propped with timber, and
 > full of its dead cores, still holding charge. Each gallery is sealed by a
@@ -27,8 +27,11 @@ files.
 - **Stage 1 starts underground, on the floor of the Sink's shaft.** UPDRAFT's
   2 → 3 Transition (#135, PR #137) ends with the Hero parachuting down the
   last of the shaft into the Underfield and landing on foot underground.
-  The top three rows of Field 1-1 are that shaft floor, with the Wren's
-  wreck burning on the right. The Hero lands there and digs down.
+  Its replacement, the top-down driver (#206), ends with the car crashing
+  on the shaft floor and the Hero sliding down the Sink's steep spoil wall
+  after it ([2-driver.md](2-driver.md), Premise). Either way, the top three
+  rows of Field 1-1 are that shaft floor, with the wreck burning on the
+  right: the Wren's now, and the Kestrel's once #206 lands. The Hero lands there and digs down.
 - **Stage 2 ends at the foot of the Spire.** The last Gate is in the top
   edge of the last Field. The Hero climbs out of it onto the surface at the
   tower's base, where the 3 → 4 Transition (walk to the wall, climb, pan up)
@@ -467,11 +470,14 @@ takes nothing shows the shared `fx_spark`.
 ## Transitions, Practice, Demo and Attract
 
 - **2 → 3:** as UPDRAFT's design (#137) has it: the Hero parachutes down
-  the last of the Sink's shaft and lands on foot underground. The landing
+  the last of the Sink's shaft and lands on foot underground. #206 replaces
+  UPDRAFT with the top-down driver: there the Hero is thrown from the car
+  and slides down the Sink's spoil wall to its shaft floor instead, landing
+  on the same spot, and the wreck becomes the car's ([2-driver.md](2-driver.md), Premise). The landing
   is on Field 1-1's shaft floor (feet at y = 56, on the soil under its
   three `~` rows), with the wreck where Field 1-1 draws it, so Stage 1
-  opens without a cut. The Wren crashes onto that spot during the drop,
-  with the Field in view (#188). The caption reads "UNDERFIELD / CABINET 3
+  opens without a cut. The Wren (the Kestrel, after #206) crashes onto that
+  spot during the drop, with the Field in view (#188). The caption reads "UNDERFIELD / CABINET 3
   DIG-AND-TRAP TUNNELER".
 - **3 → 4:** opens with the Hero climbing out of a hole in the ground at
   the Spire's foot, then runs as now (walk to the wall, jump, pan up).
@@ -567,9 +573,10 @@ tunneler: (
 - **A and B are Prop and Jolt** (#140 for the user). DESIGN.md's on-foot
   row doesn't fit a game with no jump and no gun. B stays the tool button;
   the mapping lives in one place, so a swap is one line.
-- **The handoff follows UPDRAFT.** #137 lands the Hero underground at the
-  bottom of the Sink, so Field 1-1 opens on that shaft floor rather than on
-  the surface.
+- **The handoff follows Cabinet 2.** #137 lands the Hero underground at the
+  bottom of the Sink, and the driver that replaces it (#206) lands the Hero
+  on the same shaft floor, so Field 1-1 opens there rather than on the
+  surface.
 - **Same palette, same music.** The Underfield's colours were already
   earth tones, and the tracks were written for this place; the switch-up is
   in the play, so the assets that still fit are kept.
