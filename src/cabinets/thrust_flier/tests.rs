@@ -249,6 +249,35 @@ fn each_heading_has_its_own_full_and_sputtering_flame() {
     assert_eq!(seen.len(), 20);
 }
 
+/// The Wren's body (#172): each drawn heading rests, glints for an instant
+/// every few seconds, and shows its glowing nozzle while thrusting; the
+/// nozzle frames really glow Ember, and only they do.
+#[test]
+fn the_wren_rests_glints_now_and_then_and_glows_while_thrusting() {
+    use super::wren::body_frame;
+    for frame in 0..4 {
+        assert_eq!(body_frame(frame, false, 1.0), frame);
+        assert_eq!(body_frame(frame, false, 2.4 + 0.05), frame + 5);
+        assert_eq!(body_frame(frame, true, 2.4 + 0.05), frame + 10);
+        assert_eq!(body_frame(frame, true, 1.0), frame + 10);
+    }
+    let glinting = (0..240)
+        .filter(|i| body_frame(0, false, *i as f32 * 0.05) == 5)
+        .count();
+    // 12 s holds five glints of three samples each: brief, not a blink.
+    assert!((1..=20).contains(&glinting), "{glinting} of 240");
+    let art = crate::sprites::sprite_pixels("c2_wren_heading", super::CABINET).unwrap();
+    assert_eq!(art.frames, 15);
+    let ember = crate::sprites::palette::PALETTES[super::CABINET]
+        .color(crate::sprites::palette::WARM)
+        .to_srgba()
+        .to_u8_array();
+    for f in 0..15 {
+        let glows = (0..16).any(|y| (0..16).any(|x| art.pixel(f, x, y) == ember));
+        assert_eq!(glows, f >= 10, "frame {f}");
+    }
+}
+
 fn dust_count(app: &mut App) -> usize {
     let mut q = app
         .world_mut()

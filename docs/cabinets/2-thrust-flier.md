@@ -163,6 +163,19 @@ quarter thrust before the gauge tells them. Thrusting within 14 px of a
 Pad's top blows Steel dust off it, sideways and harder the lower the Wren
 is, and a touchdown kicks up a puff either side.
 
+The body (`c2_wren_heading`, drawn by `scripts/art/c2_wren.py`) is Foam,
+shaded to the lower right with a dithered Steel band, with an Orchid canopy
+and a Plum outline. The light turns with the craft, because 11 of the 16
+headings are mirrored or turned copies. Each of the five drawn headings has
+three looks:
+
+- at rest;
+- a canopy glint, a Foam pixel for 0.12 s every 2.4 s;
+- thrusting, with its nozzle glowing Ember.
+
+`wren::body_frame` picks the look. Transitions and the Ending draw the
+resting look.
+
 | Property | Value | Key |
 |---|---|---|
 | Gravity | 45 px/s² down | `thrust_flier.wren.gravity: 45.0` |
