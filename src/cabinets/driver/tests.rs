@@ -250,10 +250,11 @@ fn a_cone_knocks() {
 fn the_kestrel_leans_with_its_sideways_speed() {
     use super::kestrel::lean_frame;
     let top = Tuning::default().driver.kestrel.steer_speed;
-    assert_eq!(lean_frame(0.0, top), 2);
-    assert_eq!(lean_frame(-top, top), 0);
-    assert_eq!(lean_frame(top / 2.0, top), 3);
-    assert_eq!(lean_frame(top * 3.0, top), 4);
+    assert_eq!(lean_frame(0.0, top, false), 2);
+    assert_eq!(lean_frame(-top, top, false), 0);
+    assert_eq!(lean_frame(top / 2.0, top, false), 3);
+    assert_eq!(lean_frame(top * 3.0, top, false), 4);
+    assert_eq!(lean_frame(-top, top, true), 5, "Charged glows");
 }
 
 #[test]

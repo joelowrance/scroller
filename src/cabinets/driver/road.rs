@@ -328,6 +328,23 @@ impl Road {
         (a + b) / 2.0
     }
 
+    /// The lanes of the carriageway `lane` is in at a distance, first and
+    /// last: all of them, or one branch of a fork. Traffic changes lanes
+    /// only within them.
+    pub fn branch_lanes(&self, distance: f32, lane: u32) -> (u32, u32) {
+        let mut first = 0;
+        let ways = self.profile(distance).carriageways();
+        let last_way = ways.len() - 1;
+        for (i, (a, b)) in ways.into_iter().enumerate() {
+            let count = ((b - a) / self.lane_width).round().max(1.0) as u32;
+            if lane < first + count || i == last_way {
+                return (first, first + count - 1);
+            }
+            first += count;
+        }
+        (0, 0)
+    }
+
     pub fn lane_width(&self) -> f32 {
         self.lane_width
     }
@@ -535,6 +552,16 @@ mod tests {
         let last = cones.last().unwrap();
         assert!((last.x - -12.0).abs() < 0.01, "ends on the inner edge");
         assert!(cones.iter().all(|c| c.distance < 1000.0));
+    }
+
+    #[test]
+    fn a_fork_has_two_sets_of_lanes_to_change_between() {
+        let r = road(
+            "(finish: 500.0, sections: [(length: 400.0, lanes: 4), (length: 800.0, kind: Fork(left: 2, right: 3, median: 32.0))])",
+        );
+        assert_eq!(r.branch_lanes(100.0, 3), (0, 3));
+        assert_eq!(r.branch_lanes(800.0, 1), (0, 1));
+        assert_eq!(r.branch_lanes(800.0, 2), (2, 4));
     }
 
     #[test]

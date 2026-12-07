@@ -12,6 +12,8 @@ pub struct Wants {
     pub steer: i8,
     pub gas: bool,
     pub brake: bool,
+    /// Boost is burning: hold Boost speed (`boost.speed`).
+    pub charged: bool,
 }
 
 /// The Kestrel's state.
@@ -92,6 +94,10 @@ impl Car {
 
     fn throttle(&mut self, wants: Wants, t: &DriverTuning, dt: f32) {
         let k = &t.kestrel;
+        if wants.charged {
+            self.speed = t.boost.speed;
+            return;
+        }
         let target = if wants.brake {
             k.crawl_speed
         } else if wants.gas {
@@ -152,7 +158,9 @@ impl Car {
         let k = &t.kestrel;
         let span = (k.top_speed - k.cruise_speed).max(1.0);
         let f = ((self.speed - k.cruise_speed) / span).clamp(0.0, 1.0);
-        let target = c.y_cruise + (c.y_top - c.y_cruise) * f;
+        let over = (t.boost.speed - k.top_speed).max(1.0);
+        let g = ((self.speed - k.top_speed) / over).clamp(0.0, 1.0);
+        let target = c.y_cruise + (c.y_top - c.y_cruise) * f + (c.y_boost - c.y_top) * g;
         let rate = (c.y_top - c.y_cruise).abs() / c.ease_seconds.max(0.01);
         self.screen_y = approach(self.screen_y, target, rate * dt);
     }
@@ -301,6 +309,41 @@ mod tests {
         assert!(touches.iter().any(|t| t.scraping));
         assert!(touches.iter().all(|t| !t.crashed));
         assert_eq!(rubbing.x, -20.0);
+    }
+
+    #[test]
+    fn charged_holds_boost_speed_then_eases_back_to_top_speed() {
+        let t = t();
+        let r = wide();
+        let mut car = Car::new(0.0, 0.0, &t);
+        let boost = Wants {
+            charged: true,
+            gas: true,
+            ..default()
+        };
+        drive(&mut car, boost, &r, 1.0);
+        assert_eq!(car.speed, t.boost.speed);
+        assert_eq!(car.screen_y, t.camera.y_boost);
+        drive(
+            &mut car,
+            Wants {
+                gas: true,
+                ..default()
+            },
+            &r,
+            0.5,
+        );
+        assert!(car.speed < t.boost.speed && car.speed > t.kestrel.top_speed);
+        drive(
+            &mut car,
+            Wants {
+                gas: true,
+                ..default()
+            },
+            &r,
+            2.0,
+        );
+        assert_eq!(car.speed, t.kestrel.top_speed);
     }
 
     #[test]

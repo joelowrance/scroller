@@ -44,7 +44,7 @@ pub use collision::TerrainHitbox;
 pub use collision::{Contact, Hitbox, Layer};
 pub use combat::{
     Damage, EnemyDestroyed, Health, Hero, HeroStruck, HitStop, Hurt, Immune, Invulnerable, Pickup,
-    PickupCollected, Pierce, ScoreValue, Shield, ShieldAbsorbed,
+    PickupCollected, Pierce, Ramming, ScoreValue, Shield, ShieldAbsorbed,
 };
 pub use effects::{
     Blast, BlastSize, Explode, FIREBALL_FRAMES, Flash, ImpactFreeze, MuzzleFlash, Shake, Spark,
