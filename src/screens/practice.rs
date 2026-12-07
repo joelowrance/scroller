@@ -7,6 +7,7 @@ use crate::display::Backdrop;
 use crate::flow::{Progress, Screen, start_practice};
 use crate::font::{Align, CELL_H, PixelText, text_at};
 use crate::input::{Button, Controls};
+use crate::run::{Mode, Session};
 use crate::tuning::Tuning;
 
 const ROW_SPACING: f32 = CELL_H as f32 + 10.0;
@@ -17,10 +18,24 @@ struct Cursor(usize);
 #[derive(Component)]
 struct Row(usize);
 
-fn spawn(mut commands: Commands, progress: Res<Progress>, mut backdrop: ResMut<Backdrop>) {
+/// Where the cursor starts: on the Cabinet just Practised, if there was one,
+/// otherwise on the first cleared Cabinet.
+fn starting_row(progress: &Progress, session: Option<&Session>) -> usize {
+    session
+        .filter(|s| s.mode == Mode::Practice && progress.cleared.get(s.cabinet) == Some(&true))
+        .map(|s| s.cabinet)
+        .or_else(|| progress.cleared.iter().position(|c| *c))
+        .unwrap_or(0)
+}
+
+fn spawn(
+    mut commands: Commands,
+    progress: Res<Progress>,
+    session: Option<Res<Session>>,
+    mut backdrop: ResMut<Backdrop>,
+) {
     backdrop.0 = Color::srgb(0.02, 0.0, 0.06);
-    let first = progress.cleared.iter().position(|c| *c).unwrap_or(0);
-    commands.insert_resource(Cursor(first));
+    commands.insert_resource(Cursor(starting_row(&progress, session.as_deref())));
     let root = (
         Transform::default(),
         Visibility::default(),
@@ -100,5 +115,41 @@ impl Plugin for PracticePlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(OnEnter(Screen::PracticeSelect), spawn)
             .add_systems(Update, update.run_if(in_state(Screen::PracticeSelect)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn progress(cleared: &[usize]) -> Progress {
+        let mut p = Progress::default();
+        for &i in cleared {
+            p.cleared[i] = true;
+        }
+        p
+    }
+
+    #[test]
+    fn cursor_starts_on_the_first_cleared_cabinet() {
+        assert_eq!(starting_row(&progress(&[1, 2]), None), 1);
+        assert_eq!(starting_row(&progress(&[]), None), 0);
+    }
+
+    #[test]
+    fn cursor_stays_on_the_cabinet_just_practised() {
+        let t = Tuning::default();
+        let session = Session::new_practice(2, &t);
+        assert_eq!(starting_row(&progress(&[0, 1, 2]), Some(&session)), 2);
+    }
+
+    #[test]
+    fn a_run_or_demo_session_does_not_move_the_cursor() {
+        let t = Tuning::default();
+        let mut session = Session::new_practice(2, &t);
+        session.mode = Mode::Run;
+        assert_eq!(starting_row(&progress(&[0, 1, 2]), Some(&session)), 0);
+        session.mode = Mode::Demo;
+        assert_eq!(starting_row(&progress(&[0, 1, 2]), Some(&session)), 0);
     }
 }
