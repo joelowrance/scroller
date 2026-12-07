@@ -47,7 +47,8 @@ pub use combat::{
     PickupCollected, Pierce, ScoreValue, Shield, ShieldAbsorbed,
 };
 pub use effects::{
-    Blast, BlastSize, Explode, Flash, ImpactFreeze, MuzzleFlash, Shake, Spark, Trail,
+    Blast, BlastSize, Explode, FIREBALL_FRAMES, Flash, ImpactFreeze, MuzzleFlash, Shake, Spark,
+    Trail,
 };
 pub use motion::{DespawnOffscreen, Lifetime, Velocity, projectile};
 pub use stage::{HitStopTimer, StageRestarted, stage_live};

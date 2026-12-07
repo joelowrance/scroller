@@ -48,11 +48,14 @@ impl BlastSize {
         }
     }
 
-    fn index(self) -> usize {
+    /// 0, 1, 2 for small, medium, large: the index into `BlastTuning`'s
+    /// per-size arrays.
+    pub fn index(self) -> usize {
         self as usize
     }
 
-    fn sprite(self) -> &'static str {
+    /// The fireball's `fx_blast_*` sprite.
+    pub fn sprite(self) -> &'static str {
         ["fx_blast_s", "fx_blast_m", "fx_blast_l"][self.index()]
     }
 }
@@ -264,8 +267,9 @@ fn spawn_fx(
 }
 
 /// The order the six fireball frames play in: the full fireball (frame 2)
-/// holds for a second beat, and so does the last of the smoke.
-const FIREBALL_FRAMES: [usize; 8] = [0, 1, 2, 2, 3, 4, 5, 5];
+/// holds for a second beat, and so does the last of the smoke. The Cabinet
+/// Transitions play their scripted blasts with it too.
+pub const FIREBALL_FRAMES: [usize; 8] = [0, 1, 2, 2, 3, 4, 5, 5];
 
 /// The fireball alone, for a blast or an aftershock.
 fn spawn_fireball(

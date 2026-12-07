@@ -22,10 +22,13 @@
     // forces them on, and on the web `?debug` in the URL turns them on.
     debug_keys: false,
     // Debug aids, only with debug_keys on: a Hero nothing can hit, and a game
-    // speed multiplier during Stages (2.0 = twice as fast). In the browser,
-    // `?invincible&time_scale=8` on the URL overrides these.
+    // speed multiplier during Stages (2.0 = twice as fast), and one during
+    // Cabinet Transitions (0.1 = ten times slower, for slow sheets). In the
+    // browser, `?invincible&time_scale=8&transition_time_scale=0.1` on the
+    // URL overrides these.
     invincible_hero: false,
     time_scale: 1.0,
+    transition_time_scale: 1.0,
 
     // The shared gameplay kit every Cabinet uses.
     kit: (
