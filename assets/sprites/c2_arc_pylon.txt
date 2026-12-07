@@ -1,0 +1,44 @@
+# An Arc's pylon at the road's edge, 8x12 (scripts/art/c2_road_static.py):
+# a Steel ring round the emitter's socket on a mast. Frame 0 at rest (two
+# Volt pixels in the Dusk socket), frame 1 flickering (the warning), frame 2
+# live, the socket blazing Foam and Volt.
+# Format: see README.md in this folder.
+
+..3333..
+.311113.
+31171113
+31117113
+.311113.
+..3333..
+...23...
+...23...
+...23...
+..2333..
+.233333.
+..2222..
+
+..3333..
+.317113.
+31717113
+31717113
+.317113.
+..3333..
+...23...
+...23...
+...23...
+..2333..
+.233333.
+..2222..
+
+.73333..
+73177137
+31755713
+31755713
+73177137
+..33337.
+...23...
+...23...
+...23...
+..2333..
+.233333.
+..2222..

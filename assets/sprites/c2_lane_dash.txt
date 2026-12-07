@@ -1,0 +1,28 @@
+# A lane dash, 2x24 (scripts/art/c2_road_scenery.py): 12 px of Foam, then a
+# 12 px gap. Tiles down.
+# Format: see README.md in this folder.
+
+55
+55
+55
+55
+55
+55
+55
+55
+55
+55
+55
+55
+..
+..
+..
+..
+..
+..
+..
+..
+..
+..
+..
+..

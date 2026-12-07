@@ -1,0 +1,38 @@
+# HEADLONG's Swerver, 10x16 (scripts/art/c2_road_cars.py): a wedge-nosed
+# Steel coupe with a Foam roof. Frame 1 blinks the left indicator in Orchid
+# before it changes lane; code mirrors the sprite for the right.
+# Format: see README.md in this folder.
+
+....11....
+...1331...
+..133331..
+.13333331.
+.13333331.
+.13333331.
+.13555531.
+.15555551.
+.15555551.
+.15555551.
+.13555531.
+.13333331.
+.13333331.
+.13333331.
+.16333361.
+..111111..
+
+....11....
+...1331...
+..133331..
+.43333331.
+.13333331.
+.13333331.
+.13555531.
+.15555551.
+.15555551.
+.15555551.
+.13555531.
+.13333331.
+.13333331.
+.13333331.
+.46333361.
+..111111..

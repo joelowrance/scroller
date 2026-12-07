@@ -1,0 +1,36 @@
+# The Kestrel's Boost flame, 8x10, drawn just under its tail while Charged
+# (scripts/art/c2_road_cars.py). Ember round a Foam core, three flicker frames.
+# Format: see README.md in this folder.
+
+.665566.
+.655556.
+..6556..
+..6556..
+..6556..
+...65...
+..6.66..
+...66...
+....6...
+...6....
+
+.665566.
+.655556.
+..6556..
+..6556..
+...656..
+...66...
+..66.6..
+...6....
+...6....
+........
+
+.665566.
+.655556.
+..6556..
+..6556..
+..6556..
+..6566..
+...66...
+...6.6..
+..6.....
+...6....

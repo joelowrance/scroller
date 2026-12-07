@@ -1,0 +1,17 @@
+# A Relay's lamp on its gantry, 6x6 (scripts/art/c2_road_scenery.py). Frame
+# 0 dark, frame 1 lit Orchid; it blinks until passed, then stays lit.
+# Format: see README.md in this folder.
+
+.3333.
+311113
+311113
+311113
+311113
+.3333.
+
+.3333.
+344443
+345543
+345543
+344443
+.3333.

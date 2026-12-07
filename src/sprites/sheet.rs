@@ -444,6 +444,74 @@ mod tests {
         }
     }
 
+    /// Cabinet 2's driver art (docs/cabinets/2-driver.md, Palette and Art):
+    /// the sizes the doc gives, Clay only on sand and the Salt, Volt only on
+    /// the Static, and the ground drawn in background roles only.
+    #[test]
+    fn driver_sprites_keep_their_sizes_and_palette_rules() {
+        use super::super::palette::{DANGER, EXTRA};
+        // (name, width, height, frames, is sand, is the Static, is ground)
+        let art = [
+            ("c2_kestrel", 12, 20, 10, false, false, false),
+            ("c2_kestrel_flame", 8, 10, 3, false, false, false),
+            ("c2_runabout", 10, 16, 2, false, false, false),
+            ("c2_swerver", 10, 16, 2, false, false, false),
+            ("c2_hauler", 14, 36, 1, false, false, false),
+            ("c2_hero_run", 4, 6, 4, false, false, false),
+            ("c2_hound", 12, 20, 4, false, true, false),
+            ("c2_hound_warning", 12, 8, 2, false, true, false),
+            ("c2_sower", 14, 28, 4, false, true, false),
+            ("c2_spark", 8, 8, 6, false, true, false),
+            ("c2_arc_pylon", 8, 12, 3, false, true, false),
+            ("c2_arc_beam", 8, 4, 4, false, true, false),
+            ("c2_root_crack", 24, 24, 2, false, true, false),
+            ("c2_root", 24, 24, 5, false, true, false),
+            ("c2_snarl", 24, 16, 3, false, true, false),
+            ("c2_asphalt", 24, 24, 1, false, false, true),
+            ("c2_sand", 16, 16, 1, true, false, true),
+            ("c2_salt", 64, 64, 1, true, false, true),
+            ("c2_verge_night", 64, 64, 1, true, false, true),
+            ("c2_rail", 4, 16, 1, false, false, true),
+            ("c2_bridge_edge", 4, 16, 1, false, false, true),
+            ("c2_bridge_drop", 32, 32, 1, false, false, true),
+            ("c2_lane_dash", 2, 24, 1, false, false, false),
+            ("c2_rail_nose", 8, 8, 1, false, false, false),
+            ("c2_cone", 6, 6, 4, false, false, false),
+            ("c2_chevron_board", 12, 8, 1, false, false, false),
+            ("c2_fork_sign", 24, 12, 1, false, false, false),
+            ("c2_gantry_post", 6, 10, 1, false, false, false),
+            ("c2_gantry_beam", 8, 6, 1, false, false, false),
+            ("c2_relay_lamp", 6, 6, 2, false, false, false),
+            ("c2_finish_banner", 8, 8, 1, false, false, false),
+            ("c2_fuel_can", 8, 10, 2, false, false, false),
+            ("c2_boost_cell", 8, 8, 4, false, false, false),
+            ("c2_horizon", 160, 20, 1, false, false, true),
+            ("c2_spire", 24, 48, 3, false, false, true),
+        ];
+        for (name, w, h, frames, sand, the_static, ground) in art {
+            let text = SOURCES
+                .iter()
+                .find(|s| s.name == name)
+                .and_then(|s| s.text)
+                .unwrap_or_else(|| panic!("{name}"));
+            let grid = parse(text).unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(
+                (grid.width, grid.height, grid.frames.len()),
+                (w, h, frames),
+                "{name}"
+            );
+            let roles: Vec<u8> = grid.frames.iter().flatten().flatten().copied().collect();
+            assert_eq!(roles.contains(&EXTRA), sand, "{name}: Clay is sand only");
+            assert_eq!(
+                roles.contains(&DANGER),
+                the_static,
+                "{name}: Volt is the Static only"
+            );
+            let marked = text.lines().any(|l| l.trim_end() == BACKGROUND_MARK);
+            assert_eq!(marked, ground, "{name}: the ground is marked background");
+        }
+    }
+
     #[test]
     fn every_embedded_sprite_builds() {
         assert!(!SOURCES.is_empty());

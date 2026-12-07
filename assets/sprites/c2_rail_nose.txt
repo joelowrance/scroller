@@ -1,0 +1,13 @@
+# Where a fork's median rails meet, 8x8, pointing up
+# (scripts/art/c2_road_scenery.py): Steel, striped Foam and Dusk, since
+# hitting it is a crash.
+# Format: see README.md in this folder.
+
+...33...
+..3553..
+.351153.
+.311553.
+35511553
+31155113
+35511553
+33333333

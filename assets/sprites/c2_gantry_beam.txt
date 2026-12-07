@@ -1,0 +1,10 @@
+# A gantry's Steel truss, 8x6 (scripts/art/c2_road_scenery.py), tiled
+# sideways between its posts; the road shows through.
+# Format: see README.md in this folder.
+
+33333333
+.3....3.
+..3..3..
+...33...
+.3....3.
+33333333

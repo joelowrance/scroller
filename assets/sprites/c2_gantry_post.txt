@@ -1,0 +1,14 @@
+# A gantry post seen from above, 6x10 (scripts/art/c2_road_scenery.py):
+# Steel, with its Plum shadow below. Relays and the finish stand on two.
+# Format: see README.md in this folder.
+
+.3333.
+333333
+332233
+332233
+333333
+.3333.
+..22..
+..22..
+.2222.
+......

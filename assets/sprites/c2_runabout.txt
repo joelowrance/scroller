@@ -1,0 +1,38 @@
+# HEADLONG's Runabout, 10x16 (scripts/art/c2_road_cars.py): a boxy Steel car
+# with Foam windows and Ember tail lights, outlined in Dusk. Frame 1 blinks
+# the left indicator in Orchid; code mirrors the sprite for the right.
+# Format: see README.md in this folder.
+
+...1111...
+..133331..
+.13333331.
+.13333331.
+.13555531.
+.15555551.
+.13333331.
+.13333331.
+.13333331.
+.13333331.
+.13555531.
+.13333331.
+.13333331.
+.13333331.
+.16333361.
+..111111..
+
+...1111...
+..133331..
+.13333331.
+.43333331.
+.13555531.
+.15555551.
+.13333331.
+.13333331.
+.13333331.
+.13333331.
+.13555531.
+.13333331.
+.13333331.
+.13333331.
+.46333361.
+..111111..
