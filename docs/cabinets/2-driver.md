@@ -103,6 +103,25 @@ collect. The Kestrel has one verb beyond driving, and it is Boost.
   The rotation (now a tilt, from side-on to overhead) and the recolour stay.
   The flight up the shaft is the same opening the flier's Transition has
   today.
+
+  **As built (slice G1, `src/screens/transition/salt.rs`).** It runs 7.5 s.
+  - The tilt is drawn as the Salt unfolding up from the bottom of the
+    screen: the overhead road is squashed toward the bottom edge and
+    stretches to full height. The horizon and the Spire ride its far edge
+    up and off the top.
+  - The Wren comes in high, drawn larger, and shrinks to its normal size as
+    it touches down. The Wren stays Cabinet 1's sprite throughout: it is
+    Cabinet 1's ship, and the flier's top-down Wren goes in slice H.
+  - The bolt is a crackling line in Cabinet 1's Static colour. The scene
+    keeps Cabinet 1's colours until the Hero is in the car, then recolours.
+  - The wreck lies in the lane to the Kestrel's left. The Kestrel is parked
+    so that pulling away evenly brings it to cruise speed exactly at Stage
+    1's start line, in its middle lane, at its cruise height on screen.
+  - The road is drawn in flat palette colours, as play draws it today. When
+    play's road takes the slice F1 art, this should take it too.
+  - Sounds: the Arc's zap for the bolt, a small explosion for the clip, rail
+    scrapes through the skid and the engine's low steps as the Kestrel pulls
+    away, under the `BankUp` sting.
 - **2 → 3 (rewritten from "hit, eject, crash, parachute").** Stage 2 ends at
   the finish gantry on the lip of the Sink.
   1. The road ahead cracks Volt, and a Root bursts through under the
