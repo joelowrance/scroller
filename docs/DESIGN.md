@@ -119,8 +119,8 @@ name, shown wherever the game names the Cabinet (Stage Cards, Cabinet
 Transitions, the HUD, Practice, the Attract Mode demo and the Ending):
 
 1. **STATIC TIDE**, the side-scrolling shooter
-2. **HEADLONG** (proposed; the user picks the name), the top-down driver
-   (#206). It replaces UPDRAFT, the thrust-and-gravity flier, which stays in
-   the game until the driver is ready
+2. **HEADLONG**, the top-down driver (#206; the user picked the name). It
+   replaces UPDRAFT, the thrust-and-gravity flier, which still plays under
+   the HEADLONG name until the driver is ready
 3. **UNDERFIELD**, the dig-and-trap tunneler
 4. **HIGHWIRE**, the vertical climber

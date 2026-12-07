@@ -545,6 +545,7 @@ impl Plugin for StaticPlugin {
                     .before(KitSet::Effects),
             )
                 .run_if(super::super::cabinet_is(CABINET))
+                .run_if(crate::cabinets::driver::flier_on)
                 .run_if(resource_exists::<Cavern>)
                 .run_if(crate::kit::stage_live),
         );

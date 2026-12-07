@@ -14,7 +14,7 @@ The game's name, shown on the title logo, the window and the web page.
 _Avoid_: Scroller (that's the repository and crate)
 
 **Marquee name**:
-The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, UPDRAFT (being replaced by the top-down driver, proposed as HEADLONG, #206), UNDERFIELD and HIGHWIRE. The game shows it wherever it names a Cabinet.
+The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, HEADLONG (the top-down driver that replaces UPDRAFT, #206), UNDERFIELD and HIGHWIRE. The game shows it wherever it names a Cabinet.
 _Avoid_: Title, working name
 
 **Stage**:

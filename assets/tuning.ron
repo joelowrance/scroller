@@ -199,6 +199,53 @@
                 fuel_per_unit: 20, maxed_power_up: 1000, stage_clear: 3000,
                 no_miss: 5000),
     ),
+    // Cabinet 2's replacement, the top-down driver (docs/cabinets/2-driver.md,
+    // #206). It plays instead of UPDRAFT only when `enabled` is true or the
+    // web URL has `?driver`.
+    driver: (
+        enabled: false,
+        debug_autopilot: false,
+        camera: (y_cruise: -60.0, y_top: -84.0, y_boost: -92.0, ease_seconds: 0.4),
+        kestrel: (
+            cruise_speed: 140.0, top_speed: 220.0, crawl_speed: 70.0,
+            accel: 110.0, coast: 60.0, brake: 240.0,
+            steer_speed: 130.0, steer_accel: 1000.0, steer_settle: 1400.0,
+            hitbox: (8.0, 16.0), hit_stop_seconds: 0.15,
+        ),
+        contact: (shove: 90.0, bump_slowdown: 20.0, crash_closing_speed: 60.0,
+                  scrape_drag: 120.0, cone_slowdown: 30.0, sand_speed: 90.0,
+                  sand_drag: 200.0),
+        boost: (start_cells: 1, max_cells: 3, shave_charge: 0.25, speed: 300.0,
+                seconds: 1.0),
+        fuel: (tank: 60.0, burn: 1.0, can: 35.0, empty_speed: 90.0, low: 0.2),
+        shave: (min_speed: 160.0, max_gap: 6.0, chain_seconds: 2.0, max_chain: 4),
+        relay: (min_fuel: 30.0, respawn_offset: 200.0, clear_ahead: 400.0),
+        road: (lane_width: 24.0, max_slope: 0.25, min_taper: 160.0,
+               reference_speed: 185.0, sign_lead: 400.0, roadworks_lead: 300.0),
+        traffic: (
+            runabout: (speed: (100.0, 120.0)),
+            hauler: (speed: 80.0),
+            swerver: (speed: 110.0, signal_seconds: 0.6, change_seconds: 0.5,
+                      interval_seconds: (2.0, 3.0)),
+            wake_margin: 120.0,
+        ),
+        power_ups: (grip_step: 20.0, grip_max_steps: 2, cell_max_steps: 2,
+                    shield_spin_seconds: 0.5, shield_slowdown: 60.0,
+                    shield_blink_seconds: 1.0),
+        enemies: (
+            hound: (score: 500, warn_seconds: 1.0, arrive_speed: 260.0,
+                    crackle_seconds: 0.5, lunge_speed: 160.0,
+                    interval_seconds: 1.8, give_up_seconds: 10.0),
+            sower: (score: 600, speed: 100.0, drop_seconds: 0.7,
+                    lane_change_seconds: 2.0),
+            spark: (score: 50, life_seconds: 5.0),
+            arc: (period_seconds: 3.0, warn_seconds: 0.6, live_seconds: 1.0),
+            root: (score: 300, trigger_range: 190.0, warn_seconds: 0.8),
+            snarl: (score: 800),
+        ),
+        score: (per_100px: 10, shave: 50, fuel_per_unit: 20, maxed_power_up: 1000,
+                stage_clear: 3000, no_miss: 5000),
+    ),
     // Cabinet 3: UNDERFIELD (docs/cabinets/3-tunneler.md).
     // Debug (needs debug_keys): `?autopilot` makes the Hero dig by itself.
     tunneler: (

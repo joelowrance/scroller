@@ -1,0 +1,179 @@
+//! Cabinet 2: HEADLONG, the top-down driver. Design:
+//! `docs/cabinets/2-driver.md`.
+//!
+//! Until the thrust flier is removed (#206), this plays as Cabinet 2 only
+//! when `driver.enabled` is set (`?driver` on the web URL); see
+//! [`driver_on`].
+//!
+//! - `road.rs`: a Stage file's road and its shape at any distance.
+//! - `drive.rs`: how the Kestrel drives (no Bevy).
+//! - `kestrel.rs`: the Kestrel in play: controls, crashes, the finish.
+//! - `view.rs`: drawing the road (flat colours until the art lands).
+//!
+//! **Placing things on the road.** Anything that sits on or drives along
+//! the road carries a [`RoadPos`]: its distance along the road and its
+//! screen x. [`view::place_on_road`] sets its `Transform` from the
+//! [`RoadCamera`] every frame, so the slices that add traffic, the Static
+//! and pickups only move `RoadPos`.
+//!
+//! **The kit.** Lives, hit-stop, the Shield and the restart are the kit's:
+//! a crash is a [`HeroStruck`](crate::kit::HeroStruck). The kit's timeline
+//! doesn't scroll by itself here ([`DrivenScroll`] is 0); its position is
+//! set to the Kestrel's distance, for the Stage clock and the Relays, which
+//! are its Restart Points.
+
+use bevy::prelude::*;
+
+use super::cabinet_is;
+use crate::flow::Screen;
+use crate::kit::timeline::{RestartPoint, SpeedKey};
+use crate::kit::{DrivenScroll, KitSet, StageRun, StageTimeline, stage_live};
+use crate::run::Session;
+use crate::tuning::Tuning;
+
+pub mod drive;
+pub mod kestrel;
+pub mod road;
+pub mod tuning;
+pub mod view;
+
+#[cfg(test)]
+mod tests;
+
+use road::Road;
+
+/// This Cabinet's place in the Run.
+pub const CABINET: usize = 1;
+
+/// The Stage files: The Salt and The Spire Road.
+const STAGES: [&str; 2] = [
+    include_str!("../../../assets/stages/road-1.ron"),
+    include_str!("../../../assets/stages/road-2.ron"),
+];
+
+/// Whether Cabinet 2 is the driver rather than the thrust flier.
+pub fn driver_on(tuning: Option<Res<Tuning>>) -> bool {
+    tuning.is_some_and(|t| t.driver.enabled)
+}
+
+/// Whether Cabinet 2 is the thrust flier (the default until #206 swaps).
+pub fn flier_on(tuning: Option<Res<Tuning>>) -> bool {
+    !driver_on(tuning)
+}
+
+pub fn stage_road(stage: usize, tuning: &Tuning) -> Road {
+    let r = &tuning.driver.road;
+    Road::parse(STAGES[stage.min(1)], r.lane_width, r.min_taper)
+        .expect("Cabinet 2 road files must be valid")
+}
+
+/// When present, the Stage is driven on this road instead of its own (the
+/// headless tests' short road).
+#[derive(Resource, Clone, Debug)]
+pub struct RoadOverride(pub Road);
+
+/// Where the camera is: the Kestrel's distance along the road and its
+/// height on screen. Screen y of a road distance `d` is
+/// `screen_y + (d - distance)`.
+#[derive(Resource, Clone, Copy, Debug, Default, PartialEq)]
+pub struct RoadCamera {
+    pub distance: f32,
+    pub screen_y: f32,
+}
+
+impl RoadCamera {
+    pub fn screen_y_of(&self, distance: f32) -> f32 {
+        self.screen_y + (distance - self.distance)
+    }
+}
+
+/// A thing on the road: how far along, and its screen x.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
+pub struct RoadPos {
+    pub distance: f32,
+    pub x: f32,
+}
+
+/// The kit's timeline for a road: as long as the finish, its speed the
+/// reference speed so the Stage clock knows the designed time, and a
+/// Restart Point just past each Relay, with the Kestrel in the middle lane.
+pub fn timeline(road: &Road, tuning: &Tuning) -> StageTimeline {
+    let t = &tuning.driver;
+    let point = |at: f32| RestartPoint {
+        at,
+        hero: (road.middle_lane_x(at), t.camera.y_cruise),
+    };
+    let mut restart_points = vec![point(0.0)];
+    restart_points.extend(
+        road.relays
+            .iter()
+            .map(|&r| point((r + t.relay.respawn_offset).min(road.finish))),
+    );
+    StageTimeline {
+        length: road.finish,
+        speed: vec![SpeedKey {
+            from: 0.0,
+            speed: t.road.reference_speed,
+        }],
+        restart_points,
+        spawns: Vec::new(),
+    }
+}
+
+fn spawn_stage(
+    mut commands: Commands,
+    tuning: Res<Tuning>,
+    session: Res<Session>,
+    over: Option<Res<RoadOverride>>,
+) {
+    let road = over.map_or_else(|| stage_road(session.stage, &tuning), |o| o.0.clone());
+    commands.insert_resource(StageRun::new(timeline(&road, &tuning)));
+    commands.insert_resource(DrivenScroll(0.0));
+    let car = drive::Car::new(0.0, road.middle_lane_x(0.0), &tuning.driver);
+    commands.insert_resource(RoadCamera {
+        distance: car.distance,
+        screen_y: car.screen_y,
+    });
+    kestrel::spawn_kestrel(&mut commands, &tuning, car);
+    view::spawn_road(&mut commands, &road);
+    commands.insert_resource(road);
+}
+
+fn end_stage(mut commands: Commands) {
+    commands.remove_resource::<Road>();
+    commands.remove_resource::<RoadCamera>();
+    commands.remove_resource::<DrivenScroll>();
+}
+
+pub struct DriverPlugin;
+
+impl Plugin for DriverPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(
+            OnEnter(Screen::Playing),
+            spawn_stage.run_if(cabinet_is(CABINET)).run_if(driver_on),
+        )
+        .add_systems(
+            Update,
+            (
+                (kestrel::drive, view::place_on_road, view::draw_road)
+                    .chain()
+                    .after(KitSet::Timeline)
+                    .before(KitSet::Move),
+                (kestrel::after_restart, view::reset_after_restart)
+                    .after(KitSet::Resolve)
+                    .before(KitSet::Effects),
+                view::knock_cones
+                    .after(kestrel::drive)
+                    .before(view::place_on_road),
+            )
+                .run_if(cabinet_is(CABINET))
+                .run_if(driver_on)
+                // The Session moves to this Cabinet one frame before
+                // Cabinet 1's Stage ends; wait for this Cabinet's own.
+                .run_if(resource_exists::<Road>)
+                .run_if(stage_live),
+        )
+        .add_systems(OnExit(Screen::Playing), end_stage);
+    }
+}

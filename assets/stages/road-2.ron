@@ -1,0 +1,28 @@
+// Cabinet 2 (the top-down driver), Stage 2: The Spire Road, at night.
+// docs/cabinets/2-driver.md, "Stage 2" and "The road". Distances are pixels
+// from the start line; at the reference speed (185 px/s) 1 s is 185 px.
+// Slice A lays the road only. Traffic, the Static, pickups and Power-ups
+// come in later slices.
+(
+    finish: 25000.0,
+    // 0:20, 0:40, 1:05, 1:25, 1:45 at the reference speed.
+    relays: [3700.0, 7400.0, 12025.0, 15725.0, 19425.0],
+    sections: [
+        // 0:00 Arcs: a calm three-lane road.
+        (length: 3700.0, lanes: 3, centre: -30.0, left: Rail, right: Sand),
+        // 0:20 Roots, on curves.
+        (length: 1200.0, lanes: 3, centre: 40.0, left: Rail, right: Rail),
+        (length: 1300.0, lanes: 3, centre: -40.0, left: Rail, right: Rail),
+        (length: 1200.0, lanes: 3, centre: 0.0, left: Rail, right: Rail),
+        // 0:40 A long two-lane bridge.
+        (length: 4625.0, lanes: 2, kind: Bridge),
+        // 1:05 Sowers: four lanes.
+        (length: 3700.0, lanes: 4, left: Sand, right: Sand),
+        // 1:25 Fork: overgrown streets left, a railed bypass right.
+        (length: 3700.0, lanes: 4, kind: Fork(left: 2, right: 2, median: 40.0)),
+        // 1:45 The gauntlet.
+        (length: 3700.0, lanes: 3, centre: 30.0, left: Rail, right: Rail),
+        // 2:05 The lip: two lanes at the edge of the Sink.
+        (length: 2475.0, lanes: 2, centre: 0.0, left: Rail, right: Open),
+    ],
+)
