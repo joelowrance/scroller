@@ -193,12 +193,24 @@ fn spawn_stage(
         &sprites,
         &mut images,
         &tuning,
+        Screen::Playing,
     );
     hazards::spawn_hazards(&mut commands, &sprites, &road);
     pickups::spawn_pickups(&mut commands, &sprites, &road, &tuning);
     hud::spawn_hud(&mut commands);
     commands.insert_resource(supplies);
     commands.insert_resource(road);
+}
+
+/// The Kestrel as last seen in play, so the 2 → 3 Cabinet Transition can
+/// start from the same spot. `None` before any driving.
+#[derive(Resource, Clone, Copy, Debug, Default)]
+pub struct KestrelLastSeen(pub Option<drive::Car>);
+
+fn remember_kestrel(kestrel: Query<&kestrel::Kestrel>, mut last: ResMut<KestrelLastSeen>) {
+    if let Ok(kestrel) = kestrel.single() {
+        last.0 = Some(kestrel.0);
+    }
 }
 
 fn end_stage(mut commands: Commands) {
@@ -213,14 +225,27 @@ fn end_stage(mut commands: Commands) {
     commands.remove_resource::<autopilot::AutoWants>();
 }
 
+/// Play's [`view::place_on_road`]. The 2 → 3 Transition runs that system
+/// too, so play orders against this set rather than the function, which
+/// would be ambiguous.
+#[derive(SystemSet, Clone, Debug, PartialEq, Eq, Hash)]
+struct PlaceOnRoad;
+
 pub struct DriverPlugin;
 
 impl Plugin for DriverPlugin {
     fn build(&self, app: &mut App) {
         app.add_message::<hud::Shaved>()
+            .init_resource::<KestrelLastSeen>()
             .add_systems(
                 OnEnter(Screen::Playing),
                 spawn_stage.run_if(cabinet_is(CABINET)).run_if(driver_on),
+            )
+            .add_systems(
+                PostUpdate,
+                remember_kestrel
+                    .run_if(in_state(Screen::Playing))
+                    .run_if(cabinet_is(CABINET)),
             )
             .add_systems(
                 Update,
@@ -233,7 +258,7 @@ impl Plugin for DriverPlugin {
                         traffic::drive,
                         contact::touch_cars,
                         shave::shaves,
-                        view::place_on_road,
+                        view::place_on_road.in_set(PlaceOnRoad),
                         view::draw_road,
                     )
                         .chain()
@@ -250,14 +275,14 @@ impl Plugin for DriverPlugin {
                         .before(KitSet::Effects),
                     view::knock_cones
                         .after(kestrel::drive)
-                        .before(view::place_on_road),
+                        .before(PlaceOnRoad),
                     (
                         hazards::age_sparks,
                         hazards::cycle_arcs,
                         hazards::grow_roots,
                     )
                         .after(kestrel::drive)
-                        .before(view::place_on_road),
+                        .before(PlaceOnRoad),
                     (hazards::reset_after_restart, pickups::after_restart)
                         .after(KitSet::Resolve)
                         .before(KitSet::Effects),
@@ -268,7 +293,7 @@ impl Plugin for DriverPlugin {
                         pickups::score_finish,
                     )
                         .after(kestrel::drive)
-                        .before(view::place_on_road),
+                        .before(PlaceOnRoad),
                     (pickups::shield_spent, pickups::spin)
                         .chain()
                         .after(KitSet::Resolve)
@@ -283,7 +308,7 @@ impl Plugin for DriverPlugin {
                     sound::kestrel_sounds
                         .after(view::knock_cones)
                         .after(kestrel::after_restart),
-                    (view::relay_lamps, view::hide_fallen_cones).after(view::place_on_road),
+                    (view::relay_lamps, view::hide_fallen_cones).after(PlaceOnRoad),
                 )
                     .run_if(cabinet_is(CABINET))
                     .run_if(driver_on)
