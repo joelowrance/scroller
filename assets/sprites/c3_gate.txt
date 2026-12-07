@@ -1,9 +1,10 @@
-# The Gate, 16x16, in its tile on the Field's edge: an Iron hatch. Frames:
-# 0 closed (a Bark plate holding the pips), 1 opening (the Sprout flash),
-# 2 open (the frame round an Umber hole with a Sprout lip). Pips
-# (c3_pip) go in the plate in a 3x3 grid, row by row, their top-left
-# corners at x and y = 2, 6, 10 from the tile's top-left. Square, so code
-# draws it the same in any edge.
+# The Gate, 16x16, in its tile on the Field's edge. Frames: 0 closed
+# (an Iron hatch, a Bark plate holding the pips), 1-2 opening (a Foam
+# burst, then the Sprout ring), 3-4 open (the frame round an Umber
+# hole whose Sprout lip pulses, looped). Pips (c3_pip) go in the plate
+# in a 3x3 grid, row by row, their top-left corners at x and y = 2, 6,
+# 10 from the tile's top-left. Square, so code draws it the same in
+# any edge. Drawn by scripts/art/c3_glow.py (#173).
 # Format: see README.md in this folder.
 
 8888888888888888
@@ -24,6 +25,23 @@
 8888888888888888
 
 4444444444444444
+4454545454545454
+4555555555555544
+4455555555555554
+4555555555555544
+4455555555555554
+4555555555555544
+4455555555555554
+4555555555555544
+4455555555555554
+4555555555555544
+4455555555555554
+4555555555555544
+4455555555555554
+4545454545454544
+4444444444444444
+
+4444444444444444
 4555555555555554
 4544444444444454
 454..........454
@@ -56,3 +74,20 @@
 84............48
 8444444444444448
 8888888888888888
+
+4884884884884884
+8545454545454548
+84.4.4.4.4.4.458
+454...........44
+84...........458
+854...........48
+44...........454
+854...........48
+84...........458
+454...........44
+84...........458
+854...........48
+44...........454
+854.4.4.4.4.4.48
+8454545454545458
+4884884884884884
