@@ -1,21 +1,41 @@
-# Cabinet 2 Drifter, 8x8: a Static spore, a Volt ball with a Foam outline
-# and Volt filaments. Two frames: the filaments twitch.
+# Cabinet 2 Drifter, 8x8: a Static spore, a Volt diamond with a Foam
+# outline and four Volt filaments that turn a step each frame. Frames 0-1
+# drift asleep, its Plum eye shut; frames 2-3 have the eye open, once it
+# has seen the Wren.
 # Format: see README.md in this folder.
 
-...5....
-..575.5.
-.57775..
-5777775.
-.5777775
-..57775.
-.5.575..
-....5...
+.....7..
+...55...
+7.5775..
+.577775.
+.572275.
+..5775.7
+...55...
+..7.....
 
-....5...
-.5.575..
-..57775.
-.5777775
-5777775.
-.57775..
-..575.5.
-...5....
+........
+.7.55.7.
+..5775..
+.577775.
+.572275.
+..5775..
+.7.55.7.
+........
+
+..7.....
+...55...
+..5775.7
+.572575.
+.572275.
+7.5775..
+...55...
+.....7..
+
+...7....
+...55...
+..5775..
+.5725757
+7572275.
+..5775..
+...55...
+....7...

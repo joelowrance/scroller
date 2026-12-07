@@ -80,6 +80,29 @@ const BOLT_LIFE: f32 = 6.0;
 const SPIT_SHOW_SECONDS: f32 = 0.2;
 /// Seconds per frame of the Static's crackle.
 const CRACKLE_SECONDS: f32 = 0.12;
+/// The crackle loop of Blooms (both sizes), the Veil's sheet and its core.
+const CRACKLE_FRAMES: [usize; 4] = [0, 1, 2, 3];
+/// Seconds per frame of a Spitter's breathing and of its glow's pulse.
+const SPITTER_BREATH_SECONDS: f32 = 0.5;
+const SPITTER_PULSE_SECONDS: f32 = 0.1;
+
+/// A Drifter's frames: asleep, or its eye open once it has seen the Wren.
+pub fn drifter_frames(awake: bool) -> [usize; 2] {
+    if awake { [2, 3] } else { [0, 1] }
+}
+
+/// A Spitter's `c2_spitter` frame `now` seconds into play: spitting, its
+/// glow pulsing (the warning), or breathing while idle.
+pub fn spitter_frame(spitting: bool, glowing: bool, now: f32) -> usize {
+    if spitting {
+        4
+    } else if glowing {
+        2 + (now / SPITTER_PULSE_SECONDS) as usize % 2
+    } else {
+        (now / SPITTER_BREATH_SECONDS) as usize % 2
+    }
+}
+
 /// The warning flicker's rate, blinks per second.
 const FLICKER_HZ: f32 = 12.0;
 /// Things this far beyond the play area's edge still count as on screen
@@ -196,7 +219,7 @@ fn spawn_static(
                     base,
                     Static(if pulse { Kind::PulseBloom } else { Kind::Bloom }),
                     sprites.sprite("c2_bloom", CABINET),
-                    SpriteAnimation::looping([0, 1, 2], CRACKLE_SECONDS),
+                    SpriteAnimation::looping(CRACKLE_FRAMES, CRACKLE_SECONDS),
                     Layer::Enemy,
                     Hitbox::new(BLOOM_SIZE, BLOOM_SIZE),
                     Health(t.bloom.hp),
@@ -215,7 +238,7 @@ fn spawn_static(
                     Static(Kind::Drifter),
                     Drifter::default(),
                     sprites.sprite("c2_drifter", CABINET),
-                    SpriteAnimation::looping([0, 1], CRACKLE_SECONDS * 2.0),
+                    SpriteAnimation::looping(drifter_frames(false), CRACKLE_SECONDS * 2.0),
                     Layer::Enemy,
                     Hitbox::new(DRIFTER_SIZE, DRIFTER_SIZE),
                     Health(t.drifter.hp),
@@ -272,7 +295,7 @@ fn spawn_veil(
             DespawnOnExit(Screen::Playing),
             Static(Kind::VeilCore),
             sprites.sprite("c2_veil_core", CABINET),
-            SpriteAnimation::looping([0, 1], CRACKLE_SECONDS * 2.0),
+            SpriteAnimation::looping(CRACKLE_FRAMES, CRACKLE_SECONDS * 2.0),
             Layer::Enemy,
             Hitbox::new(CORE_SIZE, CORE_SIZE),
             Health(t.veil.core_hp),
@@ -302,7 +325,7 @@ fn spawn_veil(
             Static(Kind::VeilSheet),
             VeilSheet { core },
             sprites.sprite("c2_veil", CABINET),
-            SpriteAnimation::looping([0, 1], CRACKLE_SECONDS),
+            SpriteAnimation::looping(CRACKLE_FRAMES, CRACKLE_SECONDS),
             Layer::Hazard,
             hitbox,
         ));
@@ -327,7 +350,7 @@ fn think(
         &mut Hitbox,
         &mut Visibility,
     )>,
-    mut drifters: Query<(&mut CavernPos, &mut Drifter), Without<PulseClock>>,
+    mut drifters: Query<(&mut CavernPos, &mut Drifter, &mut SpriteAnimation), Without<PulseClock>>,
     mut spitters: Query<
         (&CavernPos, &mut Spitter, &mut Sprite),
         (Without<PulseClock>, Without<Drifter>),
@@ -362,11 +385,15 @@ fn think(
         });
     }
 
-    for (mut pos, mut drifter) in &mut drifters {
+    for (mut pos, mut drifter, mut animation) in &mut drifters {
         let (next, awake) =
             brain::drifter_step(pos.0, drifter.awake, wren_at, dt, &cavern, &t.drifter);
         pos.0 = next;
         drifter.awake = awake;
+        let frames = drifter_frames(awake);
+        if animation.frames != frames {
+            animation.frames = frames.to_vec();
+        }
     }
 
     let bolt_speed = brain::bolt_speed(session.stage, &t.spitter);
@@ -404,13 +431,11 @@ fn think(
             }
             SpitterEvent::None => {}
         }
-        let frame = if spitter.showing_spit > 0.0 {
-            2
-        } else if matches!(spitter.state, SpitterState::Glow { .. }) {
-            1
-        } else {
-            0
-        };
+        let frame = spitter_frame(
+            spitter.showing_spit > 0.0,
+            matches!(spitter.state, SpitterState::Glow { .. }),
+            time.elapsed_secs(),
+        );
         if let Some(atlas) = &mut sprite.texture_atlas
             && atlas.index != frame
         {
