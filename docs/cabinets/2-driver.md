@@ -522,6 +522,30 @@ are tuned to it.
   - Relays and endings: Relay chime, Shield break, crash, the "STAGE CLEAR"
     sting, and the Root burst that opens the 2 → 3 Transition.
 
+**As built (slice F2).** The songs are `Salt` (A major, 140 BPM),
+`SpireRoad` (G minor, 150 BPM) and `SpireRun`, The Spire Road's A section
+over thicker percussion (a hat on every row, a doubled snare, rolling noise
+toms). `SpireRun` plays for the last 20 s of Stage 2, the same run-out rule
+as every other Cabinet's second Stage, and that is where the percussion
+thickens toward the Sink. Decisions:
+
+- **The engine is six pre-rendered pitch steps** (`Motor1` at crawl to
+  `Motor6` at top speed, about two and a half semitones apart), each a short
+  burst sent every 0.1 s, as UPDRAFT's engine was. The speed picks the step.
+  This keeps the mixer as it is: there's no live pitch control.
+- **While Charged, `MotorRoar` replaces the engine step.** It is the engine
+  one step above `Motor6` with the roar mixed in. Layered on top of `Motor6`,
+  the roar had to be too faint to hear before the pair sat under the music.
+- **Levels.** Held at its send rate, every engine step is −23 to −24.5 dB RMS
+  and `MotorRoar` is −23.5 dB. The rail scrape is −28 dB, sent every 0.15 s.
+  The quietest Stage track is the Flue, at −20.8 dB, so all of them are
+  at least 2 dB under it. The driver's own tracks are louder (`Salt` −17.6 dB,
+  `SpireRoad` −19.1 dB), so in this Cabinet the engine sits further under.
+- **Reused sounds:** the crash (`LifeLost`, `ExplosionLarge`), the Shield
+  (`PowerUpShield`, `ShieldBreak`), the low-fuel beep (`LowFuel`), the Arc's
+  flicker (`ArcHum`), a maxed Power-up (`Medal`) and `FinalHit`. Slice H
+  must keep these when it removes the flier.
+
 ## Attract Mode demo and Practice
 
 - **Demo:** the autopilot drives the first 20 s of Stage 1, Shaving traffic

@@ -1601,4 +1601,367 @@
         },
         order: ["f1", "f2", "a1", "a2", "a3", "a4", "a1", "a2", "a3", "a4", "b1", "b2", "b3", "b4", "b1", "b2"],
     ),
+
+    // "The Salt" (Cabinet 2, Stage 1, the driver): original. A major,
+    // 140 BPM. A driving bassline under a bright square lead, open and
+    // fast. 26 bars.
+    Salt: (
+        bpm: 140,
+        rows_per_beat: 4,
+        channels: [
+            // Lead: bright square
+            (instrument: (wave: Square(duty: 0.25), volume: 0.22,
+                          env: (attack: 0.004, decay: 0.08, sustain: 0.7, release: 0.04),
+                          vibrato: (depth: 0.10, rate: 7.0))),
+            // Chord stabs on the off-beats
+            (instrument: (wave: Square(duty: 0.125), volume: 0.09,
+                          env: (decay: 0.07, sustain: 0.3, release: 0.03))),
+            // Driving bass
+            (instrument: (wave: Triangle, volume: 0.36,
+                          env: (decay: 0.05, sustain: 0.45, release: 0.01))),
+            // Drums
+            (kit: {
+                "k": (freq: 150, gate: 0.08, instrument: (wave: Triangle, volume: 0.34, slide: -24,
+                      env: (decay: 0.08, sustain: 0.0, release: 0.01))),
+                "s": (freq: 5000, gate: 0.10, instrument: (wave: Noise, volume: 0.22,
+                      env: (decay: 0.10, sustain: 0.0, release: 0.02))),
+                "h": (freq: 14000, gate: 0.02, instrument: (wave: Noise, volume: 0.10,
+                      env: (decay: 0.02, sustain: 0.0, release: 0.01))),
+            }),
+        ],
+        patterns: {
+            "intro": [ // A
+                ". . . . . . . . . . . . . . . .",
+                ". . . . . . . . . . . . . . . .",
+                "A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1",
+                "k . h . k . h . k . h . k . h h",
+            ],
+            "intro2": [ // A
+                ". . . . . . . . . . . . . . . .",
+                ". . E4 . . . E4 . . . E4 . . . E4 .",
+                "A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1",
+                "k . h . s . s . s s . s s s s s",
+            ],
+            "a1": [ // A
+                "E5 - - - C#5 - E5 - A5 - - - G#5 - E5 -",
+                ". . E4 . . . E4 . . . E4 . . . E4 .",
+                "A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1",
+                "k . h . s . h k k . h . s . h .",
+            ],
+            "a2": [ // E
+                "B5 - - - G#5 - E5 - B4 - - - E5 - G#5 -",
+                ". . G#4 . . . G#4 . . . G#4 . . . G#4 .",
+                "E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2",
+                "k . h . s . h k k . h . s . h .",
+            ],
+            "a3": [ // F#m
+                "A5 - - - F#5 - C#5 - F#5 - A5 - C#6 - B5 -",
+                ". . A4 . . . A4 . . . A4 . . . A4 .",
+                "F#1 F#1 F#2 F#1 F#1 F#1 F#2 F#1 F#1 F#1 F#2 F#1 F#1 F#1 F#2 F#1",
+                "k . h . s . h k k . h . s . h .",
+            ],
+            "a4": [ // D
+                "A5 - - - - - F#5 - E5 - - - D5 - E5 -",
+                ". . F#4 . . . F#4 . . . F#4 . . . F#4 .",
+                "D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2",
+                "k . h . s . h k k . h . s . h .",
+            ],
+            "a5": [ // A
+                "E5 - - - C#5 - E5 - A5 - B5 - C#6 - E6 -",
+                ". . E4 . . . E4 . . . E4 . . . E4 .",
+                "A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1 A1 A1 A2 A1",
+                "k . h . s . h k k . h . s . h .",
+            ],
+            "a6": [ // E
+                "D6 - - - B5 - G#5 - E5 - - - G#5 - B5 -",
+                ". . G#4 . . . G#4 . . . G#4 . . . G#4 .",
+                "E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2",
+                "k . h . s . h k k . h . s . h .",
+            ],
+            "a7": [ // D
+                "A5 - - - F#5 - A5 - D6 - C#6 - B5 - A5 -",
+                ". . F#4 . . . F#4 . . . F#4 . . . F#4 .",
+                "D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2",
+                "k . h . s . h k k . h . s . h .",
+            ],
+            "a8": [ // E
+                "G#5 - - - - - - - B5 - - - E5 - . .",
+                ". . G#4 . . . G#4 . . . G#4 . . . G#4 .",
+                "E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2",
+                "k . h . s . s . s s . s s s s s",
+            ],
+            "b1": [ // D
+                "F#5 - A5 - D6 - - - C#6 - A5 - F#5 - - -",
+                ". . F#4 . . . F#4 . . . F#4 . . . F#4 .",
+                "D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2",
+                "k . h . s . h k k . h . s . h .",
+            ],
+            "b2": [ // E
+                "G#5 - B5 - E6 - - - D6 - B5 - G#5 - - -",
+                ". . G#4 . . . G#4 . . . G#4 . . . G#4 .",
+                "E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2",
+                "k . h . s . h k k . h . s . h .",
+            ],
+            "b3": [ // C#m
+                "E5 - G#5 - C#6 - - - B5 - G#5 - E5 - - -",
+                ". . G#4 . . . G#4 . . . G#4 . . . G#4 .",
+                "C#2 C#2 C#3 C#2 C#2 C#2 C#3 C#2 C#2 C#2 C#3 C#2 C#2 C#2 C#3 C#2",
+                "k . h . s . h k k . h . s . h .",
+            ],
+            "b4": [ // F#m
+                "F#5 - A5 - C#6 - - - E6 - - - C#6 - - -",
+                ". . A4 . . . A4 . . . A4 . . . A4 .",
+                "F#1 F#1 F#2 F#1 F#1 F#1 F#2 F#1 F#1 F#1 F#2 F#1 F#1 F#1 F#2 F#1",
+                "k . h . s . h k k . h . s . h .",
+            ],
+            "b5": [ // D
+                "D6 - C#6 - B5 - A5 - F#5 - A5 - B5 - D6 -",
+                ". . F#4 . . . F#4 . . . F#4 . . . F#4 .",
+                "D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2",
+                "k . h . s . h k k . h . s . h .",
+            ],
+            "b6": [ // E
+                "E6 - D6 - B5 - G#5 - E5 - G#5 - B5 - E6 -",
+                ". . G#4 . . . G#4 . . . G#4 . . . G#4 .",
+                "E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2",
+                "k . h . s . h k k . h . s . h .",
+            ],
+            "b7": [ // D
+                "F#6 - - - E6 - - - D6 - - - C#6 - - -",
+                ". . F#4 . . . F#4 . . . F#4 . . . F#4 .",
+                "D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2 D2 D2 D3 D2",
+                "k . h . s . h k k . h . s . h .",
+            ],
+            "b8": [ // E
+                "B5 - - - - - - - G#5 - - - E5 - D5 -",
+                ". . G#4 . . . G#4 . . . G#4 . . . G#4 .",
+                "E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2 E2 E2 E3 E2",
+                "k . h . s . s . s s . s s s s s",
+            ],
+        },
+        order: ["intro", "intro2", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"],
+    ),
+
+    // "The Spire Road" (Cabinet 2, Stage 2, the driver): original.
+    // G minor, 150 BPM, with noise percussion. 26 bars.
+    SpireRoad: (
+        bpm: 150,
+        rows_per_beat: 4,
+        channels: [
+            // Lead: hollow square, a little vibrato
+            (instrument: (wave: Square(duty: 0.5), volume: 0.18,
+                          env: (attack: 0.006, decay: 0.10, sustain: 0.6, release: 0.05),
+                          vibrato: (depth: 0.15, rate: 5.5))),
+            // Chord stabs on the off-beats
+            (instrument: (wave: Square(duty: 0.125), volume: 0.08,
+                          env: (decay: 0.07, sustain: 0.3, release: 0.03))),
+            // Bass: root, fifth and octave in sixteenths
+            (instrument: (wave: Triangle, volume: 0.36,
+                          env: (decay: 0.05, sustain: 0.45, release: 0.01))),
+            // Noise percussion
+            (kit: {
+                "k": (freq: 140, gate: 0.08, instrument: (wave: Triangle, volume: 0.34, slide: -24,
+                      env: (decay: 0.08, sustain: 0.0, release: 0.01))),
+                "s": (freq: 4000, gate: 0.10, instrument: (wave: Noise, volume: 0.22,
+                      env: (decay: 0.10, sustain: 0.0, release: 0.02))),
+                "h": (freq: 15000, gate: 0.02, instrument: (wave: Noise, volume: 0.09,
+                      env: (decay: 0.02, sustain: 0.0, release: 0.01))),
+                "t": (freq: 900, gate: 0.07, instrument: (wave: Noise, volume: 0.18, slide: -12,
+                      env: (decay: 0.07, sustain: 0.0, release: 0.01))),
+            }),
+        ],
+        patterns: {
+            "intro": [ // Gm
+                ". . . . . . . . . . . . . . . .",
+                ". . . . . . . . . . . . . . . .",
+                "G1 G1 D2 G1 G2 G1 D2 G1 G1 G1 D2 G1 G2 G1 D2 G1",
+                "k . t . k . t . k . t . k t t t",
+            ],
+            "intro2": [ // Gm
+                ". . . . . . . . . . . . . . . .",
+                ". . Bb4 . . . Bb4 . . . Bb4 . . . Bb4 .",
+                "G1 G1 D2 G1 G2 G1 D2 G1 G1 G1 D2 G1 G2 G1 D2 G1",
+                "k . h h s . s t s s t s s t t t",
+            ],
+            "a1": [ // Gm
+                "G5 - - D5 - - G5 - Bb5 - A5 - G5 - D5 -",
+                ". . Bb4 . . . Bb4 . . . Bb4 . . . Bb4 .",
+                "G1 G1 D2 G1 G2 G1 D2 G1 G1 G1 D2 G1 G2 G1 D2 G1",
+                "k . h h s . h . k . h k s . h h",
+            ],
+            "a2": [ // Eb
+                "Eb5 - - G5 - - Bb5 - Eb6 - D6 - Bb5 - G5 -",
+                ". . G4 . . . G4 . . . G4 . . . G4 .",
+                "Eb2 Eb2 Bb2 Eb2 Eb3 Eb2 Bb2 Eb2 Eb2 Eb2 Bb2 Eb2 Eb3 Eb2 Bb2 Eb2",
+                "k . h h s . h . k . h k s . h h",
+            ],
+            "a3": [ // Cm
+                "C6 - - Bb5 - - G5 - Eb5 - - - G5 - C6 -",
+                ". . Eb4 . . . Eb4 . . . Eb4 . . . Eb4 .",
+                "C2 C2 G2 C2 C3 C2 G2 C2 C2 C2 G2 C2 C3 C2 G2 C2",
+                "k . h h s . h . k . h k s . h h",
+            ],
+            "a4": [ // D
+                "D6 - - - - - C6 - A5 - - - F#5 - D5 -",
+                ". . F#4 . . . F#4 . . . F#4 . . . F#4 .",
+                "D2 D2 A2 D2 D3 D2 A2 D2 D2 D2 A2 D2 D3 D2 A2 D2",
+                "k . h h s . h . k . h k s . h h",
+            ],
+            "a5": [ // Gm
+                "G5 - - D5 - - G5 - Bb5 - C6 - D6 - Eb6 -",
+                ". . Bb4 . . . Bb4 . . . Bb4 . . . Bb4 .",
+                "G1 G1 D2 G1 G2 G1 D2 G1 G1 G1 D2 G1 G2 G1 D2 G1",
+                "k . h h s . h . k . h k s . h h",
+            ],
+            "a6": [ // Eb
+                "D6 - - - Bb5 - - - G5 - Bb5 - Eb6 - D6 -",
+                ". . G4 . . . G4 . . . G4 . . . G4 .",
+                "Eb2 Eb2 Bb2 Eb2 Eb3 Eb2 Bb2 Eb2 Eb2 Eb2 Bb2 Eb2 Eb3 Eb2 Bb2 Eb2",
+                "k . h h s . h . k . h k s . h h",
+            ],
+            "a7": [ // Cm
+                "C6 - Bb5 - A5 - G5 - Eb5 - G5 - C6 - Eb6 -",
+                ". . Eb4 . . . Eb4 . . . Eb4 . . . Eb4 .",
+                "C2 C2 G2 C2 C3 C2 G2 C2 C2 C2 G2 C2 C3 C2 G2 C2",
+                "k . h h s . h . k . h k s . h h",
+            ],
+            "a8": [ // D
+                "D6 - - - - - - - F#5 - A5 - C6 - A5 -",
+                ". . F#4 . . . F#4 . . . F#4 . . . F#4 .",
+                "D2 D2 A2 D2 D3 D2 A2 D2 D2 D2 A2 D2 D3 D2 A2 D2",
+                "k . h h s . s t s s t s s t t t",
+            ],
+            "b1": [ // Bb
+                "F5 - Bb5 - D6 - - - C6 - Bb5 - F5 - - -",
+                ". . D4 . . . D4 . . . D4 . . . D4 .",
+                "Bb1 Bb1 F2 Bb1 Bb2 Bb1 F2 Bb1 Bb1 Bb1 F2 Bb1 Bb2 Bb1 F2 Bb1",
+                "k . h h s . h . k . h k s . h h",
+            ],
+            "b2": [ // F
+                "F5 - A5 - C6 - - - Bb5 - A5 - F5 - - -",
+                ". . A4 . . . A4 . . . A4 . . . A4 .",
+                "F2 F2 C3 F2 F3 F2 C3 F2 F2 F2 C3 F2 F3 F2 C3 F2",
+                "k . h h s . h . k . h k s . h h",
+            ],
+            "b3": [ // Eb
+                "G5 - Bb5 - Eb6 - - - D6 - C6 - Bb5 - - -",
+                ". . G4 . . . G4 . . . G4 . . . G4 .",
+                "Eb2 Eb2 Bb2 Eb2 Eb3 Eb2 Bb2 Eb2 Eb2 Eb2 Bb2 Eb2 Eb3 Eb2 Bb2 Eb2",
+                "k . h h s . h . k . h k s . h h",
+            ],
+            "b4": [ // D
+                "A5 - - - F#5 - - - D6 - - - C6 - A5 -",
+                ". . F#4 . . . F#4 . . . F#4 . . . F#4 .",
+                "D2 D2 A2 D2 D3 D2 A2 D2 D2 D2 A2 D2 D3 D2 A2 D2",
+                "k . h h s . h . k . h k s . h h",
+            ],
+            "b5": [ // Gm
+                "Bb5 - A5 - G5 - D5 - G5 - Bb5 - D6 - G6 -",
+                ". . Bb4 . . . Bb4 . . . Bb4 . . . Bb4 .",
+                "G1 G1 D2 G1 G2 G1 D2 G1 G1 G1 D2 G1 G2 G1 D2 G1",
+                "k . h h s . h . k . h k s . h h",
+            ],
+            "b6": [ // Eb
+                "G6 - F6 - Eb6 - D6 - Bb5 - - - G5 - - -",
+                ". . G4 . . . G4 . . . G4 . . . G4 .",
+                "Eb2 Eb2 Bb2 Eb2 Eb3 Eb2 Bb2 Eb2 Eb2 Eb2 Bb2 Eb2 Eb3 Eb2 Bb2 Eb2",
+                "k . h h s . h . k . h k s . h h",
+            ],
+            "b7": [ // Cm
+                "Eb6 - D6 - C6 - G5 - Eb5 - G5 - C6 - - -",
+                ". . Eb4 . . . Eb4 . . . Eb4 . . . Eb4 .",
+                "C2 C2 G2 C2 C3 C2 G2 C2 C2 C2 G2 C2 C3 C2 G2 C2",
+                "k . h h s . h . k . h k s . h h",
+            ],
+            "b8": [ // D
+                "D6 - - - C6 - - - A5 - - - F#5 - - -",
+                ". . F#4 . . . F#4 . . . F#4 . . . F#4 .",
+                "D2 D2 A2 D2 D3 D2 A2 D2 D2 D2 A2 D2 D3 D2 A2 D2",
+                "k . h h s . s t s s t s s t t t",
+            ],
+        },
+        order: ["intro", "intro2", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"],
+    ),
+
+    // The Spire Road's last 20 s, toward the Sink: its A section over
+    // percussion that thickens (hats on every row, doubled snare,
+    // rolling toms). 150 BPM, 8 bars.
+    SpireRun: (
+        bpm: 150,
+        rows_per_beat: 4,
+        channels: [
+            // Lead: hollow square, a little vibrato
+            (instrument: (wave: Square(duty: 0.5), volume: 0.18,
+                          env: (attack: 0.006, decay: 0.10, sustain: 0.6, release: 0.05),
+                          vibrato: (depth: 0.15, rate: 5.5))),
+            // Chord stabs on the off-beats
+            (instrument: (wave: Square(duty: 0.125), volume: 0.08,
+                          env: (decay: 0.07, sustain: 0.3, release: 0.03))),
+            // Bass: root, fifth and octave in sixteenths
+            (instrument: (wave: Triangle, volume: 0.36,
+                          env: (decay: 0.05, sustain: 0.45, release: 0.01))),
+            // Noise percussion
+            (kit: {
+                "k": (freq: 140, gate: 0.08, instrument: (wave: Triangle, volume: 0.34, slide: -24,
+                      env: (decay: 0.08, sustain: 0.0, release: 0.01))),
+                "s": (freq: 4000, gate: 0.10, instrument: (wave: Noise, volume: 0.22,
+                      env: (decay: 0.10, sustain: 0.0, release: 0.02))),
+                "h": (freq: 15000, gate: 0.02, instrument: (wave: Noise, volume: 0.09,
+                      env: (decay: 0.02, sustain: 0.0, release: 0.01))),
+                "t": (freq: 900, gate: 0.07, instrument: (wave: Noise, volume: 0.18, slide: -12,
+                      env: (decay: 0.07, sustain: 0.0, release: 0.01))),
+            }),
+        ],
+        patterns: {
+            "a1": [ // Gm
+                "G5 - - D5 - - G5 - Bb5 - A5 - G5 - D5 -",
+                ". . Bb4 . . . Bb4 . . . Bb4 . . . Bb4 .",
+                "G1 G1 D2 G1 G2 G1 D2 G1 G1 G1 D2 G1 G2 G1 D2 G1",
+                "k h h h s h k h k h h h s h s t",
+            ],
+            "a2": [ // Eb
+                "Eb5 - - G5 - - Bb5 - Eb6 - D6 - Bb5 - G5 -",
+                ". . G4 . . . G4 . . . G4 . . . G4 .",
+                "Eb2 Eb2 Bb2 Eb2 Eb3 Eb2 Bb2 Eb2 Eb2 Eb2 Bb2 Eb2 Eb3 Eb2 Bb2 Eb2",
+                "k h h h s h k h k h h h s h s t",
+            ],
+            "a3": [ // Cm
+                "C6 - - Bb5 - - G5 - Eb5 - - - G5 - C6 -",
+                ". . Eb4 . . . Eb4 . . . Eb4 . . . Eb4 .",
+                "C2 C2 G2 C2 C3 C2 G2 C2 C2 C2 G2 C2 C3 C2 G2 C2",
+                "k h h h s h k h k h h h s h s t",
+            ],
+            "a4": [ // D
+                "D6 - - - - - C6 - A5 - - - F#5 - D5 -",
+                ". . F#4 . . . F#4 . . . F#4 . . . F#4 .",
+                "D2 D2 A2 D2 D3 D2 A2 D2 D2 D2 A2 D2 D3 D2 A2 D2",
+                "k h h h s h k h k h h h s h s t",
+            ],
+            "a5": [ // Gm
+                "G5 - - D5 - - G5 - Bb5 - C6 - D6 - Eb6 -",
+                ". . Bb4 . . . Bb4 . . . Bb4 . . . Bb4 .",
+                "G1 G1 D2 G1 G2 G1 D2 G1 G1 G1 D2 G1 G2 G1 D2 G1",
+                "k h h h s h k h k h h h s h s t",
+            ],
+            "a6": [ // Eb
+                "D6 - - - Bb5 - - - G5 - Bb5 - Eb6 - D6 -",
+                ". . G4 . . . G4 . . . G4 . . . G4 .",
+                "Eb2 Eb2 Bb2 Eb2 Eb3 Eb2 Bb2 Eb2 Eb2 Eb2 Bb2 Eb2 Eb3 Eb2 Bb2 Eb2",
+                "k h h h s h k h k h h h s h s t",
+            ],
+            "a7": [ // Cm
+                "C6 - Bb5 - A5 - G5 - Eb5 - G5 - C6 - Eb6 -",
+                ". . Eb4 . . . Eb4 . . . Eb4 . . . Eb4 .",
+                "C2 C2 G2 C2 C3 C2 G2 C2 C2 C2 G2 C2 C3 C2 G2 C2",
+                "k h h h s h k h k h h h s h s t",
+            ],
+            "a8": [ // D
+                "D6 - - - - - - - F#5 - A5 - C6 - A5 -",
+                ". . F#4 . . . F#4 . . . F#4 . . . F#4 .",
+                "D2 D2 A2 D2 D3 D2 A2 D2 D2 D2 A2 D2 D3 D2 A2 D2",
+                "k h s h s h s t s s t s s t t t",
+            ],
+        },
+        order: ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"],
+    ),
 }

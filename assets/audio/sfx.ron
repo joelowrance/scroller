@@ -691,4 +691,202 @@
         (at: 0.30, wave: Square(duty: 0.125), freq: 390, gate: 0.03,
          env: (decay: 0.03, sustain: 0.0, release: 0.005), volume: 0.10),
     ],
+
+    // ---- Cabinet 2, the driver (docs/cabinets/2-driver.md) ----
+    // The engine: a low pulse with a little noise, in six pitch steps from
+    // crawl to top speed (about two and a half semitones apart). Sent about
+    // every 0.1 s, the bursts run together into one tone that rises with
+    // speed. It sits under the music (repeated_sounds_sit_under_the_music).
+    Motor1: [
+        (wave: Square(duty: 0.125), freq: 50, gate: 0.14,
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.036),
+        (wave: Noise, freq: 600, gate: 0.14,
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.030),
+    ],
+    Motor2: [
+        (wave: Square(duty: 0.125), freq: 58, gate: 0.14,
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.036),
+        (wave: Noise, freq: 700, gate: 0.14,
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.030),
+    ],
+    Motor3: [
+        (wave: Square(duty: 0.125), freq: 67, gate: 0.14,
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.036),
+        (wave: Noise, freq: 820, gate: 0.14,
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.030),
+    ],
+    Motor4: [
+        (wave: Square(duty: 0.125), freq: 78, gate: 0.14,
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.036),
+        (wave: Noise, freq: 960, gate: 0.14,
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.030),
+    ],
+    Motor5: [
+        (wave: Square(duty: 0.125), freq: 90, gate: 0.14,
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.036),
+        (wave: Noise, freq: 1120, gate: 0.14,
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.030),
+    ],
+    Motor6: [
+        (wave: Square(duty: 0.125), freq: 104, gate: 0.14,
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.036),
+        (wave: Noise, freq: 1300, gate: 0.14,
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.030),
+    ],
+    // While Charged the engine roars: sent instead of a Motor step, it is
+    // the engine a step above the top one, with a rough noise roar and a
+    // shaking low pulse layered in.
+    MotorRoar: [
+        (wave: Square(duty: 0.125), freq: 117, gate: 0.14,
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.034),
+        (wave: Noise, freq: 2200, gate: 0.14,
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.029),
+        (wave: Square(duty: 0.25), freq: 52, gate: 0.14, vibrato: (depth: 1.0, rate: 25.0),
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.016),
+    ],
+    // A hard steer at top speed: a thin squeal that bends down.
+    TyreChirp: [
+        (wave: Square(duty: 0.125), freq: 2200, gate: 0.10, slide: -4,
+         vibrato: (depth: 0.6, rate: 40.0),
+         env: (attack: 0.01, decay: 0.08, sustain: 0.4, release: 0.04), volume: 0.10),
+    ],
+    // A bump from behind: a dull knock.
+    Bump: [
+        (wave: Triangle, freq: 110, gate: 0.08, slide: -12,
+         env: (decay: 0.08, sustain: 0.0, release: 0.01), volume: 0.34),
+        (wave: Noise, freq: 900, gate: 0.04,
+         env: (decay: 0.04, sustain: 0.0, release: 0.01), volume: 0.16),
+    ],
+    // A rail scrape: grinding hiss with a metallic buzz (sent about every
+    // 0.15 s while the Kestrel touches a rail).
+    RailScrape: [
+        (wave: Noise, freq: 7000, gate: 0.14,
+         env: (attack: 0.01, sustain: 0.7, release: 0.03), volume: 0.050),
+        (wave: Square(duty: 0.125), freq: 1900, gate: 0.14, vibrato: (depth: 1.5, rate: 35.0),
+         env: (attack: 0.01, sustain: 0.6, release: 0.03), volume: 0.025),
+    ],
+    // A cone knocked flying: a hollow plastic clack.
+    ConeKnock: [
+        (wave: Triangle, freq: 520, gate: 0.05, slide: -7,
+         env: (decay: 0.05, sustain: 0.0, release: 0.01), volume: 0.26),
+        (wave: Noise, freq: 3500, gate: 0.03,
+         env: (decay: 0.03, sustain: 0.0, release: 0.01), volume: 0.10),
+    ],
+    // A Shave: a whoosh past the other car that rises with the chain.
+    Shave1: [
+        (wave: Noise, freq: 2000, gate: 0.10, slide: 12,
+         env: (attack: 0.04, sustain: 0.6, release: 0.08), volume: 0.18),
+        (wave: Square(duty: 0.125), freq: 587, gate: 0.08, slide: 5,
+         env: (attack: 0.02, sustain: 0.5, release: 0.06), volume: 0.06),       // D5
+    ],
+    Shave2: [
+        (wave: Noise, freq: 2600, gate: 0.10, slide: 12,
+         env: (attack: 0.04, sustain: 0.6, release: 0.08), volume: 0.18),
+        (wave: Square(duty: 0.125), freq: 740, gate: 0.08, slide: 5,
+         env: (attack: 0.02, sustain: 0.5, release: 0.06), volume: 0.06),       // F#5
+    ],
+    Shave3: [
+        (wave: Noise, freq: 3300, gate: 0.10, slide: 12,
+         env: (attack: 0.04, sustain: 0.6, release: 0.08), volume: 0.18),
+        (wave: Square(duty: 0.125), freq: 880, gate: 0.08, slide: 5,
+         env: (attack: 0.02, sustain: 0.5, release: 0.06), volume: 0.06),       // A5
+    ],
+    Shave4: [
+        (wave: Noise, freq: 4200, gate: 0.12, slide: 12,
+         env: (attack: 0.04, sustain: 0.6, release: 0.08), volume: 0.18),
+        (wave: Square(duty: 0.125), freq: 1175, gate: 0.10, slide: 5,
+         vibrato: (depth: 0.2, rate: 12.0),
+         env: (attack: 0.02, sustain: 0.5, release: 0.08), volume: 0.07),       // D6
+    ],
+    // Boost: a cell spent, a rushing rise.
+    BoostIgnite: [
+        (wave: Noise, freq: 500, gate: 0.30, slide: 24,
+         env: (attack: 0.02, decay: 0.25, sustain: 0.3, release: 0.06), volume: 0.30),
+        (wave: Square(duty: 0.25), freq: 110, gate: 0.28, slide: 19,
+         env: (attack: 0.01, decay: 0.25, sustain: 0.3, release: 0.05), volume: 0.12),
+    ],
+    // A Boost cell fills: two quick bright blips.
+    CellCharged: [
+        (at: 0.00, wave: Square(duty: 0.25), freq: 1319, gate: 0.04, volume: 0.15), // E6
+        (at: 0.05, wave: Square(duty: 0.25), freq: 1760, gate: 0.06, volume: 0.15,
+         env: (release: 0.04)),                                                       // A6
+    ],
+    // A fuel can: a glug and a rising ding.
+    FuelCan: [
+        (at: 0.00, wave: Triangle, freq: 220, gate: 0.05, slide: 7, volume: 0.28),
+        (at: 0.05, wave: Square(duty: 0.5), freq: 880, gate: 0.04, volume: 0.16),    // A5
+        (at: 0.09, wave: Square(duty: 0.5), freq: 1319, gate: 0.08, volume: 0.16,
+         env: (release: 0.06)),                                                       // E6
+    ],
+    PowerUpGrip: [
+        (at: 0.00, wave: Square(duty: 0.25), freq: 659, gate: 0.04, volume: 0.25),
+        (at: 0.04, wave: Square(duty: 0.25), freq: 988, gate: 0.04, volume: 0.25),
+        (at: 0.08, wave: Square(duty: 0.25), freq: 1319, gate: 0.10, volume: 0.25,
+         vibrato: (depth: 0.2, rate: 12.0), env: (release: 0.08)),                    // E6
+    ],
+    PowerUpCell: [
+        (at: 0.00, wave: Square(duty: 0.25), freq: 659, gate: 0.04, volume: 0.25),
+        (at: 0.04, wave: Square(duty: 0.25), freq: 988, gate: 0.04, volume: 0.25),
+        (at: 0.08, wave: Square(duty: 0.25), freq: 1760, gate: 0.10, volume: 0.25,
+         vibrato: (depth: 0.2, rate: 12.0), env: (release: 0.08)),                    // A6
+    ],
+    // A Hound's chevron: a sharp double ping from below.
+    HoundPing: [
+        (at: 0.00, wave: Square(duty: 0.5), freq: 1568, gate: 0.05,
+         env: (decay: 0.05, sustain: 0.2, release: 0.02), volume: 0.13),            // G6
+        (at: 0.10, wave: Square(duty: 0.5), freq: 1568, gate: 0.05,
+         env: (decay: 0.05, sustain: 0.2, release: 0.02), volume: 0.13),            // G6
+    ],
+    // A Hound crackles before it lunges: static that swells for 0.5 s.
+    HoundLunge: [
+        (wave: Noise, freq: 5000, gate: 0.45, vibrato: (depth: 6.0, rate: 22.0),
+         env: (attack: 0.35, sustain: 1.0, release: 0.05), volume: 0.12),
+        (wave: Square(duty: 0.125), freq: 330, gate: 0.45, slide: 7,
+         vibrato: (depth: 1.0, rate: 22.0),
+         env: (attack: 0.35, sustain: 1.0, release: 0.05), volume: 0.05),
+    ],
+    // A Sower drops a Spark: a soft thunk and a fizz.
+    SowerDrop: [
+        (wave: Triangle, freq: 300, gate: 0.07, slide: -12,
+         env: (decay: 0.07, sustain: 0.0, release: 0.01), volume: 0.20),
+        (at: 0.04, wave: Noise, freq: 9000, gate: 0.10,
+         env: (decay: 0.10, sustain: 0.0, release: 0.02), volume: 0.07),
+    ],
+    // An Arc's beam strikes: a hard electric snap that falls away.
+    ArcZap: [
+        (wave: Noise, freq: 9000, gate: 0.16,
+         env: (decay: 0.16, sustain: 0.0, release: 0.03), volume: 0.24),
+        (wave: Square(duty: 0.125), freq: 3000, gate: 0.14, slide: -24,
+         env: (decay: 0.14, sustain: 0.0, release: 0.02), volume: 0.10),
+    ],
+    // A Root's cracks glow: a low rumble for the 0.8 s warning.
+    RootRumble: [
+        (wave: Noise, freq: 150, gate: 0.75,
+         env: (attack: 0.15, sustain: 1.0, release: 0.05), volume: 0.22),
+        (wave: Triangle, freq: 45, gate: 0.75, vibrato: (depth: 1.0, rate: 9.0),
+         env: (attack: 0.15, sustain: 1.0, release: 0.05), volume: 0.22),
+    ],
+    // A Root breaks the road: a heavy crack.
+    RootBurst: [
+        (wave: Noise, freq: 700, gate: 0.35, slide: -24,
+         env: (decay: 0.35, sustain: 0.0, release: 0.05), volume: 0.36),
+        (wave: Triangle, freq: 90, gate: 0.30, slide: -24,
+         env: (decay: 0.30, sustain: 0.0, release: 0.04), volume: 0.32),
+    ],
+    // A Charged Kestrel smashes a Snarl: a tearing crash.
+    SnarlSmash: [
+        (wave: Noise, freq: 1800, gate: 0.28, slide: -18,
+         env: (decay: 0.28, sustain: 0.0, release: 0.04), volume: 0.32),
+        (wave: Square(duty: 0.25), freq: 220, gate: 0.24, slide: -24,
+         env: (decay: 0.24, sustain: 0.0, release: 0.03), volume: 0.12),
+        (at: 0.05, wave: Noise, freq: 12000, gate: 0.12,
+         env: (decay: 0.12, sustain: 0.0, release: 0.02), volume: 0.12),
+    ],
+    // Passing under a Relay: a two-note bell, up a fifth.
+    RelayChime: [
+        (at: 0.00, wave: Triangle, freq: 1047, gate: 0.10,
+         env: (decay: 0.25, sustain: 0.3, release: 0.15), volume: 0.30),            // C6
+        (at: 0.09, wave: Triangle, freq: 1568, gate: 0.18,
+         env: (decay: 0.30, sustain: 0.3, release: 0.20), volume: 0.30),            // G6
+    ],
 }
