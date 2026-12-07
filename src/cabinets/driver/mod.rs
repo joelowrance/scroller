@@ -65,6 +65,9 @@ const STAGES: [&str; 2] = [
     include_str!("../../../assets/stages/road-2.ron"),
 ];
 
+/// The debug gallery road: one of each kind of the Static.
+const GALLERY: &str = include_str!("../../../assets/stages/road-gallery.ron");
+
 /// Whether Cabinet 2 is the driver rather than the thrust flier.
 pub fn driver_on(tuning: Option<Res<Tuning>>) -> bool {
     tuning.is_some_and(|t| t.driver.enabled)
@@ -75,10 +78,15 @@ pub fn flier_on(tuning: Option<Res<Tuning>>) -> bool {
     !driver_on(tuning)
 }
 
+/// The Stage's road, or the gallery road when `?debug&gallery` is on.
 pub fn stage_road(stage: usize, tuning: &Tuning) -> Road {
     let r = &tuning.driver.road;
-    Road::parse(STAGES[stage.min(1)], r.lane_width, r.min_taper)
-        .expect("Cabinet 2 road files must be valid")
+    let file = if tuning.debug_keys && tuning.driver.enemy_gallery {
+        GALLERY
+    } else {
+        STAGES[stage.min(1)]
+    };
+    Road::parse(file, r.lane_width, r.min_taper).expect("Cabinet 2 road files must be valid")
 }
 
 /// When present, the Stage is driven on this road instead of its own (the

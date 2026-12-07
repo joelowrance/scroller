@@ -380,3 +380,97 @@ fn charged_the_kestrel_knocks_traffic_aside() {
     assert!(d > hauler.distance, "went by it");
     assert!(hauler.nudge.abs() > 10.0, "{hauler:?}");
 }
+
+/// A three-lane road with `spawns` on it; the Kestrel drives the middle lane.
+fn static_road(spawns: &str) -> Road {
+    short_road(&format!(
+        "(finish: 5000.0, sections: [(length: 5000.0, lanes: 3)], spawns: [{spawns}])"
+    ))
+}
+
+fn lost(app: &App) -> usize {
+    app.world().resource::<Log>().lost
+}
+
+#[test]
+fn a_snarl_in_the_lane_crashes_the_kestrel_and_one_beside_it_does_not() {
+    let mut app = app_on(Some(static_road(
+        r#"(at: 400.0, kind: "snarl", lane: 1, params: {"lanes": 1})"#,
+    )));
+    seconds(&mut app, 4.0);
+    assert_eq!(lost(&app), 1);
+    let mut app = app_on(Some(static_road(
+        r#"(at: 400.0, kind: "snarl", lane: 0, params: {"lanes": 1})"#,
+    )));
+    seconds(&mut app, 4.0);
+    assert_eq!(lost(&app), 0);
+    // Two lanes from the left reach the middle lane.
+    let mut app = app_on(Some(static_road(
+        r#"(at: 400.0, kind: "snarl", lane: 0, params: {"lanes": 2})"#,
+    )));
+    seconds(&mut app, 4.0);
+    assert_eq!(lost(&app), 1);
+}
+
+#[test]
+fn a_root_cracks_then_bursts_in_front_of_the_kestrel_and_lies_down_after_a_crash() {
+    use super::hazards::{Root, RootState};
+    use crate::audio::Sfx;
+    let mut app = app_on(Some(static_road(r#"(at: 600.0, kind: "root", lane: 1)"#)));
+    listen(&mut app);
+    // At 140 px/s it triggers 190 px out (2.9 s) and bursts 0.8 s later.
+    seconds(&mut app, 4.0);
+    let heard = sounds(&mut app);
+    assert!(heard.contains(&Sfx::RootRumble), "{heard:?}");
+    assert!(heard.contains(&Sfx::RootBurst), "{heard:?}");
+    seconds(&mut app, 1.5);
+    assert_eq!(lost(&app), 1, "drove into the Root");
+    seconds(&mut app, 0.2);
+    let mut q = app.world_mut().query::<&Root>();
+    let root = q.single(app.world()).unwrap();
+    assert_ne!(root.0, RootState::Up, "a lost life lays it back down");
+}
+
+#[test]
+fn an_arc_hurts_only_while_its_beam_is_live() {
+    use super::hazards::{Arc, ArcState, arc_state};
+    use crate::kit::collision::Hitbox;
+    let mut app = app_on(Some(static_road(
+        r#"(at: 3000.0, kind: "arc", params: {"phase": 0.0})"#,
+    )));
+    let t = tuning().driver.enemies.arc;
+    for _ in 0..240 {
+        app.update();
+        let mut q = app.world_mut().query::<(&Arc, Option<&Hitbox>)>();
+        let (arc, hitbox) = q.single(app.world()).unwrap();
+        let live = arc_state(arc.clock, t.period_seconds, t.warn_seconds, t.live_seconds)
+            == ArcState::Live;
+        assert_eq!(hitbox.is_some(), live, "at {} s", arc.clock);
+    }
+}
+
+#[test]
+fn a_spark_fizzles_and_one_in_the_lane_crashes_the_kestrel() {
+    use super::hazards::Spark;
+    let mut app = app_on(Some(static_road(r#"(at: 3000.0, kind: "spark", lane: 1)"#)));
+    let life = tuning().driver.enemies.spark.life_seconds;
+    seconds(&mut app, life + 0.5);
+    let mut q = app.world_mut().query::<&Spark>();
+    assert_eq!(q.iter(app.world()).count(), 0, "fizzled");
+    let mut app = app_on(Some(static_road(r#"(at: 300.0, kind: "spark", lane: 1)"#)));
+    seconds(&mut app, 3.0);
+    assert_eq!(lost(&app), 1);
+}
+
+#[test]
+fn the_gallery_road_has_one_of_each_kind_of_the_standing_static() {
+    let mut t = tuning();
+    t.apply_query("?debug&gallery");
+    let road = stage_road(0, &t);
+    for kind in ["spark", "arc", "root", "snarl"] {
+        assert!(road.spawns.iter().any(|s| s.kind == kind), "{kind}");
+    }
+    // Without the debug keys it is the Stage's own road.
+    t.debug_keys = false;
+    assert!(!stage_road(0, &t).spawns.iter().any(|s| s.kind == "arc"));
+}

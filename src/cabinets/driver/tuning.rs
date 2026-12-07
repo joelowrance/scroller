@@ -31,6 +31,10 @@ tuning_struct!(DriverTuning {
     enabled: bool = false,
     /// Debug: the autopilot drives each Stage (needs `debug_keys`).
     debug_autopilot: bool = false,
+    /// Debug: drive the gallery road (`assets/stages/road-gallery.ron`),
+    /// one of each kind of the Static, instead of each Stage (needs
+    /// `debug_keys`). `?gallery` on the web URL sets it.
+    enemy_gallery: bool = false,
     camera: CameraTuning = CameraTuning::default(),
     kestrel: KestrelTuning = KestrelTuning::default(),
     contact: ContactTuning = ContactTuning::default(),

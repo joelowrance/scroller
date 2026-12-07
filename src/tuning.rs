@@ -274,6 +274,7 @@ impl Tuning {
                     self.thrust_flier.enemy_gallery = on;
                     self.climber.enemy_gallery = on;
                     self.tunneler.enemy_gallery = on;
+                    self.driver.enemy_gallery = on;
                 }
                 "autopilot" => {
                     let on = value != "0" && value != "false";

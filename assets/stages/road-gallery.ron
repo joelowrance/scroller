@@ -1,0 +1,17 @@
+// HEADLONG's debug gallery (`?debug&gallery`): one of each kind of the
+// standing Static on a straight four-lane road, for looking at them. The
+// Kestrel starts in lane 2; play it with `?invincible` to drive through.
+(
+    finish: 4000.0,
+    relays: [1800.0],
+    sections: [(length: 4000.0, lanes: 4)],
+    spawns: [
+        (at: 600.0, kind: "spark", lane: 1),
+        (at: 700.0, kind: "spark", lane: 3),
+        (at: 1100.0, kind: "arc", params: {"phase": 0.0}),
+        (at: 1600.0, kind: "root", lane: 2),
+        (at: 2200.0, kind: "snarl", lane: 0, params: {"lanes": 1}),
+        (at: 2700.0, kind: "snarl", lane: 0, params: {"lanes": 2}),
+        (at: 3200.0, kind: "snarl", lane: 1, params: {"lanes": 3}),
+    ],
+)
