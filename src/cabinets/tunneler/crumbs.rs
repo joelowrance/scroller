@@ -28,25 +28,30 @@ const CRUMB_Z: f32 = 4.5;
 #[derive(Component)]
 pub struct Crumb;
 
+/// Small seeded dice for crumbs and debris (xorshift), so a replay or the
+/// Attract demo throws the same.
+#[derive(Default)]
+pub(super) struct Dice(u32);
+
+impl Dice {
+    /// A number in `0.0..1.0`.
+    pub(super) fn roll(&mut self) -> f32 {
+        if self.0 == 0 {
+            self.0 = 0x2545_f491;
+        }
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 17;
+        self.0 ^= self.0 << 5;
+        (self.0 >> 8) as f32 / (1u32 << 24) as f32
+    }
+}
+
 /// The spray's clock, the cell being dug and its ground, and the dice.
 #[derive(Default)]
 pub(super) struct Spray {
     left: f32,
     digging: Option<(IVec2, Ground)>,
-    rng: u32,
-}
-
-impl Spray {
-    /// A number in `0.0..1.0` (xorshift, so a replay throws the same).
-    fn roll(&mut self) -> f32 {
-        if self.rng == 0 {
-            self.rng = 0x2545_f491;
-        }
-        self.rng ^= self.rng << 13;
-        self.rng ^= self.rng >> 17;
-        self.rng ^= self.rng << 5;
-        (self.rng >> 8) as f32 / (1u32 << 24) as f32
-    }
+    dice: Dice,
 }
 
 /// The `c3_crumb` frame for crumbs of `ground`; open ground throws none.
@@ -102,9 +107,9 @@ pub(super) fn spray(
         let at = cell_center(cell);
         let back = -facing_on_screen(digger.facing);
         for _ in 0..BURST {
-            let (s, l) = (spray.roll(), spray.roll());
-            let jitter = Vec2::new(spray.roll() - 0.5, spray.roll() - 0.5) * 10.0;
-            spawn(
+            let (s, l) = (spray.dice.roll(), spray.dice.roll());
+            let jitter = Vec2::new(spray.dice.roll() - 0.5, spray.dice.roll() - 0.5) * 10.0;
+            spawn_crumb(
                 &mut commands,
                 &sprites,
                 ground,
@@ -123,8 +128,8 @@ pub(super) fn spray(
         spray.left += SPRAY_SECONDS;
         let facing = facing_on_screen(digger.facing);
         let face = digger.position() + facing * FACE;
-        let (s, l) = (spray.roll(), spray.roll());
-        spawn(&mut commands, &sprites, ground, face, throw(-facing, s, l));
+        let (s, l) = (spray.dice.roll(), spray.dice.roll());
+        spawn_crumb(&mut commands, &sprites, ground, face, throw(-facing, s, l));
     }
 }
 
@@ -136,11 +141,17 @@ pub(super) fn fall(time: Res<Time>, mut crumbs: Query<&mut Velocity, With<Crumb>
 }
 
 /// The Field's grid steps down the screen; the screen's y goes up.
-fn facing_on_screen(facing: IVec2) -> Vec2 {
+pub(super) fn facing_on_screen(facing: IVec2) -> Vec2 {
     Vec2::new(facing.x as f32, -facing.y as f32)
 }
 
-fn spawn(commands: &mut Commands, sprites: &Sprites, ground: Ground, at: Vec2, velocity: Vec2) {
+pub(super) fn spawn_crumb(
+    commands: &mut Commands,
+    sprites: &Sprites,
+    ground: Ground,
+    at: Vec2,
+    velocity: Vec2,
+) {
     let Some(frame) = crumb_frame(ground) else {
         return;
     };
@@ -182,10 +193,10 @@ mod tests {
     }
 
     #[test]
-    fn the_spray_rolls_stay_in_range() {
+    fn the_dice_stay_in_range() {
         let mut spray = Spray::default();
         for _ in 0..1000 {
-            let r = spray.roll();
+            let r = spray.dice.roll();
             assert!((0.0..1.0).contains(&r), "{r}");
         }
     }

@@ -420,6 +420,7 @@ The sprite files in `assets/sprites/`, and how the drawing code uses them.
 | `c3_crack` | 16×16 × 2 | over each open tile in a span: 0 horizontal, 1 vertical |
 | `c3_dustfall` | 16×16 × 3 | over each span tile while it rumbles, looped |
 | `c3_cavein` | 16×16 × 3 | a span tile falling in, played once, then `c3_rubble` |
+| `c3_dustcloud` | 16×16 × 3 | Iron-grey dust rising off each fallen span tile, played once, with three rubble crumbs thrown up and out and a screen shake (`impact.rs`; `knock_shake` when a strut is knocked loose, up to `fall_shake` as a span falls). Looks only |
 | `c3_core` | 10×10 × 2 | centred on its soil tile, glint looped slowly |
 | `c3_gate`, `c3_pip` | 16×16 × 3, 3×3 × 2 | Gate 0 closed, 1 opening flash, 2 open. Pips (0 Ice, 1 Sprout) sit in the plate in a 3×3 grid, row by row, top-left corners at x, y = 2, 6, 10. Square, so it's the same in every edge |
 | `c3_prop_tick` | 3×4 | one per prop left, on the rule line |
@@ -517,7 +518,7 @@ tunneler: (
     ),
     jolt: (reach: 24.0, active_seconds: 0.15, cooldown_seconds: 0.4, stun_seconds: 1.5),
     prop: (set_seconds: 0.4, per_field: 2),
-    strut: (reach_tiles: 2, rumble_seconds: 0.8),
+    strut: (reach_tiles: 2, rumble_seconds: 0.8, knock_shake: 0.25, fall_shake: 0.6),
     seam: (speed: 24.0, surface_seconds: 0.4),
     enemy: (den_wait_seconds: 1.0, hitbox: (10.0, 10.0)),
     enemies: (

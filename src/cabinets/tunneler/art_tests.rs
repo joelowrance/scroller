@@ -21,6 +21,7 @@ const SPRITES: &[(&str, usize, usize, usize)] = &[
     ("c3_timber", 16, 16, 4),
     ("c3_crack", 16, 16, 2),
     ("c3_dustfall", 16, 16, 3),
+    ("c3_dustcloud", 16, 16, 3),
     ("c3_core", 10, 10, 2),
     ("c3_gate", 16, 16, 3),
     ("c3_pip", 3, 3, 2),
@@ -49,6 +50,7 @@ const TERRAIN: &[&str] = &[
     "c3_timber",
     "c3_crack",
     "c3_dustfall",
+    "c3_dustcloud",
     "c3_prop_tick",
     "c3_crumb",
 ];
