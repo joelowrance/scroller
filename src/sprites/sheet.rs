@@ -460,7 +460,9 @@ mod tests {
             ("c2_hero_run", 4, 6, 4, false, false, false),
             ("c2_hound", 12, 20, 4, false, true, false),
             ("c2_hound_warning", 12, 8, 2, false, true, false),
+            ("c2_hound_wreck", 12, 20, 3, false, true, false),
             ("c2_sower", 14, 28, 4, false, true, false),
+            ("c2_sower_wreck", 14, 28, 3, false, true, false),
             ("c2_spark", 8, 8, 6, false, true, false),
             ("c2_arc_pylon", 8, 12, 3, false, true, false),
             ("c2_arc_beam", 8, 4, 4, false, true, false),
@@ -485,6 +487,7 @@ mod tests {
             ("c2_finish_banner", 8, 8, 1, false, false, false),
             ("c2_fuel_can", 8, 10, 2, false, false, false),
             ("c2_boost_cell", 8, 8, 4, false, false, false),
+            ("c2_boost_pip", 6, 7, 6, false, false, false),
             ("c2_horizon", 160, 20, 1, false, false, true),
             ("c2_spire", 24, 48, 3, false, false, true),
         ];

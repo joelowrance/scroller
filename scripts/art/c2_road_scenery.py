@@ -48,6 +48,14 @@ Pickups:
 - c2_boost_cell (8x8, 4 frames): an Orchid pip with a Foam glint that
   turns round it.
 
+The HUD:
+
+- c2_boost_pip (6x7, 6 frames): one Boost cell in the HUD, beside the fuel
+  gauge. A Steel frame round a Dusk slot that fills with Orchid from the
+  bottom: frames 0-4 empty, a quarter, half, three quarters, full (one
+  frame per Shave's charge); frame 5 full with a Foam glint, which code
+  blinks with frame 4 for a moment when a cell fills.
+
 The horizon (background):
 
 - c2_horizon (160x20): far ridges in Plum under a Dusk sky, a Steel haze
@@ -364,6 +372,33 @@ def boost_cell_frames():
     return frames
 
 
+def boost_pip_frames():
+    """A 6x7 Steel frame round a 4x5 slot; quarters fill it from the bottom
+    (rows 5, 4, 3, then 2 and 1 together, so full reads as full)."""
+    frame = grid("""
+.3333.
+311113
+311113
+311113
+311113
+311113
+.3333.
+""")
+    fill_rows = [[5], [4], [3], [1, 2]]
+    frames = []
+    for quarters in range(5):
+        f = copy(frame)
+        for rows in fill_rows[:quarters]:
+            for y in rows:
+                for x in range(1, 5):
+                    f[y][x] = "4"
+        frames.append(f)
+    glint = copy(frames[4])
+    glint[1][1] = glint[2][1] = "5"
+    frames.append(glint)
+    return frames
+
+
 def horizon():
     w, h = 160, 20
     f = blank(w, h)
@@ -449,6 +484,10 @@ Foam-and-Dusk chequers between Steel edges. Tiles sideways.""", [FINISH_BANNER])
 outlined in Dusk. Frame 1 glints Foam.""", fuel_can_frames())
     write("c2_boost_cell", """A Boost cell, 8x8 (scripts/art/c2_road_scenery.py): an Orchid pip with a
 Dusk core and a Foam glint turning round it, four frames.""", boost_cell_frames())
+    write("c2_boost_pip", """One Boost cell in the HUD, 6x7 (scripts/art/c2_road_scenery.py): a Steel
+frame round a Dusk slot that fills with Orchid from the bottom. Frames 0-4
+empty, a quarter, half, three quarters, full; frame 5 full with a Foam
+glint, blinked with frame 4 when a cell fills.""", boost_pip_frames())
     write("c2_horizon", """HEADLONG's horizon, 160x20 (scripts/art/c2_road_scenery.py): far Plum
 ridges under a Dusk sky, a Steel haze along their foot. Tiles sideways.""", [horizon()], **bg)
     write("c2_spire", """The Spire on the horizon, 24x48 (scripts/art/c2_road_scenery.py): a Plum

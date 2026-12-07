@@ -10,6 +10,12 @@ bodies with Volt veins and a 1 px Foam outline.
 - c2_sower (14x28, 4 frames): the Static truck. Frames 0-1 pulse; frame 2
   drops a Spark, its rear hatch blazing; frame 3 signals a lane change
   with an Orchid indicator on the left (code mirrors it for the right).
+- c2_hound_wreck (12x20, 3 frames) and c2_sower_wreck (14x28, 3 frames):
+  a Static car wrecked against a rail or smashed while Charged. Frame 0
+  overloads (the veins flare Foam, the outline Volt); frame 1 splits
+  across the middle with Volt shards flying off and Ember fire in the
+  split; frame 2 is the burnt-out hulk, Dusk and Plum under a broken Steel
+  outline with no Volt left, so it reads as harmless while it scrolls off.
 - c2_spark (8x8, 6 frames): frames 0-3 crackle on the road; frames 4-5
   fizzle out.
 - c2_arc_pylon (8x12, 3 frames): a pylon at the road's edge, at rest, then
@@ -26,7 +32,7 @@ bodies with Volt veins and a 1 px Foam outline.
     python3 scripts/art/c2_road_static.py
 
 Roles: 1 Dusk, 2 Plum, 3 Steel, 4 Orchid (the Sower's indicator only),
-5 Foam, 7 Volt.
+5 Foam, 6 Ember (fire in a wreck only), 7 Volt.
 """
 
 import math
@@ -166,6 +172,73 @@ def sower_frames():
     signal[25][1] = "4"
     frames.append(signal)
     return frames
+
+
+def wreck_frames(car, split, seed):
+    """Three frames of a Static car breaking up, from its first frame `car`.
+    `split` is the row it breaks across."""
+    rng = random.Random(seed)
+    h, w = len(car), len(car[0])
+
+    # 0: overload. Veins flare Foam, the outline turns Volt, sparks fly.
+    hot = copy(car)
+    for y in range(h):
+        for x in range(w):
+            c = car[y][x]
+            if c == "7":
+                hot[y][x] = "5"
+            elif c == "5":
+                hot[y][x] = "7"
+            elif c == "4":
+                hot[y][x] = "7"
+    for _ in range(6):
+        y = rng.randrange(2, h - 2)
+        x = rng.choice((0, w - 1))
+        if hot[y][x] == ".":
+            hot[y][x] = "7"
+
+    # 1: split. The halves pull apart by a row each, fire in the gap,
+    # Volt shards thrown out to the sides.
+    torn = blank(w, h)
+    for y in range(h):
+        sy = y - 1 if y <= split else y + 1
+        if 0 <= sy < h:
+            torn[sy][:] = hot[y][:]
+    for y in (split, split + 1):
+        torn[y] = ["."] * w
+        for x in range(1, w - 1):
+            if car[y][x] != "." and rng.random() < 0.85:
+                torn[y][x] = "6" if rng.random() < 0.75 else "5"
+    for y in range(h):
+        for x in range(w):
+            if torn[y][x] == "5" and rng.random() < 0.25:
+                torn[y][x] = "1"
+    for _ in range(8):
+        y = rng.randrange(1, h - 1)
+        x = rng.choice((0, 1, w - 2, w - 1))
+        if torn[y][x] == ".":
+            torn[y][x] = "7"
+
+    # 2: the hulk. The body's own shape, burnt: Dusk with Plum scorch,
+    # a Steel outline with gaps, a few Ember embers, no Volt.
+    hulk = blank(w, h)
+    for y in range(h):
+        for x in range(w):
+            c = car[y][x]
+            if c == ".":
+                continue
+            if c == "5":
+                hulk[y][x] = "." if rng.random() < 0.15 else "3"
+            else:
+                hulk[y][x] = "2" if rng.random() < 0.3 else "1"
+    for y in (split, split + 1):
+        for x in range(w):
+            if hulk[y][x] != "." and rng.random() < 0.5:
+                hulk[y][x] = "."
+    inside = [(x, y) for y in range(h) for x in range(w) if hulk[y][x] in "12"]
+    for x, y in rng.sample(inside, 3):
+        hulk[y][x] = "6"
+    return [hot, torn, hulk]
 
 
 def spark_frames():
@@ -394,6 +467,22 @@ Dusk with Volt veins and a Foam outline, a hatch at the rear. Frames 0-1
 pulse; frame 2 drops a Spark (the hatch blazes); frame 3 signals a lane
 change, Orchid on the left (code mirrors it for the right).""",
         sower_frames(),
+    )
+    write(
+        "c2_hound_wreck",
+        """A Hound wrecked, 12x20 (scripts/art/c2_road_static.py). Frame 0 overloads
+(veins Foam, outline Volt); frame 1 splits across the middle, Ember fire in
+the gap and Volt shards flying; frame 2 the burnt-out hulk, Dusk and Plum
+under a broken Steel outline, no Volt left.""",
+        wreck_frames(hound_frames()[0], 9, 2071),
+    )
+    write(
+        "c2_sower_wreck",
+        """A Sower wrecked, 14x28 (scripts/art/c2_road_static.py). Frame 0 overloads
+(veins Foam, outline Volt); frame 1 splits behind the cab, Ember fire in
+the gap and Volt shards flying; frame 2 the burnt-out hulk, Dusk and Plum
+under a broken Steel outline, no Volt left.""",
+        wreck_frames(sower_frames()[0], 12, 2072),
     )
     write(
         "c2_spark",
