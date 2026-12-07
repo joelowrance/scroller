@@ -14,6 +14,8 @@
 //! - `contact.rs`: the Kestrel touching a car.
 //! - `shave.rs`: Shaves and their chain.
 //! - `boost.rs`: Boost cells and Charged.
+//! - `hazards.rs`: the Static that stands on the road: Sparks, Arcs, Roots
+//!   and Snarls.
 //!
 //! **Placing things on the road.** Anything that sits on or drives along
 //! the road carries a [`RoadPos`]: its distance along the road and its
@@ -40,6 +42,7 @@ use crate::tuning::Tuning;
 pub mod boost;
 pub mod contact;
 pub mod drive;
+pub mod hazards;
 pub mod kestrel;
 pub mod road;
 pub mod shave;
@@ -159,6 +162,7 @@ fn spawn_stage(
         &mut images,
         &tuning,
     );
+    hazards::spawn_hazards(&mut commands, &sprites, &road);
     commands.insert_resource(road);
 }
 
@@ -208,6 +212,16 @@ impl Plugin for DriverPlugin {
                 view::knock_cones
                     .after(kestrel::drive)
                     .before(view::place_on_road),
+                (
+                    hazards::age_sparks,
+                    hazards::cycle_arcs,
+                    hazards::grow_roots,
+                )
+                    .after(kestrel::drive)
+                    .before(view::place_on_road),
+                hazards::reset_after_restart
+                    .after(KitSet::Resolve)
+                    .before(KitSet::Effects),
                 sound::kestrel_sounds
                     .after(view::knock_cones)
                     .after(kestrel::after_restart),
