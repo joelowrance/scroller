@@ -3,7 +3,7 @@
 
 use bevy::prelude::*;
 
-use super::drive::{Car, Wants};
+use super::drive::{Car, Touch, Wants};
 use super::road::Road;
 use super::{CABINET, RoadCamera};
 use crate::cabinets::StageCleared;
@@ -18,6 +18,10 @@ use crate::tuning::Tuning;
 /// The Kestrel, and its driving state.
 #[derive(Component, Clone, Copy, Debug)]
 pub struct Kestrel(pub Car);
+
+/// What the Kestrel touched on its last frame of driving (for its sounds).
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct Touching(pub Touch);
 
 /// What the player's controls ask for: Up or A is the gas.
 pub fn wants_from(controls: &Controls) -> Wants {
@@ -34,6 +38,7 @@ pub(super) fn spawn_kestrel(commands: &mut Commands, tuning: &Tuning, car: Car) 
     let (w, h) = t.kestrel.hitbox;
     commands.spawn((
         (Kestrel(car), crate::kit::Hero, Layer::Hero),
+        (Touching::default(), super::sound::KestrelSounds::default()),
         Transform::from_xyz(car.x, car.screen_y, 5.0),
         Visibility::default(),
         Hitbox::new(w, h),
@@ -70,14 +75,15 @@ pub(super) fn drive(
     road: Res<Road>,
     mut camera: ResMut<RoadCamera>,
     mut stage: ResMut<StageRun>,
-    mut kestrel: Single<(&mut Kestrel, &mut Transform)>,
+    mut kestrel: Single<(&mut Kestrel, &mut Transform, &mut Touching)>,
     mut struck: MessageWriter<HeroStruck>,
     mut cleared: MessageWriter<StageCleared>,
 ) {
     let t = &tuning.driver;
-    let (kestrel, transform) = &mut *kestrel;
+    let (kestrel, transform, touching) = &mut *kestrel;
     let car = &mut kestrel.0;
     let touch = car.step(wants_from(&controls), &road, t, time.delta_secs());
+    touching.0 = touch;
     if touch.crashed {
         if hero_invincible(&tuning) {
             car.speed = t.kestrel.crawl_speed;

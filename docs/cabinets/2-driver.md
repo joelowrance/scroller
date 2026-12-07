@@ -595,6 +595,27 @@ thickens toward the Sink. Decisions:
   flicker (`ArcHum`), a maxed Power-up (`Medal`) and `FinalHit`. Slice H
   must keep these when it removes the flier.
 
+**Who sends what.** `driver/sound.rs` paces the Kestrel's own sounds from
+its state each frame:
+
+- the engine step, every 0.1 s from the first frame, since the Kestrel never
+  stops. Above top speed, which only Boost reaches, it sends `MotorRoar`;
+- `TyreChirp` when the sideways speed rises through 60% of the steering speed
+  at 95% of top speed or more, once per steer;
+- `RailScrape` every 0.15 s while scraping;
+- `ConeKnock`, `RelayChime` when the Kestrel passes under a Relay going
+  forward, and `ExplosionLarge` on a lost life.
+
+The sound thresholds are constants in `sound.rs`, as UPDRAFT's were, not
+tuning. The Stage music follows `driver.enabled`. The slices that add the
+rest send their sounds where they happen:
+
+- B: `Bump`, `Shave1`–`Shave4` by the chain, `BoostIgnite` and
+  `CellCharged`;
+- C: the Static's sounds;
+- D: `FuelCan`, `LowFuel`, `PowerUpGrip`, `PowerUpCell`, `PowerUpShield`,
+  `ShieldBreak` and `Medal`.
+
 ## Attract Mode demo and Practice
 
 - **Demo:** the autopilot drives the first 20 s of Stage 1, Shaving traffic
