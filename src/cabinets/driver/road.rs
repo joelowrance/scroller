@@ -376,6 +376,27 @@ impl Road {
         cones
     }
 
+    /// Where each fork's median comes to its point: the fork section's start.
+    pub fn fork_points(&self) -> Vec<f32> {
+        self.sections
+            .iter()
+            .filter(|p| matches!(p.section.kind, Kind::Fork { .. }))
+            .map(|p| p.start)
+            .collect()
+    }
+
+    /// Each roadworks closure: where its cones start, the closed lane and
+    /// the lanes across.
+    pub fn closures(&self) -> Vec<(f32, u32, u32)> {
+        self.sections
+            .iter()
+            .filter_map(|p| match p.section.kind {
+                Kind::Roadworks { lane } => Some((p.start + self.taper, lane, p.section.lanes)),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// The steepest the centre line gets: sideways pixels per pixel along.
     #[cfg(test)]
     pub fn max_slope(&self) -> f32 {
@@ -514,6 +535,15 @@ mod tests {
         let last = cones.last().unwrap();
         assert!((last.x - -12.0).abs() < 0.01, "ends on the inner edge");
         assert!(cones.iter().all(|c| c.distance < 1000.0));
+    }
+
+    #[test]
+    fn forks_and_closures_are_listed_where_they_start() {
+        let r = road(
+            "(finish: 500.0, sections: [(length: 400.0, lanes: 4), (length: 800.0, kind: Fork(left: 2, right: 2, median: 32.0)), (length: 600.0, lanes: 3, kind: Roadworks(lane: 2))])",
+        );
+        assert_eq!(r.fork_points(), vec![400.0]);
+        assert_eq!(r.closures(), vec![(1200.0 + TAPER, 2, 3)]);
     }
 
     #[test]

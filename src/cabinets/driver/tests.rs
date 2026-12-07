@@ -245,3 +245,41 @@ fn a_cone_knocks() {
     let heard = sounds(&mut app);
     assert!(heard.contains(&Sfx::ConeKnock), "{heard:?}");
 }
+
+#[test]
+fn the_kestrel_leans_with_its_sideways_speed() {
+    use super::kestrel::lean_frame;
+    let top = Tuning::default().driver.kestrel.steer_speed;
+    assert_eq!(lean_frame(0.0, top), 2);
+    assert_eq!(lean_frame(-top, top), 0);
+    assert_eq!(lean_frame(top / 2.0, top), 3);
+    assert_eq!(lean_frame(top * 3.0, top), 4);
+}
+
+#[test]
+fn every_sprite_the_road_draws_exists() {
+    for name in [
+        "c2_salt",
+        "c2_verge_night",
+        "c2_asphalt",
+        "c2_sand",
+        "c2_bridge_drop",
+        "c2_rail",
+        "c2_bridge_edge",
+        "c2_lane_dash",
+        "c2_gantry_beam",
+        "c2_finish_banner",
+        "c2_gantry_post",
+        "c2_relay_lamp",
+        "c2_cone",
+        "c2_chevron_board",
+        "c2_rail_nose",
+        "c2_fork_sign",
+        "c2_kestrel",
+    ] {
+        assert!(
+            crate::sprites::sprite_pixels(name, CABINET).is_some(),
+            "{name}"
+        );
+    }
+}

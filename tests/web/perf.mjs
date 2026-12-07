@@ -132,7 +132,10 @@ const summarize = (frames) => {
 const results = [];
 try {
   const loadStart = Date.now();
-  await page.goto(`${base}?debug&invincible&autopilot&time_scale=${SCALE}`);
+  // PERF_QUERY adds to the URL's query, for example `driver` to measure
+  // HEADLONG's driver before it replaces the thrust flier (#206).
+  const extra = process.env.PERF_QUERY ? `&${process.env.PERF_QUERY}` : "";
+  await page.goto(`${base}?debug&invincible&autopilot&time_scale=${SCALE}${extra}`);
   await page.waitForSelector("#loading", { state: "detached", timeout: 60_000 });
   console.log(`Load: ${((Date.now() - loadStart) / 1000).toFixed(1)} s from navigation to the title screen (local server, cold cache)`);
   await page.click("#game");

@@ -12,7 +12,7 @@ use crate::input::{Button, Controls};
 use crate::kit::collision::{Hitbox, Layer};
 use crate::kit::combat::hero_invincible;
 use crate::kit::{HeroStruck, HitStop, Invulnerable, Shield, StageRestarted, StageRun};
-use crate::sprites::palette::{ACCENT, BRIGHT, PALETTES, WARM};
+use crate::sprites::Sprites;
 use crate::tuning::Tuning;
 
 /// The Kestrel, and its driving state.
@@ -32,9 +32,15 @@ pub fn wants_from(controls: &Controls) -> Wants {
     }
 }
 
-pub(super) fn spawn_kestrel(commands: &mut Commands, tuning: &Tuning, car: Car) {
+/// `c2_kestrel`'s frame for a sideways speed: frame 2 is straight, and it
+/// leans up to two steps either way (frames 0–4).
+pub fn lean_frame(vx: f32, steer_speed: f32) -> usize {
+    let lean = (vx / steer_speed.max(1.0) * 2.0).round().clamp(-2.0, 2.0);
+    (2.0 + lean) as usize
+}
+
+pub(super) fn spawn_kestrel(commands: &mut Commands, tuning: &Tuning, sprites: &Sprites, car: Car) {
     let t = &tuning.driver;
-    let colour = |role| PALETTES[CABINET].color(role);
     let (w, h) = t.kestrel.hitbox;
     commands.spawn((
         (Kestrel(car), crate::kit::Hero, Layer::Hero),
@@ -49,19 +55,7 @@ pub(super) fn spawn_kestrel(commands: &mut Commands, tuning: &Tuning, car: Car) 
         },
         HitStop(t.kestrel.hit_stop_seconds),
         DespawnOnExit(Screen::Playing),
-        // Flat colours until the art lands: a Foam body, an Orchid stripe
-        // and Ember tail lights.
-        children![
-            Sprite::from_color(colour(BRIGHT), Vec2::new(12.0, 20.0)),
-            (
-                Sprite::from_color(colour(ACCENT), Vec2::new(4.0, 20.0)),
-                Transform::from_xyz(0.0, 0.0, 0.1),
-            ),
-            (
-                Sprite::from_color(colour(WARM), Vec2::new(10.0, 2.0)),
-                Transform::from_xyz(0.0, -9.0, 0.1),
-            ),
-        ],
+        sprites.frame("c2_kestrel", CABINET, 2),
     ));
 }
 
@@ -75,12 +69,12 @@ pub(super) fn drive(
     road: Res<Road>,
     mut camera: ResMut<RoadCamera>,
     mut stage: ResMut<StageRun>,
-    mut kestrel: Single<(&mut Kestrel, &mut Transform, &mut Touching)>,
+    mut kestrel: Single<(&mut Kestrel, &mut Transform, &mut Touching, &mut Sprite)>,
     mut struck: MessageWriter<HeroStruck>,
     mut cleared: MessageWriter<StageCleared>,
 ) {
     let t = &tuning.driver;
-    let (kestrel, transform, touching) = &mut *kestrel;
+    let (kestrel, transform, touching, sprite) = &mut *kestrel;
     let car = &mut kestrel.0;
     let touch = car.step(wants_from(&controls), &road, t, time.delta_secs());
     touching.0 = touch;
@@ -93,6 +87,9 @@ pub(super) fn drive(
     }
     transform.translation.x = car.x;
     transform.translation.y = car.screen_y;
+    if let Some(atlas) = sprite.texture_atlas.as_mut() {
+        atlas.index = lean_frame(car.vx, t.kestrel.steer_speed);
+    }
     *camera = RoadCamera {
         distance: car.distance,
         screen_y: car.screen_y,

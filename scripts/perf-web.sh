@@ -10,6 +10,7 @@
 #                                       full-size window at the 60 Hz cap, so
 #                                       software rendering is part of the cost
 #   SMOKE_SKIP_BUILD=1 scripts/perf-web.sh   use the existing dist/ as is
+#   PERF_QUERY=driver scripts/perf-web.sh 2  add to the game's URL query
 #
 # Software rendering on a shared machine makes absolute numbers pessimistic and
 # noisy (check `uptime` first). Compare runs on the same machine, close in time.
