@@ -119,3 +119,39 @@ Practice has cleared nothing), the rest dark. The headline,
 the panel and the Stage number slide in over about half a second (real
 time) and settle on whole pixels. All its text has a 1-pixel drop shadow
 (`PixelText::shadowed`).
+
+## The frame screens (#201)
+
+The screens around the play share one **arcade backdrop**
+(`src/presentation/arcade.rs`): a dithered night sky with twinkling stars
+over a neon grid floor that runs toward the player, edged along the bottom
+by a 12-pixel plain strip, like a cabinet's control panel, where the small
+print sits. It's a single opaque full-canvas sprite, generated at the
+canvas's resolution; a moving floor is 8 frames looped by a
+`SpriteAnimation`, so it costs one draw. It's not used during play, so
+the Stages' frame times are untouched.
+
+- **Title:** the cyan floor under a violet sky. The four Cabinet marquees
+  stand on the horizon. A `HI-SCORE` line across the top shows the best
+  entry, and the footer holds the version, `FREE PLAY` and `V: CRT`. The
+  marquee and logo moved down a few pixels to make room.
+- **High Score Table:** a lit marquee sign in the logo's hot pink with
+  `RANK / NAME / SCORE` columns, ordinals (`1ST`...`10TH`), dotted leaders
+  and gold, silver and bronze for the top three. The rows slide in from
+  the right one after another each time the table shows. The score just
+  entered cycles through the Cabinets' accents the first time the table
+  shows after name entry (`NewEntry`).
+- **Name entry:** the title's floor. `NEW HIGH SCORE!` cycles colours, and
+  the rank the score takes is shown (`9TH PLACE`). Each initial has its own
+  box, and the one being set is boxed in gold with bobbing arrows above and
+  below. The controls are unchanged.
+- **Game Over:** the floor stops and turns red: the machine has been
+  switched off. `GAME OVER` drops in letter by letter with a small bounce,
+  landing before input is taken. Under `FINAL SCORE` stand the four Cabinet
+  marquees: lit with their points if the Run reached them, dark
+  (`MarqueeLights::dark`) with `---` if not. Practice shows only its own
+  Cabinet. `PRESS A` appears once the screen takes input.
+- **Pause overlay:** the Stage dims, and a lit marquee panel in the
+  Cabinet's accent holds `PAUSED`, the Cabinet and Stage
+  (`STATIC TIDE  STAGE 1-2`, or `PRACTICE`), the menu and, in a Run, the
+  warning in red. The marquee flickers on when the panel opens.
