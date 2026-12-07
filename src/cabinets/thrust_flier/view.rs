@@ -2,9 +2,9 @@
 //!
 //! The cavern is drawn under one root, [`CavernView`], placed so that its
 //! children's local positions are cavern space; moving the root moves the
-//! whole cavern with the camera. Rock uses the `c2_rock` tiles when the
-//! sprite exists (one frame per air-neighbour mask: N=1 E=2 S=4 W=8) and
-//! plain Clay blocks otherwise; Pads likewise use `c2_pad` / `c2_pad_exit`
+//! whole cavern with the camera. Rock is baked into a few big images from
+//! the `c2_rock` tiles, shaded deeper away from the air ([`rock_art`]);
+//! Pads likewise use `c2_pad` / `c2_pad_exit`
 //! when they exist. The Stage's far rock (its `far` sprite) sits behind
 //! the open air under the same root, scrolling at half the camera's speed
 //! ([`FarRock`]).
@@ -14,9 +14,9 @@ use bevy::prelude::*;
 use super::cavern::{
     COLS, Cavern, CavernCamera, PAD_TILES, PLAY_CENTER_Y, PLAY_HALF_H, TILE, Tile,
 };
-use super::palette::{CLAY, DUSK, EMBER, FOAM, ORCHID, STEEL};
+use super::palette::{DUSK, EMBER, FOAM, ORCHID, STEEL};
 use super::wren::{Pilot, Wren, WrenEngine};
-use super::{CABINET, tuning::ThrustFlierTuning};
+use super::{CABINET, rock_art, tuning::ThrustFlierTuning};
 use crate::display::{HALF_H, HALF_W};
 use crate::flow::Screen;
 use crate::sprites::{SpriteAnimation, Sprites};
@@ -111,8 +111,13 @@ impl FarRock {
 #[derive(Component)]
 pub struct PadPiece(pub usize);
 
-pub(super) fn spawn_cavern(commands: &mut Commands, sprites: &Sprites, cavern: &Cavern) {
-    let root = spawn_cavern_scene(commands, sprites, cavern, Screen::Playing);
+pub(super) fn spawn_cavern(
+    commands: &mut Commands,
+    sprites: &Sprites,
+    images: &mut Assets<Image>,
+    cavern: &Cavern,
+) {
+    let root = spawn_cavern_scene(commands, sprites, images, cavern, Screen::Playing);
     commands.entity(root).insert(CavernView);
 }
 
@@ -123,50 +128,10 @@ pub(super) fn spawn_cavern(commands: &mut Commands, sprites: &Sprites, cavern: &
 pub fn spawn_cavern_scene(
     commands: &mut Commands,
     sprites: &Sprites,
+    images: &mut Assets<Image>,
     cavern: &Cavern,
     screen: Screen,
 ) -> Entity {
-    let rock_tiles = sprites.frame_count("c2_rock") >= 16;
-    let mut children: Vec<(Sprite, Transform)> = Vec::new();
-    let air = |c: i32, r: i32| !cavern.tile(c, r).solid();
-    for r in 0..cavern.rows() as i32 {
-        let mut run_start: Option<i32> = None;
-        let flush = |start: i32, end: i32, children: &mut Vec<(Sprite, Transform)>| {
-            let corner = cavern.corner(start as f32, r as f32);
-            let w = (end - start) as f32 * TILE;
-            children.push((
-                Sprite::from_color(CLAY, Vec2::new(w, TILE)),
-                Transform::from_xyz(corner.x + w / 2.0, corner.y - TILE / 2.0, 1.0),
-            ));
-        };
-        for c in 0..=COLS as i32 {
-            let rock = c < COLS as i32 && cavern.tile(c, r) == Tile::Rock;
-            let mask = if rock {
-                (air(c, r - 1) as usize)
-                    | (air(c + 1, r) as usize) << 1
-                    | (air(c, r + 1) as usize) << 2
-                    | (air(c - 1, r) as usize) << 3
-            } else {
-                0
-            };
-            // Edge tiles get their own sprite; inner rock joins a run.
-            let inner = rock && (mask == 0 || !rock_tiles);
-            if inner {
-                run_start.get_or_insert(c);
-                continue;
-            }
-            if let Some(start) = run_start.take() {
-                flush(start, c, &mut children);
-            }
-            if rock {
-                let corner = cavern.corner(c as f32, r as f32);
-                children.push((
-                    sprites.frame("c2_rock", CABINET, mask),
-                    Transform::from_xyz(corner.x + TILE / 2.0, corner.y - TILE / 2.0, 1.0),
-                ));
-            }
-        }
-    }
     let root = commands
         .spawn((
             Transform::default(),
@@ -174,8 +139,20 @@ pub fn spawn_cavern_scene(
             DespawnOnExit(screen),
         ))
         .id();
-    for child in children {
-        commands.spawn((child, ChildOf(root)));
+    let rock = rock_art::bake(
+        cavern,
+        crate::sprites::sprite_pixels("c2_rock", CABINET).as_ref(),
+    );
+    for start in (0..cavern.rows()).step_by(rock_art::CHUNK_ROWS) {
+        let rows = start..(start + rock_art::CHUNK_ROWS).min(cavern.rows());
+        let (size, rgba) = rock.chunk(rows);
+        let corner = cavern.corner(0.0, start as f32);
+        let half = size.as_vec2() / 2.0;
+        commands.spawn((
+            Sprite::from_image(images.add(crate::sprites::pixel_image(size, rgba))),
+            Transform::from_xyz(corner.x + half.x, corner.y - half.y, 1.0),
+            ChildOf(root),
+        ));
     }
     spawn_far_rock(commands, sprites, cavern, root);
 

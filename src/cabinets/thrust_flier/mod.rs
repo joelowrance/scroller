@@ -43,6 +43,7 @@ pub mod flight;
 pub mod miners;
 pub mod palette;
 pub mod power_ups;
+mod rock_art;
 #[cfg(test)]
 mod stage_checks;
 pub mod tuning;
@@ -162,6 +163,7 @@ fn spawn_stage(
     tuning: Res<Tuning>,
     session: Res<Session>,
     sprites: Res<Sprites>,
+    mut images: ResMut<Assets<Image>>,
     cavern_override: Option<Res<CavernOverride>>,
     mut spawns: MessageWriter<SpawnRequested>,
 ) {
@@ -173,7 +175,7 @@ fn spawn_stage(
     commands.insert_resource(StageRun::new(timeline(&cavern)));
     commands.insert_resource(DrivenScroll(0.0));
     commands.insert_resource(WrenEngine(engine));
-    view::spawn_cavern(&mut commands, &sprites, &cavern);
+    view::spawn_cavern(&mut commands, &sprites, &mut images, &cavern);
     view::spawn_gauge(&mut commands);
     wren::spawn_wren(&mut commands, &sprites, &cavern, &tuning, engine);
     request_spawns(&cavern, camera, &mut spawns);

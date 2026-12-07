@@ -73,6 +73,7 @@ fn build_app_in(tuning: Tuning, session: Session, step: f32, cavern: Option<Cave
         .insert_resource(session)
         .init_resource::<Paused>()
         .init_resource::<Sprites>()
+        .init_resource::<Assets<Image>>()
         .init_resource::<Controls>()
         .init_resource::<ButtonInput<KeyCode>>()
         .init_resource::<Log>()

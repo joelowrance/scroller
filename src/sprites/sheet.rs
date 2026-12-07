@@ -108,7 +108,6 @@ impl SheetPixels {
     }
 
     /// The RGBA value at a pixel within a frame.
-    #[cfg(test)]
     pub fn pixel(&self, frame: u32, x: u32, y: u32) -> [u8; 4] {
         let stride = self.size().x;
         let i = ((y * stride + frame * self.frame_size.x + x) * 4) as usize;
@@ -391,7 +390,7 @@ mod tests {
         use super::super::palette::{DANGER, EXTRA};
         // (name, width, height, frames, is rock, is the Static)
         let art = [
-            ("c2_rock", 8, 8, 16, true, false),
+            ("c2_rock", 8, 8, 48, true, false),
             ("c2_pad", 32, 8, 3, false, false),
             ("c2_pad_exit", 32, 8, 3, false, false),
             ("c2_pad_light", 3, 5, 2, false, false),

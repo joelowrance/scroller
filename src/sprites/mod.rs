@@ -23,7 +23,8 @@ pub mod palette;
 mod sheet;
 
 use palette::PALETTES;
-use sheet::{Baked, SOURCES, SheetPixels};
+pub use sheet::SheetPixels;
+use sheet::{Baked, SOURCES};
 
 /// Textures and atlas layout for one sprite.
 struct SheetHandles {
@@ -114,6 +115,29 @@ pub fn sprite_text(name: &str) -> Option<&'static str> {
 #[cfg(test)]
 pub fn is_background(name: &str) -> bool {
     sprite_text(name).is_some_and(|t| t.lines().any(|l| l.trim_end() == sheet::BACKGROUND_MARK))
+}
+
+/// A sprite's frames as RGBA pixels in a Cabinet's palette, side by side,
+/// for art baked into a bigger image at spawn (UPDRAFT's rock). A PNG
+/// override comes back as it is. `None` if the sprite is unknown or broken.
+pub fn sprite_pixels(name: &str, cabinet: usize) -> Option<SheetPixels> {
+    let source = SOURCES.iter().find(|s| s.name == name)?;
+    match sheet::build(source, &PALETTES).ok()? {
+        Baked::PerPalette(mut sheets) => {
+            let i = cabinet.min(sheets.len() - 1);
+            Some(sheets.swap_remove(i))
+        }
+        Baked::Override(sheet) => Some(sheet),
+    }
+}
+
+/// An image of RGBA pixels (one frame), drawn crisp like every sprite.
+pub fn pixel_image(size: UVec2, rgba: Vec<u8>) -> Image {
+    to_image(&SheetPixels {
+        frame_size: size,
+        frames: 1,
+        rgba,
+    })
 }
 
 fn to_image(sheet: &SheetPixels) -> Image {
