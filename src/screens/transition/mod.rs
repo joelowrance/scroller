@@ -89,6 +89,18 @@ fn noise(i: u32, salt: u32) -> f32 {
     (x & 0xFFFF) as f32 / 65535.0
 }
 
+/// The debug speed for a Transition (`transition_time_scale`, needs
+/// `debug_keys`), so its beats can be watched or screenshot slowly.
+fn slow_down(tuning: Res<crate::tuning::Tuning>, mut time: ResMut<Time<Virtual>>) {
+    if tuning.debug_keys {
+        time.set_relative_speed(tuning.transition_time_scale.clamp(0.02, 20.0));
+    }
+}
+
+fn normal_speed(mut time: ResMut<Time<Virtual>>) {
+    time.set_relative_speed(1.0);
+}
+
 pub struct TransitionPlugin;
 
 impl Plugin for TransitionPlugin {
@@ -97,7 +109,9 @@ impl Plugin for TransitionPlugin {
             bank_up::BankUpPlugin,
             eject::EjectPlugin,
             climb::ClimbPlugin,
-        ));
+        ))
+        .add_systems(OnEnter(crate::flow::Screen::CabinetTransition), slow_down)
+        .add_systems(OnExit(crate::flow::Screen::CabinetTransition), normal_speed);
     }
 }
 

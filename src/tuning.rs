@@ -40,6 +40,9 @@ pub struct Tuning {
     pub invincible_hero: bool,
     /// Debug aid (needs `debug_keys`): game speed multiplier during a Stage.
     pub time_scale: f32,
+    /// Debug aid (needs `debug_keys`): game speed multiplier during a Cabinet
+    /// Transition, so it can be watched or screenshot slowly.
+    pub transition_time_scale: f32,
     pub kit: KitTuning,
     pub presentation: PresentationTuning,
     pub placeholder: PlaceholderTuning,
@@ -188,6 +191,7 @@ impl Default for Tuning {
             debug_keys: false,
             invincible_hero: false,
             time_scale: 1.0,
+            transition_time_scale: 1.0,
             kit: KitTuning::default(),
             presentation: PresentationTuning::default(),
             placeholder: PlaceholderTuning::default(),
@@ -275,6 +279,11 @@ impl Tuning {
                 "time_scale" => {
                     if let Ok(scale) = value.parse() {
                         self.time_scale = scale;
+                    }
+                }
+                "transition_time_scale" => {
+                    if let Ok(scale) = value.parse() {
+                        self.transition_time_scale = scale;
                     }
                 }
                 _ => {}
@@ -395,10 +404,11 @@ mod tests {
     fn url_query_sets_debug_aids() {
         let mut t = Tuning::default();
         assert!(!t.debug_keys, "debug keys are off unless asked for");
-        t.apply_query("?debug&invincible&time_scale=8&other=1");
+        t.apply_query("?debug&invincible&time_scale=8&transition_time_scale=0.1&other=1");
         assert!(t.debug_keys);
         assert!(t.invincible_hero);
         assert_eq!(t.time_scale, 8.0);
+        assert_eq!(t.transition_time_scale, 0.1);
         t.apply_query("invincible=0&time_scale=oops");
         assert!(!t.invincible_hero);
         assert_eq!(t.time_scale, 8.0);
