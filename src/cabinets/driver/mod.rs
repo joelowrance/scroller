@@ -9,6 +9,7 @@
 //! - `drive.rs`: how the Kestrel drives (no Bevy).
 //! - `kestrel.rs`: the Kestrel in play: controls, crashes, the finish.
 //! - `view.rs`: drawing the road (flat colours until the art lands).
+//! - `sound.rs`: the Kestrel's engine and driving sounds.
 //!
 //! **Placing things on the road.** Anything that sits on or drives along
 //! the road carries a [`RoadPos`]: its distance along the road and its
@@ -34,6 +35,7 @@ use crate::tuning::Tuning;
 pub mod drive;
 pub mod kestrel;
 pub mod road;
+pub mod sound;
 pub mod tuning;
 pub mod view;
 
@@ -166,6 +168,9 @@ impl Plugin for DriverPlugin {
                 view::knock_cones
                     .after(kestrel::drive)
                     .before(view::place_on_road),
+                sound::kestrel_sounds
+                    .after(view::knock_cones)
+                    .after(kestrel::after_restart),
             )
                 .run_if(cabinet_is(CABINET))
                 .run_if(driver_on)

@@ -183,3 +183,65 @@ fn the_driver_switch_reads_the_url() {
     t.apply_query("?debug&driver");
     assert!(t.driver.enabled);
 }
+
+/// Every sound sent since the last [`sounds`] call.
+#[derive(Resource, Default)]
+struct Heard(Vec<crate::audio::Sfx>);
+
+fn listen(app: &mut App) {
+    app.init_resource::<Heard>().add_systems(
+        Last,
+        |mut heard: ResMut<Heard>, mut sfx: MessageReader<crate::audio::PlaySfx>| {
+            heard.0.extend(sfx.read().map(|s| s.0));
+        },
+    );
+}
+
+fn sounds(app: &mut App) -> Vec<crate::audio::Sfx> {
+    std::mem::take(&mut app.world_mut().resource_mut::<Heard>().0)
+}
+
+#[test]
+fn the_engine_runs_and_climbs_with_the_gas() {
+    use crate::audio::Sfx;
+    let mut app = app_on(None);
+    listen(&mut app);
+    seconds(&mut app, 1.0);
+    let cruising = sounds(&mut app);
+    assert!(cruising.contains(&Sfx::Motor3), "{cruising:?}");
+    press(&mut app, &[Button::A]);
+    seconds(&mut app, 3.0);
+    sounds(&mut app);
+    seconds(&mut app, 0.5);
+    let flat_out = sounds(&mut app);
+    assert!(flat_out.contains(&Sfx::Motor6), "{flat_out:?}");
+    assert!(!flat_out.contains(&Sfx::Motor3), "{flat_out:?}");
+}
+
+#[test]
+fn a_rail_scrapes_and_a_relay_chimes() {
+    use crate::audio::Sfx;
+    let road =
+        short_road("(finish: 3000.0, relays: [300.0], sections: [(length: 3000.0, lanes: 2)])");
+    let mut app = app_on(Some(road));
+    listen(&mut app);
+    press(&mut app, &[Button::Left]);
+    seconds(&mut app, 2.5);
+    let heard = sounds(&mut app);
+    assert!(heard.contains(&Sfx::RailScrape), "{heard:?}");
+    assert!(heard.contains(&Sfx::RelayChime), "{heard:?}");
+}
+
+#[test]
+fn a_cone_knocks() {
+    use crate::audio::Sfx;
+    // The Kestrel starts in the middle lane, which roadworks close.
+    let road = short_road(
+        "(finish: 3000.0, sections: [(length: 200.0, lanes: 3), (length: 3000.0, lanes: 3, kind: Roadworks(lane: 1))])",
+    );
+    let mut app = app_on(Some(road));
+    listen(&mut app);
+    seconds(&mut app, 4.0);
+    let heard = sounds(&mut app);
+    assert!(heard.contains(&Sfx::ConeKnock), "{heard:?}");
+}
