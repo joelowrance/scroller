@@ -14,6 +14,7 @@ use crate::run::Session;
 mod bank_up;
 mod climb;
 mod eject;
+mod fx;
 
 /// Whether the Transition starting now is the 1 → 2 one.
 /// `session.cabinet` is already the incoming Cabinet.
@@ -110,8 +111,16 @@ impl Plugin for TransitionPlugin {
             eject::EjectPlugin,
             climb::ClimbPlugin,
         ))
+        .init_resource::<fx::Trauma>()
         .add_systems(OnEnter(crate::flow::Screen::CabinetTransition), slow_down)
-        .add_systems(OnExit(crate::flow::Screen::CabinetTransition), normal_speed);
+        .add_systems(
+            Update,
+            (fx::run, fx::shake).run_if(in_state(crate::flow::Screen::CabinetTransition)),
+        )
+        .add_systems(
+            OnExit(crate::flow::Screen::CabinetTransition),
+            (normal_speed, fx::settle),
+        );
     }
 }
 

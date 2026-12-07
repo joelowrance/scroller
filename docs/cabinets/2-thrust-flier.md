@@ -40,7 +40,7 @@ mostly the cavern itself, and shooting is rare and costs fuel.
 - **2 → 3 (DESIGN.md: hit, eject, crash, parachute).** Also kept as
   written. Stage 2 ends when the Wren lands on the Exit Pad at the bottom of
   the Sink. A Static bolt hits it on the Pad, the Pad gives way, the Hero
-  ejects, and the Wren tumbles away to crash in the dark below. The Hero
+  ejects, and the Wren falls to crash on the shaft floor below. The Hero
   parachutes down the last of the shaft into the Underfield, so Cabinet 3
   starts on foot, underground (#136 owns what happens next).
 - **Stage 1 climbs, Stage 2 descends.** Climbing is a fight against gravity
@@ -508,12 +508,40 @@ thrust_flier: (
   1-1) with the code play uses, so each Transition starts and ends on a
   frame play could show. 1 → 2 brakes the Wren onto the Flue's Launch Pad.
   In 2 → 3, a bolt from the Sink's left wall hits the Wren on the Exit Pad,
-  the Pad drops away, the Wren tumbles out of sight, and the view follows
-  the parachuting Hero down while the Sink rises away and Field 1-1 rises
-  into place. The wreck flares as it comes into view, at the spot where
-  Field 1-1 always draws it (`tunneler::view::WRECK_CENTRE`), and the Hero
-  lands on the Field's entry. The old flak, cloud sea and cloud lid are
-  gone.
+  the Pad drops away, and the view follows the parachuting Hero down while
+  the Sink rises away and Field 1-1 rises into place. The Hero lands on the
+  Field's entry. The old flak, cloud sea and cloud lid are gone.
+- **Transition polish (#188).** Both Transitions were brought up to the
+  3 → 4 one's finish:
+  - 1 → 2: the shaft walls are a riveted panel over three rows of rock,
+    each darker than the last, then the wall's shadowed body. The rock is
+    part of the `shaft_wall` sprite (dithered into Slate) rather than tiles
+    of its own, because about 770 extra tile sprites made the Transition
+    measurably slower in the browser. The Flue's
+    far rock scrolls behind the streaks at about a third of the walls'
+    speed, faint in Cabinet 1's colours. As the cavern arrives the walls
+    slide apart off the screen instead of fading, because a fading wall
+    double-exposed over the cavern. Dust blows off the Launch Pad as the
+    Wren touches down.
+  - 2 → 3, beat by beat: the bolt (now the Spitter's crackling `c2_bolt`
+    with a short trail), a medium Blast on the Wren with a shake, the Hero
+    ejects, and then the Pad gives way. The Sink's floor breaks outward
+    from the Pad, and the Sink's walls run on down to the Field, so no
+    empty band shows between them. The Wren no longer drops out of sight.
+    It falls, tumbling and trailing smoke, onto the spot where Field 1-1
+    draws its wreck (`tunneler::view::WRECK_CENTRE`). It lands there with
+    the Field in view, 1 s into the drop, as a large Blast whose debris
+    falls back onto the shaft floor, with a big shake and smoke rising
+    from the wreck after. The Hero lands with a puff of dust either side,
+    and the canopy collapses by frames instead of being squashed.
+  - The Transitions' Blasts are scripted (`screens/transition/fx.rs`): the
+    same fireball frames, `fx_*` sprites and `blast` tuning as a Blast in
+    play, but every piece is placed from its own age. This keeps the
+    sequence on cue and repeatable, so tests can check it. The kit's
+    message-driven effects only run in play.
+  - Slow sheets: `scripts/transitions-web.sh` plays both Transitions at
+    `?transition_time_scale=0.05` (a debug aid, needs `?debug`) and lays
+    the stills out a quarter second apart.
 - **Originality.** Thrust-against-gravity flying, fuel and landing pads are
   genre conventions. Nothing here copies a specific game: no towed cargo on a
   line, no planets to pick from, no score multipliers on pads; the vents,

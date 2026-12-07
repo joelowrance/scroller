@@ -30,22 +30,4 @@ for _ in $(seq 50); do
   sleep 0.1
 done
 node tests/web/transitions.mjs "$url" "$out/stills"
-python3 - "$out" <<'PY'
-import sys
-from pathlib import Path
-from PIL import Image, ImageDraw
-
-out = Path(sys.argv[1])
-COLUMNS, W, H, LABEL = 6, 320, 240, 12
-for name in ["1to2", "2to3"]:
-    stills = sorted((out / "stills").glob(f"{name}-*.png"))
-    rows = (len(stills) + COLUMNS - 1) // COLUMNS
-    sheet = Image.new("RGB", (COLUMNS * W, rows * (H + LABEL)), (24, 24, 24))
-    draw = ImageDraw.Draw(sheet)
-    for i, path in enumerate(stills):
-        x, y = (i % COLUMNS) * W, (i // COLUMNS) * (H + LABEL)
-        sheet.paste(Image.open(path).convert("RGB").resize((W, H), Image.NEAREST), (x, y + LABEL))
-        draw.text((x + 2, y), f"{name}  t={int(path.stem.split('-')[1]) / 1000:.2f}s", fill=(255, 255, 0))
-    sheet.save(out / f"{name}.png")
-    print(out / f"{name}.png")
-PY
+python3 scripts/transitions-sheet.py "$out"

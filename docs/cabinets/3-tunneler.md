@@ -469,7 +469,8 @@ takes nothing shows the shared `fx_spark`.
   the last of the Sink's shaft and lands on foot underground. The landing
   is on Field 1-1's shaft floor (feet at y = 56, on the soil under its
   three `~` rows), with the wreck where Field 1-1 draws it, so Stage 1
-  opens without a cut. The caption reads "UNDERFIELD / CABINET 3
+  opens without a cut. The Wren crashes onto that spot during the drop,
+  with the Field in view (#188). The caption reads "UNDERFIELD / CABINET 3
   DIG-AND-TRAP TUNNELER".
 - **3 → 4:** opens with the Hero climbing out of a hole in the ground at
   the Spire's foot, then runs as now (walk to the wall, jump, pan up).

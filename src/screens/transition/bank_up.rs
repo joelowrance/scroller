@@ -6,7 +6,9 @@
 //!
 //! - [`GLIDE`]: the Wren eases from where Stage 1-2 left it to the cruise
 //!   spot, the shaft's walls close in from above and below, and speed streaks
-//!   fade in. STATIC TIDE's lit marquee over "CLEAR!" ([`CAPTION_1`]).
+//!   and the far rock behind them fade in. The walls are riveted panels over
+//!   rock that darkens away from the shaft; the far rock scrolls slower than
+//!   the walls. STATIC TIDE's lit marquee over "CLEAR!" ([`CAPTION_1`]).
 //! - [`BANK`]: the Wren pitches its nose up and settles again.
 //! - [`TURN`]: the scene turns 90°. Ceiling and floor become the shaft's side
 //!   walls, and the scroll runs downward.
@@ -14,9 +16,11 @@
 //!   Cabinet 2's, nose up.
 //! - [`ARRIVE`]: the streaks fade ([`STREAKS_OUT`]) and the shaft gives way
 //!   to Stage 1's cavern around its Launch Pad, drawn as play will show it,
-//!   while the backdrop turns to Dusk.
-//! - [`SETTLE`]: the Wren brakes, flame lit, and settles on the Launch Pad:
-//!   where play starts, so the Stage Card hands over without a jump.
+//!   while the backdrop turns to Dusk: the walls slide apart off the screen
+//!   as the cavern fades in between them.
+//! - [`SETTLE`]: the Wren brakes, flame lit, and settles on the Launch Pad,
+//!   kicking up dust: where play starts, so the Stage Card hands over
+//!   without a jump.
 //! - [`CAPTION_2`]: "UPDRAFT / CABINET 2  THRUST FLIER".
 //!
 //! Then Cabinet 2's Stage Card. A music sting, [`Song::BankUp`], runs under it.
@@ -29,6 +33,7 @@ use std::f32::consts::{FRAC_PI_2, PI};
 use bevy::color::Mix;
 use bevy::prelude::*;
 
+use super::fx;
 use super::{CLEARED, Span, into_cabinet_2, marquee, noise, subtitle};
 use crate::audio::{Song, TransitionMusic};
 use crate::cabinets::CABINETS;
@@ -52,6 +57,8 @@ pub(super) const RECOLOUR: Span = Span(2.2, 3.2);
 pub(super) const STREAKS_OUT: Span = Span(2.6, 3.4);
 pub(super) const ARRIVE: Span = Span(2.8, 3.8);
 pub(super) const SETTLE: Span = Span(3.0, 4.6);
+/// When the braking Wren is all but down on the Pad, and the dust flies.
+const TOUCHDOWN: f32 = SETTLE.0 + 0.8 * (SETTLE.1 - SETTLE.0);
 // Gone before the turning walls reach the caption, so its plate never
 // cuts into them.
 pub(super) const CAPTION_1: Span = Span(0.15, 1.6);
@@ -72,13 +79,25 @@ const CRUISE: Vec2 = Vec2::new(-80.0, 0.0);
 const WALL_Y: f32 = 92.0;
 /// How far the walls start further out before closing in.
 const WALL_CLOSE_IN: f32 = 48.0;
-/// How far the walls draw back as the cavern takes over.
-const WALL_FALL_AWAY: f32 = 60.0;
+/// How far the walls draw back as the cavern takes over: off the screen.
+const WALL_FALL_AWAY: f32 = 170.0;
 /// Thick enough to cover the screen corners while the scene turns.
 const WALL_DEPTH: f32 = 140.0;
-/// Size of one `shaft_wall` sprite.
-const BLOCK: Vec2 = Vec2::new(32.0, 12.0);
+/// Size of one `shaft_wall` sprite: the panel, and the rock behind it
+/// darkening away from the shaft.
+const BLOCK: Vec2 = Vec2::new(32.0, 36.0);
 const BLOCK_COUNT: usize = 16;
+/// The far rock: `c2_cave_far_a` tiles (160×120) filling the streak field,
+/// scrolling at this share of the walls' speed.
+const FAR: Vec2 = Vec2::new(160.0, 120.0);
+const FAR_COLS: usize = 3;
+const FAR_ROWS: usize = 4;
+const FAR_SPEED: f32 = 0.35;
+/// How strongly the far rock shows in Cabinet 1's colours (in Cabinet 2's,
+/// fully, as play draws it).
+const FAR_FAINT: f32 = 0.3;
+/// The far rock fades out as the cavern starts to show.
+const FAR_OUT: Span = Span(ARRIVE.0, ARRIVE.0 + 0.4);
 /// Streaks fill a square this far out from the centre, which covers the
 /// screen at every angle of the turn.
 const FIELD: f32 = 210.0;
@@ -113,11 +132,22 @@ pub(super) fn backdrop_at(t: f32) -> Color {
     CABINETS[0].backdrop.mix(&CABINETS[1].backdrop, arrived(t))
 }
 
-/// The shaft wall's plain body behind its sprite edge, in each Cabinet's
-/// colours: a darker Rust, then Plum.
+/// How far the wall body behind the rock rows is darkened toward the
+/// backdrop.
+const BODY_SHADE: f32 = 0.55;
+
+/// The shaft wall's plain body behind its rock, in each Cabinet's colours:
+/// the rock's own colour (Rust, then Clay) in shadow.
 fn wall_body_color(t: f32) -> Color {
-    let rust = one::RUST.mix(&one::NIGHT, 0.35);
-    rust.mix(&two::PLUM, smooth(RECOLOUR.at(t)))
+    let one = one::RUST.mix(&one::NIGHT, BODY_SHADE);
+    let two = two::CLAY.mix(&two::DUSK, BODY_SHADE);
+    one.mix(&two, smooth(RECOLOUR.at(t)))
+}
+
+/// How strongly the far rock shows at `t`.
+fn far_alpha(t: f32) -> f32 {
+    let strength = FAR_FAINT + (1.0 - FAR_FAINT) * smooth(RECOLOUR.at(t));
+    GLIDE.at(t * 2.0) * strength * (1.0 - smooth(FAR_OUT.at(t)))
 }
 
 /// Scene coordinates of a screen point once the scene has turned.
@@ -191,6 +221,11 @@ enum Part {
         side: f32,
         piece: WallPiece,
     },
+    /// A tile of the far rock in Cabinet `cabinet`'s palette.
+    Far {
+        cabinet: usize,
+        x: f32,
+    },
     Wren,
     /// Cabinet 2's flame under the Wren, lit while it brakes.
     Flame,
@@ -230,6 +265,29 @@ fn spawn(
         sprite
     };
 
+    // Dust blown off the Launch Pad as the Wren touches down, either side.
+    let feet = land - Vec2::Y * tuning.thrust_flier.wren.underside;
+    for (side, flip) in [(-1.0, true), (1.0, false)] {
+        for (n, dx) in [(0, 6.0), (1, 12.0)] {
+            let puff = fx::puff(
+                "c2_dust",
+                3,
+                feet + Vec2::new(dx * side, 2.0),
+                TOUCHDOWN + 0.06 * n as f32,
+                0.12,
+                Vec2::new(22.0 * side, 3.0),
+            );
+            fx::spawn(
+                &mut commands,
+                &sprites,
+                thrust_flier::CABINET,
+                None,
+                vec![puff],
+                flip,
+            );
+        }
+    }
+
     // The Flue under its cover, waiting for the shaft to give way.
     let cavern = thrust_flier::stage_cavern(0);
     let root = view::spawn_cavern_scene(
@@ -266,6 +324,21 @@ fn spawn(
                     hidden(sprites.frame("stripe", 0, layer)),
                     Transform::from_xyz(x, y, 1.0 + layer as f32 * 0.1),
                 ));
+            }
+            for cabinet in [0, 1] {
+                for col in 0..FAR_COLS {
+                    for row in 0..FAR_ROWS {
+                        let x = (col as f32 - 1.0) * FAR.x;
+                        let y = (row as f32 - 1.5) * FAR.y;
+                        let mut far = hidden(sprites.sprite("c2_cave_far_a", cabinet));
+                        far.flip_x = row % 2 == 1;
+                        scene.spawn((
+                            Part::Far { cabinet, x },
+                            far,
+                            Transform::from_xyz(x, y, 0.5 + cabinet as f32 * 0.01),
+                        ));
+                    }
+                }
             }
             for slot in 0..BLOCK_COUNT {
                 for side in [1.0, -1.0] {
@@ -376,7 +449,10 @@ fn update(
         sprite.color = backdrop_at(t).with_alpha(1.0 - arrived);
     }
 
-    let shaft_alpha = 1.0 - arrived;
+    // The far rock is behind the streaks: faint in Cabinet 1's colours, as
+    // strong as the Flue's own in Cabinet 2's, and quickly gone as the
+    // cavern arrives, so the two never show over each other for long.
+    let far_alpha = far_alpha(t);
     let streak_alpha = GLIDE.at(t * 2.0) * (1.0 - STREAKS_OUT.at(t));
     let recolour = smooth(RECOLOUR.at(t));
     let wall_y =
@@ -398,14 +474,36 @@ fn update(
             }
             Part::Wall { slot, side, piece } => {
                 let x = wrap(*slot as f32 * BLOCK.x - state.scroll, period / 2.0);
-                transform.translation.x = x.round();
-                let (depth, color) = match piece {
-                    WallPiece::Body => (BLOCK.y + WALL_DEPTH / 2.0, wall_body_color(t)),
-                    WallPiece::Edge(0) => (BLOCK.y / 2.0, Color::WHITE.with_alpha(1.0 - recolour)),
-                    WallPiece::Edge(_) => (BLOCK.y / 2.0, Color::WHITE.with_alpha(recolour)),
+                // Each Cabinet's art shows as the recolour reaches it.
+                let lit = |cabinet: usize| {
+                    if cabinet == 0 {
+                        1.0 - recolour
+                    } else {
+                        recolour
+                    }
                 };
+                let (depth, color) = match *piece {
+                    WallPiece::Body => (BLOCK.y + WALL_DEPTH / 2.0, wall_body_color(t)),
+                    WallPiece::Edge(cabinet) => {
+                        (BLOCK.y / 2.0, Color::WHITE.with_alpha(lit(cabinet)))
+                    }
+                };
+                transform.translation.x = x.round();
                 transform.translation.y = (*side * (wall_y + depth)).round();
-                sprite.color = color.with_alpha(color.alpha() * shaft_alpha);
+                // Opaque to the end: the walls slide off the screen rather
+                // than fade, so nothing ghosts over the cavern.
+                sprite.color = color;
+            }
+            Part::Far { cabinet, x } => {
+                let span = FAR.x * FAR_COLS as f32;
+                let at = wrap(*x - state.scroll * FAR_SPEED, span / 2.0);
+                transform.translation.x = at.round();
+                let lit = if *cabinet == 0 {
+                    1.0 - recolour
+                } else {
+                    recolour
+                };
+                sprite.color = Color::WHITE.with_alpha(lit * far_alpha);
             }
             Part::Wren => {
                 transform.translation.x = wren_at.x.round();
@@ -438,6 +536,19 @@ fn update(
     }
 }
 
+/// Hides the parts with nothing to show (the palette not showing yet, the
+/// faded far rock and streaks), so they cost nothing to draw: a sprite at
+/// zero alpha is still drawn.
+fn hide_clear(mut parts: Query<(&Sprite, &mut Visibility), With<Part>>) {
+    for (sprite, mut visibility) in &mut parts {
+        visibility.set_if_neq(if sprite.color.alpha() > 0.0 {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        });
+    }
+}
+
 pub(super) struct BankUpPlugin;
 
 impl Plugin for BankUpPlugin {
@@ -448,7 +559,8 @@ impl Plugin for BankUpPlugin {
         )
         .add_systems(
             Update,
-            update
+            (update, hide_clear)
+                .chain()
                 .run_if(in_state(Screen::CabinetTransition))
                 .run_if(resource_exists::<BankUp>),
         )
@@ -494,7 +606,10 @@ mod tests {
         );
         assert_eq!(backdrop_at(ARRIVE.1), CABINETS[1].backdrop);
         assert_eq!(backdrop_at(SECONDS), CABINETS[1].backdrop);
-        assert_eq!(wall_body_color(SECONDS), two::PLUM);
+        assert_eq!(
+            wall_body_color(SECONDS),
+            two::CLAY.mix(&two::DUSK, BODY_SHADE)
+        );
     }
 
     #[test]
@@ -529,6 +644,18 @@ mod tests {
         assert_eq!(feet, pad.top);
         assert!(pad.spans(land.x));
         assert!(land.y.abs() < HALF_H - 16.0, "{land}");
+    }
+
+    #[test]
+    fn the_far_rock_fades_in_faint_then_is_gone_before_the_cavern_shows_much() {
+        assert_eq!(far_alpha(0.0), 0.0, "the first frame is the Stage's last");
+        assert!((far_alpha(GLIDE.1) - FAR_FAINT).abs() < 1e-6);
+        assert!(
+            far_alpha(ARRIVE.0) > 0.6,
+            "mostly as strong as the Flue's by now"
+        );
+        assert_eq!(far_alpha(FAR_OUT.1), 0.0);
+        assert!(arrived(FAR_OUT.1) < 0.5);
     }
 
     #[test]
