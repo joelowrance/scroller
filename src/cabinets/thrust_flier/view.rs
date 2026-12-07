@@ -663,7 +663,7 @@ mod tests {
         let art = crate::sprites::sprite_pixels("c2_wind", CABINET).unwrap();
         let lit = |f: u32| (0..16).filter(|&y| art.pixel(f, 0, y)[3] > 0).count();
         assert_eq!(art.frames as usize, STREAK_FRAMES);
-        assert_eq!((lit(0), lit(4), lit(8), lit(12), lit(15)), (1, 3, 5, 3, 2));
+        assert_eq!((lit(0), lit(3), lit(8), lit(12), lit(15)), (1, 3, 6, 3, 1));
     }
 
     /// Every vent tile is under a streak, and no streak reaches out of its vent

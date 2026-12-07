@@ -1,9 +1,9 @@
 #! background
 # Cabinet 2 wind streak, 1x16, two vent tiles tall: a thin Steel dash rising
 # through them (the view turns it for a downdraft or a crosswind). Sixteen
-# frames, one per pixel of travel: it grows from a dot to a short dash, runs
-# as a full dash and breaks up near the top, so the next streak carries on
-# with no pop. The view steps the frames; nothing moves.
+# frames, one per pixel of travel: a dot (2 frames), a short dash (3), the
+# full 6 px dash (7), then breaking up off the top (4), so the next streak
+# carries on with no pop. The view steps the frames; nothing moves.
 # Format: see README.md in this folder.
 
 .
@@ -52,7 +52,24 @@
 .
 .
 .
+3
+3
+3
 .
+
+.
+.
+.
+.
+.
+.
+.
+.
+.
+.
+.
+3
+3
 3
 .
 .
@@ -67,23 +84,6 @@
 .
 .
 .
-.
-.
-3
-.
-.
-.
-
-.
-.
-.
-.
-.
-.
-.
-.
-.
-.
 3
 3
 3
@@ -98,12 +98,12 @@
 .
 .
 .
-.
-.
 3
 3
 3
-.
+3
+3
+3
 .
 .
 .
@@ -114,29 +114,12 @@
 .
 .
 .
-.
-.
 3
 3
 3
-.
-.
-.
-.
-.
-
-.
-.
-.
-.
-.
-.
-.
 3
 3
 3
-.
-.
 .
 .
 .
@@ -152,7 +135,7 @@
 3
 3
 3
-.
+3
 .
 .
 .
@@ -168,7 +151,7 @@
 3
 3
 3
-.
+3
 .
 .
 .
@@ -184,7 +167,7 @@
 3
 3
 3
-.
+3
 .
 .
 .
@@ -200,7 +183,7 @@
 3
 3
 3
-.
+3
 .
 .
 .
@@ -212,11 +195,11 @@
 
 .
 3
-.
 3
-.
 3
-.
+3
+3
+3
 .
 .
 .
@@ -264,6 +247,23 @@
 3
 .
 3
+.
+.
+.
+.
+.
+.
+.
+.
+.
+.
+.
+.
+.
+
+.
+3
+.
 .
 .
 .
