@@ -1,0 +1,13 @@
+# The board before roadworks, 12x8 (scripts/art/c2_road_scenery.py):
+# Steel, with Orchid chevrons pointing left on Dusk, on two Plum legs. Code
+# mirrors it for a merge to the right.
+# Format: see README.md in this folder.
+
+333333333333
+311141141143
+311411411413
+314114114113
+311411411413
+311141141143
+333333333333
+..2......2..

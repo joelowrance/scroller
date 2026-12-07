@@ -1,0 +1,31 @@
+# A roadworks cone, 6x6 (scripts/art/c2_road_scenery.py): Orchid with a
+# Foam band. Frame 0 stands; frames 1-3 tumble as it flies off.
+# Format: see README.md in this folder.
+
+..44..
+..55..
+.4444.
+.5555.
+144441
+.1111.
+
+......
+.4....
+.454..
+..4544
+...414
+....1.
+
+......
+.1441.
+455554
+.4444.
+......
+......
+
+....4.
+..454.
+4454..
+414...
+.1....
+......

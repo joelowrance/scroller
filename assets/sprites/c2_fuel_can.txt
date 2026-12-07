@@ -1,0 +1,25 @@
+# A fuel can, 8x10 (scripts/art/c2_road_scenery.py): Ember with a Steel cap,
+# outlined in Dusk. Frame 1 glints Foam.
+# Format: see README.md in this folder.
+
+..33....
+.3333...
+16666661
+16666661
+16611661
+16611661
+16666661
+16666661
+16666661
+.111111.
+
+..33....
+.3333...
+16566661
+16566661
+16611661
+16611661
+16666661
+16666661
+16666661
+.111111.

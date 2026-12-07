@@ -1,0 +1,32 @@
+# The Hero on foot from above, 4x6 (scripts/art/c2_road_cars.py), for the
+# 1 -> 2 Transition: an Orchid helmet, Foam shoulders, Steel legs. Frames 0-2
+# are a stride (play 0, 1, 0, 2); frame 3 crouches to get into the Kestrel.
+# Format: see README.md in this folder.
+
+.44.
+5445
+.55.
+.33.
+.3..
+..3.
+
+.44.
+5445
+.55.
+.33.
+..3.
+.3..
+
+.44.
+5445
+.55.
+.33.
+.33.
+.33.
+
+....
+.44.
+5445
+.55.
+.33.
+....

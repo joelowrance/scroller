@@ -1,0 +1,22 @@
+#! background
+# A bridge deck's girder outside its left rail, 4x16
+# (scripts/art/c2_road_scenery.py): Steel with Plum ribs, Dusk where it
+# drops away. Code mirrors it for the right. Tiles down.
+# Format: see README.md in this folder.
+
+1332
+1322
+1332
+1332
+1322
+1332
+1332
+1322
+1332
+1332
+1322
+1332
+1332
+1322
+1332
+1332

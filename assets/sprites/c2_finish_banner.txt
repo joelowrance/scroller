@@ -1,0 +1,12 @@
+# The finish gantry's banner, 8x8 (scripts/art/c2_road_scenery.py):
+# Foam-and-Dusk chequers between Steel edges. Tiles sideways.
+# Format: see README.md in this folder.
+
+33333333
+55115511
+55115511
+11551155
+11551155
+55115511
+55115511
+33333333

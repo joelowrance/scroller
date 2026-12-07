@@ -1,0 +1,24 @@
+# One 8x4 tile of an Arc across the road (scripts/art/c2_road_static.py),
+# tiled from pylon to pylon. Frames 0-2 live, a Foam core in Volt; frame 3
+# the faint dotted line while the pylons flicker.
+# Format: see README.md in this folder.
+
+7.......
+55775577
+77557755
+...7..7.
+
+..7..7..
+75577557
+57755775
+........
+
+.......7
+77557755
+55775577
+.7..7...
+
+........
+........
+7..7..7.
+........

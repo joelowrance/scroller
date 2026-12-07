@@ -1,0 +1,22 @@
+#! background
+# A rail along the road's left edge, 4x16 (scripts/art/c2_road_scenery.py):
+# a Steel bar with a post cap every 8 px and its Dusk shadow on the road
+# side. Code mirrors it for the right edge. Tiles down.
+# Format: see README.md in this folder.
+
+3331
+2331
+2331
+2331
+2331
+2331
+2331
+2331
+3331
+2331
+2331
+2331
+2331
+2331
+2331
+2331

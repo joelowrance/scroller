@@ -1,0 +1,22 @@
+# The Volt chevron that blinks at the bottom of the screen in a Hound's
+# lane, 12x8, pointing up (scripts/art/c2_road_static.py). Frame 0 bright,
+# frame 1 dim.
+# Format: see README.md in this folder.
+
+.....55.....
+....5775....
+...577775...
+..57755775..
+.5775..5775.
+5775....5775
+575......575
+.5........5.
+
+.....77.....
+....7..7....
+...7....7...
+..7..77..7..
+.7..7..7..7.
+7..7....7..7
+7.7......7.7
+.7........7.
