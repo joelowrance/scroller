@@ -1,6 +1,6 @@
-# Cabinet 2 Crusher body, 8x8: the piston's shaft behind its head, Clay with
-# Plum ribs. Tiles horizontally.
-# Format: see README.md in this folder.
+# Cabinet 2 Crusher body, 8x8: the piston's shaft behind its head, Clay
+# lit like the cavern rock, with Plum ribs. Tiles horizontally. Drawn by
+# scripts/art/c2_hazards.py. Format: see README.md in this folder.
 
 88888888
 88828882
@@ -8,5 +8,5 @@
 88828882
 88828882
 88828882
-88828882
+82828282
 22222222

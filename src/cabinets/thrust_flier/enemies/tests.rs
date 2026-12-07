@@ -502,3 +502,47 @@ fn a_spitter_breathes_pulses_its_warning_and_spits_and_a_drifter_wakes() {
     assert_eq!(drifter_frames(false), [0, 1]);
     assert_eq!(drifter_frames(true), [2, 3]);
 }
+
+/// The rock hazards' looks (#172): a Crusher's head strains while it sheds
+/// dust before moving and rests otherwise; the hazards stay Clay rock and
+/// the bolt crackles through four frames.
+#[test]
+fn a_crusher_head_strains_while_it_sheds_dust() {
+    use super::brain::CrusherLook;
+    use super::rock::head_frame;
+    assert_eq!(
+        head_frame(CrusherLook {
+            out: 0.0,
+            dust: false
+        }),
+        0
+    );
+    assert_eq!(
+        head_frame(CrusherLook {
+            out: 0.0,
+            dust: true
+        }),
+        1
+    );
+    assert_eq!(
+        head_frame(CrusherLook {
+            out: 1.0,
+            dust: true
+        }),
+        1
+    );
+    assert_eq!(
+        head_frame(CrusherLook {
+            out: 0.5,
+            dust: false
+        }),
+        0
+    );
+    let frames = |name| {
+        crate::sprites::sprite_pixels(name, super::CABINET)
+            .unwrap()
+            .frames
+    };
+    assert_eq!(frames("c2_crusher_head"), 2);
+    assert_eq!(frames("c2_bolt") as usize, super::CRACKLE_FRAMES.len());
+}

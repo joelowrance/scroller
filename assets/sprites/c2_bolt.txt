@@ -1,15 +1,27 @@
-# Cabinet 2 Spitter bolt, 5x5: a Volt spark with a Foam outline. Two frames:
-# it crackles.
+# Cabinet 2 Spitter bolt, 5x5: a Volt spark with a Foam outline and a hot
+# Foam core. Four frames: it crackles. Drawn by scripts/art/c2_hazards.py.
 # Format: see README.md in this folder.
 
 ..5..
 .575.
-57775
+57575
 .575.
 ..5..
 
 .5.5.
-57575
-.575.
-57575
+57.75
+.757.
+57.75
 .5.5.
+
+..5..
+.777.
+57575
+.777.
+..5..
+
+5...5
+.575.
+.757.
+.575.
+5...5

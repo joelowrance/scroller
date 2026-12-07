@@ -215,6 +215,12 @@ pub(in crate::cabinets::thrust_flier) fn dust(
     ));
 }
 
+/// A Crusher head's `c2_crusher_head` frame (#172): strained while it sheds
+/// dust before it moves, at rest otherwise.
+pub fn head_frame(look: CrusherLook) -> usize {
+    look.dust as usize
+}
+
 /// A small spread of directions for dust, picked by a counter so runs are
 /// the same every time.
 fn spread(n: u32) -> f32 {
@@ -230,7 +236,10 @@ pub(super) fn run_crushers(
     sprites: Res<Sprites>,
     camera: Res<CavernCamera>,
     mut crushers: Query<(&CavernPos, &mut Crusher)>,
-    mut pieces: Query<(&CrusherPiece, &mut CavernPos, &mut Visibility), Without<Crusher>>,
+    mut pieces: Query<
+        (&CrusherPiece, &mut CavernPos, &mut Visibility, &mut Sprite),
+        Without<Crusher>,
+    >,
     mut sfx: MessageWriter<PlaySfx>,
     mut puffs: Local<u32>,
 ) {
@@ -263,10 +272,18 @@ pub(super) fn run_crushers(
             );
         }
     }
-    for (piece, mut pos, mut vis) in &mut pieces {
+    for (piece, mut pos, mut vis, mut sprite) in &mut pieces {
         let Ok((_, c)) = crushers.get(piece.crusher) else {
             continue;
         };
+        if piece.back == 0 {
+            let frame = head_frame(c.look);
+            if let Some(atlas) = &mut sprite.texture_atlas
+                && atlas.index != frame
+            {
+                atlas.index = frame;
+            }
+        }
         let along = c.look.out * c.reach - piece.back as f32 * TILE;
         // A shaft tile still in the wall stays hidden there.
         let out = piece.back == 0 || along >= 0.0;
