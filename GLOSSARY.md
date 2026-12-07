@@ -14,7 +14,7 @@ The game's name, shown on the title logo, the window and the web page.
 _Avoid_: Scroller (that's the repository and crate)
 
 **Marquee name**:
-The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, UPDRAFT, UNDERFIELD and HIGHWIRE. The game shows it wherever it names a Cabinet.
+The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, UPDRAFT (being replaced by the top-down driver, proposed as HEADLONG, #206), UNDERFIELD and HIGHWIRE. The game shows it wherever it names a Cabinet.
 _Avoid_: Title, working name
 
 **Stage**:
@@ -54,7 +54,7 @@ Playing a single previously cleared Cabinet outside a Run; it never touches the 
 _Avoid_: Replay, free play, level select
 
 **Hero**:
-The single character the player controls through every Cabinet of a Run, whether piloting a ship or on foot.
+The single character the player controls through every Cabinet of a Run, whether piloting a ship, driving a car or on foot.
 _Avoid_: Player (that's the human), protagonist, character
 
 **Restart Point**:
@@ -62,12 +62,28 @@ A place within a Stage where the Hero reappears after losing a life (but not the
 _Avoid_: Checkpoint, respawn
 
 **Pad**:
-A landing platform in UPDRAFT, the only safe surface in its caverns; landing on one refuels the Wren and makes it the Restart Point. The Launch Pad starts a Stage and the Exit Pad ends it.
+A landing platform in UPDRAFT (retired with it, #206), the only safe surface in its caverns; landing on one refuels the Wren and makes it the Restart Point. The Launch Pad starts a Stage and the Exit Pad ends it.
 _Avoid_: Platform, base, helipad
 
 **Miner**:
-A person stranded on a Pad in UPDRAFT's caverns; landing on their Pad rescues them, for score.
+A person stranded on a Pad in UPDRAFT's caverns (retired with it, #206); landing on their Pad rescues them, for score.
 _Avoid_: Survivor, hostage, passenger
+
+**Relay**:
+A gantry over the road in the top-down driver (Cabinet 2); driving under one makes it the Restart Point.
+_Avoid_: Checkpoint, gate
+
+**Shave**:
+Passing a car or a Static hazard at speed with only a hair's gap in the top-down driver; it scores, builds a chain and charges Boost.
+_Avoid_: Near miss, close call
+
+**Boost**:
+The top-down driver's only attack: spending a cell makes the car Charged, a second of extra speed in which it smashes the Static it touches.
+_Avoid_: Nitro, turbo, weapon
+
+**Traffic**:
+The neutral cars on the top-down driver's road, slower than the Hero's car; never part of the Static.
+_Avoid_: Civilians, NPCs
 
 **Run**:
 One playthrough of the Cabinets, starting from the first.

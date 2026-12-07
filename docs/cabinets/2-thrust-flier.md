@@ -1,5 +1,9 @@
 # Cabinet 2: UPDRAFT (thrust-and-gravity flier)
 
+> **Being replaced.** The user rejected UPDRAFT (#206). Cabinet 2 becomes the
+> top-down driver in [2-driver.md](2-driver.md). This doc stays accurate for
+> the flier's code until #206 removes it, then moves to `retired/`.
+
 The design that issue #135 builds. It replaces the vertical shooter that
 used to be Cabinet 2 (the old design is kept in
 [retired/2-vertical-shooter.md](retired/2-vertical-shooter.md)). Terms are from

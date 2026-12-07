@@ -16,7 +16,7 @@ files.
 
 ## Premise
 
-> The Sink drops the Wren into the Underfield: the buried spoil under the
+> The Sink drops the Hero into the Underfield: the buried spoil under the
 > plain, where the Static dumps what it can't use. The spoil is shot
 > through with the Static's old service galleries, propped with timber, and
 > full of its dead cores, still holding charge. Each gallery is sealed by a
@@ -467,7 +467,10 @@ takes nothing shows the shared `fx_spark`.
 ## Transitions, Practice, Demo and Attract
 
 - **2 → 3:** as UPDRAFT's design (#137) has it: the Hero parachutes down
-  the last of the Sink's shaft and lands on foot underground. The landing
+  the last of the Sink's shaft and lands on foot underground. #206 replaces
+  UPDRAFT with the top-down driver: there the Hero is thrown from the car
+  and slides down the Sink's spoil slope instead, landing on the same spot,
+  and the wreck becomes the car's ([2-driver.md](2-driver.md), Premise). The landing
   is on Field 1-1's shaft floor (feet at y = 56, on the soil under its
   three `~` rows), with the wreck where Field 1-1 draws it, so Stage 1
   opens without a cut. The Wren crashes onto that spot during the drop,
