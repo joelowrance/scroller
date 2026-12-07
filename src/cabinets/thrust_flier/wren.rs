@@ -146,6 +146,7 @@ pub(super) fn spawn_wren(
             invulnerable_seconds: t.power_ups.shield_blink_seconds,
         },
         HitStop(t.wren.hit_stop_seconds),
+        super::sound::WrenSounds::default(),
         DespawnOnExit(Screen::Playing),
         children![
             (

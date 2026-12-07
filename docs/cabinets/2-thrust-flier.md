@@ -437,6 +437,22 @@ balance test recomputes the totals from the Stage files and tuning.
   crackle, Spitter glow and spit, Veil break, Crusher dust and slam, Shale
   rumble, Shield break, crash, Power-up chirps, the "STAGE CLEAR" sting, and
   the final hit (the 2 → 3 Transition's first sound).
+- **The Wren's own sounds** (#197, `thrust_flier/sound.rs`). Until #197,
+  the engine, turn tick, shot, refuel, low-fuel beep and vent hiss were
+  never sent. Each steady sound is a short burst on a beat while its
+  condition lasts, and the first burst goes at once:
+  - the engine every 0.1 s while thrusting (`EngineEmpty` on an empty tank)
+  - the refuel burble every 0.3 s while the tank fills on a Pad
+  - the low-fuel beep once a second in flight below `fuel.low`
+  - the hiss once a second in moving air
+
+  The turn tick sounds on each heading step in flight (not when a landing
+  sets the Wren upright), and the shot on each shot.
+- **The engine sits under the music.** Held, the engine measured
+  −18.2 dB RMS, louder than the Flue itself (−20.8 dB). It was trimmed to
+  −23.3 dB, refuelling to −23.0 dB and the empty engine to −24.3 dB. A
+  test now keeps every sound sent on a beat at least 2 dB under the
+  quietest Stage track (`repeated_sounds_sit_under_the_music`).
 
 ## Attract Mode demo and Practice
 
