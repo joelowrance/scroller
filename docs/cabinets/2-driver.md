@@ -541,7 +541,9 @@ flips the sprite for the other side.
 | `c2_hero_run` | 4×6 | the 1 → 2 run: stride 0, 1, 0, 2; 3 getting in |
 | `c2_hound` | 12×20 | 0–1 hunting, 2–3 crackle before a lunge |
 | `c2_hound_warning` | 12×8 | the chevron: 0 bright, 1 dim |
+| `c2_hound_wreck` | 12×20 | 0 overload, 1 splitting, 2 the burnt hulk (no Volt) |
 | `c2_sower` | 14×28 | 0–1 pulse, 2 dropping a Spark, 3 signalling left (mirrored for right) |
+| `c2_sower_wreck` | 14×28 | 0 overload, 1 splitting, 2 the burnt hulk (no Volt) |
 | `c2_spark` | 8×8 | 0–3 crackle, 4–5 fizzle |
 | `c2_arc_pylon` | 8×12 | 0 rest, 1 flicker (warning), 2 live |
 | `c2_arc_beam` | 8×4, tiles sideways | 0–2 live, 3 the warning's dotted line |
@@ -564,6 +566,7 @@ flips the sprite for the other side.
 | `c2_finish_banner` | 8×8, tiles sideways | the finish gantry's chequers |
 | `c2_fuel_can` | 8×10 | 0 plain, 1 glint |
 | `c2_boost_cell` | 8×8 | 4, a glint turning round it |
+| `c2_boost_pip` | 6×7 | the HUD's Boost cells: 0–4 empty to full by quarters, 5 full with a glint |
 | `c2_horizon` | 160×20, tiles sideways | the far ridges |
 | `c2_spire` | 24×48 | 0–2 small, nearer, near (Stage 2 grows it) |
 

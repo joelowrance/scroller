@@ -1,0 +1,53 @@
+# One Boost cell in the HUD, 6x7 (scripts/art/c2_road_scenery.py): a Steel
+# frame round a Dusk slot that fills with Orchid from the bottom. Frames 0-4
+# empty, a quarter, half, three quarters, full; frame 5 full with a Foam
+# glint, blinked with frame 4 when a cell fills.
+# Format: see README.md in this folder.
+
+.3333.
+311113
+311113
+311113
+311113
+311113
+.3333.
+
+.3333.
+311113
+311113
+311113
+311113
+344443
+.3333.
+
+.3333.
+311113
+311113
+311113
+344443
+344443
+.3333.
+
+.3333.
+311113
+311113
+344443
+344443
+344443
+.3333.
+
+.3333.
+344443
+344443
+344443
+344443
+344443
+.3333.
+
+.3333.
+354443
+354443
+344443
+344443
+344443
+.3333.
