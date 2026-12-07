@@ -24,8 +24,8 @@ await mkdir(out, { recursive: true });
 
 const PERF = Boolean(process.env.PERF);
 const SCALE = PERF ? 1 : Number(process.env.SCALE ?? 0.05);
-// Long enough for a 6 s Transition and the Stage Card's first frame.
-const GAME_SECONDS = 6.4;
+// Long enough for a 7.5 s Transition and the Stage Card's first frame.
+const GAME_SECONDS = 8.0;
 
 const errors = [];
 const browser = await chromium.launch({
@@ -91,7 +91,8 @@ const capture = async (name) => {
   }
 };
 
-const url = `${base}?debug&transition_time_scale=${SCALE}`;
+// QUERY adds flags to the URL, such as `&driver` for HEADLONG (#206).
+const url = `${base}?debug&transition_time_scale=${SCALE}${process.env.QUERY ?? ""}`;
 await page.goto(url);
 await page.waitForSelector("#loading", { state: "detached", timeout: 60_000 });
 await page.click("#game");
