@@ -3,7 +3,9 @@
 > **Retired by #136.** UNDERFIELD is now a dig-and-trap tunneler,
 > designed in [3-tunneler.md](../3-tunneler.md). This doc stays because
 > Cabinet 4 ([4-climber.md](../4-climber.md)) still inherits its on-foot
-> rules ("as in Cabinet 3"). Read it for those rules only.
+> rules ("as in Cabinet 3"). Read it for those rules only. Its own sprites
+> (the `c3_` cliffs, ridges, decks, gantries, enemies and the rest) were
+> removed in #196; the names below are history.
 
 The design that issues #19–#22 build. Terms are from [GLOSSARY.md](../../../GLOSSARY.md);
 the settled design is [DESIGN.md](../../DESIGN.md). The Cabinet 1 and 2 designs,
