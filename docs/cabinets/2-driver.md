@@ -259,14 +259,24 @@ A bump, a scrape or a cone breaks the Shave chain.
 | Fuel can | +35 | `can: 35.0` |
 | Speed on an empty tank | top and cruise speed both 90 px/s | `empty_speed: 90.0` |
 
-Each Stage has four cans. One lies on the open road, and the other three
-are placed with some risk: in a closing lane, on a fork's harder branch, or
-between Sparks. A Stage takes about 135 fuel at the reference speed. The
-starting tank and the open-road can give 95, so the player needs at least
-two of the three risky cans. Skipping them means a stretch at crawl speed.
-Taking all four leaves a margin of about one can. Cans are spaced so that
-one taken on a low tank isn't wasted against the 60 cap. Fuel burns with
-time, so driving fast also saves fuel.
+Each Stage has three cans, placed where the tank has room for all 35, so
+none is wasted against the 60 cap. Times are at the reference speed:
+
+| Time | Can | Tank before → after |
+|---|---|---|
+| 0:00 | start | 60 |
+| 0:40 | open road, no risk | 20 → 55 |
+| 1:15 | risky: between a Sower's Sparks | 20 → 55 |
+| 1:50 | risky: on the fork's harder branch (Stage 1) or in the gauntlet (Stage 2) | 20 → 55 |
+| 2:15 | finish | 30 left |
+
+- **Taking all three** finishes with about 30 to spare.
+- **Taking only the open-road can** runs dry at 1:35 and crawls from there.
+- **Missing one risky can** means a stretch at crawl speed. Missing the
+  1:15 can means crawling from 1:35 to the 1:50 can (15 s of road). Missing
+  the 1:50 can means crawling the last 5 s of road.
+
+Fuel burns with time, so driving fast also saves fuel.
 
 ## Shaves
 
@@ -415,12 +425,12 @@ and speed.
 
 | Time | Beat | What happens |
 |---|---|---|
-| 0:00 | Open road | Four lanes, light Runabouts and a fuel can. The player learns to steer, use the gas and Shave. |
+| 0:00 | Open road | Four lanes and light Runabouts. The player learns to steer, use the gas and Shave. |
 | 0:15 | Traffic | Haulers and Swervers thicken the road, and the first rail edges appear. **Relay** at 0:30. |
-| 0:35 | First Hound | One Hound on a wide, railed road with no traffic. It teaches the shove into the rail. Power-up **G**. |
-| 0:55 | Roadworks | Lanes close behind cones on gentle curves, with a fuel can in the closing lane. **Relay** at 0:55. |
-| 1:15 | Sower | A Sower ahead lays Sparks across a three-lane road with Runabouts. Overtake it, or shove it. Power-up **S**. **Relay** at 1:20. |
-| 1:35 | Fork | The left branch is narrow and railed, with a Boost cell, Power-up **C** and a fuel can. The right branch is wider, with traffic. **Relay** at 1:45. |
+| 0:35 | First Hound | One Hound on a wide, railed road with no traffic. It teaches the shove into the rail. Power-up **G**. Fuel can (0:40) on the open road. |
+| 0:55 | Roadworks | Lanes close behind cones on gentle curves. **Relay** at 0:55. |
+| 1:15 | Sower | A Sower ahead lays Sparks across a three-lane road with Runabouts. Overtake it, or shove it. A fuel can (1:15) between its Sparks. Power-up **S**. **Relay** at 1:20. |
+| 1:35 | Fork | The left branch is narrow and railed, with a Boost cell, Power-up **C** and a fuel can (1:50). The right branch is wider, with traffic. **Relay** at 1:45. |
 | 1:55 | The twist | A two-lane bridge with traffic and two Hounds. Then one Snarl across two of three lanes: Boost through it, or Shave past it. |
 | 2:15 | Finish | The finish gantry is the Stage clear. |
 
@@ -431,12 +441,12 @@ horizon. The road is narrower and curvier, and the Static is everywhere.
 
 | Time | Beat | What happens |
 |---|---|---|
-| 0:00 | Arcs | A calm three-lane road through one pair of Arcs, then a second pair with Runabouts. Fuel can. |
+| 0:00 | Arcs | A calm three-lane road through one pair of Arcs, then a second pair with Runabouts. |
 | 0:20 | Roots | Roots break the road in a staggered pattern on curves. A Boost cell sits between two of them. **Relay** at 0:20. |
-| 0:40 | Bridge | A long two-lane bridge with Arcs at both ends and a Hound pack (two) in the middle. Power-up **S**. **Relay** at 0:40. |
-| 1:05 | Sowers | Two Sowers, out of step, lay Sparks on a four-lane road with Swervers. A fuel can between the Sparks. **Relay** at 1:05. |
+| 0:40 | Bridge | A long two-lane bridge with Arcs at both ends and a Hound pack (two) in the middle. A fuel can (0:40) at the bridge's start, clear of the pack. Power-up **S**. **Relay** at 0:40. |
+| 1:05 | Sowers | Two Sowers, out of step, lay Sparks on a four-lane road with Swervers. A fuel can (1:15) between the Sparks. **Relay** at 1:05. |
 | 1:25 | Fork | The left branch goes through overgrown streets: Roots, a Snarl, a Boost cell and Power-up **C**. The right branch is a railed bypass with Haulers. **Relay** at 1:25. |
-| 1:45 | The gauntlet | Snarls staggered across three lanes, Arcs, and a Hound. Every Snarl leaves a lane open. Power-up **G**, a Boost cell and a fuel can. **Relay** at 1:45. |
+| 1:45 | The gauntlet | Snarls staggered across three lanes, Arcs, and a Hound. Every Snarl leaves a lane open. Power-up **G**, a Boost cell and a fuel can (1:50). **Relay** at 1:45. |
 | 2:05 | The lip | The road narrows to two lanes at the edge of the Sink. Light traffic. |
 | 2:15 | Finish | The finish gantry ends the Stage, and the 2 → 3 Transition starts. |
 
@@ -457,9 +467,11 @@ horizon. The road is narrower and curvier, and the Static is everywhere.
   (`driver.road.reference_speed: 185.0`).
 - Relays are at most 30 s apart at the reference speed, counting the start
   line as the first and the finish as the last.
-- Fuel: the starting tank plus every can covers the Stage at the reference
-  speed with at least 20 to spare. The starting tank plus the open-road can
-  alone does not cover it.
+- Fuel: the test drives the Stage at the reference speed, burning fuel
+  with the 60 cap and slowing to `empty_speed` when the tank is dry,
+  rather than summing the cans. Taking every can, the Stage must finish
+  with at least 20 to spare. Taking only the open-road can, the tank must
+  run dry before the finish.
 - No slope is steeper than `max_slope`, and every lane taper is at least
   160 px.
 - **There is always a way through without Boost.** At every point, at least
