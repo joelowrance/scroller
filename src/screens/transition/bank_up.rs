@@ -555,7 +555,9 @@ impl Plugin for BankUpPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             OnEnter(Screen::CabinetTransition),
-            spawn.run_if(into_cabinet_2),
+            spawn
+                .run_if(into_cabinet_2)
+                .run_if(crate::cabinets::driver::flier_on),
         )
         .add_systems(
             Update,

@@ -2,7 +2,9 @@
 //!
 //! Each of the three is its own unique sequence:
 //!
-//! - 1 → 2, the Wren banks upward and the view turns 90°: [`bank_up`].
+//! - 1 → 2, the Wren banks upward and the view turns 90°: [`bank_up`]. Into
+//!   the driver (#206), the Wren climbs out of the shaft, the view tilts to
+//!   overhead and the Hero takes the Kestrel: [`salt`].
 //! - 2 → 3, the Hero ejects and parachutes down to land on foot: [`eject`].
 //! - 3 → 4, the Hero reaches the tower and climbs; the view pans up: [`climb`].
 
@@ -15,6 +17,7 @@ mod bank_up;
 mod climb;
 mod eject;
 mod fx;
+mod salt;
 
 /// Whether the Transition starting now is the 1 → 2 one.
 /// `session.cabinet` is already the incoming Cabinet.
@@ -110,6 +113,7 @@ impl Plugin for TransitionPlugin {
             bank_up::BankUpPlugin,
             eject::EjectPlugin,
             climb::ClimbPlugin,
+            salt::SaltPlugin,
         ))
         .init_resource::<fx::Trauma>()
         .add_systems(OnEnter(crate::flow::Screen::CabinetTransition), slow_down)
@@ -156,7 +160,10 @@ mod tests {
 
     /// A Transition into Cabinet `to`, run until it hands over.
     fn run_transition(to: usize) -> App {
-        let tuning = Tuning::default();
+        run_transition_with(to, Tuning::default())
+    }
+
+    fn run_transition_with(to: usize, tuning: Tuning) -> App {
         let mut session = Session::new_run(&tuning);
         session.cabinet = to;
         let mut app = App::new();
@@ -201,6 +208,32 @@ mod tests {
             assert!(frames < 65, "still in the Transition after 6.5 s");
         }
         assert!(frames >= 54, "about 5.5 seconds, took {frames} frames");
+        assert_eq!(screen(&app), Screen::StageCard);
+        assert_eq!(
+            *app.world().resource::<CardReason>(),
+            CardReason::AfterTransition
+        );
+        assert_eq!(app.world().resource::<Backdrop>().0, CABINETS[1].backdrop);
+        let mut sprites = app.world_mut().query::<&Sprite>();
+        assert_eq!(sprites.iter(app.world()).count(), 0, "all cleaned up");
+    }
+
+    #[test]
+    fn one_to_two_into_the_driver_lands_the_wren_then_shows_cabinet_2s_stage_card() {
+        let mut tuning = Tuning::default();
+        tuning.driver.enabled = true;
+        let mut app = run_transition_with(1, tuning);
+        assert_eq!(
+            app.world().resource::<TransitionMusic>().0,
+            Some(Song::BankUp)
+        );
+        let mut frames = 0;
+        while screen(&app) == Screen::CabinetTransition {
+            app.update();
+            frames += 1;
+            assert!(frames < 85, "still in the Transition after 8.5 s");
+        }
+        assert!(frames >= 74, "about 7.5 seconds, took {frames} frames");
         assert_eq!(screen(&app), Screen::StageCard);
         assert_eq!(
             *app.world().resource::<CardReason>(),
