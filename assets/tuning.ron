@@ -207,7 +207,7 @@
         ),
         jolt: (reach: 24.0, active_seconds: 0.15, cooldown_seconds: 0.4, stun_seconds: 1.5),
         prop: (set_seconds: 0.4, per_field: 2),
-        strut: (reach_tiles: 2, rumble_seconds: 0.8),
+        strut: (reach_tiles: 2, rumble_seconds: 0.8, knock_shake: 0.25, fall_shake: 0.6),
         seam: (speed: 24.0, surface_seconds: 0.4),
         enemy: (den_wait_seconds: 1.0, hitbox: (10.0, 10.0)),
         enemies: (

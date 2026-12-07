@@ -80,6 +80,10 @@ tuning_struct!(StrutTuning {
     /// Open tiles a span reaches on each side of its strut.
     reach_tiles: u32 = 2,
     rumble_seconds: f32 = 0.8,
+    /// Screen shake, 0 to 1, when a strut is knocked loose and when its
+    /// span falls in (looks only).
+    knock_shake: f32 = 0.25,
+    fall_shake: f32 = 0.6,
 });
 
 tuning_struct!(SeamTuning {

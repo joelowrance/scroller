@@ -25,6 +25,7 @@ pub mod crumbs;
 pub mod enemies;
 pub mod field;
 pub mod hero;
+pub mod impact;
 pub mod palette;
 pub mod power_ups;
 pub mod sound;
@@ -205,6 +206,9 @@ impl Plugin for TunnelerPlugin {
                     (crumbs::spray, crumbs::fall)
                         .chain()
                         .after(hero::drive)
+                        .before(KitSet::Move),
+                    impact::cave_in_impact
+                        .after(underground::run_field)
                         .before(KitSet::Move),
                     (underground::sync_shield, save_power_ups).after(KitSet::Effects),
                 )
