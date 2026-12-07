@@ -232,8 +232,13 @@ fn spawn(
 
     // The Flue under its cover, waiting for the shaft to give way.
     let cavern = thrust_flier::stage_cavern(0);
-    let root =
-        view::spawn_cavern_scene(&mut commands, &sprites, &cavern, Screen::CabinetTransition);
+    let root = view::spawn_cavern_scene(
+        &mut commands,
+        &sprites,
+        &mut images,
+        &cavern,
+        Screen::CabinetTransition,
+    );
     commands
         .entity(root)
         .insert(Transform::from_xyz(0.0, view::scene_y(camera), 0.0));

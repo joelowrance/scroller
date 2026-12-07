@@ -225,8 +225,13 @@ fn spawn(
     let cavern = thrust_flier::stage_cavern(1);
     let (camera, wren_at) = sink_view(&cavern, &last_seen, &tuning);
     let sink_y = flier_view::scene_y(camera);
-    let sink =
-        flier_view::spawn_cavern_scene(&mut commands, &sprites, &cavern, Screen::CabinetTransition);
+    let sink = flier_view::spawn_cavern_scene(
+        &mut commands,
+        &sprites,
+        &mut images,
+        &cavern,
+        Screen::CabinetTransition,
+    );
     commands
         .entity(sink)
         .insert((Sink, Transform::from_xyz(0.0, sink_y, 0.0)));

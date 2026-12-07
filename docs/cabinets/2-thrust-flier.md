@@ -110,6 +110,15 @@ Cabinet 2's palette stays as it is (#4, `PALETTES[1]`), with new roles:
 
 - **Solid rock is Clay with Plum shading; nothing else is Clay.** Anything
   Clay is a wall.
+- How the rock reads (#172): lit from the top left. A face open to the
+  north or west keeps a clean Clay rim. A face open to the south or east has
+  a Plum shade band, two pixels solid and one dithered. A few Plum cracks sit
+  inside the rims, in three variants scattered by tile position. Deeper from
+  the air, Plum is dithered into the Clay, up to a quarter of the pixels, so
+  thick rock reads as deep but stays Clay. `c2_rock` (drawn by
+  `scripts/art/c2_rock.py`) holds the edge frames. The view bakes the rock
+  into one image per 32 rows when a cavern is drawn
+  (`src/cabinets/thrust_flier/rock_art.rs`).
 - **Anything Volt is the Static and kills on touch.**
 - Wind streaks are thin Steel dashes moving with the air: up in an updraft,
   down in a downdraft, sideways in a crosswind.
