@@ -65,6 +65,29 @@ pub fn flame_frames(frame: usize, empty: bool) -> Vec<usize> {
     }
 }
 
+/// `c2_wren_heading` frames per look (one per drawn heading), and the
+/// looks: at rest, the canopy glinting, thrusting with the nozzle aglow.
+const BODY_FRAMES: usize = 5;
+const BODY_GLINT: usize = 1;
+const BODY_THRUST: usize = 2;
+/// How often the canopy glints, and for how long, seconds.
+const GLINT_EVERY: f32 = 2.4;
+const GLINT_SECONDS: f32 = 0.12;
+
+/// The Wren's body frame (#172): drawn heading `frame` (see
+/// [`heading_look`]) in its look `now` seconds into play. Thrusting, the
+/// nozzle glows; otherwise the canopy glints for an instant now and then.
+pub fn body_frame(frame: usize, thrusting: bool, now: f32) -> usize {
+    let look = if thrusting {
+        BODY_THRUST
+    } else if now % GLINT_EVERY < GLINT_SECONDS {
+        BODY_GLINT
+    } else {
+        0
+    };
+    frame + look * BODY_FRAMES
+}
+
 /// How a heading is drawn: which of the drawn steps (`c2_wren_heading`
 /// frames 0-3: 0°, 22.5°, 45°, 67.5°) and how many quarter turns clockwise.
 /// Frame 4 (90°) is frame 0 turned once, so it is not needed here.
@@ -353,6 +376,7 @@ pub(super) fn after_resolve(
 /// to match, and places the Wren and turns its sprite.
 #[allow(clippy::type_complexity)]
 pub(super) fn follow(
+    time: Res<Time>,
     tuning: Res<Tuning>,
     cavern: Res<Cavern>,
     mut camera: ResMut<CavernCamera>,
@@ -412,10 +436,13 @@ pub(super) fn follow(
             } else {
                 Visibility::Hidden
             });
-        } else if let Some(atlas) = &mut sprite.texture_atlas
-            && atlas.index != frame
-        {
-            atlas.index = frame;
+        } else {
+            let body = body_frame(frame, f.thrusting, time.elapsed_secs());
+            if let Some(atlas) = &mut sprite.texture_atlas
+                && atlas.index != body
+            {
+                atlas.index = body;
+            }
         }
     }
 }
