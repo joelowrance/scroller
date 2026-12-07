@@ -43,7 +43,7 @@ const DECK_CHASE: [usize; 2] = [1, 2];
 /// Seconds per chase frame.
 const CHASE_SECONDS: f32 = 0.1;
 
-/// A wind streak crossing its vent tile. It stays put; its frames move the
+/// A wind streak crossing two vent tiles. It stays put; its frames move the
 /// dash (`c2_wind`, one frame per pixel of travel).
 #[derive(Component)]
 pub struct Streak {
@@ -66,8 +66,8 @@ const VENT_OPEN: [usize; 2] = [0, 1];
 const VENT_SHUT: usize = 2;
 /// Seconds per frame of an open grille's flutter.
 const VENT_FLUTTER_SECONDS: f32 = 0.12;
-/// `c2_wind` frames, one per pixel a streak has crossed its tile.
-const STREAK_FRAMES: usize = TILE as usize;
+/// `c2_wind` frames, one per pixel a streak has crossed its two tiles.
+const STREAK_FRAMES: usize = 2 * TILE as usize;
 
 #[derive(Component)]
 pub struct FuelFill;
@@ -219,27 +219,23 @@ pub fn spawn_cavern_scene(
         }
     }
 
-    // Every vent tile carries a streak, out of step with its neighbours.
-    for r in 0..cavern.rows() as i32 {
-        for c in 0..COLS as i32 {
-            let (Tile::Wind(wind) | Tile::Calm(wind)) = cavern.tile(c, r) else {
-                continue;
-            };
-            let corner = cavern.corner(c as f32, r as f32);
-            let at = corner + Vec2::new(TILE / 2.0, -TILE / 2.0);
-            commands.spawn((
-                Streak {
-                    phase: ((c * 7 + r * 3) % 8) as f32,
-                    gust: gust_of(cavern, (c, r)),
-                },
-                // Mid-tile where nothing steps it (a Transition).
-                sprites.frame("c2_wind", CABINET, STREAK_FRAMES / 2),
-                // Drawn rising; turned to run with its air.
-                Transform::from_translation(at.extend(0.5))
-                    .with_rotation(Quat::from_rotation_z(wind_turn(wind))),
-                ChildOf(root),
-            ));
-        }
+    // Streaks cover every vent tile, two tiles each, out of step.
+    for streak in vent_streaks(cavern) {
+        let (c, r) = streak.tile;
+        let corner = cavern.corner(c as f32, r as f32);
+        let at = corner + Vec2::new(TILE / 2.0, -TILE / 2.0) + streak.reach * TILE / 2.0;
+        commands.spawn((
+            Streak {
+                phase: ((c * 7 + r * 3) % 16) as f32,
+                gust: gust_of(cavern, (c, r)),
+            },
+            // Mid-way where nothing steps it (a Transition).
+            sprites.frame("c2_wind", CABINET, STREAK_FRAMES / 2),
+            // Drawn rising; turned to run with its air.
+            Transform::from_translation(at.extend(0.5))
+                .with_rotation(Quat::from_rotation_z(wind_turn(streak.wind))),
+            ChildOf(root),
+        ));
     }
 
     for grille in vent_grilles(cavern) {
@@ -305,6 +301,51 @@ fn vent_shown(gust: Option<&super::cavern::Gust>, flicker: bool) -> bool {
     gust.is_none_or(|g| if g.sputter { flicker } else { g.blowing })
 }
 
+/// Where a wind streak goes: it covers vent tile `tile` and the one next to
+/// it along `reach` (cavern space), and runs with `wind`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct StreakAt {
+    pub tile: (i32, i32),
+    pub reach: Vec2,
+    pub wind: Wind,
+}
+
+/// The streaks covering every vent tile, two tiles each. Along its air, every
+/// other tile from the vent's upwind edge holds one, reaching downwind; the
+/// last tile of an odd run reaches back upwind instead.
+pub fn vent_streaks(cavern: &Cavern) -> Vec<StreakAt> {
+    let wind_at = |c: i32, r: i32| match cavern.tile(c, r) {
+        Tile::Wind(w) | Tile::Calm(w) => Some(w),
+        _ => None,
+    };
+    let mut streaks = Vec::new();
+    for r in 0..cavern.rows() as i32 {
+        for c in 0..COLS as i32 {
+            let Some(wind) = wind_at(c, r) else {
+                continue;
+            };
+            // One tile along the air; rows count down.
+            let d = wind.dir();
+            let (dc, dr) = (d.x as i32, -(d.y as i32));
+            let mut upwind = 0;
+            while wind_at(c - dc * (upwind + 1), r - dr * (upwind + 1)) == Some(wind) {
+                upwind += 1;
+            }
+            if upwind % 2 != 0 {
+                continue;
+            }
+            let downwind = wind_at(c + dc, r + dr) == Some(wind);
+            let reach = if downwind || upwind == 0 { d } else { -d };
+            streaks.push(StreakAt {
+                tile: (c, r),
+                reach,
+                wind,
+            });
+        }
+    }
+    streaks
+}
+
 /// How far to turn vent art drawn for an updraft (a streak rising, a
 /// grille's slots facing up) to suit `wind`.
 pub fn wind_turn(wind: Wind) -> f32 {
@@ -317,9 +358,9 @@ pub fn wind_turn(wind: Wind) -> f32 {
 }
 
 /// The `c2_wind` frame of a streak `now` seconds into play: how many whole
-/// pixels it has crossed its tile, at [`STREAK_SPEED`].
+/// pixels it has crossed its two tiles, at [`STREAK_SPEED`].
 pub fn streak_frame(now: f32, phase: f32) -> usize {
-    ((now * STREAK_SPEED + phase) % TILE) as usize % STREAK_FRAMES
+    ((now * STREAK_SPEED + phase) % STREAK_FRAMES as f32) as usize % STREAK_FRAMES
 }
 
 /// The `c2_vent` frame of a grille `now` seconds into play.
@@ -612,16 +653,52 @@ mod tests {
     #[test]
     fn a_streak_crosses_its_tile_a_pixel_a_frame_out_of_step_with_its_neighbours() {
         let step = 1.0 / STREAK_SPEED;
-        let frames: Vec<usize> = (0..10)
+        let frames: Vec<usize> = (0..18)
             .map(|i| streak_frame(i as f32 * step + step / 2.0, 0.0))
             .collect();
-        assert_eq!(frames, [0, 1, 2, 3, 4, 5, 6, 7, 0, 1]);
+        let expected: Vec<usize> = (0..18).map(|i| i % 16).collect();
+        assert_eq!(frames, expected);
         assert_eq!(streak_frame(step / 2.0, 3.0), 3);
         // Its art grows in at the bottom and breaks up off the top.
         let art = crate::sprites::sprite_pixels("c2_wind", CABINET).unwrap();
-        let lit = |f: u32| (0..8).filter(|&y| art.pixel(f, 0, y)[3] > 0).count();
+        let lit = |f: u32| (0..16).filter(|&y| art.pixel(f, 0, y)[3] > 0).count();
         assert_eq!(art.frames as usize, STREAK_FRAMES);
-        assert_eq!((lit(0), lit(2), lit(4), lit(6), lit(7)), (1, 3, 5, 2, 2));
+        assert_eq!((lit(0), lit(4), lit(8), lit(12), lit(15)), (1, 3, 5, 3, 2));
+    }
+
+    /// Every vent tile is under a streak, and no streak reaches out of its vent
+    /// (but a vent one tile long, which has nowhere else to reach).
+    #[test]
+    fn streaks_cover_every_vent_tile_and_stay_in_their_vent() {
+        for stage in 0..2 {
+            let cavern = stage_cavern(stage);
+            let streaks = vent_streaks(&cavern);
+            let mut covered = std::collections::HashSet::new();
+            for s in &streaks {
+                let other = (s.tile.0 + s.reach.x as i32, s.tile.1 - s.reach.y as i32);
+                assert_eq!(s.reach.abs(), s.wind.dir().abs());
+                covered.insert(s.tile);
+                if let Tile::Wind(w) | Tile::Calm(w) = cavern.tile(other.0, other.1)
+                    && w == s.wind
+                {
+                    covered.insert(other);
+                }
+            }
+            let mut vents = 0;
+            for r in 0..cavern.rows() as i32 {
+                for c in 0..COLS as i32 {
+                    if let Tile::Wind(_) | Tile::Calm(_) = cavern.tile(c, r) {
+                        vents += 1;
+                        assert!(covered.contains(&(c, r)), "({c}, {r}) has no streak");
+                    }
+                }
+            }
+            assert!(
+                streaks.len() * 2 <= vents + vents / 4,
+                "{} streaks",
+                streaks.len()
+            );
+        }
     }
 
     #[test]
