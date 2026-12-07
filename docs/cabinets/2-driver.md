@@ -61,9 +61,10 @@ Boost, then spend it to smash through the Static.**
    - Pylons flicker before they arc.
    - Cracks glow before a Root breaks the road.
    - Traffic blinks before it changes lanes.
-6. **Running dry is a crisis, not a death.** Fuel burns with time. An empty
-   tank caps the Kestrel at a crawl, but Boost still works, and the next can
-   is always on the way.
+6. **Running dry is a crisis, not a death.** Fuel burns with time, and a
+   tank lasts under half a Stage, so the player needs most of the cans,
+   including the risky ones. An empty tank caps the Kestrel at a crawl, but
+   Boost still works, and the next can is always on the way.
 7. **Teach, test, twist,** as in Cabinet 1. Each threat appears alone on an
    open road, then in traffic, then combined with others.
 8. **A lost life dents.** The Kestrel comes back at the last Relay at cruise
@@ -109,8 +110,9 @@ collect. The Kestrel has one verb beyond driving, and it is Boost.
   2. The Kestrel flips. The Hero is thrown clear, and the car tumbles over
      the lip.
   3. The camera tilts back from overhead to side-on, which mirrors 1 → 2.
-  4. The Kestrel crashes and burns on the Sink's floor. The Hero slides
-     down the spoil slope after it and lands on foot.
+  4. The Kestrel crashes and burns on the Sink's shaft floor. The Hero
+     slides down the Sink's steep spoil wall after it and lands on foot on
+     that floor.
 
   The landing spot and wreck spot are UNDERFIELD's Field 1-1, as now, so
   Cabinet 3 opens without a cut. The wreck sprite (`c3_wreck`) becomes the
@@ -252,16 +254,19 @@ A bump, a scrape or a cone breaks the Shave chain.
 
 | Property | Value | Key |
 |---|---|---|
-| Tank | 100 | `driver.fuel.tank: 100.0` |
-| Burn | 0.75 a second (a full tank lasts 133 s) | `burn: 0.75` |
+| Tank | 60 | `driver.fuel.tank: 60.0` |
+| Burn | 1.0 a second (a full tank lasts 60 s) | `burn: 1.0` |
 | Fuel can | +35 | `can: 35.0` |
 | Speed on an empty tank | top and cruise speed both 90 px/s | `empty_speed: 90.0` |
 
 Each Stage has four cans. One lies on the open road, and the other three
 are placed with some risk: in a closing lane, on a fork's harder branch, or
-between Sparks. A full tank lasts almost a whole Stage, but only for a
-player who doesn't lose time. Fuel burns with time, so driving fast also
-saves fuel.
+between Sparks. A Stage takes about 135 fuel at the reference speed. The
+starting tank and the open-road can give 95, so the player needs at least
+two of the three risky cans. Skipping them means a stretch at crawl speed.
+Taking all four leaves a margin of about one can. Cans are spaced so that
+one taken on a low tank isn't wasted against the 60 cap. Fuel burns with
+time, so driving fast also saves fuel.
 
 ## Shaves
 
@@ -290,8 +295,9 @@ centre.
 
 A **Relay** is a Steel gantry over the road with an Orchid lamp. Passing
 under a Relay makes it the Restart Point, and its lamp turns from blinking
-to steady with a chime. Stage 1 has four Relays and Stage 2 has five. The
-start line counts as the first.
+to steady with a chime. Stage 1 has five Relays and Stage 2 has six,
+counting the start line. No gap is more than 30 s at the reference speed,
+including the gap from the last Relay to the finish.
 
 On losing a life:
 
@@ -300,8 +306,9 @@ On losing a life:
    Point, at cruise speed.
 3. The road is cleared for 400 px ahead: traffic and the Static's cars there
    are removed. The Static's hazards placed past the Relay are reset.
-4. The tank refills to at least 50 (`driver.relay.min_fuel: 50.0`). Boost
-   cells and Power-ups are kept.
+4. The tank refills to at least 30, half a tank (`driver.relay.min_fuel:
+   30.0`), so a lost life doesn't beat finding cans. Boost cells and
+   Power-ups are kept.
 5. The Kestrel blinks for `kit.invulnerable_seconds`.
 
 The last life lost is Game Over, as in Cabinet 1.
@@ -336,8 +343,8 @@ body.
 | **Sower** | A slow Static truck (100 px/s) ahead of the Kestrel. Every 0.7 s it drops a Spark in its lane, and it changes lanes every 2 s, signalling first. It can be wrecked the same ways as a Hound. | 14×28 | 600 | 1, 2 |
 | **Spark** | A crackle on the road that lasts 5 s and then fizzles. | 8×8 | 50 | 1, 2 |
 | **Arc** | A pylon at each road edge. On a 3.0 s cycle they flicker for 0.6 s, arc across the road for 1.0 s, then rest. They can't be destroyed: time the gap, or go through Charged. | beam 4 px tall | — | 2 |
-| **Root** | When the Kestrel is within 260 px, cracks glow Volt across one lane for 0.8 s. Then a Root bursts up and stays. | 24×24 | 300 | 2 |
-| **Snarl** | A Static tangle across 1–3 lanes. It always leaves at least one lane open; going through it needs Boost. | 24 px a lane × 16 | 800 (a big explosion) | 1 (one), 2 |
+| **Root** | When the Kestrel is within 190 px (the road ahead it can see at top speed), cracks glow Volt across one lane for 0.8 s. Then a Root bursts up and stays. | 24×24 | 300 | 2 |
+| **Snarl** | A Static tangle across 1–3 lanes. It always leaves at least one lane open; going through it, rather than around it, needs Boost. | 24 px a lane × 16 | 800 (a big explosion) | 1 (one), 2 |
 
 A Hound's lunge is a shove (see [Contact](#contact)). It kills only by
 pushing the Kestrel into something that kills, such as a rail's nose or a
@@ -409,11 +416,11 @@ and speed.
 | Time | Beat | What happens |
 |---|---|---|
 | 0:00 | Open road | Four lanes, light Runabouts and a fuel can. The player learns to steer, use the gas and Shave. |
-| 0:15 | Traffic | Haulers and Swervers thicken the road, and the first rail edges appear. **Relay.** |
+| 0:15 | Traffic | Haulers and Swervers thicken the road, and the first rail edges appear. **Relay** at 0:30. |
 | 0:35 | First Hound | One Hound on a wide, railed road with no traffic. It teaches the shove into the rail. Power-up **G**. |
-| 0:55 | Roadworks | Lanes close behind cones on gentle curves, with a fuel can in the closing lane. **Relay.** |
-| 1:15 | Sower | A Sower ahead lays Sparks across a three-lane road with Runabouts. Overtake it, or shove it. Power-up **S**. |
-| 1:35 | Fork | The left branch is narrow and railed, with a Boost cell, Power-up **C** and a fuel can. The right branch is wider, with traffic. **Relay.** |
+| 0:55 | Roadworks | Lanes close behind cones on gentle curves, with a fuel can in the closing lane. **Relay** at 0:55. |
+| 1:15 | Sower | A Sower ahead lays Sparks across a three-lane road with Runabouts. Overtake it, or shove it. Power-up **S**. **Relay** at 1:20. |
+| 1:35 | Fork | The left branch is narrow and railed, with a Boost cell, Power-up **C** and a fuel can. The right branch is wider, with traffic. **Relay** at 1:45. |
 | 1:55 | The twist | A two-lane bridge with traffic and two Hounds. Then one Snarl across two of three lanes: Boost through it, or Shave past it. |
 | 2:15 | Finish | The finish gantry is the Stage clear. |
 
@@ -425,11 +432,11 @@ horizon. The road is narrower and curvier, and the Static is everywhere.
 | Time | Beat | What happens |
 |---|---|---|
 | 0:00 | Arcs | A calm three-lane road through one pair of Arcs, then a second pair with Runabouts. Fuel can. |
-| 0:20 | Roots | Roots break the road in a staggered pattern on curves. A Boost cell sits between two of them. **Relay.** |
-| 0:40 | Bridge | A long two-lane bridge with Arcs at both ends and a Hound pack (two) in the middle. Power-up **S**. **Relay.** |
-| 1:05 | Sowers | Two Sowers, out of step, lay Sparks on a four-lane road with Swervers. A fuel can between the Sparks. |
-| 1:25 | Fork | The left branch goes through overgrown streets: Roots, a Snarl, a Boost cell and Power-up **C**. The right branch is a railed bypass with Haulers. **Relay.** |
-| 1:45 | The gauntlet | Snarls staggered across three lanes, Arcs, and a Hound. Every Snarl leaves a lane open. Power-up **G**, a Boost cell and a fuel can. **Relay.** |
+| 0:20 | Roots | Roots break the road in a staggered pattern on curves. A Boost cell sits between two of them. **Relay** at 0:20. |
+| 0:40 | Bridge | A long two-lane bridge with Arcs at both ends and a Hound pack (two) in the middle. Power-up **S**. **Relay** at 0:40. |
+| 1:05 | Sowers | Two Sowers, out of step, lay Sparks on a four-lane road with Swervers. A fuel can between the Sparks. **Relay** at 1:05. |
+| 1:25 | Fork | The left branch goes through overgrown streets: Roots, a Snarl, a Boost cell and Power-up **C**. The right branch is a railed bypass with Haulers. **Relay** at 1:25. |
+| 1:45 | The gauntlet | Snarls staggered across three lanes, Arcs, and a Hound. Every Snarl leaves a lane open. Power-up **G**, a Boost cell and a fuel can. **Relay** at 1:45. |
 | 2:05 | The lip | The road narrows to two lanes at the edge of the Sink. Light traffic. |
 | 2:15 | Finish | The finish gantry ends the Stage, and the 2 → 3 Transition starts. |
 
@@ -448,7 +455,11 @@ horizon. The road is narrower and curvier, and the Static is everywhere.
 
 - The finish takes 120–150 s at the reference speed of 185 px/s
   (`driver.road.reference_speed: 185.0`).
-- Relays are at most 30 s apart at the reference speed.
+- Relays are at most 30 s apart at the reference speed, counting the start
+  line as the first and the finish as the last.
+- Fuel: the starting tank plus every can covers the Stage at the reference
+  speed with at least 20 to spare. The starting tank plus the open-road can
+  alone does not cover it.
 - No slope is steeper than `max_slope`, and every lane taper is at least
   160 px.
 - **There is always a way through without Boost.** At every point, at least
@@ -469,12 +480,15 @@ horizon. The road is narrower and curvier, and the Static is everywhere.
 | Stage clear | 3,000 | `stage_clear: 3000` |
 | No-miss bonus | 5,000 | `no_miss: 5000` |
 
-A perfect Stage comes to about 30,000. That assumes every car is Shaved at
-×4, all the Static is wrecked, and the tank is about full at the finish. It
-matches UPDRAFT's totals, so the third extra life (120,000) still lands
-around the end of Cabinet 2 for a perfect player. A balance test computes
-the totals from the Stage files and tuning, and keeps each one between
-26,000 and 34,000.
+The target for a perfect Stage is about 30,000, the same as UPDRAFT's, so
+the third extra life (120,000) still lands around the end of Cabinet 2 for a
+perfect player. It isn't proven yet. Distance, the clear, the no-miss bonus
+and fuel make about 11,700, which leaves about 18,000 for Shaves and the
+Static. Whether the Boost economy allows that depends on the Stage files.
+So the balance test first **reports** the perfect total, computed from the
+Stage files and tuning, with every car Shaved at ×4 and every Static
+wrecked. The 26,000–34,000 band becomes a hard check once the Stage files
+are tuned to it.
 
 ## Sound and music
 
@@ -539,9 +553,9 @@ driver: (
               sand_drag: 200.0),
     boost: (start_cells: 1, max_cells: 3, shave_charge: 0.25, speed: 300.0,
             seconds: 1.0),
-    fuel: (tank: 100.0, burn: 0.75, can: 35.0, empty_speed: 90.0, low: 0.2),
+    fuel: (tank: 60.0, burn: 1.0, can: 35.0, empty_speed: 90.0, low: 0.2),
     shave: (min_speed: 160.0, max_gap: 6.0, chain_seconds: 2.0, max_chain: 4),
-    relay: (min_fuel: 50.0, respawn_offset: 200.0, clear_ahead: 400.0),
+    relay: (min_fuel: 30.0, respawn_offset: 200.0, clear_ahead: 400.0),
     road: (lane_width: 24.0, max_slope: 0.25, min_taper: 160.0,
            reference_speed: 185.0, sign_lead: 400.0, roadworks_lead: 300.0),
     traffic: (
@@ -562,7 +576,7 @@ driver: (
                 lane_change_seconds: 2.0),
         spark: (score: 50, life_seconds: 5.0),
         arc: (period_seconds: 3.0, warn_seconds: 0.6, live_seconds: 1.0),
-        root: (score: 300, trigger_range: 260.0, warn_seconds: 0.8),
+        root: (score: 300, trigger_range: 190.0, warn_seconds: 0.8),
         snarl: (score: 800),
     ),
     score: (per_100px: 10, shave: 50, fuel_per_unit: 20, maxed_power_up: 1000,
@@ -590,14 +604,20 @@ driver: (
 - **One-way road, no oncoming traffic, steering that doesn't depend on
   speed.** Every threat comes from ahead or is announced from behind, so
   reading the road is fair at 320×240.
-- **Same palette, same HUD gauge.** The Transitions' recolour step and the
-  flier's fuel gauge carry over unchanged. Dusk and Plum suit a night
-  highway.
-- **The Transitions keep their shape.** 1 → 2 still turns the camera 90°,
-  and 2 → 3 is still hit, bail out, crash and drop, so the story's beats and
-  UNDERFIELD's opening don't move. Only the vehicle and the scenery change.
-- **Relays every 30 s or less.** That is the same spacing UPDRAFT used for
-  its Pads, so a lost life costs a dent, not a replay.
-- **Fuel burns with time, not distance.** Burning with time rewards speed,
-  which is the point of the Cabinet. An empty tank slows the Kestrel instead
-  of ending the life.
+- **Same palette, same HUD gauge.** Cabinet 2's palette and its fuel gauge
+  stay when the flier code is removed. That way the Transitions' recolour
+  step needs no change, and the gauge doesn't have to be redrawn. Dusk and
+  Plum suit a night highway.
+- **The Transitions are rewritten, but the story keeps its turns.** In
+  1 → 2 the camera now tilts from side-on to overhead, and the Hero swaps
+  the downed Wren for the Kestrel. In 2 → 3 there is no ejection and no
+  parachute: the Kestrel flips, the Hero is thrown clear, and the Hero
+  slides down the Sink's spoil wall to its shaft floor. Where Cabinet 3
+  starts, and where its wreck is, don't move. Only the vehicle and how the
+  Hero gets down change.
+- **Relays at most 30 s apart, including the last one to the finish.** A
+  lost life costs a dent, not a replay.
+- **Fuel burns with time, not distance, and a tank is under half a Stage.**
+  Burning with time rewards speed, which is the point of the Cabinet. A
+  small tank makes the risky cans worth the risk. An empty tank slows the
+  Kestrel instead of ending the life.

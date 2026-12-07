@@ -60,9 +60,10 @@ Each is its own unique sequence that connects the two Cabinets as one story:
 1. **1 → 2:** the ship banks up the shaft and out onto the plain, the camera
    tilts 90° from side-on to overhead, and the ship, clipped by the Static,
    belly-lands on the road beside a car, which the Hero takes.
-2. **2 → 3:** the Static breaks the road at the lip of a pit, the car flips,
-   the Hero is thrown clear, the car crashes on the pit floor and the Hero
-   slides down after it, as the camera tilts back to side-on.
+2. **2 → 3:** the Static breaks the road at the lip of the Sink, the car
+   flips, the Hero is thrown clear, the car crashes on the Sink's shaft
+   floor and the Hero slides down its spoil wall after it, as the camera
+   tilts back to side-on.
 3. **3 → 4:** the Hero breaks out of the ground at the foot of a huge tower
    and starts climbing; the view pans upward.
 
