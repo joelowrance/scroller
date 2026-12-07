@@ -102,6 +102,11 @@ pub fn mask(at: IVec2, hit: impl Fn(IVec2) -> bool) -> usize {
 /// frames are 16 open-neighbour masks per texture.
 pub const GROUND_VARIANTS: usize = 3;
 
+/// The shaft's rows (Field 1-1's top three) and the far-wall textures
+/// `c3_shaft` has for each.
+const SHAFT_ROWS: i32 = 3;
+const SHAFT_TEXTURES: usize = 3;
+
 /// Which texture the ground at `at` uses: the textures cycle along each row
 /// and column, and a hash of the position nudges some cells on by one, so
 /// the pattern doesn't run in diagonals and never shows the same texture
@@ -120,22 +125,26 @@ pub fn variant(at: IVec2) -> usize {
     cycle.rem_euclid(GROUND_VARIANTS as i32) as usize
 }
 
-/// The cell's ground. Tunnels draw nothing (the backdrop shows); the Gate
+/// The cell's ground. Tunnels show the far earth behind them
+/// (`c3_backwall`); the shaft its far wall, by row; the Gate
 /// is drawn at `gate_frame` (see [`gate_frame`]).
 pub fn ground(field: &Field, at: IVec2, gate_frame: usize) -> Option<Frame> {
     let open = |n| field.is_open(n);
     let textured = |name| Some(Frame(name, mask(at, open) + 16 * variant(at)));
     match field.tile(at) {
-        Tile::Tunnel => None,
+        Tile::Tunnel => Some(Frame("c3_backwall", variant(at))),
         Tile::Shaft => {
-            // The shaft's rock faces are where it meets the Field's edge.
+            // The shaft's rock faces are where it meets the Field's edge;
+            // between them its far wall: roots under the roof, strata,
+            // then scree on the floor.
             let wall = |n| !Field::in_bounds(n);
             let frame = if wall(at + IVec2::NEG_X) {
-                1
-            } else if wall(at + IVec2::X) {
-                2
-            } else {
                 0
+            } else if wall(at + IVec2::X) {
+                1
+            } else {
+                let row = at.y.clamp(0, SHAFT_ROWS - 1) as usize;
+                2 + SHAFT_TEXTURES * row + variant(at) % SHAFT_TEXTURES
             };
             Some(Frame("c3_shaft", frame))
         }
@@ -590,8 +599,10 @@ mod tests {
         // North of the entry: tunnel below it only.
         let at = IVec2::new(2, 0);
         assert_eq!(ground(&f, at, 0), soil(at, 4));
+        // The entry is tunnel: the far earth shows.
+        let at = IVec2::new(2, 1);
+        assert_eq!(ground(&f, at, 0), Some(Frame("c3_backwall", variant(at))));
         // Between two tunnels, east and west.
-        assert_eq!(ground(&f, IVec2::new(2, 1), 0), None);
         let at = IVec2::new(0, 1);
         assert_eq!(ground(&f, at, 0), soil(at, 2));
         // Buried.
@@ -660,12 +671,29 @@ mod tests {
     #[test]
     fn shaft_walls_sit_at_the_shaft_edges() {
         let f = field(&["~~~~~~~~~~~~~~~~~~~~", "~~E~~~~~~~~~~~~~~~~~"]);
-        assert_eq!(ground(&f, IVec2::new(0, 0), 0), Some(Frame("c3_shaft", 1)));
-        // Beside the entry's tunnel tile the shaft stays open.
-        assert_eq!(ground(&f, IVec2::new(1, 1), 0), Some(Frame("c3_shaft", 0)));
-        assert_eq!(ground(&f, IVec2::new(3, 1), 0), Some(Frame("c3_shaft", 0)));
-        assert_eq!(ground(&f, IVec2::new(19, 0), 0), Some(Frame("c3_shaft", 2)));
-        assert_eq!(ground(&f, IVec2::new(7, 1), 0), Some(Frame("c3_shaft", 0)));
+        assert_eq!(ground(&f, IVec2::new(0, 0), 0), Some(Frame("c3_shaft", 0)));
+        assert_eq!(ground(&f, IVec2::new(19, 0), 0), Some(Frame("c3_shaft", 1)));
+        // Between them, and beside the entry's tunnel tile, the far wall of
+        // the cell's row.
+        let far = |x, y| match ground(&f, IVec2::new(x, y), 0) {
+            Some(Frame("c3_shaft", n)) => n,
+            other => panic!("({x}, {y}): {other:?}"),
+        };
+        for x in 1..19 {
+            assert!((2..5).contains(&far(x, 0)), "roof row, x {x}");
+            if x != 2 {
+                assert!((5..8).contains(&far(x, 1)), "middle row, x {x}");
+            }
+        }
+    }
+
+    #[test]
+    fn tunnels_show_the_far_earth() {
+        let f = field(&["E", ".   ."]);
+        for x in 1..4 {
+            let at = IVec2::new(x, 1);
+            assert_eq!(ground(&f, at, 0), Some(Frame("c3_backwall", variant(at))));
+        }
     }
 
     #[test]
