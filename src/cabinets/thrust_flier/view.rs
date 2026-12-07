@@ -43,11 +43,11 @@ const DECK_CHASE: [usize; 2] = [1, 2];
 /// Seconds per chase frame.
 const CHASE_SECONDS: f32 = 0.1;
 
-/// A wind streak drifting through its vent tile.
+/// A wind streak crossing its vent tile. It stays put; its frames move the
+/// dash (`c2_wind`, one frame per pixel of travel).
 #[derive(Component)]
 pub struct Streak {
-    home: Vec2,
-    dir: Vec2,
+    /// Pixels ahead of the clock, so neighbours run out of step.
     phase: f32,
     /// The gusting vent it is in, if its vent gusts.
     gust: Option<usize>,
@@ -66,8 +66,8 @@ const VENT_OPEN: [usize; 2] = [0, 1];
 const VENT_SHUT: usize = 2;
 /// Seconds per frame of an open grille's flutter.
 const VENT_FLUTTER_SECONDS: f32 = 0.12;
-/// `c2_wind` frames, picked by how far a streak has crossed its tile.
-const STREAK_FRAMES: usize = 4;
+/// `c2_wind` frames, one per pixel a streak has crossed its tile.
+const STREAK_FRAMES: usize = TILE as usize;
 
 #[derive(Component)]
 pub struct FuelFill;
@@ -225,22 +225,18 @@ pub fn spawn_cavern_scene(
             let (Tile::Wind(wind) | Tile::Calm(wind)) = cavern.tile(c, r) else {
                 continue;
             };
-            let dir = wind.dir();
             let corner = cavern.corner(c as f32, r as f32);
-            // The streak is drawn upright; a crosswind turns it.
-            let turn = if dir.x == 0.0 { 0.0 } else { FRAC_PI_2 };
-            let home = corner + Vec2::new(TILE / 2.0, -TILE / 2.0);
+            let at = corner + Vec2::new(TILE / 2.0, -TILE / 2.0);
             commands.spawn((
                 Streak {
-                    home,
-                    dir,
                     phase: ((c * 7 + r * 3) % 8) as f32,
                     gust: gust_of(cavern, (c, r)),
                 },
+                // Mid-tile where nothing steps it (a Transition).
                 sprites.frame("c2_wind", CABINET, STREAK_FRAMES / 2),
-                // In place even where nothing drifts it (a Transition).
-                Transform::from_translation(home.extend(0.5))
-                    .with_rotation(Quat::from_rotation_z(turn)),
+                // Drawn rising; turned to run with its air.
+                Transform::from_translation(at.extend(0.5))
+                    .with_rotation(Quat::from_rotation_z(wind_turn(wind))),
                 ChildOf(root),
             ));
         }
@@ -287,13 +283,9 @@ pub fn vent_grilles(cavern: &Cavern) -> Vec<GrilleAt> {
                 continue;
             };
             // Rows count down, so the air's +y is one row up.
-            let (dc, dr, turn) = match wind {
-                Wind::Up => (0, 1, 0.0),
-                Wind::Down => (0, -1, PI),
-                Wind::Left => (1, 0, FRAC_PI_2),
-                Wind::Right => (-1, 0, -FRAC_PI_2),
-            };
-            let rock = (c + dc, r + dr);
+            let d = wind.dir();
+            let rock = (c - d.x as i32, r + d.y as i32);
+            let turn = wind_turn(wind);
             let inside = rock.0 >= 0 && rock.0 < COLS as i32;
             if inside && cavern.tile(rock.0, rock.1) == Tile::Rock {
                 grilles.push(GrilleAt {
@@ -313,11 +305,21 @@ fn vent_shown(gust: Option<&super::cavern::Gust>, flicker: bool) -> bool {
     gust.is_none_or(|g| if g.sputter { flicker } else { g.blowing })
 }
 
-/// The `c2_wind` frame of a streak `along` px into its tile (from
-/// `-TILE / 2` to `TILE / 2`): it grows in, runs, and breaks up.
-pub fn streak_frame(along: f32) -> usize {
-    let crossed = (along / TILE + 0.5).clamp(0.0, 0.999);
-    (crossed * STREAK_FRAMES as f32) as usize
+/// How far to turn vent art drawn for an updraft (a streak rising, a
+/// grille's slots facing up) to suit `wind`.
+pub fn wind_turn(wind: Wind) -> f32 {
+    match wind {
+        Wind::Up => 0.0,
+        Wind::Down => PI,
+        Wind::Left => FRAC_PI_2,
+        Wind::Right => -FRAC_PI_2,
+    }
+}
+
+/// The `c2_wind` frame of a streak `now` seconds into play: how many whole
+/// pixels it has crossed its tile, at [`STREAK_SPEED`].
+pub fn streak_frame(now: f32, phase: f32) -> usize {
+    ((now * STREAK_SPEED + phase) % TILE) as usize % STREAK_FRAMES
 }
 
 /// The `c2_vent` frame of a grille `now` seconds into play.
@@ -413,7 +415,7 @@ pub(super) fn animate(
     engine: Res<WrenEngine>,
     pilot: Single<&Pilot, With<Wren>>,
     mut streaks: Query<
-        (&Streak, &mut Sprite, &mut Transform, &mut Visibility),
+        (&Streak, &mut Sprite, &mut Visibility),
         (Without<PadLight>, Without<PadDeck>, Without<VentGrille>),
     >,
     mut grilles: Query<
@@ -428,12 +430,8 @@ pub(super) fn animate(
 ) {
     let now = time.elapsed_secs();
     let flicker = (now * 10.0).fract() < 0.5;
-    for (s, mut sprite, mut t, mut vis) in &mut streaks {
-        let along = (now * STREAK_SPEED + s.phase) % TILE - TILE / 2.0;
-        let at = s.home + s.dir * along;
-        t.translation.x = at.x;
-        t.translation.y = at.y;
-        set_frame(&mut sprite, streak_frame(along));
+    for (s, mut sprite, mut vis) in &mut streaks {
+        set_frame(&mut sprite, streak_frame(now, s.phase));
         // A sputter shows streaks flickering whichever way it switches.
         let shown = vent_shown(s.gust.and_then(|i| cavern.gusts.get(i)), flicker);
         vis.set_if_neq(if shown {
@@ -612,12 +610,18 @@ mod tests {
     }
 
     #[test]
-    fn a_streak_grows_in_runs_and_breaks_up_across_its_tile() {
-        let frames: Vec<usize> = (0..8)
-            .map(|i| streak_frame(-TILE / 2.0 + i as f32 + 0.5))
+    fn a_streak_crosses_its_tile_a_pixel_a_frame_out_of_step_with_its_neighbours() {
+        let step = 1.0 / STREAK_SPEED;
+        let frames: Vec<usize> = (0..10)
+            .map(|i| streak_frame(i as f32 * step + step / 2.0, 0.0))
             .collect();
-        assert_eq!(frames, [0, 0, 1, 1, 2, 2, 3, 3]);
-        assert_eq!(streak_frame(TILE / 2.0), 3);
+        assert_eq!(frames, [0, 1, 2, 3, 4, 5, 6, 7, 0, 1]);
+        assert_eq!(streak_frame(step / 2.0, 3.0), 3);
+        // Its art grows in at the bottom and breaks up off the top.
+        let art = crate::sprites::sprite_pixels("c2_wind", CABINET).unwrap();
+        let lit = |f: u32| (0..8).filter(|&y| art.pixel(f, 0, y)[3] > 0).count();
+        assert_eq!(art.frames as usize, STREAK_FRAMES);
+        assert_eq!((lit(0), lit(2), lit(4), lit(6), lit(7)), (1, 3, 5, 2, 2));
     }
 
     #[test]

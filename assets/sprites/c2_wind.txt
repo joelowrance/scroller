@@ -1,12 +1,43 @@
 #! background
-# Cabinet 2 wind streak, 1x5: a thin Steel dash moving with the air in a
-# vent (up, down or, turned, sideways). The view picks the frame by how far
-# the streak has crossed its tile, so it grows in, runs, and breaks up
-# before it starts again: a dot, a short dash, the full dash, broken.
+# Cabinet 2 wind streak, 1x8, one tile tall: a thin Steel dash crossing its
+# vent tile upward (the view turns it for a downdraft or a crosswind). Eight
+# frames, one per pixel of travel: it grows from a dot to a short dash, runs
+# as a full dash and breaks up near the top, so the next tile's streak
+# carries on with no pop. The view steps the frames; nothing moves.
 # Format: see README.md in this folder.
 
 .
 .
+.
+.
+.
+.
+.
+3
+
+.
+.
+.
+.
+.
+.
+3
+.
+
+.
+.
+.
+.
+3
+3
+3
+.
+
+.
+.
+.
+3
+3
 3
 .
 .
@@ -15,6 +46,9 @@
 3
 3
 3
+3
+3
+.
 .
 
 3
@@ -22,9 +56,24 @@
 3
 3
 3
+.
+.
+.
+
+.
+3
+.
+3
+.
+.
+.
+.
 
 3
 .
 3
 .
-3
+.
+.
+.
+.
