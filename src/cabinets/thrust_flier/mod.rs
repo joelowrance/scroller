@@ -44,6 +44,7 @@ pub mod miners;
 pub mod palette;
 pub mod power_ups;
 mod rock_art;
+pub mod sound;
 #[cfg(test)]
 mod stage_checks;
 pub mod tuning;
@@ -278,6 +279,7 @@ impl Plugin for ThrustFlierPlugin {
                     (view::animate, view::show_fuel, power_ups::apply).after(KitSet::Effects),
                     // Before the Static's dust drifts and is placed.
                     wren::pad_dust.after(wren::follow).before(KitSet::Move),
+                    sound::wren_sounds.after(wren::fly).before(KitSet::Move),
                     power_ups::bob.after(wren::follow).before(KitSet::Move),
                 )
                     .run_if(cabinet_is(CABINET))

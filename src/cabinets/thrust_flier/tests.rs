@@ -655,3 +655,35 @@ fn flight_report() {
         println!("  cleared after {seconds:.1}s");
     }
 }
+
+/// The sounds sent over `s` seconds of play.
+fn heard(app: &mut App, s: f32) -> Vec<crate::audio::Sfx> {
+    let mut all = Vec::new();
+    for _ in 0..(s / DT).round() as usize {
+        app.update();
+        let mut messages = app
+            .world_mut()
+            .resource_mut::<Messages<crate::audio::PlaySfx>>();
+        all.extend(messages.drain().map(|m| m.0));
+    }
+    all
+}
+
+#[test]
+fn the_wren_rumbles_while_thrusting_ticks_as_it_turns_and_sounds_its_shot() {
+    use crate::audio::Sfx;
+    let mut app = app();
+    press(&mut app, &[]);
+    assert!(
+        !heard(&mut app, 0.5).contains(&Sfx::Engine),
+        "silent on the Pad"
+    );
+    press(&mut app, &[Button::A]);
+    let thrust = heard(&mut app, 0.5);
+    let engine = thrust.iter().filter(|s| **s == Sfx::Engine).count();
+    assert!((4..=6).contains(&engine), "{thrust:?}");
+    press(&mut app, &[Button::A, Button::Right]);
+    assert!(heard(&mut app, 0.3).contains(&Sfx::TurnTick));
+    press(&mut app, &[Button::B]);
+    assert!(heard(&mut app, 0.1).contains(&Sfx::FlierShot));
+}

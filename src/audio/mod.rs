@@ -700,6 +700,125 @@ mod tests {
         }
     }
 
+    /// Level in dBFS (0 = full scale).
+    fn db(x: f32) -> f32 {
+        20.0 * x.max(1e-6).log10()
+    }
+
+    /// Peak, whole-buffer RMS and the loudest 0.3 s window's RMS, as the
+    /// mix hears them (music already scaled by [`MUSIC_GAIN`]).
+    fn levels(samples: &[f32], gain: f32) -> (f32, f32, f32) {
+        let peak = samples.iter().fold(0.0f32, |m, s| m.max(s.abs())) * gain;
+        let rms = |s: &[f32]| (s.iter().map(|x| x * x).sum::<f32>() / s.len().max(1) as f32).sqrt();
+        let window = synth::samples_for(0.3).min(samples.len()).max(1);
+        let loudest = samples
+            .chunks(window / 2)
+            .enumerate()
+            .map(|(i, _)| {
+                let start = i * window / 2;
+                rms(&samples[start..(start + window).min(samples.len())])
+            })
+            .fold(0.0f32, f32::max);
+        (db(peak), db(rms(samples) * gain), db(loudest * gain))
+    }
+
+    /// A sound sent every `every` seconds for 3 s, overlapping itself: its
+    /// peak and steady RMS in dB, over the last 2 s.
+    fn steady(samples: &[f32], every: f32) -> (f32, f32) {
+        let mut out = vec![0.0f32; synth::samples_for(3.0)];
+        let mut at = 0.0;
+        while at < 3.0 {
+            let start = synth::samples_for(at);
+            for (i, s) in samples.iter().enumerate() {
+                if let Some(o) = out.get_mut(start + i) {
+                    *o += s;
+                }
+            }
+            at += every;
+        }
+        let (peak, rms, _) = levels(&out[synth::samples_for(1.0)..], 1.0);
+        (peak, rms)
+    }
+
+    /// A sound held on a beat for seconds on end (the engine, refuelling)
+    /// sits under the music, so it doesn't tire the ear or bury the tune:
+    /// at least 2 dB under the quietest Stage track (#197).
+    #[test]
+    fn repeated_sounds_sit_under_the_music() {
+        let bank = AudioBank::render().unwrap();
+        let quietest = [
+            Song::LowTide,
+            Song::Foundry,
+            Song::Flue,
+            Song::Sink,
+            Song::Wreckfall,
+            Song::Roots,
+            Song::Footings,
+            Song::Crown,
+        ]
+        .iter()
+        .map(|id| levels(&bank.songs[id].0, MUSIC_GAIN).1)
+        .fold(f32::MAX, f32::min);
+        for (id, every) in REPEATED {
+            let (_, rms) = steady(&bank.sfx[&id], every);
+            assert!(
+                rms <= quietest - 2.0,
+                "{id:?}: {rms:.1} dB against {quietest:.1} dB"
+            );
+        }
+    }
+
+    /// The sounds sent on a beat while something lasts, and the beat (from
+    /// each sender: the side shooter's fire rate, the climber's steps and
+    /// rungs, the Wren's `sound.rs`, the doc comments on [`Sfx`]).
+    const REPEATED: [(Sfx, f32); 12] = [
+        (Sfx::Shot, 0.1),
+        (Sfx::Engine, 0.1),
+        (Sfx::EngineEmpty, 0.1),
+        (Sfx::Refuel, 0.3),
+        (Sfx::LowFuel, 1.0),
+        (Sfx::VentHiss, 1.0),
+        (Sfx::Footstep, 0.25),
+        (Sfx::LadderRung, 1.0 / 6.0),
+        (Sfx::DigSoil, 0.25),
+        (Sfx::SeamRipple, 0.6),
+        (Sfx::CanopyFlutter, 0.5),
+        (Sfx::SweeperHum, 1.0),
+    ];
+
+    /// Prints every sound's and song's level as the mix hears it, for the
+    /// audio audit (#197):
+    /// `cargo test audio_audit -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn audio_audit() {
+        let bank = AudioBank::render().unwrap();
+        println!("| Song | length s | peak dB | RMS dB | loudest 0.3 s dB |");
+        println!("|---|---|---|---|---|");
+        for id in Song::ALL {
+            let (samples, _) = &bank.songs[&id];
+            let (peak, rms, loud) = levels(samples, MUSIC_GAIN);
+            let len = samples.len() as f32 / synth::SAMPLE_RATE as f32;
+            println!("| {id:?} | {len:.1} | {peak:.1} | {rms:.1} | {loud:.1} |");
+        }
+        println!("\n| Sfx | length s | peak dB | loudest 0.3 s dB |");
+        println!("|---|---|---|---|");
+        for id in Sfx::ALL {
+            let samples = &bank.sfx[id];
+            let (peak, _, loud) = levels(samples, 1.0);
+            let len = samples.len() as f32 / synth::SAMPLE_RATE as f32;
+            println!("| {id:?} | {len:.2} | {peak:.1} | {loud:.1} |");
+        }
+        // Sounds sent on a beat for as long as something lasts, as 3 s of
+        // them overlapping, measured over the last 2 s.
+        println!("\n| Repeated Sfx | every s | steady RMS dB | peak dB |");
+        println!("|---|---|---|---|");
+        for (id, every) in REPEATED {
+            let (peak, rms) = steady(&bank.sfx[&id], every);
+            println!("| {id:?} | {every} | {rms:.1} | {peak:.1} |");
+        }
+    }
+
     /// 16-bit mono PCM WAV.
     fn wav(samples: &[f32]) -> Vec<u8> {
         let data_len = samples.len() as u32 * 2;

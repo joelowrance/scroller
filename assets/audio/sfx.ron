@@ -178,19 +178,19 @@
     // 0.1 s while thrusting so the bursts run together into one loop.
     Engine: [
         (wave: Noise, freq: 700, gate: 0.14,
-         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.10),
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.056),
         (wave: Triangle, freq: 55, gate: 0.14,
-         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.10),
+         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.056),
     ],
     // The engine on an empty tank: the same rumble, sputtering and rougher.
     EngineEmpty: [
         (at: 0.00, wave: Noise, freq: 400, gate: 0.04,
-         env: (decay: 0.04, sustain: 0.0, release: 0.01), volume: 0.14),
+         env: (decay: 0.04, sustain: 0.0, release: 0.01), volume: 0.084),
         (at: 0.07, wave: Noise, freq: 300, gate: 0.05,
-         env: (decay: 0.05, sustain: 0.0, release: 0.01), volume: 0.12),
+         env: (decay: 0.05, sustain: 0.0, release: 0.01), volume: 0.072),
         (wave: Square(duty: 0.125), freq: 45, gate: 0.12,
          vibrato: (depth: 2.0, rate: 22.0),
-         env: (decay: 0.12, sustain: 0.0, release: 0.01), volume: 0.06),
+         env: (decay: 0.12, sustain: 0.0, release: 0.01), volume: 0.036),
     ],
     // One step of the turn: a dry, very quiet tick.
     TurnTick: [
@@ -222,10 +222,10 @@
     // Refuelling on a Pad: a bubbling burble; send about every 0.3 s while the
     // tank fills.
     Refuel: [
-        (at: 0.00, wave: Triangle, freq: 330, gate: 0.05, slide: 5, volume: 0.20),
-        (at: 0.07, wave: Triangle, freq: 392, gate: 0.05, slide: 5, volume: 0.20),
-        (at: 0.14, wave: Triangle, freq: 440, gate: 0.05, slide: 5, volume: 0.20),
-        (at: 0.21, wave: Triangle, freq: 523, gate: 0.05, slide: 5, volume: 0.20,
+        (at: 0.00, wave: Triangle, freq: 330, gate: 0.05, slide: 5, volume: 0.14),
+        (at: 0.07, wave: Triangle, freq: 392, gate: 0.05, slide: 5, volume: 0.14),
+        (at: 0.14, wave: Triangle, freq: 440, gate: 0.05, slide: 5, volume: 0.14),
+        (at: 0.21, wave: Triangle, freq: 523, gate: 0.05, slide: 5, volume: 0.14,
          env: (release: 0.03)),
     ],
     // The tank is low: two short beeps; send about once a second while it is.
