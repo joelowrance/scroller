@@ -350,6 +350,12 @@ struct Flip {
 #[derive(Component)]
 struct Sink;
 
+/// The Sink seen from overhead, past the open edge.
+#[derive(Component)]
+struct Pit {
+    width: f32,
+}
+
 #[derive(Component)]
 enum Part {
     /// The cracks before the Root.
@@ -411,6 +417,7 @@ fn spawn(
         .mix(&Color::BLACK, 0.5);
     let pit_width = 170.0 - pit_x0;
     commands.spawn((
+        Pit { width: pit_width },
         Sprite::from_color(pit, Vec2::new(pit_width, PIT_LENGTH)),
         RoadPos {
             distance: plan.distance + PIT_FROM + PIT_LENGTH / 2.0,
@@ -820,12 +827,30 @@ fn update(
 
 /// Folds the overhead road (as play's drawing just placed it) down into
 /// the bottom of the screen as the camera tilts.
-fn fold_road(state: Res<Flip>, mut road: Query<&mut Transform, With<RoadView>>) {
+fn fold_road(
+    state: Res<Flip>,
+    mut road: Query<(&mut Transform, Option<&mut Sprite>, Option<&Pit>), With<RoadView>>,
+) {
     let open = 1.0 - tilt(state.elapsed);
-    for mut transform in &mut road {
-        transform.translation.y = BOTTOM + open * (transform.translation.y - BOTTOM);
-        transform.scale.y = open;
+    for (mut transform, sprite, pit) in &mut road {
+        let mut y = transform.translation.y;
+        // Only what is on screen folds down into view: the pit is cut to
+        // the play area, and anything centred past its top is dropped.
+        if let (Some(pit), Some(mut sprite)) = (pit, sprite) {
+            let (lo, hi) = clip_to_play(y, PIT_LENGTH);
+            sprite.custom_size = Some(Vec2::new(pit.width, hi - lo));
+            y = (lo + hi) / 2.0;
+        }
+        transform.translation.y = BOTTOM + open * (y - BOTTOM);
+        transform.scale.y = if y > view::TOP { 0.0 } else { open };
     }
+}
+
+/// The part of a span `length` tall centred on `y` inside the play area.
+fn clip_to_play(y: f32, length: f32) -> (f32, f32) {
+    let lo = (y - length / 2.0).clamp(BOTTOM, view::TOP);
+    let hi = (y + length / 2.0).clamp(BOTTOM, view::TOP);
+    (lo, hi)
 }
 
 /// Whether this 2 → 3 Transition plays: into Cabinet 3 with the driver on.
@@ -1024,6 +1049,14 @@ mod tests {
         let land = plan().land;
         assert!(LEFT_FOOT_X < land.x + 16.0);
         const { assert!(RIGHT_FOOT_X >= field_view::WRECK_CENTRE.x + 32.0) };
+    }
+
+    #[test]
+    fn only_the_pit_on_screen_folds_into_view() {
+        assert_eq!(clip_to_play(0.0, PIT_LENGTH), (BOTTOM, view::TOP));
+        assert_eq!(clip_to_play(0.0, 40.0), (-20.0, 20.0));
+        let (lo, hi) = clip_to_play(view::TOP + 300.0, 100.0);
+        assert_eq!(lo, hi, "wholly past the top: nothing left");
     }
 
     /// Play and the flip both run the road's own systems in `Update`, so
