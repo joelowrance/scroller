@@ -106,6 +106,7 @@ pub(super) fn shaves(
     mut chain: ResMut<Chain>,
     mut boost: ResMut<Boost>,
     mut score: MessageWriter<ScoreGained>,
+    mut shaved: MessageWriter<super::hud::Shaved>,
     mut sfx: MessageWriter<PlaySfx>,
 ) {
     let t = &tuning.driver;
@@ -119,7 +120,12 @@ pub(super) fn shaves(
         if !watch.passed(car.distance, pos.distance) || !is_shave(car, pos.x, *target, t) {
             continue;
         }
-        score.write(ScoreGained(chain.shave(target.double, t)));
+        let points = chain.shave(target.double, t);
+        score.write(ScoreGained(points));
+        shaved.write(super::hud::Shaved {
+            chain: chain.count,
+            points,
+        });
         sfx.write(PlaySfx(shave_sfx(chain.count)));
         if boost.charge(t.boost.shave_charge) {
             sfx.write(PlaySfx(Sfx::CellCharged));

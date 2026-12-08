@@ -14,6 +14,9 @@
 //! - `contact.rs`: the Kestrel touching a car.
 //! - `shave.rs`: Shaves and their chain.
 //! - `boost.rs`: Boost cells and Charged.
+//! - `supplies.rs`: the tank, Boost cells, Power-ups and score sums (no
+//!   Bevy); `pickups.rs`: fuel, pickups, Power-ups, the Relay refill and
+//!   scoring in play; `hud.rs`: the fuel gauge, Boost pips and chain popup.
 //! - `hazards.rs`: the Static that stands on the road: Sparks, Arcs, Roots
 //!   and Snarls.
 //!
@@ -43,10 +46,13 @@ pub mod boost;
 pub mod contact;
 pub mod drive;
 pub mod hazards;
+pub mod hud;
 pub mod kestrel;
+pub mod pickups;
 pub mod road;
 pub mod shave;
 pub mod sound;
+pub mod supplies;
 pub mod traffic;
 pub mod tuning;
 pub mod view;
@@ -116,21 +122,32 @@ pub struct RoadPos {
     pub x: f32,
 }
 
+/// Where the Kestrel comes back after a lost life with the Restart Point
+/// at `point`: `relay.respawn_offset` past a Relay, or the start line itself.
+pub fn respawn_distance(point: f32, road: &Road, tuning: &Tuning) -> f32 {
+    if point <= 0.0 {
+        0.0
+    } else {
+        (point + tuning.driver.relay.respawn_offset).min(road.finish)
+    }
+}
+
 /// The kit's timeline for a road: as long as the finish, its speed the
 /// reference speed so the Stage clock knows the designed time, and a
-/// Restart Point just past each Relay, with the Kestrel in the middle lane.
+/// Restart Point at each Relay, so passing under one makes it the Restart
+/// Point. The Kestrel comes back in the middle lane, a little past it
+/// ([`respawn_distance`]).
 pub fn timeline(road: &Road, tuning: &Tuning) -> StageTimeline {
     let t = &tuning.driver;
     let point = |at: f32| RestartPoint {
         at,
-        hero: (road.middle_lane_x(at), t.camera.y_cruise),
+        hero: (
+            road.middle_lane_x(respawn_distance(at, road, tuning)),
+            t.camera.y_cruise,
+        ),
     };
     let mut restart_points = vec![point(0.0)];
-    restart_points.extend(
-        road.relays
-            .iter()
-            .map(|&r| point((r + t.relay.respawn_offset).min(road.finish))),
-    );
+    restart_points.extend(road.relays.iter().map(|&r| point(r.min(road.finish))));
     StageTimeline {
         length: road.finish,
         speed: vec![SpeedKey {
@@ -153,7 +170,9 @@ fn spawn_stage(
     let road = over.map_or_else(|| stage_road(session.stage, &tuning), |o| o.0.clone());
     commands.insert_resource(StageRun::new(timeline(&road, &tuning)));
     commands.insert_resource(DrivenScroll(0.0));
-    commands.insert_resource(boost::Boost::new(&tuning.driver));
+    let supplies = pickups::Supplies::new(&session, &tuning);
+    let max_cells = supplies.power.max_cells(&tuning.driver);
+    commands.insert_resource(boost::Boost::holding(&tuning.driver, max_cells));
     commands.insert_resource(shave::Chain::default());
     commands.insert_resource(traffic::TrafficCursor::default());
     let car = drive::Car::new(0.0, road.middle_lane_x(0.0), &tuning.driver);
@@ -171,6 +190,9 @@ fn spawn_stage(
         &tuning,
     );
     hazards::spawn_hazards(&mut commands, &sprites, &road);
+    pickups::spawn_pickups(&mut commands, &sprites, &road, &tuning);
+    hud::spawn_hud(&mut commands);
+    commands.insert_resource(supplies);
     commands.insert_resource(road);
 }
 
@@ -182,66 +204,87 @@ fn end_stage(mut commands: Commands) {
     commands.remove_resource::<boost::Boost>();
     commands.remove_resource::<shave::Chain>();
     commands.remove_resource::<traffic::TrafficCursor>();
+    commands.remove_resource::<pickups::Supplies>();
 }
 
 pub struct DriverPlugin;
 
 impl Plugin for DriverPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(
-            OnEnter(Screen::Playing),
-            spawn_stage.run_if(cabinet_is(CABINET)).run_if(driver_on),
-        )
-        .add_systems(
-            Update,
-            (
-                (
-                    boost::burn,
-                    kestrel::drive,
-                    traffic::wake,
-                    traffic::drive,
-                    contact::touch_cars,
-                    shave::shaves,
-                    view::place_on_road,
-                    view::draw_road,
-                )
-                    .chain()
-                    .after(KitSet::Timeline)
-                    .before(KitSet::Move),
-                (
-                    kestrel::after_restart,
-                    view::reset_after_restart,
-                    traffic::reset_after_restart,
-                    shave::reset_after_restart,
-                )
-                    .chain()
-                    .after(KitSet::Resolve)
-                    .before(KitSet::Effects),
-                view::knock_cones
-                    .after(kestrel::drive)
-                    .before(view::place_on_road),
-                (
-                    hazards::age_sparks,
-                    hazards::cycle_arcs,
-                    hazards::grow_roots,
-                )
-                    .after(kestrel::drive)
-                    .before(view::place_on_road),
-                hazards::reset_after_restart
-                    .after(KitSet::Resolve)
-                    .before(KitSet::Effects),
-                sound::kestrel_sounds
-                    .after(view::knock_cones)
-                    .after(kestrel::after_restart),
-                (view::relay_lamps, view::hide_fallen_cones).after(view::place_on_road),
+        app.add_message::<hud::Shaved>()
+            .add_systems(
+                OnEnter(Screen::Playing),
+                spawn_stage.run_if(cabinet_is(CABINET)).run_if(driver_on),
             )
-                .run_if(cabinet_is(CABINET))
-                .run_if(driver_on)
-                // The Session moves to this Cabinet one frame before
-                // Cabinet 1's Stage ends; wait for this Cabinet's own.
-                .run_if(resource_exists::<Road>)
-                .run_if(stage_live),
-        )
-        .add_systems(OnExit(Screen::Playing), end_stage);
+            .add_systems(
+                Update,
+                (
+                    (
+                        boost::burn,
+                        kestrel::drive,
+                        traffic::wake,
+                        traffic::drive,
+                        contact::touch_cars,
+                        shave::shaves,
+                        view::place_on_road,
+                        view::draw_road,
+                    )
+                        .chain()
+                        .after(KitSet::Timeline)
+                        .before(KitSet::Move),
+                    (
+                        kestrel::after_restart,
+                        view::reset_after_restart,
+                        traffic::reset_after_restart,
+                        shave::reset_after_restart,
+                    )
+                        .chain()
+                        .after(KitSet::Resolve)
+                        .before(KitSet::Effects),
+                    view::knock_cones
+                        .after(kestrel::drive)
+                        .before(view::place_on_road),
+                    (
+                        hazards::age_sparks,
+                        hazards::cycle_arcs,
+                        hazards::grow_roots,
+                    )
+                        .after(kestrel::drive)
+                        .before(view::place_on_road),
+                    (hazards::reset_after_restart, pickups::after_restart)
+                        .after(KitSet::Resolve)
+                        .before(KitSet::Effects),
+                    (
+                        pickups::burn_fuel,
+                        pickups::collect,
+                        pickups::score_distance,
+                        pickups::score_finish,
+                    )
+                        .after(kestrel::drive)
+                        .before(view::place_on_road),
+                    (pickups::shield_spent, pickups::spin)
+                        .chain()
+                        .after(KitSet::Resolve)
+                        .before(KitSet::Effects),
+                    (
+                        pickups::sync_power_ups,
+                        hud::show_supplies,
+                        hud::spawn_popups,
+                        hud::rise_popups,
+                    )
+                        .after(KitSet::Effects),
+                    sound::kestrel_sounds
+                        .after(view::knock_cones)
+                        .after(kestrel::after_restart),
+                    (view::relay_lamps, view::hide_fallen_cones).after(view::place_on_road),
+                )
+                    .run_if(cabinet_is(CABINET))
+                    .run_if(driver_on)
+                    // The Session moves to this Cabinet one frame before
+                    // Cabinet 1's Stage ends; wait for this Cabinet's own.
+                    .run_if(resource_exists::<Road>)
+                    .run_if(stage_live),
+            )
+            .add_systems(OnExit(Screen::Playing), end_stage);
     }
 }

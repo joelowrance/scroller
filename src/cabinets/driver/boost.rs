@@ -34,11 +34,12 @@ pub struct Boost {
 }
 
 impl Boost {
-    /// A Stage's start: `boost.start_cells`.
-    pub fn new(t: &DriverTuning) -> Self {
+    /// A Stage's start: `boost.start_cells`, holding at most `max` (the
+    /// C Power-up raises it from `boost.max_cells`).
+    pub fn holding(t: &DriverTuning, max: u32) -> Self {
         Self {
-            cells: t.boost.start_cells as f32,
-            max: t.boost.max_cells,
+            cells: t.boost.start_cells.min(max) as f32,
+            max,
             charged: 0.0,
         }
     }
@@ -61,6 +62,24 @@ impl Boost {
         self.cells -= 1.0;
         self.charged += t.boost.seconds;
         true
+    }
+
+    /// A Boost cell pickup: one more, up to the max. False when full.
+    pub fn add_cell(&mut self) -> bool {
+        if self.full_cells() >= self.max {
+            return false;
+        }
+        self.cells = (self.cells + 1.0).min(self.max as f32);
+        true
+    }
+
+    /// The next cell's charge, 0–1, for the HUD; 0 once the cells are full.
+    pub fn next_charge(&self) -> f32 {
+        if self.full_cells() >= self.max {
+            0.0
+        } else {
+            self.cells.fract()
+        }
     }
 
     /// A Shave's charge. Returns whether a cell just filled.
@@ -142,7 +161,7 @@ mod tests {
     #[test]
     fn a_stage_starts_with_one_cell_and_b_spends_it() {
         let t = DriverTuning::default();
-        let mut b = Boost::new(&t);
+        let mut b = Boost::holding(&t, t.boost.max_cells);
         assert_eq!(b.full_cells(), 1);
         assert!(b.press(&t));
         assert!(b.is_charged());
@@ -155,7 +174,7 @@ mod tests {
     #[test]
     fn pressing_again_while_charged_adds_another_second() {
         let t = DriverTuning::default();
-        let mut b = Boost::new(&t);
+        let mut b = Boost::holding(&t, t.boost.max_cells);
         b.cells = 2.0;
         b.press(&t);
         b.tick(0.5);
@@ -166,7 +185,7 @@ mod tests {
     #[test]
     fn four_shaves_fill_a_cell_up_to_the_cap() {
         let t = DriverTuning::default();
-        let mut b = Boost::new(&t);
+        let mut b = Boost::holding(&t, t.boost.max_cells);
         b.cells = 0.0;
         let filled: Vec<bool> = (0..4).map(|_| b.charge(t.boost.shave_charge)).collect();
         assert_eq!(filled, [false, false, false, true]);
@@ -178,5 +197,17 @@ mod tests {
             !b.charge(t.boost.shave_charge),
             "a full Boost fills nothing"
         );
+    }
+
+    #[test]
+    fn a_cell_pickup_adds_a_whole_cell_up_to_the_max() {
+        let t = DriverTuning::default();
+        let mut b = Boost::holding(&t, 3);
+        b.charge(0.25);
+        assert!(b.add_cell());
+        assert_eq!((b.full_cells(), b.next_charge()), (2, 0.25));
+        assert!(b.add_cell());
+        assert_eq!((b.full_cells(), b.next_charge()), (3, 0.0), "full");
+        assert!(!b.add_cell());
     }
 }
