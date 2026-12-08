@@ -14,6 +14,8 @@
 //! - `contact.rs`: the Kestrel touching a car.
 //! - `shave.rs`: Shaves and their chain.
 //! - `boost.rs`: Boost cells and Charged.
+//! - `hazards.rs`: the Static that stands on the road: Sparks, Arcs, Roots
+//!   and Snarls.
 //!
 //! **Placing things on the road.** Anything that sits on or drives along
 //! the road carries a [`RoadPos`]: its distance along the road and its
@@ -40,6 +42,7 @@ use crate::tuning::Tuning;
 pub mod boost;
 pub mod contact;
 pub mod drive;
+pub mod hazards;
 pub mod kestrel;
 pub mod road;
 pub mod shave;
@@ -62,6 +65,9 @@ const STAGES: [&str; 2] = [
     include_str!("../../../assets/stages/road-2.ron"),
 ];
 
+/// The debug gallery road: one of each kind of the Static.
+const GALLERY: &str = include_str!("../../../assets/stages/road-gallery.ron");
+
 /// Whether Cabinet 2 is the driver rather than the thrust flier.
 pub fn driver_on(tuning: Option<Res<Tuning>>) -> bool {
     tuning.is_some_and(|t| t.driver.enabled)
@@ -72,10 +78,15 @@ pub fn flier_on(tuning: Option<Res<Tuning>>) -> bool {
     !driver_on(tuning)
 }
 
+/// The Stage's road, or the gallery road when `?debug&gallery` is on.
 pub fn stage_road(stage: usize, tuning: &Tuning) -> Road {
     let r = &tuning.driver.road;
-    Road::parse(STAGES[stage.min(1)], r.lane_width, r.min_taper)
-        .expect("Cabinet 2 road files must be valid")
+    let file = if tuning.debug_keys && tuning.driver.enemy_gallery {
+        GALLERY
+    } else {
+        STAGES[stage.min(1)]
+    };
+    Road::parse(file, r.lane_width, r.min_taper).expect("Cabinet 2 road files must be valid")
 }
 
 /// When present, the Stage is driven on this road instead of its own (the
@@ -159,6 +170,7 @@ fn spawn_stage(
         &mut images,
         &tuning,
     );
+    hazards::spawn_hazards(&mut commands, &sprites, &road);
     commands.insert_resource(road);
 }
 
@@ -208,6 +220,16 @@ impl Plugin for DriverPlugin {
                 view::knock_cones
                     .after(kestrel::drive)
                     .before(view::place_on_road),
+                (
+                    hazards::age_sparks,
+                    hazards::cycle_arcs,
+                    hazards::grow_roots,
+                )
+                    .after(kestrel::drive)
+                    .before(view::place_on_road),
+                hazards::reset_after_restart
+                    .after(KitSet::Resolve)
+                    .before(KitSet::Effects),
                 sound::kestrel_sounds
                     .after(view::knock_cones)
                     .after(kestrel::after_restart),
