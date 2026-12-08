@@ -10,6 +10,7 @@
 use bevy::prelude::*;
 
 use super::CABINET;
+use super::autopilot::AutoWants;
 use super::kestrel::Kestrel;
 use super::tuning::DriverTuning;
 use crate::audio::{PlaySfx, Sfx};
@@ -120,13 +121,17 @@ pub(super) fn burn(
     time: Res<Time>,
     tuning: Res<Tuning>,
     controls: Res<Controls>,
+    auto: Res<AutoWants>,
     mut boost: ResMut<Boost>,
     kestrel: Single<Entity, With<Kestrel>>,
     mut flame: Query<&mut Visibility, With<BoostFlame>>,
     mut sfx: MessageWriter<PlaySfx>,
 ) {
     boost.tick(time.delta_secs());
-    if controls.just_pressed(Button::B) && boost.press(&tuning.driver) {
+    let pressed = auto
+        .0
+        .map_or_else(|| controls.just_pressed(Button::B), |d| d.boost);
+    if pressed && boost.press(&tuning.driver) {
         sfx.write(PlaySfx(Sfx::BoostIgnite));
     }
     show_charge(&mut commands, *kestrel, boost.is_charged(), &mut flame);
