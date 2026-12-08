@@ -1023,7 +1023,7 @@ mod tests {
         // Clear of where play starts the Hero and of the wreck.
         let land = plan().land;
         assert!(LEFT_FOOT_X < land.x + 16.0);
-        assert!(RIGHT_FOOT_X >= field_view::WRECK_CENTRE.x + 32.0);
+        const { assert!(RIGHT_FOOT_X >= field_view::WRECK_CENTRE.x + 32.0) };
     }
 
     /// Play and the flip both run the road's own systems in `Update`, so
