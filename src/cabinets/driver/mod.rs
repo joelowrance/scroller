@@ -10,6 +10,10 @@
 //! - `kestrel.rs`: the Kestrel in play: controls, crashes, the finish.
 //! - `view.rs`: drawing the road with slice F1's art.
 //! - `sound.rs`: the Kestrel's engine and driving sounds.
+//! - `traffic.rs`: Runabouts, Haulers and Swervers.
+//! - `contact.rs`: the Kestrel touching a car.
+//! - `shave.rs`: Shaves and their chain.
+//! - `boost.rs`: Boost cells and Charged.
 //!
 //! **Placing things on the road.** Anything that sits on or drives along
 //! the road carries a [`RoadPos`]: its distance along the road and its
@@ -33,10 +37,14 @@ use crate::run::Session;
 use crate::sprites::Sprites;
 use crate::tuning::Tuning;
 
+pub mod boost;
+pub mod contact;
 pub mod drive;
 pub mod kestrel;
 pub mod road;
+pub mod shave;
 pub mod sound;
+pub mod traffic;
 pub mod tuning;
 pub mod view;
 
@@ -134,6 +142,9 @@ fn spawn_stage(
     let road = over.map_or_else(|| stage_road(session.stage, &tuning), |o| o.0.clone());
     commands.insert_resource(StageRun::new(timeline(&road, &tuning)));
     commands.insert_resource(DrivenScroll(0.0));
+    commands.insert_resource(boost::Boost::new(&tuning.driver));
+    commands.insert_resource(shave::Chain::default());
+    commands.insert_resource(traffic::TrafficCursor::default());
     let car = drive::Car::new(0.0, road.middle_lane_x(0.0), &tuning.driver);
     commands.insert_resource(RoadCamera {
         distance: car.distance,
@@ -156,6 +167,9 @@ fn end_stage(mut commands: Commands) {
     commands.remove_resource::<RoadCamera>();
     commands.remove_resource::<view::RoadArt>();
     commands.remove_resource::<DrivenScroll>();
+    commands.remove_resource::<boost::Boost>();
+    commands.remove_resource::<shave::Chain>();
+    commands.remove_resource::<traffic::TrafficCursor>();
 }
 
 pub struct DriverPlugin;
@@ -169,11 +183,26 @@ impl Plugin for DriverPlugin {
         .add_systems(
             Update,
             (
-                (kestrel::drive, view::place_on_road, view::draw_road)
+                (
+                    boost::burn,
+                    kestrel::drive,
+                    traffic::wake,
+                    traffic::drive,
+                    contact::touch_cars,
+                    shave::shaves,
+                    view::place_on_road,
+                    view::draw_road,
+                )
                     .chain()
                     .after(KitSet::Timeline)
                     .before(KitSet::Move),
-                (kestrel::after_restart, view::reset_after_restart)
+                (
+                    kestrel::after_restart,
+                    view::reset_after_restart,
+                    traffic::reset_after_restart,
+                    shave::reset_after_restart,
+                )
+                    .chain()
                     .after(KitSet::Resolve)
                     .before(KitSet::Effects),
                 view::knock_cones

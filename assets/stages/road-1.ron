@@ -1,8 +1,9 @@
 // Cabinet 2 (the top-down driver), Stage 1: The Salt, at dusk.
 // docs/cabinets/2-driver.md, "Stage 1" and "The road". Distances are pixels
 // from the start line; at the reference speed (185 px/s) 1 s is 185 px.
-// Slice A lays the road only. Traffic, the Static, pickups and Power-ups
-// come in later slices.
+// Slice A laid the road; slice B a first run of traffic in the 0:15 stretch.
+// The Static, pickups and Power-ups come in later slices, and slice E
+// places everything from the doc's beat table.
 (
     finish: 25000.0,
     // 0:30, 0:55, 1:20, 1:45 at the reference speed.
@@ -27,5 +28,15 @@
         // 1:55 The twist: a two-lane bridge, then three lanes to the finish.
         (length: 2000.0, lanes: 2, kind: Bridge),
         (length: 2325.0, lanes: 3, left: Sand, right: Open),
+    ],
+    // 0:15 Traffic: four lanes (0-3), railed on the left.
+    spawns: [
+        (at: 3100.0, kind: "runabout", lane: 2, params: {"speed": 110.0}),
+        (at: 3500.0, kind: "hauler", lane: 0),
+        (at: 4000.0, kind: "swerver", lane: 1),
+        (at: 4600.0, kind: "runabout", lane: 3, params: {"speed": 100.0}),
+        (at: 5100.0, kind: "hauler", lane: 2),
+        (at: 5600.0, kind: "swerver", lane: 2),
+        (at: 6000.0, kind: "runabout", lane: 0, params: {"speed": 120.0}),
     ],
 )

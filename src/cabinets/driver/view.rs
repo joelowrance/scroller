@@ -30,7 +30,7 @@ use crate::tuning::Tuning;
 const STRIP: f32 = 4.0;
 /// The play area's bottom and top (under the HUD).
 const BOTTOM: f32 = -120.0;
-const TOP: f32 = 108.0;
+pub const TOP: f32 = 108.0;
 const STRIPS: usize = ((TOP - BOTTOM) / STRIP) as usize;
 /// A rail tile's width; it straddles the rail's line.
 const RAIL_WIDTH: f32 = 4.0;
@@ -471,11 +471,15 @@ pub(super) fn relay_lamps(
     }
 }
 
-/// Driving into a cone knocks it tumbling away and costs some speed.
+/// Driving into a cone knocks it tumbling away, costs some speed and breaks
+/// the Shave chain. Charged, it costs nothing.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn knock_cones(
     mut commands: Commands,
     tuning: Res<Tuning>,
     sprites: Res<Sprites>,
+    boost: Res<super::boost::Boost>,
+    mut chain: ResMut<super::shave::Chain>,
     mut kestrel: Single<&mut Kestrel>,
     mut cones: Query<(Entity, &mut Cone, &RoadPos)>,
 ) {
@@ -494,7 +498,10 @@ pub(super) fn knock_cones(
         commands
             .entity(entity)
             .insert(SpriteAnimation::once([1, 2, 3], CONE_TUMBLE_SECONDS));
-        car.speed = (car.speed - t.contact.cone_slowdown).max(0.0);
+        if !boost.is_charged() {
+            car.speed = (car.speed - t.contact.cone_slowdown).max(0.0);
+            chain.break_off();
+        }
     }
 }
 

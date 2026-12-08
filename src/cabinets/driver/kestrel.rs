@@ -3,6 +3,7 @@
 
 use bevy::prelude::*;
 
+use super::boost::Boost;
 use super::drive::{Car, Touch, Wants};
 use super::road::Road;
 use super::{CABINET, RoadCamera};
@@ -24,25 +25,28 @@ pub struct Kestrel(pub Car);
 pub struct Touching(pub Touch);
 
 /// What the player's controls ask for: Up or A is the gas.
-pub fn wants_from(controls: &Controls) -> Wants {
+/// `charged` is the Boost's, not a control: B spends a cell in `boost.rs`.
+pub fn wants_from(controls: &Controls, charged: bool) -> Wants {
     Wants {
         steer: controls.held(Button::Right) as i8 - controls.held(Button::Left) as i8,
         gas: controls.held(Button::Up) || controls.held(Button::A),
         brake: controls.held(Button::Down),
+        charged,
     }
 }
 
 /// `c2_kestrel`'s frame for a sideways speed: frame 2 is straight, and it
-/// leans up to two steps either way (frames 0–4).
-pub fn lean_frame(vx: f32, steer_speed: f32) -> usize {
+/// leans up to two steps either way (frames 0–4). Frames 5–9 are the same
+/// while Charged, the stripe glowing.
+pub fn lean_frame(vx: f32, steer_speed: f32, charged: bool) -> usize {
     let lean = (vx / steer_speed.max(1.0) * 2.0).round().clamp(-2.0, 2.0);
-    (2.0 + lean) as usize
+    (2.0 + lean) as usize + if charged { 5 } else { 0 }
 }
 
 pub(super) fn spawn_kestrel(commands: &mut Commands, tuning: &Tuning, sprites: &Sprites, car: Car) {
     let t = &tuning.driver;
     let (w, h) = t.kestrel.hitbox;
-    commands.spawn((
+    let kestrel = commands.spawn((
         (Kestrel(car), crate::kit::Hero, Layer::Hero),
         (Touching::default(), super::sound::KestrelSounds::default()),
         Transform::from_xyz(car.x, car.screen_y, 5.0),
@@ -57,6 +61,8 @@ pub(super) fn spawn_kestrel(commands: &mut Commands, tuning: &Tuning, sprites: &
         DespawnOnExit(Screen::Playing),
         sprites.frame("c2_kestrel", CABINET, 2),
     ));
+    let kestrel = kestrel.id();
+    super::boost::spawn_flame(commands, kestrel, sprites);
 }
 
 /// Drives the Kestrel one frame, moves the camera with it, and reports a
@@ -67,6 +73,7 @@ pub(super) fn drive(
     tuning: Res<Tuning>,
     controls: Res<Controls>,
     road: Res<Road>,
+    boost: Res<Boost>,
     mut camera: ResMut<RoadCamera>,
     mut stage: ResMut<StageRun>,
     mut kestrel: Single<(&mut Kestrel, &mut Transform, &mut Touching, &mut Sprite)>,
@@ -76,7 +83,8 @@ pub(super) fn drive(
     let t = &tuning.driver;
     let (kestrel, transform, touching, sprite) = &mut *kestrel;
     let car = &mut kestrel.0;
-    let touch = car.step(wants_from(&controls), &road, t, time.delta_secs());
+    let charged = boost.is_charged();
+    let touch = car.step(wants_from(&controls, charged), &road, t, time.delta_secs());
     touching.0 = touch;
     if touch.crashed {
         if hero_invincible(&tuning) {
@@ -88,7 +96,7 @@ pub(super) fn drive(
     transform.translation.x = car.x;
     transform.translation.y = car.screen_y;
     if let Some(atlas) = sprite.texture_atlas.as_mut() {
-        atlas.index = lean_frame(car.vx, t.kestrel.steer_speed);
+        atlas.index = lean_frame(car.vx, t.kestrel.steer_speed, charged);
     }
     *camera = RoadCamera {
         distance: car.distance,

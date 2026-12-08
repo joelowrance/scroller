@@ -21,15 +21,18 @@ const DT: f32 = 1.0 / 60.0;
 struct Log {
     cleared: usize,
     lost: usize,
+    score: u64,
 }
 
 fn log(
     mut log: ResMut<Log>,
     mut cleared: MessageReader<StageCleared>,
     mut lost: MessageReader<LifeLost>,
+    mut score: MessageReader<ScoreGained>,
 ) {
     log.cleared += cleared.read().count();
     log.lost += lost.read().count();
+    log.score += score.read().map(|s| s.0).sum::<u64>();
 }
 
 fn tuning() -> Tuning {
@@ -250,10 +253,11 @@ fn a_cone_knocks() {
 fn the_kestrel_leans_with_its_sideways_speed() {
     use super::kestrel::lean_frame;
     let top = Tuning::default().driver.kestrel.steer_speed;
-    assert_eq!(lean_frame(0.0, top), 2);
-    assert_eq!(lean_frame(-top, top), 0);
-    assert_eq!(lean_frame(top / 2.0, top), 3);
-    assert_eq!(lean_frame(top * 3.0, top), 4);
+    assert_eq!(lean_frame(0.0, top, false), 2);
+    assert_eq!(lean_frame(-top, top, false), 0);
+    assert_eq!(lean_frame(top / 2.0, top, false), 3);
+    assert_eq!(lean_frame(top * 3.0, top, false), 4);
+    assert_eq!(lean_frame(-top, top, true), 5, "Charged glows");
 }
 
 #[test]
@@ -282,4 +286,97 @@ fn every_sprite_the_road_draws_exists() {
             "{name}"
         );
     }
+}
+
+/// A three-lane road with one car on it, `at` px ahead in `lane`.
+fn road_with(kind: &str, at: f32, lane: u32) -> Road {
+    short_road(&format!(
+        "(finish: 6000.0, sections: [(length: 6000.0, lanes: 3)], spawns: [(at: {at}, kind: \"{kind}\", lane: {lane})])"
+    ))
+}
+
+fn set_x(app: &mut App, x: f32) {
+    let mut q = app.world_mut().query::<&mut Kestrel>();
+    q.single_mut(app.world_mut()).unwrap().0.x = x;
+}
+
+#[test]
+fn flat_out_into_a_cars_tail_costs_a_life() {
+    // A Hauler in the Kestrel's lane, met at top speed: closing at 140.
+    let mut app = app_on(Some(road_with("hauler", 700.0, 1)));
+    press(&mut app, &[Button::A]);
+    seconds(&mut app, 8.0);
+    assert!(app.world().resource::<Log>().lost >= 1);
+}
+
+#[test]
+fn at_cruise_a_tail_is_only_a_bump() {
+    // A Runabout at 120 px/s: closing at 20.
+    use crate::audio::Sfx;
+    let road = short_road(
+        "(finish: 6000.0, sections: [(length: 6000.0, lanes: 3)], spawns: [(at: 400.0, kind: \"runabout\", lane: 1, params: {\"speed\": 120.0})])",
+    );
+    let mut app = app_on(Some(road));
+    listen(&mut app);
+    seconds(&mut app, 25.0);
+    assert_eq!(app.world().resource::<Log>().lost, 0);
+    assert!(sounds(&mut app).contains(&Sfx::Bump));
+    let d = car(&mut app).distance;
+    let mut q = app.world_mut().query::<&traffic::Vehicle>();
+    assert!(
+        d < q.single(app.world()).unwrap().distance,
+        "still behind it"
+    );
+}
+
+#[test]
+fn passing_close_and_fast_is_a_shave() {
+    use crate::audio::Sfx;
+    let road = road_with("runabout", 900.0, 2);
+    let mut app = app_on(Some(road.clone()));
+    listen(&mut app);
+    press(&mut app, &[Button::A]);
+    // Kestrel half-width 4, Runabout 3: a 3 px gap.
+    let x = road.lane_x(0.0, 2) - 10.0;
+    for _ in 0..(8.0 / DT) as usize {
+        set_x(&mut app, x);
+        app.update();
+    }
+    assert_eq!(app.world().resource::<Log>().lost, 0);
+    assert_eq!(app.world().resource::<Log>().score, 50);
+    assert!(sounds(&mut app).contains(&Sfx::Shave1));
+    let boost = app.world().resource::<boost::Boost>();
+    assert_eq!(boost.cells, 1.25);
+}
+
+#[test]
+fn charged_the_kestrel_knocks_traffic_aside() {
+    use crate::audio::Sfx;
+    let mut app = app_on(Some(road_with("hauler", 700.0, 1)));
+    listen(&mut app);
+    press(&mut app, &[Button::A]);
+    // Up to speed, then B just as the Hauler nears.
+    let mut frames = 0;
+    while car(&mut app).distance < 640.0 && frames < 1200 {
+        app.update();
+        frames += 1;
+        let d = car(&mut app).distance;
+        let mut q = app.world_mut().query::<&traffic::Vehicle>();
+        let gap = q.iter(app.world()).map(|v| v.distance - d).next();
+        if gap.is_some_and(|g| g < 100.0) {
+            break;
+        }
+    }
+    press(&mut app, &[Button::A, Button::B]);
+    app.update();
+    press(&mut app, &[Button::A]);
+    assert!(sounds(&mut app).contains(&Sfx::BoostIgnite));
+    assert_eq!(car(&mut app).speed, tuning().driver.boost.speed);
+    seconds(&mut app, 0.9);
+    assert_eq!(app.world().resource::<Log>().lost, 0);
+    let d = car(&mut app).distance;
+    let mut q = app.world_mut().query::<&traffic::Vehicle>();
+    let hauler = *q.single(app.world()).unwrap();
+    assert!(d > hauler.distance, "went by it");
+    assert!(hauler.nudge.abs() > 10.0, "{hauler:?}");
 }

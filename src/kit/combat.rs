@@ -74,6 +74,12 @@ pub struct Shield {
     pub invulnerable_seconds: f32,
 }
 
+/// While the Hero has this, touching an enemy, an enemy shot or a hazard
+/// doesn't hit it: the Cabinet resolves those contacts itself (HEADLONG's
+/// Charged Kestrel smashes the Static it touches). Terrain still hits.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct Ramming;
+
 /// Seconds the game freezes after the Hero is hit, before the explosion and
 /// the rewind. Put it on the Hero; without it there is no hit-stop.
 #[derive(Component, Clone, Copy, Debug, Default)]
@@ -128,6 +134,7 @@ pub(super) fn resolve_contacts(
     mut pierce: Query<&mut Pierce>,
     pickups: Query<(&Pickup, &Transform)>,
     transforms: Query<&Transform>,
+    ramming: Query<(), With<Ramming>>,
     mut hurt: MessageWriter<Hurt>,
     mut spark: MessageWriter<Spark>,
     mut struck: MessageWriter<HeroStruck>,
@@ -167,6 +174,8 @@ pub(super) fn resolve_contacts(
                     });
                 }
             }
+            (Layer::EnemyShot | Layer::Enemy | Layer::Hazard, Layer::Hero)
+                if ramming.contains(c.b) => {}
             (Layer::EnemyShot | Layer::Enemy | Layer::Terrain | Layer::Hazard, Layer::Hero) => {
                 if c.a_layer == Layer::EnemyShot {
                     spent.insert(c.a);
