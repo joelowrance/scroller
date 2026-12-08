@@ -136,6 +136,26 @@ collect. The Kestrel has one verb beyond driving, and it is Boost.
   The landing spot and wreck spot are UNDERFIELD's Field 1-1, as now, so
   Cabinet 3 opens without a cut. The wreck sprite (`c3_wreck`) becomes the
   Kestrel's, and the Hero has no parachute.
+
+  **As built (slice G2, `src/screens/transition/flip.rs`).** It runs 6.5 s.
+  - It starts from the Kestrel as play last saw it, on play's own road and
+    art, which roll on past the gantry while cracks glow Volt in its lane.
+  - The Root bursts up under the Kestrel with a small Blast and a shake.
+    The Kestrel is thrown up, drawn larger, rolling and spinning out over
+    the open edge, and the Hero is flung clear onto the road.
+  - The tilt mirrors 1 → 2: the road folds down into the bottom of the
+    screen and the Sink stands up out of it, with spoil walls above Field
+    1-1 as play draws it. The colours turn to Cabinet 3's.
+  - The view drops down the Sink. The Kestrel hits the shaft floor where
+    the wreck lies in play (a large Blast, debris and smoke), and the Hero
+    slides down the left spoil wall and hops off onto the spot where play
+    starts it.
+  - With the driver on, Field 1-1's wreck is `c3_wreck_kestrel`
+    (`scripts/art/c3_wreck_kestrel.py`), the Kestrel burnt and on its back.
+    Slice H keeps only that one.
+  - Sounds: the Root's rumble and burst, a bump as the Hero hits the road,
+    the large explosion, rubble down the wall and the Hero's landing,
+    under the `BailOut` sting.
 - **Stage 1 is open and fast, and Stage 2 is tight and Static-heavy.** Both
   play the same game in two moods: the Salt at dusk is wide, straight and
   full of traffic, and the Spire Road at night has narrow bridges, forks,
