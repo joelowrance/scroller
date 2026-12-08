@@ -19,6 +19,7 @@
 //!   scoring in play; `hud.rs`: the fuel gauge, Boost pips and chain popup.
 //! - `hazards.rs`: the Static that stands on the road: Sparks, Arcs, Roots
 //!   and Snarls.
+//! - `autopilot.rs`: drives for `?autopilot`, the Stage tests and the demo.
 //!
 //! **Placing things on the road.** Anything that sits on or drives along
 //! the road carries a [`RoadPos`]: its distance along the road and its
@@ -42,6 +43,7 @@ use crate::run::Session;
 use crate::sprites::Sprites;
 use crate::tuning::Tuning;
 
+pub mod autopilot;
 pub mod boost;
 pub mod contact;
 pub mod drive;
@@ -57,6 +59,8 @@ pub mod traffic;
 pub mod tuning;
 pub mod view;
 
+#[cfg(test)]
+mod stage_checks;
 #[cfg(test)]
 mod tests;
 
@@ -175,6 +179,7 @@ fn spawn_stage(
     commands.insert_resource(boost::Boost::holding(&tuning.driver, max_cells));
     commands.insert_resource(shave::Chain::default());
     commands.insert_resource(traffic::TrafficCursor::default());
+    commands.insert_resource(autopilot::AutoWants::default());
     let car = drive::Car::new(0.0, road.middle_lane_x(0.0), &tuning.driver);
     commands.insert_resource(RoadCamera {
         distance: car.distance,
@@ -205,6 +210,7 @@ fn end_stage(mut commands: Commands) {
     commands.remove_resource::<shave::Chain>();
     commands.remove_resource::<traffic::TrafficCursor>();
     commands.remove_resource::<pickups::Supplies>();
+    commands.remove_resource::<autopilot::AutoWants>();
 }
 
 pub struct DriverPlugin;
@@ -220,6 +226,7 @@ impl Plugin for DriverPlugin {
                 Update,
                 (
                     (
+                        autopilot::drive,
                         boost::burn,
                         kestrel::drive,
                         traffic::wake,

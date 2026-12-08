@@ -3,6 +3,7 @@
 
 use bevy::prelude::*;
 
+use super::autopilot::AutoWants;
 use super::boost::Boost;
 use super::drive::{Car, Touch, Wants};
 use super::road::Road;
@@ -74,6 +75,7 @@ pub(super) fn drive(
     controls: Res<Controls>,
     road: Res<Road>,
     boost: Res<Boost>,
+    auto: Res<AutoWants>,
     mut camera: ResMut<RoadCamera>,
     mut stage: ResMut<StageRun>,
     supplies: Res<super::pickups::Supplies>,
@@ -87,12 +89,10 @@ pub(super) fn drive(
     let charged = boost.is_charged();
     // Grip and an empty tank change how it drives.
     let handling = super::supplies::handling(t, &supplies.power, &supplies.tank);
-    let touch = car.step(
-        wants_from(&controls, charged),
-        &road,
-        &handling,
-        time.delta_secs(),
-    );
+    let wants = auto
+        .0
+        .map_or_else(|| wants_from(&controls, charged), |d| d.wants);
+    let touch = car.step(wants, &road, &handling, time.delta_secs());
     touching.0 = touch;
     if touch.crashed {
         if hero_invincible(&tuning) {

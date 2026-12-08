@@ -1,12 +1,13 @@
-// Cabinet 2 (the top-down driver), Stage 1: The Salt, at dusk.
-// docs/cabinets/2-driver.md, "Stage 1" and "The road". Distances are pixels
-// from the start line; at the reference speed (185 px/s) 1 s is 185 px.
-// Slice A laid the road; slice B a first run of traffic in the 0:15 stretch.
-// The Static, pickups and Power-ups come in later slices, and slice E
-// places everything from the doc's beat table.
+// Cabinet 2 (HEADLONG), Stage 1: The Salt, at dusk.
+// docs/cabinets/2-driver.md, "Stage 1", "Fuel" and "The road". Distances
+// are pixels from the start line; at the reference speed (185 px/s) 1 s is
+// 185 px, so 0:30 is 5550. Lanes count from the left across the whole road,
+// both branches of a fork included. `driver/stage_checks.rs` holds this file
+// to the doc.
 (
-    finish: 25000.0,
-    // 0:30, 0:55, 1:20, 1:45 at the reference speed.
+    // 2:15.
+    finish: 24975.0,
+    // 0:30, 0:55, 1:20, 1:45.
     relays: [5550.0, 10175.0, 14800.0, 19425.0],
     sections: [
         // 0:00 Open road: four lanes, sand on the left, the Salt on the right.
@@ -21,7 +22,8 @@
         (length: 1000.0, lanes: 4, centre: 0.0, left: Rail, right: Rail),
         // 1:15 Sower: three lanes.
         (length: 3700.0, lanes: 3, left: Sand, right: Sand),
-        // 1:35 Fork: narrow railed branch left, wider branch right.
+        // 1:35 Fork: narrow railed branch left (lanes 0-1), wider branch
+        // right (lanes 2-4).
         (length: 400.0, lanes: 4, left: Rail, right: Rail),
         (length: 3000.0, lanes: 5, kind: Fork(left: 2, right: 3, median: 32.0)),
         (length: 300.0, lanes: 3, left: Rail, right: Rail),
@@ -29,8 +31,13 @@
         (length: 2000.0, lanes: 2, kind: Bridge),
         (length: 2325.0, lanes: 3, left: Sand, right: Open),
     ],
-    // 0:15 Traffic: four lanes (0-3), railed on the left.
     spawns: [
+        // 0:00 Open road: light Runabouts, clear of the start lane.
+        (at: 900.0, kind: "runabout", lane: 3, params: {"speed": 110.0}),
+        (at: 1600.0, kind: "runabout", lane: 0, params: {"speed": 105.0}),
+        (at: 2300.0, kind: "runabout", lane: 2, params: {"speed": 115.0}),
+
+        // 0:15 Traffic: Haulers and Swervers thicken the road.
         (at: 3100.0, kind: "runabout", lane: 2, params: {"speed": 110.0}),
         (at: 3500.0, kind: "hauler", lane: 0),
         (at: 4000.0, kind: "swerver", lane: 1),
@@ -38,11 +45,45 @@
         (at: 5100.0, kind: "hauler", lane: 2),
         (at: 5600.0, kind: "swerver", lane: 2),
         (at: 6000.0, kind: "runabout", lane: 0, params: {"speed": 120.0}),
-        // Slice D: the three fuel cans at 0:40, 1:15 and 1:50 at the
-        // reference speed, so the tank holds out. Slice E places them as
-        // the doc's beat table says, with the cells and the Power-ups.
+
+        // 0:35 First Hound, with no traffic; a can on the open road (0:40)
+        // and Power-up G; the first Boost cell by the rail.
+        (at: 7000.0, kind: "hound", lane: 1),
         (at: 7400.0, kind: "fuel_can", lane: 1),
-        (at: 13875.0, kind: "fuel_can", lane: 1),
-        (at: 20350.0, kind: "fuel_can", lane: 1),
+        (at: 8300.0, kind: "power_up:G", lane: 2),
+        (at: 9300.0, kind: "boost_cell", lane: 0),
+
+        // 0:55 Roadworks: lane 3 closes, then lane 0.
+        (at: 10700.0, kind: "runabout", lane: 1, params: {"speed": 105.0}),
+        (at: 11300.0, kind: "runabout", lane: 2, params: {"speed": 115.0}),
+        (at: 12200.0, kind: "hauler", lane: 2),
+        (at: 12700.0, kind: "runabout", lane: 3, params: {"speed": 110.0}),
+
+        // 1:15 Sower: it lays Sparks ahead; the can (1:15) is in their
+        // trail. Runabouts either side, then Power-up S.
+        (at: 13650.0, kind: "sower", lane: 1),
+        (at: 13900.0, kind: "fuel_can", lane: 1),
+        (at: 14400.0, kind: "runabout", lane: 0, params: {"speed": 110.0}),
+        (at: 15000.0, kind: "power_up:S", lane: 2),
+        (at: 15500.0, kind: "runabout", lane: 2, params: {"speed": 100.0}),
+        (at: 16400.0, kind: "runabout", lane: 0, params: {"speed": 120.0}),
+
+        // 1:35 Fork. Left (harder): a Boost cell, Power-up C and the 1:50
+        // can. Right: traffic.
+        (at: 18500.0, kind: "boost_cell", lane: 0),
+        (at: 18400.0, kind: "hauler", lane: 3),
+        (at: 19000.0, kind: "runabout", lane: 4, params: {"speed": 110.0}),
+        (at: 19700.0, kind: "power_up:C", lane: 1),
+        (at: 19800.0, kind: "runabout", lane: 2, params: {"speed": 115.0}),
+        (at: 20350.0, kind: "fuel_can", lane: 0),
+        (at: 20500.0, kind: "hauler", lane: 4),
+
+        // 1:55 The twist: the bridge with traffic and two Hounds, then one
+        // Snarl across two of three lanes.
+        (at: 21700.0, kind: "runabout", lane: 0, params: {"speed": 110.0}),
+        (at: 21900.0, kind: "hound", lane: 1),
+        (at: 22400.0, kind: "hauler", lane: 1),
+        (at: 22700.0, kind: "hound", lane: 0),
+        (at: 23900.0, kind: "snarl", lane: 0, params: {"lanes": 2}),
     ],
 )

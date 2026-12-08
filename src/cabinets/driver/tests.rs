@@ -18,10 +18,10 @@ use crate::sprites::Sprites;
 const DT: f32 = 1.0 / 60.0;
 
 #[derive(Resource, Default)]
-struct Log {
-    cleared: usize,
-    lost: usize,
-    score: u64,
+pub(super) struct Log {
+    pub cleared: usize,
+    pub lost: usize,
+    pub score: u64,
 }
 
 fn log(
@@ -35,7 +35,7 @@ fn log(
     log.score += score.read().map(|s| s.0).sum::<u64>();
 }
 
-fn tuning() -> Tuning {
+pub(super) fn tuning() -> Tuning {
     let mut t = Tuning {
         debug_keys: false,
         ..Tuning::default()
@@ -45,7 +45,7 @@ fn tuning() -> Tuning {
     t
 }
 
-fn app_on(road: Option<Road>) -> App {
+pub(super) fn app_on(road: Option<Road>) -> App {
     let mut session = Session::new_run(&tuning());
     session.cabinet = CABINET;
     app_with(road, session)
@@ -92,7 +92,7 @@ fn short_road(text: &str) -> Road {
     Road::parse(text, t.driver.road.lane_width, t.driver.road.min_taper).unwrap()
 }
 
-fn car(app: &mut App) -> drive::Car {
+pub(super) fn car(app: &mut App) -> drive::Car {
     let mut q = app.world_mut().query::<&Kestrel>();
     q.single(app.world()).unwrap().0
 }
@@ -101,7 +101,7 @@ fn press(app: &mut App, buttons: &[Button]) {
     *app.world_mut().resource_mut::<Controls>() = Controls::pressing(buttons);
 }
 
-fn seconds(app: &mut App, s: f32) {
+pub(super) fn seconds(app: &mut App, s: f32) {
     for _ in 0..(s / DT).round() as usize {
         app.update();
     }
@@ -673,7 +673,13 @@ fn each_stage_has_its_three_fuel_cans_and_the_gallery_has_every_pickup() {
     }
     t.apply_query("?debug&gallery");
     let road = stage_road(0, &t);
-    for kind in ["fuel_can", "boost_cell", "power_up:G", "power_up:C", "power_up:S"] {
+    for kind in [
+        "fuel_can",
+        "boost_cell",
+        "power_up:G",
+        "power_up:C",
+        "power_up:S",
+    ] {
         assert!(road.spawns.iter().any(|s| s.kind == kind), "{kind}");
     }
 }
