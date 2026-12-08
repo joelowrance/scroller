@@ -76,6 +76,7 @@ pub(super) fn drive(
     boost: Res<Boost>,
     mut camera: ResMut<RoadCamera>,
     mut stage: ResMut<StageRun>,
+    supplies: Res<super::pickups::Supplies>,
     mut kestrel: Single<(&mut Kestrel, &mut Transform, &mut Touching, &mut Sprite)>,
     mut struck: MessageWriter<HeroStruck>,
     mut cleared: MessageWriter<StageCleared>,
@@ -84,7 +85,14 @@ pub(super) fn drive(
     let (kestrel, transform, touching, sprite) = &mut *kestrel;
     let car = &mut kestrel.0;
     let charged = boost.is_charged();
-    let touch = car.step(wants_from(&controls, charged), &road, t, time.delta_secs());
+    // Grip and an empty tank change how it drives.
+    let handling = super::supplies::handling(t, &supplies.power, &supplies.tank);
+    let touch = car.step(
+        wants_from(&controls, charged),
+        &road,
+        &handling,
+        time.delta_secs(),
+    );
     touching.0 = touch;
     if touch.crashed {
         if hero_invincible(&tuning) {
@@ -111,10 +119,12 @@ pub(super) fn drive(
     }
 }
 
-/// After a lost life the kit has put the Kestrel at the Restart Point's
-/// spot and the timeline at its distance: drive on from there at cruise.
+/// After a lost life the kit has put the timeline back at the Restart
+/// Point (the Relay) and the Kestrel at its lane: drive on at cruise from
+/// `relay.respawn_offset` past it.
 pub(super) fn after_restart(
     tuning: Res<Tuning>,
+    road: Res<Road>,
     stage: Res<StageRun>,
     mut restarted: MessageReader<StageRestarted>,
     mut camera: ResMut<RoadCamera>,
@@ -124,7 +134,8 @@ pub(super) fn after_restart(
         return;
     };
     let (kestrel, transform) = &mut *kestrel;
-    kestrel.0 = Car::new(stage.cursor.position, at.x, &tuning.driver);
+    let distance = super::respawn_distance(stage.cursor.position, &road, &tuning);
+    kestrel.0 = Car::new(distance, at.x, &tuning.driver);
     transform.translation.x = at.x;
     transform.translation.y = kestrel.0.screen_y;
     *camera = RoadCamera {

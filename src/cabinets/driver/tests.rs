@@ -46,9 +46,14 @@ fn tuning() -> Tuning {
 }
 
 fn app_on(road: Option<Road>) -> App {
-    let tuning = tuning();
-    let mut session = Session::new_run(&tuning);
+    let mut session = Session::new_run(&tuning());
     session.cabinet = CABINET;
+    app_with(road, session)
+}
+
+/// [`app_on`] with the player's own Session (its Power-ups, say).
+fn app_with(road: Option<Road>, session: Session) -> App {
+    let tuning = tuning();
     let mut app = App::new();
     if let Some(road) = road {
         app.insert_resource(RoadOverride(road));
@@ -343,7 +348,9 @@ fn passing_close_and_fast_is_a_shave() {
         app.update();
     }
     assert_eq!(app.world().resource::<Log>().lost, 0);
-    assert_eq!(app.world().resource::<Log>().score, 50);
+    // 50 for the Shave, on top of the distance points.
+    let distance = (car(&mut app).distance / 100.0) as u64 * 10;
+    assert_eq!(app.world().resource::<Log>().score, distance + 50);
     assert!(sounds(&mut app).contains(&Sfx::Shave1));
     let boost = app.world().resource::<boost::Boost>();
     assert_eq!(boost.cells, 1.25);
@@ -483,4 +490,172 @@ fn the_gallery_road_has_one_of_each_kind_of_the_standing_static() {
     // Without the debug keys it is the Stage's own road.
     t.debug_keys = false;
     assert!(!stage_road(0, &t).spawns.iter().any(|s| s.kind == "arc"));
+}
+
+fn supplies(app: &App) -> &super::pickups::Supplies {
+    app.world().resource::<super::pickups::Supplies>()
+}
+
+fn set_fuel(app: &mut App, fuel: f32) {
+    app.world_mut()
+        .resource_mut::<super::pickups::Supplies>()
+        .tank
+        .fuel = fuel;
+}
+
+/// Every point scored since the App started.
+#[derive(Resource, Default)]
+struct Points(u64);
+
+fn count_points(app: &mut App) {
+    app.init_resource::<Points>().add_systems(
+        Last,
+        |mut points: ResMut<Points>, mut scored: MessageReader<ScoreGained>| {
+            points.0 += scored.read().map(|s| s.0).sum::<u64>();
+        },
+    );
+}
+
+#[test]
+fn fuel_burns_with_time_and_an_empty_tank_slows_the_kestrel() {
+    let mut app = app_on(Some(static_road("")));
+    seconds(&mut app, 2.0);
+    let fuel = supplies(&app).tank.fuel;
+    assert!((fuel - 58.0).abs() < 0.1, "{fuel}");
+    set_fuel(&mut app, 0.5);
+    press(&mut app, &[Button::A]);
+    seconds(&mut app, 3.0);
+    let empty = tuning().driver.fuel.empty_speed;
+    assert_eq!(car(&mut app).speed, empty, "gas held, but dry");
+}
+
+#[test]
+fn the_low_fuel_beep_sounds_once_a_second_while_low() {
+    use crate::audio::Sfx;
+    let mut app = app_on(Some(static_road("")));
+    listen(&mut app);
+    set_fuel(&mut app, 11.0);
+    seconds(&mut app, 2.5);
+    let beeps = sounds(&mut app)
+        .iter()
+        .filter(|s| **s == Sfx::LowFuel)
+        .count();
+    assert_eq!(beeps, 3);
+}
+
+#[test]
+fn driving_over_a_can_a_cell_and_power_ups_takes_them() {
+    use crate::audio::Sfx;
+    let mut app = app_on(Some(static_road(
+        r#"(at: 200.0, kind: "fuel_can", lane: 1),
+           (at: 300.0, kind: "boost_cell", lane: 1),
+           (at: 400.0, kind: "power_up:G", lane: 1),
+           (at: 500.0, kind: "power_up:S", lane: 1),
+           (at: 600.0, kind: "power_up:S", lane: 1),
+           (at: 700.0, kind: "fuel_can", lane: 0)"#,
+    )));
+    listen(&mut app);
+    count_points(&mut app);
+    set_fuel(&mut app, 10.0);
+    seconds(&mut app, 5.0);
+    let s = supplies(&app).clone();
+    assert!(s.tank.fuel > 40.0, "one can: {}", s.tank.fuel);
+    assert!(s.tank.fuel < 60.0, "not the can in the next lane");
+    assert_eq!(app.world().resource::<boost::Boost>().full_cells(), 2);
+    assert_eq!(s.power.grip, 1);
+    assert!(s.power.shield);
+    let heard = sounds(&mut app);
+    for sound in [
+        Sfx::FuelCan,
+        Sfx::CellCharged,
+        Sfx::PowerUpGrip,
+        Sfx::PowerUpShield,
+        Sfx::Medal,
+    ] {
+        assert!(heard.contains(&sound), "{sound:?} in {heard:?}");
+    }
+    // The second S was a medal, on top of the distance points.
+    let distance = (car(&mut app).distance / 100.0) as u64 * 10;
+    assert_eq!(app.world().resource::<Points>().0, distance + 1000);
+    // The Save holds the Power-ups, and the shield is the kit's.
+    let saved = &app.world().resource::<Session>().power_ups;
+    assert_eq!(saved["grip"], 1);
+    assert_eq!(saved["shield"], true);
+    let mut q = app.world_mut().query::<&crate::kit::Shield>();
+    assert_eq!(q.single(app.world()).unwrap().charges, 1);
+}
+
+#[test]
+fn the_power_ups_come_from_the_save_and_cell_raises_the_cell_max() {
+    let tuning = tuning();
+    let mut session = Session::new_run(&tuning);
+    session.cabinet = CABINET;
+    session.power_ups = serde_json::json!({ "grip": 2, "cell": 1, "shield": false });
+    let s = super::pickups::Supplies::new(&session, &tuning);
+    assert_eq!(s.power.grip, 2);
+    assert_eq!(s.power.max_cells(&tuning.driver), 4);
+    let app = app_with(None, session);
+    let boost = app.world().resource::<boost::Boost>();
+    assert_eq!(
+        (boost.full_cells(), boost.max),
+        (1, 4),
+        "one cell, room for four"
+    );
+}
+
+#[test]
+fn the_shield_takes_a_crash_and_the_kestrel_drives_on_slower() {
+    let mut app = app_on(Some(static_road(
+        r#"(at: 400.0, kind: "snarl", lane: 1, params: {"lanes": 1})"#,
+    )));
+    app.world_mut()
+        .resource_mut::<super::pickups::Supplies>()
+        .power
+        .shield = true;
+    seconds(&mut app, 4.0);
+    assert_eq!(lost(&app), 0, "the Shield took it");
+    assert!(!supplies(&app).power.shield, "spent");
+    assert!(car(&mut app).distance > 450.0, "drove on through");
+}
+
+#[test]
+fn a_crash_just_past_a_relay_comes_back_to_it_with_fuel_refilled() {
+    // A Relay at 300 and a Snarl at 400, inside the 200 px respawn
+    // offset: the Relay is already the Restart Point.
+    let road = short_road(
+        r#"(finish: 5000.0, relays: [300.0], sections: [(length: 5000.0, lanes: 3)],
+            spawns: [(at: 400.0, kind: "snarl", lane: 1, params: {"lanes": 1})])"#,
+    );
+    let mut app = app_on(Some(road));
+    set_fuel(&mut app, 5.0);
+    let mut frames = 0;
+    while lost(&app) == 0 && frames < 400 {
+        app.update();
+        frames += 1;
+    }
+    assert_eq!(lost(&app), 1);
+    let c = car(&mut app);
+    let back = 300.0 + tuning().driver.relay.respawn_offset;
+    assert!(c.distance >= back && c.distance < back + 5.0, "{c:?}");
+    let fuel = supplies(&app).tank.fuel;
+    assert!(fuel > 29.0 && fuel <= 30.0, "refilled to half: {fuel}");
+}
+
+#[test]
+fn the_finish_pays_the_clear_no_miss_and_the_fuel_left() {
+    let road = short_road("(finish: 600.0, sections: [(length: 1000.0, lanes: 3)])");
+    let mut app = app_on(Some(road));
+    count_points(&mut app);
+    press(&mut app, &[Button::A]);
+    seconds(&mut app, 4.0);
+    assert_eq!(app.world().resource::<Log>().cleared, 1);
+    let t = tuning().driver;
+    let points = app.world().resource::<Points>().0;
+    // About 3.5 s of fuel burned by the finish (57 left, 1,140 points),
+    // and the distance to the finish line (60 points) and a little past it.
+    let bonus = t.score.stage_clear + t.score.no_miss;
+    assert!(
+        (bonus + 56 * 20 + 60..=bonus + 57 * 20 + 80).contains(&points),
+        "{points}"
+    );
 }
