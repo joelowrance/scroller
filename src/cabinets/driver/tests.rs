@@ -435,17 +435,27 @@ fn a_root_cracks_then_bursts_in_front_of_the_kestrel_and_lies_down_after_a_crash
 fn an_arc_hurts_only_while_its_beam_is_live() {
     use super::hazards::{Arc, ArcState, arc_state};
     use crate::kit::collision::Hitbox;
-    let mut app = app_on(Some(static_road(
-        r#"(at: 3000.0, kind: "arc", params: {"phase": 0.0})"#,
-    )));
     let t = tuning().driver.enemies.arc;
-    for _ in 0..240 {
-        app.update();
-        let mut q = app.world_mut().query::<(&Arc, Option<&Hitbox>)>();
-        let (arc, hitbox) = q.single(app.world()).unwrap();
-        let live = arc_state(arc.clock, t.period_seconds, t.warn_seconds, t.live_seconds)
-            == ArcState::Live;
-        assert_eq!(hitbox.is_some(), live, "at {} s", arc.clock);
+    // Phase 1.0 starts it Live: it is drawn and hurts from the first frame.
+    for phase in [0.0, 1.0, 2.0] {
+        let mut app = app_on(Some(static_road(&format!(
+            r#"(at: 3000.0, kind: "arc", params: {{"phase": {phase:.1}}})"#
+        ))));
+        for frame in 0..240 {
+            app.update();
+            let mut q = app
+                .world_mut()
+                .query::<(&Arc, Option<&Hitbox>, &Visibility)>();
+            let (arc, hitbox, visibility) = q.single(app.world()).unwrap();
+            let live = arc_state(arc.clock, t.period_seconds, t.warn_seconds, t.live_seconds)
+                == ArcState::Live;
+            if phase == 1.0 && frame == 0 {
+                assert!(live, "phase 1.0 starts Live");
+            }
+            let at = format!("phase {phase}, at {} s", arc.clock);
+            assert_eq!(hitbox.is_some(), live, "{at}");
+            assert_eq!(*visibility != Visibility::Hidden, live, "{at}");
+        }
     }
 }
 

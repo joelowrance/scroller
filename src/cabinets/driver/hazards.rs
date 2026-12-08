@@ -56,6 +56,9 @@ pub struct Spark {
 pub struct Arc {
     /// Seconds into its cycle.
     pub clock: f32,
+    /// The state last drawn, `None` until the first frame, so an Arc whose
+    /// `phase` starts it Live is drawn and hurts from that first frame.
+    pub shown: Option<ArcState>,
 }
 
 /// Where an Arc is in its cycle.
@@ -97,7 +100,7 @@ impl Root {
     /// One frame: the Root's state with the Kestrel `ahead` px short of it.
     pub fn step(state: RootState, ahead: f32, range: f32, warn: f32, dt: f32) -> RootState {
         match state {
-            RootState::Down if ahead <= range => RootState::Cracking(0.0),
+            RootState::Down if (0.0..=range).contains(&ahead) => RootState::Cracking(0.0),
             RootState::Cracking(t) if t + dt >= warn => RootState::Up,
             RootState::Cracking(t) => RootState::Cracking(t + dt),
             other => other,
@@ -110,7 +113,7 @@ impl Root {
 pub struct Snarl;
 
 /// A spawn's numeric parameter, or `default`.
-fn param(spawn: &RoadSpawn, key: &str, default: f32) -> f32 {
+pub(super) fn param(spawn: &RoadSpawn, key: &str, default: f32) -> f32 {
     spawn
         .params
         .get(&ron::Value::String(key.into()))
@@ -151,6 +154,7 @@ pub(super) fn spawn_hazards(commands: &mut Commands, sprites: &Sprites, road: &R
                     .spawn((
                         Arc {
                             clock: param(spawn, "phase", 0.0),
+                            shown: None,
                         },
                         RoadPos {
                             distance: at,
@@ -184,7 +188,8 @@ pub(super) fn spawn_hazards(commands: &mut Commands, sprites: &Sprites, road: &R
                 ));
             }
             "snarl" => {
-                let lanes = (param(spawn, "lanes", 1.0) as u32).clamp(1, 3);
+                // Road::build checks the Snarl fits and leaves a lane open.
+                let lanes = param(spawn, "lanes", 1.0) as u32;
                 let last = road.lane_x(at, spawn.lane + lanes - 1);
                 commands
                     .spawn((
@@ -252,12 +257,12 @@ pub(super) fn cycle_arcs(
     let (period, warn, live) = (a.period_seconds, a.warn_seconds, a.live_seconds);
     let dt = time.delta_secs();
     for (entity, mut arc, pos, sprite, mut visibility) in &mut arcs {
-        let before = arc_state(arc.clock, period, warn, live);
         arc.clock += dt;
         let now = arc_state(arc.clock, period, warn, live);
-        if now == before {
+        if arc.shown == Some(now) {
             continue;
         }
+        arc.shown = Some(now);
         let near = (pos.distance - camera.distance).abs() <= HEARD_WITHIN;
         match now {
             ArcState::Flicker if near => {

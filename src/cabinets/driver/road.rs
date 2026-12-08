@@ -245,14 +245,38 @@ impl Road {
         relays.sort_by(f32::total_cmp);
         let mut spawns = file.spawns;
         spawns.sort_by(|a, b| a.at.total_cmp(&b.at));
-        Ok(Self {
+        let road = Self {
             finish: file.finish,
             relays,
             spawns,
             sections,
             lane_width,
             taper,
-        })
+        };
+        road.check_snarls()?;
+        Ok(road)
+    }
+
+    /// Each Snarl is one to three lanes, stays on the road, and always
+    /// leaves at least one lane open.
+    fn check_snarls(&self) -> Result<(), String> {
+        for spawn in self.spawns.iter().filter(|s| s.kind == "snarl") {
+            let lanes = super::hazards::param(spawn, "lanes", 1.0);
+            let road_lanes = self.section_at(spawn.at).lanes;
+            if !(1.0..=3.0).contains(&lanes) || lanes.fract() != 0.0 {
+                return Err(format!("the Snarl at {} is {lanes} lanes", spawn.at));
+            }
+            let lanes = lanes as u32;
+            if spawn.lane + lanes > road_lanes || lanes >= road_lanes {
+                return Err(format!(
+                    "the Snarl at {} (lanes {}..{}) leaves no lane open of {road_lanes}",
+                    spawn.at,
+                    spawn.lane,
+                    spawn.lane + lanes
+                ));
+            }
+        }
+        Ok(())
     }
 
     fn placed_at(&self, distance: f32) -> &Placed {
@@ -593,5 +617,24 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn a_snarl_must_fit_the_road_and_leave_a_lane_open() {
+        let road = |spawn: &str| {
+            Road::parse(
+                &format!(
+                    "(finish: 10.0, sections: [(length: 100.0, lanes: 3)], spawns: [{spawn}])"
+                ),
+                LANE,
+                TAPER,
+            )
+        };
+        assert!(road(r#"(at: 50.0, kind: "snarl", lane: 0, params: {"lanes": 2})"#).is_ok());
+        assert!(road(r#"(at: 50.0, kind: "snarl", lane: 1, params: {"lanes": 2})"#).is_ok());
+        // Past the rail, the whole road, and a lane count out of range.
+        assert!(road(r#"(at: 50.0, kind: "snarl", lane: 2, params: {"lanes": 2})"#).is_err());
+        assert!(road(r#"(at: 50.0, kind: "snarl", lane: 0, params: {"lanes": 3})"#).is_err());
+        assert!(road(r#"(at: 50.0, kind: "snarl", lane: 0, params: {"lanes": 0})"#).is_err());
     }
 }
