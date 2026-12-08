@@ -38,5 +38,11 @@
         (at: 5100.0, kind: "hauler", lane: 2),
         (at: 5600.0, kind: "swerver", lane: 2),
         (at: 6000.0, kind: "runabout", lane: 0, params: {"speed": 120.0}),
+        // Slice D: the three fuel cans at 0:40, 1:15 and 1:50 at the
+        // reference speed, so the tank holds out. Slice E places them as
+        // the doc's beat table says, with the cells and the Power-ups.
+        (at: 7400.0, kind: "fuel_can", lane: 1),
+        (at: 13875.0, kind: "fuel_can", lane: 1),
+        (at: 20350.0, kind: "fuel_can", lane: 1),
     ],
 )

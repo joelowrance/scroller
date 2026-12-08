@@ -1,6 +1,7 @@
 // HEADLONG's debug gallery (`?debug&gallery`): one of each kind of the
-// standing Static on a straight four-lane road, for looking at them. The
-// Kestrel starts in lane 2; play it with `?invincible` to drive through.
+// standing Static and of the pickups on a straight four-lane road, for
+// looking at them. The Kestrel starts in lane 2; play it with `?invincible`
+// to drive through.
 (
     finish: 4000.0,
     relays: [1800.0],
@@ -13,5 +14,11 @@
         (at: 2200.0, kind: "snarl", lane: 0, params: {"lanes": 1}),
         (at: 2700.0, kind: "snarl", lane: 0, params: {"lanes": 2}),
         (at: 3200.0, kind: "snarl", lane: 1, params: {"lanes": 3}),
+        // The pickups, in the Kestrel's lane.
+        (at: 3450.0, kind: "fuel_can", lane: 2),
+        (at: 3520.0, kind: "boost_cell", lane: 2),
+        (at: 3590.0, kind: "power_up:G", lane: 2),
+        (at: 3660.0, kind: "power_up:C", lane: 2),
+        (at: 3730.0, kind: "power_up:S", lane: 2),
     ],
 )

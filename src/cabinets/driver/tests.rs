@@ -659,3 +659,21 @@ fn the_finish_pays_the_clear_no_miss_and_the_fuel_left() {
         "{points}"
     );
 }
+
+#[test]
+fn each_stage_has_its_three_fuel_cans_and_the_gallery_has_every_pickup() {
+    let mut t = Tuning::default();
+    for stage in 0..2 {
+        let cans = stage_road(stage, &t)
+            .spawns
+            .iter()
+            .filter(|s| s.kind == super::pickups::FUEL_CAN)
+            .count();
+        assert_eq!(cans, 3, "Stage {stage}");
+    }
+    t.apply_query("?debug&gallery");
+    let road = stage_road(0, &t);
+    for kind in ["fuel_can", "boost_cell", "power_up:G", "power_up:C", "power_up:S"] {
+        assert!(road.spawns.iter().any(|s| s.kind == kind), "{kind}");
+    }
+}
