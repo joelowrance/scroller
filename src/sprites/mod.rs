@@ -118,7 +118,7 @@ pub fn is_background(name: &str) -> bool {
 }
 
 /// A sprite's frames as RGBA pixels in a Cabinet's palette, side by side,
-/// for art baked into a bigger image at spawn (UPDRAFT's rock). A PNG
+/// for art baked into a bigger image at spawn (HEADLONG's road tiles). A PNG
 /// override comes back as it is. `None` if the sprite is unknown or broken.
 pub fn sprite_pixels(name: &str, cabinet: usize) -> Option<SheetPixels> {
     let source = SOURCES.iter().find(|s| s.name == name)?;

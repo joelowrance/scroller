@@ -60,8 +60,8 @@ pub(super) fn report_clock(
 }
 
 /// The final reading as the Stage ends. The progress is read again from
-/// the Stage itself: a Cabinet whose Hero ends the Stage (UPDRAFT's Exit
-/// Pad) may do so after this frame's [`tick_clock`], and the Stage is
+/// the Stage itself: a Cabinet whose Hero ends the Stage (HEADLONG's
+/// finish gantry) may do so after this frame's [`tick_clock`], and the Stage is
 /// gone by the next.
 #[cfg(target_arch = "wasm32")]
 pub(super) fn report_final_clock(

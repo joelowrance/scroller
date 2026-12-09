@@ -369,25 +369,27 @@ fn panel_scene(p: &mut ChildSpawnerCommands, sprites: &Sprites, cabinet: usize) 
                 },
             ));
         }
-        // The Wren hovering nose up over a lit Pad in the cavern, a Miner
-        // waving from it.
+        // The Kestrel on the night road between its rails, a Runabout
+        // ahead.
         1 => {
-            for i in 0..9 {
-                put(
-                    p,
-                    sprites.frame("c2_rock", 1, 1),
-                    -32.0 + 8.0 * i as f32,
-                    bottom + 4.0,
-                    0.1,
-                );
+            for y in [-12.0, 12.0] {
+                for x in [-12.0, 12.0] {
+                    put(p, sprites.sprite("c2_asphalt", 1), x, y, 0.1);
+                }
+                put(p, sprites.sprite("c2_lane_dash", 1), 0.0, y, 0.2);
             }
-            put(p, sprites.frame("c2_pad", 1, 1), 0.0, bottom + 11.0, 0.2);
-            put(p, sprites.frame("c2_miner", 1, 0), 10.0, bottom + 18.0, 0.3);
+            for y in [-16.0, 0.0, 16.0] {
+                put(p, sprites.sprite("c2_rail", 1), -25.0, y, 0.2);
+                let mut right = sprites.sprite("c2_rail", 1);
+                right.flip_x = true;
+                put(p, right, 25.0, y, 0.2);
+            }
+            put(p, sprites.frame("c2_runabout", 1, 0), 12.0, 14.0, 0.3);
             p.spawn((
-                sprites.frame("c2_wren_heading", 1, 0),
-                Transform::from_xyz(-4.0, 6.0, 0.3),
+                sprites.frame("c2_kestrel", 1, 2),
+                Transform::from_xyz(-12.0, -10.0, 0.3),
                 Bob {
-                    from: Vec3::new(-4.0, 6.0, 0.3),
+                    from: Vec3::new(-12.0, -10.0, 0.3),
                     phase: 1.3,
                 },
             ));

@@ -108,6 +108,7 @@ impl SheetPixels {
     }
 
     /// The RGBA value at a pixel within a frame.
+    #[cfg(test)]
     pub fn pixel(&self, frame: u32, x: u32, y: u32) -> [u8; 4] {
         let stride = self.size().x;
         let i = ((y * stride + frame * self.frame_size.x + x) * 4) as usize;
@@ -378,68 +379,6 @@ mod tests {
             let grid = parse(source.text.unwrap()).unwrap();
             for role in grid.frames.iter().flatten().flatten() {
                 assert!(BACKGROUND_ROLES.contains(role), "{name} uses role {role}");
-            }
-        }
-    }
-
-    /// Cabinet 2's flier art (docs/cabinets/2-thrust-flier.md, Palette):
-    /// the sizes slice A and E of #135 draw with, anything Clay is rock and
-    /// anything Volt is the Static.
-    #[test]
-    fn thrust_flier_sprites_keep_their_sizes_and_palette_rules() {
-        use super::super::palette::{DANGER, EXTRA};
-        // (name, width, height, frames, is rock, is the Static)
-        let art = [
-            ("c2_rock", 8, 8, 48, true, false),
-            ("c2_pad", 32, 8, 3, false, false),
-            ("c2_pad_exit", 32, 8, 3, false, false),
-            ("c2_pad_light", 3, 5, 2, false, false),
-            ("c2_miner", 5, 8, 6, false, false),
-            ("c2_wren_heading", 16, 16, 15, false, false),
-            ("c2_wren_flame", 24, 24, 20, false, false),
-            ("c2_bolt", 5, 5, 4, false, true),
-            ("c2_bloom", 12, 12, 4, false, true),
-            ("c2_bloom_big", 18, 18, 4, false, true),
-            ("c2_drifter", 8, 8, 4, false, true),
-            ("c2_spitter", 14, 10, 5, false, true),
-            ("c2_veil", 8, 8, 4, false, true),
-            ("c2_veil_core", 8, 8, 4, false, true),
-            ("c2_crusher_head", 8, 8, 2, true, false),
-            ("c2_crusher_body", 8, 8, 1, true, false),
-            ("c2_shale", 8, 8, 2, true, false),
-            ("c2_dust", 4, 4, 3, false, false),
-            ("c2_wind", 1, 16, 16, false, false),
-            ("c2_vent", 8, 8, 3, false, false),
-            ("c2_cave_far_a", 160, 120, 1, false, false),
-            ("c2_cave_far_b", 160, 120, 1, false, false),
-            ("c2_cave_deep", 160, 120, 1, false, false),
-        ];
-        for (name, w, h, frames, rock, the_static) in art {
-            let source = SOURCES.iter().find(|s| s.name == name);
-            let grid = parse(
-                source
-                    .and_then(|s| s.text)
-                    .unwrap_or_else(|| panic!("{name}")),
-            )
-            .unwrap_or_else(|e| panic!("{name}: {e}"));
-            assert_eq!(
-                (grid.width, grid.height, grid.frames.len()),
-                (w, h, frames),
-                "{name}"
-            );
-            let roles: Vec<u8> = grid.frames.iter().flatten().flatten().copied().collect();
-            assert_eq!(roles.contains(&EXTRA), rock, "{name}: Clay is rock only");
-            assert_eq!(
-                roles.contains(&DANGER),
-                the_static,
-                "{name}: Volt is the Static only"
-            );
-            if name.starts_with("c2_cave_far") {
-                use super::super::palette::{BACKDROP, SHADE};
-                assert!(
-                    roles.iter().all(|r| [BACKDROP, SHADE].contains(r)),
-                    "{name}: the far rock is Plum and Dusk only"
-                );
             }
         }
     }

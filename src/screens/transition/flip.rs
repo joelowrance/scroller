@@ -853,18 +853,13 @@ fn clip_to_play(y: f32, length: f32) -> (f32, f32) {
     (lo, hi)
 }
 
-/// Whether this 2 → 3 Transition plays: into Cabinet 3 with the driver on.
-fn out_of_the_driver(session: Res<crate::run::Session>, tuning: Option<Res<Tuning>>) -> bool {
-    session.cabinet == tunneler::CABINET && driver::driver_on(tuning)
-}
-
 pub(super) struct FlipPlugin;
 
 impl Plugin for FlipPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             OnEnter(Screen::CabinetTransition),
-            spawn.run_if(out_of_the_driver),
+            spawn.run_if(super::into_cabinet_3),
         )
         .add_systems(
             Update,

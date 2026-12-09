@@ -40,7 +40,6 @@ pub(super) fn tuning() -> Tuning {
         debug_keys: false,
         ..Tuning::default()
     };
-    t.driver.enabled = true;
     t.driver.kestrel.hit_stop_seconds = 0.0;
     t
 }
@@ -135,15 +134,6 @@ fn the_kestrel_starts_in_the_middle_lane_at_cruise_and_drives_the_clock() {
 }
 
 #[test]
-fn the_thrust_flier_stays_out_of_the_way() {
-    let app = app_on(None);
-    assert!(
-        !app.world()
-            .contains_resource::<crate::cabinets::thrust_flier::cavern::Cavern>()
-    );
-}
-
-#[test]
 fn crossing_the_finish_clears_the_stage() {
     let road = short_road("(finish: 600.0, sections: [(length: 1000.0, lanes: 3)])");
     let mut app = app_on(Some(road));
@@ -182,14 +172,6 @@ fn the_median_point_costs_a_life_and_the_kestrel_comes_back_past_the_relay() {
     assert_eq!(c.speed, tuning().driver.kestrel.cruise_speed);
     seconds(&mut app, 2.0);
     assert_eq!(app.world().resource::<Log>().lost, 1, "one life, not two");
-}
-
-#[test]
-fn the_driver_switch_reads_the_url() {
-    let mut t = Tuning::default();
-    assert!(!t.driver.enabled);
-    t.apply_query("?debug&driver");
-    assert!(t.driver.enabled);
 }
 
 /// Every sound sent since the last [`sounds`] call.

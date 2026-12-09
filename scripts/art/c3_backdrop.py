@@ -155,7 +155,7 @@ def main():
         "# edges); then the open far wall, 2 + 3 * row + texture, for shaft row 0\n"
         "# (roots hanging from the roof), 1 (strata and Iron stones) and 2 (scree\n"
         "# on the floor), three textures each. The wreck burning on the right is\n"
-        "# c3_wreck with c3_flame, as in the 2 -> 3 Transition.\n"
+        "# c3_wreck_kestrel with c3_flame, as in the 2 -> 3 Transition.\n"
         "# Drawn by scripts/art/c3_backdrop.py (#173).\n"
         "# Format: see README.md in this folder.\n",
         [shaft_wall(True), shaft_wall(False)]

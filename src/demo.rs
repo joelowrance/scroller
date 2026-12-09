@@ -119,7 +119,7 @@ const MARQUEE_SECONDS: f32 = 2.5;
 /// Where it hangs: in the upper middle of the play area.
 const MARQUEE_Y: f32 = 48.0;
 /// The "DEMO" line hugs the bottom-right corner: the bottom-left and the
-/// middle hold Cabinet readouts (UPDRAFT's fuel gauge and Miner count, #174).
+/// middle hold Cabinet readouts (HEADLONG's fuel gauge and Boost pips).
 const LABEL_AT: Vec2 = Vec2::new(HALF_W - 4.0, -HALF_H + 8.0);
 
 /// The demo Cabinet's marquee, lit at the start of the demo.

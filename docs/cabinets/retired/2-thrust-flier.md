@@ -1,15 +1,18 @@
-# Cabinet 2: UPDRAFT (thrust-and-gravity flier)
+# Retired: Cabinet 2 as UPDRAFT (thrust-and-gravity flier)
 
-> **Being replaced.** The user rejected UPDRAFT (#206). Cabinet 2 becomes the
-> top-down driver in [2-driver.md](2-driver.md). This doc stays accurate for
-> the flier's code until #206 removes it, then moves to `retired/`.
+> **Retired by #206.** The user rejected UPDRAFT, and Cabinet 2 is now
+> HEADLONG, the top-down driver in [2-driver.md](../2-driver.md). This doc
+> stays as the record of the old design. Its code, Stage files, sprites,
+> sounds and music were removed in #206 (slice H); the names below are
+> history. The driver kept its palette, the low-fuel beep and the
+> Shield's sounds.
 
 The design that issue #135 builds. It replaces the vertical shooter that
 used to be Cabinet 2 (the old design is kept in
-[retired/2-vertical-shooter.md](retired/2-vertical-shooter.md)). Terms are from
-[GLOSSARY.md](../../GLOSSARY.md); the settled design is
-[DESIGN.md](../DESIGN.md). Where this doc says "as in Cabinet 1", the
-[Cabinet 1](1-side-shooter.md) rule applies unchanged. The user can override
+[retired/2-vertical-shooter.md](2-vertical-shooter.md)). Terms are from
+[GLOSSARY.md](../../../GLOSSARY.md); the settled design is
+[DESIGN.md](../../DESIGN.md). Where this doc says "as in Cabinet 1", the
+[Cabinet 1](../1-side-shooter.md) rule applies unchanged. The user can override
 anything here by commenting on #135.
 
 **Why it changed.** The user, 2026-12-03: Cabinet 2 "is kind of derivative",

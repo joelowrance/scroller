@@ -2,13 +2,10 @@
 //!
 //! Each of the three is its own unique sequence:
 //!
-//! - 1 → 2, the Wren banks upward and the view turns 90°: [`bank_up`]. Into
-//!   the driver (#206), the Wren climbs out of the shaft, the view tilts to
-//!   overhead and the Hero takes the Kestrel: [`salt`].
-//! - 2 → 3, the Hero ejects and parachutes down to land on foot: [`eject`].
-//!   Out of the driver (#206), a Root flips the Kestrel over the Sink's lip,
-//!   the view tilts back to side-on and the Hero slides down after it:
-//!   [`flip`].
+//! - 1 → 2, the Wren climbs out of the shaft, the view tilts to overhead and
+//!   the Hero takes the Kestrel: [`salt`].
+//! - 2 → 3, a Root flips the Kestrel over the Sink's lip, the view tilts back
+//!   to side-on and the Hero slides down after it: [`flip`].
 //! - 3 → 4, the Hero reaches the tower and climbs; the view pans up: [`climb`].
 
 use bevy::prelude::*;
@@ -16,9 +13,7 @@ use bevy::prelude::*;
 use crate::cabinets::CABINETS;
 use crate::run::Session;
 
-mod bank_up;
 mod climb;
-mod eject;
 mod flip;
 mod fx;
 mod salt;
@@ -113,23 +108,17 @@ pub struct TransitionPlugin;
 
 impl Plugin for TransitionPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins((
-            bank_up::BankUpPlugin,
-            eject::EjectPlugin,
-            climb::ClimbPlugin,
-            salt::SaltPlugin,
-            flip::FlipPlugin,
-        ))
-        .init_resource::<fx::Trauma>()
-        .add_systems(OnEnter(crate::flow::Screen::CabinetTransition), slow_down)
-        .add_systems(
-            Update,
-            (fx::run, fx::shake).run_if(in_state(crate::flow::Screen::CabinetTransition)),
-        )
-        .add_systems(
-            OnExit(crate::flow::Screen::CabinetTransition),
-            (normal_speed, fx::settle),
-        );
+        app.add_plugins((climb::ClimbPlugin, salt::SaltPlugin, flip::FlipPlugin))
+            .init_resource::<fx::Trauma>()
+            .add_systems(OnEnter(crate::flow::Screen::CabinetTransition), slow_down)
+            .add_systems(
+                Update,
+                (fx::run, fx::shake).run_if(in_state(crate::flow::Screen::CabinetTransition)),
+            )
+            .add_systems(
+                OnExit(crate::flow::Screen::CabinetTransition),
+                (normal_speed, fx::settle),
+            );
     }
 }
 
@@ -165,10 +154,7 @@ mod tests {
 
     /// A Transition into Cabinet `to`, run until it hands over.
     fn run_transition(to: usize) -> App {
-        run_transition_with(to, Tuning::default())
-    }
-
-    fn run_transition_with(to: usize, tuning: Tuning) -> App {
+        let tuning = Tuning::default();
         let mut session = Session::new_run(&tuning);
         session.cabinet = to;
         let mut app = App::new();
@@ -181,7 +167,6 @@ mod tests {
             .insert_resource(Backdrop(Color::BLACK))
             .init_resource::<TransitionMusic>()
             .init_resource::<WrenLastSeen>()
-            .init_resource::<crate::cabinets::thrust_flier::WrenLastSeen>()
             .init_resource::<crate::cabinets::driver::KestrelLastSeen>()
             .add_message::<PlaySfx>()
             .init_resource::<crate::sprites::Sprites>()
@@ -201,34 +186,8 @@ mod tests {
     }
 
     #[test]
-    fn one_to_two_banks_up_then_shows_cabinet_2s_stage_card() {
+    fn one_to_two_lands_the_wren_then_shows_cabinet_2s_stage_card() {
         let mut app = run_transition(1);
-        assert_eq!(
-            app.world().resource::<TransitionMusic>().0,
-            Some(Song::BankUp)
-        );
-        let mut frames = 0;
-        while screen(&app) == Screen::CabinetTransition {
-            app.update();
-            frames += 1;
-            assert!(frames < 65, "still in the Transition after 6.5 s");
-        }
-        assert!(frames >= 54, "about 5.5 seconds, took {frames} frames");
-        assert_eq!(screen(&app), Screen::StageCard);
-        assert_eq!(
-            *app.world().resource::<CardReason>(),
-            CardReason::AfterTransition
-        );
-        assert_eq!(app.world().resource::<Backdrop>().0, CABINETS[1].backdrop);
-        let mut sprites = app.world_mut().query::<&Sprite>();
-        assert_eq!(sprites.iter(app.world()).count(), 0, "all cleaned up");
-    }
-
-    #[test]
-    fn one_to_two_into_the_driver_lands_the_wren_then_shows_cabinet_2s_stage_card() {
-        let mut tuning = Tuning::default();
-        tuning.driver.enabled = true;
-        let mut app = run_transition_with(1, tuning);
         assert_eq!(
             app.world().resource::<TransitionMusic>().0,
             Some(Song::BankUp)
@@ -251,34 +210,8 @@ mod tests {
     }
 
     #[test]
-    fn two_to_three_ejects_then_shows_cabinet_3s_stage_card() {
+    fn two_to_three_flips_the_kestrel_then_shows_cabinet_3s_stage_card() {
         let mut app = run_transition(2);
-        assert_eq!(
-            app.world().resource::<TransitionMusic>().0,
-            Some(Song::BailOut)
-        );
-        let mut frames = 0;
-        while screen(&app) == Screen::CabinetTransition {
-            app.update();
-            frames += 1;
-            assert!(frames < 70, "still in the Transition after 7 s");
-        }
-        assert!(frames >= 59, "about 6 seconds, took {frames} frames");
-        assert_eq!(screen(&app), Screen::StageCard);
-        assert_eq!(
-            *app.world().resource::<CardReason>(),
-            CardReason::AfterTransition
-        );
-        assert_eq!(app.world().resource::<Backdrop>().0, CABINETS[2].backdrop);
-        let mut sprites = app.world_mut().query::<&Sprite>();
-        assert_eq!(sprites.iter(app.world()).count(), 0, "all cleaned up");
-    }
-
-    #[test]
-    fn two_to_three_out_of_the_driver_flips_the_kestrel_then_shows_cabinet_3s_stage_card() {
-        let mut tuning = Tuning::default();
-        tuning.driver.enabled = true;
-        let mut app = run_transition_with(2, tuning);
         assert_eq!(
             app.world().resource::<TransitionMusic>().0,
             Some(Song::BailOut)

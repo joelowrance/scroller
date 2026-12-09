@@ -1,6 +1,6 @@
-// Plays Cabinet 2's debug enemy gallery (assets/stages/2-static.ron) in
-// headless Chromium, the autopilot flying an invincible Wren up it, and
-// screenshots the climb, for review. Not part of the smoke test.
+// Plays Cabinet 2's debug enemy gallery (assets/stages/road-gallery.ron) in
+// headless Chromium, the autopilot driving an invincible Kestrel down it, and
+// screenshots the drive, for review. Not part of the smoke test.
 // Usage: node gallery2.mjs <base-url> <screenshot-dir>
 // Normally run through `scripts/gallery-web.sh 2`.
 import { mkdir } from "node:fs/promises";
@@ -78,7 +78,7 @@ try {
     }
     await wait(EVERY_MS);
   }
-  if (!reached) errors.push("the Wren never reached the Exit Pad");
+  if (!reached) errors.push("the Kestrel never reached the finish gantry");
 } catch (e) {
   errors.push(`flow did not finish: ${e.message}`);
 }

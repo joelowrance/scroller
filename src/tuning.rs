@@ -10,7 +10,6 @@ use serde::Deserialize;
 use crate::cabinets::climber::tuning::ClimberTuning;
 use crate::cabinets::driver::tuning::DriverTuning;
 use crate::cabinets::side_shooter::tuning::SideShooterTuning;
-use crate::cabinets::thrust_flier::tuning::ThrustFlierTuning;
 use crate::cabinets::tunneler::tuning::TunnelerTuning;
 use crate::presentation::PresentationTuning;
 
@@ -48,8 +47,7 @@ pub struct Tuning {
     pub presentation: PresentationTuning,
     pub placeholder: PlaceholderTuning,
     pub side_shooter: SideShooterTuning,
-    pub thrust_flier: ThrustFlierTuning,
-    /// Cabinet 2's replacement, the top-down driver (#206).
+    /// Cabinet 2, the top-down driver.
     #[serde(default)]
     pub driver: DriverTuning,
     pub tunneler: TunnelerTuning,
@@ -200,7 +198,6 @@ impl Default for Tuning {
             presentation: PresentationTuning::default(),
             placeholder: PlaceholderTuning::default(),
             side_shooter: SideShooterTuning::default(),
-            thrust_flier: ThrustFlierTuning::default(),
             driver: DriverTuning::default(),
             tunneler: TunnelerTuning::default(),
             climber: ClimberTuning::default(),
@@ -271,7 +268,6 @@ impl Tuning {
                 "gallery" => {
                     let on = value != "0" && value != "false";
                     self.side_shooter.enemy_gallery = on;
-                    self.thrust_flier.enemy_gallery = on;
                     self.climber.enemy_gallery = on;
                     self.tunneler.enemy_gallery = on;
                     self.driver.enemy_gallery = on;
@@ -280,12 +276,8 @@ impl Tuning {
                     let on = value != "0" && value != "false";
                     self.tunneler.debug_autopilot = on;
                     self.climber.debug_autopilot = on;
-                    self.thrust_flier.debug_autopilot = on;
                     self.driver.debug_autopilot = on;
                 }
-                // Cabinet 2 is the top-down driver instead of the thrust
-                // flier, until #206 swaps them for good.
-                "driver" => self.driver.enabled = value != "0" && value != "false",
                 "time_scale" => {
                     if let Ok(scale) = value.parse() {
                         self.time_scale = scale;

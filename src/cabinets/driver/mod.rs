@@ -1,10 +1,6 @@
 //! Cabinet 2: HEADLONG, the top-down driver. Design:
 //! `docs/cabinets/2-driver.md`.
 //!
-//! Until the thrust flier is removed (#206), this plays as Cabinet 2 only
-//! when `driver.enabled` is set (`?driver` on the web URL); see
-//! [`driver_on`].
-//!
 //! - `road.rs`: a Stage file's road and its shape at any distance.
 //! - `drive.rs`: how the Kestrel drives (no Bevy).
 //! - `kestrel.rs`: the Kestrel in play: controls, crashes, the finish.
@@ -80,16 +76,6 @@ const STAGES: [&str; 2] = [
 
 /// The debug gallery road: one of each kind of the Static.
 const GALLERY: &str = include_str!("../../../assets/stages/road-gallery.ron");
-
-/// Whether Cabinet 2 is the driver rather than the thrust flier.
-pub fn driver_on(tuning: Option<Res<Tuning>>) -> bool {
-    tuning.is_some_and(|t| t.driver.enabled)
-}
-
-/// Whether Cabinet 2 is the thrust flier (the default until #206 swaps).
-pub fn flier_on(tuning: Option<Res<Tuning>>) -> bool {
-    !driver_on(tuning)
-}
 
 /// The Stage's road, or the gallery road when `?debug&gallery` is on.
 pub fn stage_road(stage: usize, tuning: &Tuning) -> Road {
@@ -245,7 +231,7 @@ impl Plugin for DriverPlugin {
             .add_message::<static_cars::Wreck>()
             .add_systems(
                 OnEnter(Screen::Playing),
-                spawn_stage.run_if(cabinet_is(CABINET)).run_if(driver_on),
+                spawn_stage.run_if(cabinet_is(CABINET)),
             )
             .add_systems(
                 PostUpdate,
@@ -326,7 +312,6 @@ impl Plugin for DriverPlugin {
                     (view::relay_lamps, view::hide_fallen_cones).after(PlaceOnRoad),
                 )
                     .run_if(cabinet_is(CABINET))
-                    .run_if(driver_on)
                     // The Session moves to this Cabinet one frame before
                     // Cabinet 1's Stage ends; wait for this Cabinet's own.
                     .run_if(resource_exists::<Road>)

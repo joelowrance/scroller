@@ -97,7 +97,7 @@ still visible. Left to right:
 
 - `SCORE` in grey, then six digits: leading zeros dimmed, the rest white.
   The shown score rolls up to the real one in about a quarter second.
-- The Stage (`STATIC TIDE 1-2`, `PRACTICE 3-1`, `DEMO UPDRAFT`) in the
+- The Stage (`STATIC TIDE 1-2`, `PRACTICE 3-1`, `DEMO HEADLONG`) in the
   accent colour, centred.
 - The Power-up readout: one capsule letter per Power-up the Cabinet offers,
   white once owned and dim until then, with a 2-pixel pip gauge beside the

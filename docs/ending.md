@@ -20,8 +20,8 @@ About 13 seconds, then it waits for the player.
    palette with that Cabinet's colours for the frame. The panels call back
    to the whole Run:
    - Cabinet 1: the Wren over the night sea, past the lighthouse.
-   - Cabinet 2: the Wren hovering nose-up over a lit Pad in the cavern,
-     a Miner waving from it (redrawn for UPDRAFT in #174).
+   - Cabinet 2: the Kestrel on the night road between its rails, a
+     Runabout ahead (redrawn for HEADLONG in #206).
    - Cabinet 3: the Hero underground, digging toward a core (redrawn for
      UNDERFIELD in #174).
    - Cabinet 4: the Hero beside the dark beacon, with the sun up.
