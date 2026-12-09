@@ -125,6 +125,7 @@ pub(super) fn shaves(
         shaved.write(super::hud::Shaved {
             chain: chain.count,
             points,
+            side: pos.x - car.x,
         });
         sfx.write(PlaySfx(shave_sfx(chain.count)));
         if boost.charge(t.boost.shave_charge) {

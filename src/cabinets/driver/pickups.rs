@@ -158,19 +158,24 @@ pub(super) fn collect(
     mut supplies: ResMut<Supplies>,
     mut boost: ResMut<Boost>,
     kestrel: Single<&Kestrel>,
-    pickups: Query<(Entity, &RoadPickup, &RoadPos)>,
+    pickups: Query<(Entity, &RoadPickup, &RoadPos, &Transform)>,
     mut score: MessageWriter<ScoreGained>,
     mut sfx: MessageWriter<PlaySfx>,
+    mut bursts: MessageWriter<crate::kit::Explode>,
+    mut callouts: MessageWriter<super::hud::Callout>,
 ) {
     let t = &tuning.driver;
     let car = kestrel.0;
     let half = super::drive::Car::half_size(t);
-    for (entity, pickup, pos) in &pickups {
+    for (entity, pickup, pos, at) in &pickups {
         if !touches((car.distance, car.x), half, pos, pickup.size()) {
             continue;
         }
         commands.entity(entity).despawn();
+        let at = at.translation.truncate();
+        bursts.write(super::feedback::pickup_burst(*pickup, at));
         let s = &mut *supplies;
+        let mut medal = false;
         let sound = match *pickup {
             RoadPickup::FuelCan => {
                 s.tank.add_can(t);
@@ -182,6 +187,7 @@ pub(super) fn collect(
             }
             RoadPickup::PowerUp(p) => match s.power.collect(p, t) {
                 Collected::Medal => {
+                    medal = true;
                     score.write(ScoreGained(t.score.maxed_power_up));
                     Sfx::Medal
                 }
@@ -196,6 +202,28 @@ pub(super) fn collect(
             },
         };
         sfx.write(PlaySfx(sound));
+        let (text, color) = callout_text(*pickup, medal, t.score.maxed_power_up);
+        callouts.write(super::hud::Callout { text, color, at });
+    }
+}
+
+/// What rises from a pickup when it's taken, in its colour: FUEL, BOOST, a
+/// Power-up's name, or a maxed one's points.
+pub fn callout_text(pickup: RoadPickup, medal: bool, medal_points: u64) -> (String, Color) {
+    use crate::sprites::palette::{ACCENT, BRIGHT, PALETTES, WARM};
+    let role = |r| PALETTES[CABINET].color(r);
+    match pickup {
+        RoadPickup::FuelCan => ("FUEL".into(), role(WARM)),
+        RoadPickup::BoostCell => ("BOOST".into(), role(ACCENT)),
+        RoadPickup::PowerUp(_) if medal => (medal_points.to_string(), role(BRIGHT)),
+        RoadPickup::PowerUp(p) => {
+            let name = match p {
+                PowerUp::Grip => "GRIP",
+                PowerUp::Cell => "CELL",
+                PowerUp::Shield => "SHIELD",
+            };
+            (name.into(), role(BRIGHT))
+        }
     }
 }
 
@@ -343,6 +371,15 @@ pub(super) fn sync_power_ups(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_taken_pickup_calls_out_what_it_was() {
+        assert_eq!(callout_text(RoadPickup::FuelCan, false, 500).0, "FUEL");
+        assert_eq!(callout_text(RoadPickup::BoostCell, false, 500).0, "BOOST");
+        let grip = RoadPickup::PowerUp(PowerUp::Grip);
+        assert_eq!(callout_text(grip, false, 500).0, "GRIP");
+        assert_eq!(callout_text(grip, true, 500).0, "500");
+    }
 
     #[test]
     fn kinds_read_cans_cells_and_the_three_letters() {

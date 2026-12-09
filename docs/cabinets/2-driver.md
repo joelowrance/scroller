@@ -617,6 +617,23 @@ is looks only: no hitbox, distance or timing depends on it.
   along open edges, and specks of salt dust blowing across, passing 1.35×
   as fast as the road because they are nearer the camera.
 
+**Feedback (#223, `feedback.rs`, `hud.rs`).** Looks only, like the depth.
+
+- **Boost:** firing it bursts Orchid sparks off the tail and shakes the
+  screen a little. While Charged, Foam speed streaks rush down the screen
+  at 1.6× the Kestrel's speed. The HUD's pips are `c2_boost_pip`. They fill
+  by quarters, a cell that fills glints for 0.6 s, and full cells twinkle
+  every 1.5 s, so a ready Boost catches the eye.
+- **Shaves:** the popup reads SHAVE, then the chain past ×1, then the points
+  ("SHAVE X3 150"). At the top chain it blinks. Three Foam slipstream lines
+  flick past on the side that was shaved.
+- **Fuel:** LOW FUEL blinks over the gauge under the low mark, and EMPTY
+  (slower) on an empty tank. Fuel coming in (a can, a Relay's refill)
+  flashes the gauge's frame Foam.
+- **Pickups:** taking one bursts in its colour (an Ember can, an Orchid
+  cell, a Foam Power-up). Its name (FUEL, BOOST, GRIP, CELL, SHIELD, or a
+  maxed Power-up's points) rises from where it was.
+
 ## Sound and music
 
 - **Stage 1:** about 140 BPM. A driving bassline under a bright square
