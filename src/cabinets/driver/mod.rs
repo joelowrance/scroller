@@ -13,6 +13,7 @@
 //! - `supplies.rs`: the tank, Boost cells, Power-ups and score sums (no
 //!   Bevy); `pickups.rs`: fuel, pickups, Power-ups, the Relay refill and
 //!   scoring in play; `hud.rs`: the fuel gauge, Boost pips and chain popup.
+//! - `feedback.rs`: what Boost, Shaves and pickups look like on the road.
 //! - `hazards.rs`: the Static that stands on the road: Sparks, Arcs, Roots
 //!   and Snarls, and a Charged Kestrel smashing them.
 //! - `static_cars.rs`: the Static's cars, Hounds and Sowers, and wrecking
@@ -45,6 +46,7 @@ pub mod autopilot;
 pub mod boost;
 pub mod contact;
 pub mod drive;
+pub mod feedback;
 pub mod hazards;
 pub mod hud;
 pub mod kestrel;
@@ -187,7 +189,8 @@ fn spawn_stage(
     );
     hazards::spawn_hazards(&mut commands, &sprites, &road);
     pickups::spawn_pickups(&mut commands, &sprites, &road, &tuning);
-    hud::spawn_hud(&mut commands);
+    hud::spawn_hud(&mut commands, &sprites);
+    feedback::spawn_streaks(&mut commands);
     commands.insert_resource(supplies);
     commands.insert_resource(road);
 }
@@ -227,6 +230,7 @@ pub struct DriverPlugin;
 impl Plugin for DriverPlugin {
     fn build(&self, app: &mut App) {
         app.add_message::<hud::Shaved>()
+            .add_message::<hud::Callout>()
             .init_resource::<KestrelLastSeen>()
             .add_message::<static_cars::Wreck>()
             .add_systems(
@@ -305,6 +309,8 @@ impl Plugin for DriverPlugin {
                         hud::show_supplies,
                         hud::spawn_popups,
                         hud::rise_popups,
+                        feedback::boost_feedback,
+                        feedback::shave_slashes,
                     )
                         .after(KitSet::Effects),
                     sound::kestrel_sounds
