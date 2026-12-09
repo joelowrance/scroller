@@ -813,7 +813,9 @@ impl Plugin for EjectPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             OnEnter(Screen::CabinetTransition),
-            spawn.run_if(super::into_cabinet_3),
+            spawn
+                .run_if(super::into_cabinet_3)
+                .run_if(crate::cabinets::driver::flier_on),
         )
         .add_systems(
             Update,

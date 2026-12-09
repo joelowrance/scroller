@@ -72,17 +72,17 @@ const PIECES: [Piece; 10] = [
 ];
 
 #[derive(Component, Clone, Copy, Debug)]
-pub(super) struct Strip {
+pub(crate) struct Strip {
     row: usize,
     piece: Piece,
 }
 
 #[derive(Component, Clone, Copy, Debug)]
-pub(super) struct Dash;
+pub(crate) struct Dash;
 
 /// The ground behind the road.
 #[derive(Component, Clone, Copy, Debug)]
-pub(super) struct Ground;
+pub(crate) struct Ground;
 
 /// A roadworks cone; a knocked one is gone until the next lost life.
 #[derive(Component, Clone, Copy, Debug, Default)]
@@ -98,9 +98,14 @@ pub struct RelayLamp;
 #[derive(Component, Clone, Copy, Debug)]
 pub struct FinishGantry;
 
+/// Everything [`spawn_road`] draws: the ground, the strips, the dashes and
+/// the things standing on the road.
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct RoadView;
+
 /// The road's tiles, as images that repeat both ways.
 #[derive(Resource, Clone, Debug)]
-pub(super) struct RoadArt {
+pub(crate) struct RoadArt {
     ground: Handle<Image>,
     asphalt: Handle<Image>,
     sand: Handle<Image>,
@@ -227,13 +232,16 @@ fn span_of(piece: Piece, p: &Profile) -> Option<(f32, f32)> {
     (x1 - x0 >= 1.0).then_some((x0, x1))
 }
 
-pub(super) fn spawn_road(
+/// Draws Stage `stage`'s road, gone when `screen` ends: play's, and the
+/// 2 → 3 Cabinet Transition's.
+pub(crate) fn spawn_road(
     commands: &mut Commands,
     road: &Road,
     stage: usize,
     sprites: &Sprites,
     images: &mut Assets<Image>,
     tuning: &Tuning,
+    screen: Screen,
 ) {
     let art = RoadArt::new(stage, images);
     let height = TOP - BOTTOM;
@@ -241,7 +249,8 @@ pub(super) fn spawn_road(
         Ground,
         tiled(art.ground.clone(), 0.0, 0.0, Vec2::new(320.0, height)),
         Transform::from_xyz(0.0, (TOP + BOTTOM) / 2.0, -1.0),
-        DespawnOnExit(Screen::Playing),
+        RoadView,
+        DespawnOnExit(screen),
     ));
     for row in 0..STRIPS {
         for piece in PIECES {
@@ -259,7 +268,8 @@ pub(super) fn spawn_road(
                 sprite,
                 Transform::from_xyz(0.0, BOTTOM + (row as f32 + 0.5) * STRIP, z),
                 Visibility::Hidden,
-                DespawnOnExit(Screen::Playing),
+                RoadView,
+                DespawnOnExit(screen),
             ));
         }
     }
@@ -269,10 +279,11 @@ pub(super) fn spawn_road(
             tiled(art.dash.clone(), 0.0, 0.0, Vec2::new(2.0, DASH_TILE)),
             Transform::from_xyz(0.0, 0.0, 0.4),
             Visibility::Hidden,
-            DespawnOnExit(Screen::Playing),
+            RoadView,
+            DespawnOnExit(screen),
         ));
     }
-    spawn_features(commands, road, sprites, &art, tuning);
+    spawn_features(commands, road, sprites, &art, tuning, screen);
     commands.insert_resource(art);
 }
 
@@ -284,12 +295,14 @@ fn spawn_features(
     sprites: &Sprites,
     art: &RoadArt,
     tuning: &Tuning,
+    screen: Screen,
 ) {
     let on_road = |distance: f32, x: f32| RoadPos { distance, x };
     let here = |z: f32| {
         (
             Transform::from_xyz(0.0, 0.0, z),
-            DespawnOnExit(Screen::Playing),
+            RoadView,
+            DespawnOnExit(screen),
         )
     };
     for cone in road.cones() {
@@ -353,7 +366,7 @@ fn spawn_features(
 }
 
 /// Puts everything with a [`RoadPos`] where the camera shows it.
-pub(super) fn place_on_road(
+pub(crate) fn place_on_road(
     camera: Res<RoadCamera>,
     mut placed: Query<(&RoadPos, &mut Transform), Without<Kestrel>>,
 ) {
@@ -366,7 +379,7 @@ pub(super) fn place_on_road(
 /// Sets every strip, the ground and the lane dashes from the road's shape
 /// under the camera.
 #[allow(clippy::type_complexity)]
-pub(super) fn draw_road(
+pub(crate) fn draw_road(
     road: Res<Road>,
     camera: Res<RoadCamera>,
     art: Res<RoadArt>,
@@ -374,14 +387,15 @@ pub(super) fn draw_road(
         (&Strip, &mut Sprite, &mut Transform, &mut Visibility),
         (Without<Dash>, Without<Ground>),
     >,
-    mut ground: Query<&mut Sprite, (With<Ground>, Without<Strip>, Without<Dash>)>,
+    mut ground: Query<(&mut Sprite, &mut Transform), (With<Ground>, Without<Strip>, Without<Dash>)>,
     mut dashes: Query<
         (&mut Sprite, &mut Transform, &mut Visibility),
         (With<Dash>, Without<Strip>, Without<Ground>),
     >,
 ) {
     let distance_at = |y: f32| camera.distance + (y - camera.screen_y);
-    for mut sprite in &mut ground {
+    for (mut sprite, mut transform) in &mut ground {
+        transform.translation.y = (TOP + BOTTOM) / 2.0;
         let d = distance_at(BOTTOM);
         sprite.rect = Some(Rect::new(-160.0, -(d + TOP - BOTTOM), 160.0, -d));
     }

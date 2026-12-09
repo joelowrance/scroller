@@ -6,6 +6,9 @@
 //!   the driver (#206), the Wren climbs out of the shaft, the view tilts to
 //!   overhead and the Hero takes the Kestrel: [`salt`].
 //! - 2 → 3, the Hero ejects and parachutes down to land on foot: [`eject`].
+//!   Out of the driver (#206), a Root flips the Kestrel over the Sink's lip,
+//!   the view tilts back to side-on and the Hero slides down after it:
+//!   [`flip`].
 //! - 3 → 4, the Hero reaches the tower and climbs; the view pans up: [`climb`].
 
 use bevy::prelude::*;
@@ -16,6 +19,7 @@ use crate::run::Session;
 mod bank_up;
 mod climb;
 mod eject;
+mod flip;
 mod fx;
 mod salt;
 
@@ -114,6 +118,7 @@ impl Plugin for TransitionPlugin {
             eject::EjectPlugin,
             climb::ClimbPlugin,
             salt::SaltPlugin,
+            flip::FlipPlugin,
         ))
         .init_resource::<fx::Trauma>()
         .add_systems(OnEnter(crate::flow::Screen::CabinetTransition), slow_down)
@@ -177,6 +182,7 @@ mod tests {
             .init_resource::<TransitionMusic>()
             .init_resource::<WrenLastSeen>()
             .init_resource::<crate::cabinets::thrust_flier::WrenLastSeen>()
+            .init_resource::<crate::cabinets::driver::KestrelLastSeen>()
             .add_message::<PlaySfx>()
             .init_resource::<crate::sprites::Sprites>()
             .init_resource::<Assets<Image>>()
@@ -266,6 +272,48 @@ mod tests {
         assert_eq!(app.world().resource::<Backdrop>().0, CABINETS[2].backdrop);
         let mut sprites = app.world_mut().query::<&Sprite>();
         assert_eq!(sprites.iter(app.world()).count(), 0, "all cleaned up");
+    }
+
+    #[test]
+    fn two_to_three_out_of_the_driver_flips_the_kestrel_then_shows_cabinet_3s_stage_card() {
+        let mut tuning = Tuning::default();
+        tuning.driver.enabled = true;
+        let mut app = run_transition_with(2, tuning);
+        assert_eq!(
+            app.world().resource::<TransitionMusic>().0,
+            Some(Song::BailOut)
+        );
+        assert!(
+            app.world()
+                .get_resource::<crate::cabinets::driver::road::Road>()
+                .is_some(),
+            "the road is drawn by play's own code"
+        );
+        let mut frames = 0;
+        while screen(&app) == Screen::CabinetTransition {
+            app.update();
+            frames += 1;
+            assert!(frames < 75, "still in the Transition after 7.5 s");
+        }
+        assert!(frames >= 64, "about 6.5 seconds, took {frames} frames");
+        assert_eq!(screen(&app), Screen::StageCard);
+        assert_eq!(
+            *app.world().resource::<CardReason>(),
+            CardReason::AfterTransition
+        );
+        assert_eq!(app.world().resource::<Backdrop>().0, CABINETS[2].backdrop);
+        let mut sprites = app.world_mut().query::<&Sprite>();
+        assert_eq!(sprites.iter(app.world()).count(), 0, "all cleaned up");
+        let world = app.world();
+        assert!(
+            world
+                .get_resource::<crate::cabinets::driver::road::Road>()
+                .is_none()
+                && world
+                    .get_resource::<crate::cabinets::driver::RoadCamera>()
+                    .is_none(),
+            "the road's resources are gone"
+        );
     }
 
     #[test]

@@ -323,7 +323,7 @@ pub fn spawn_field(
     if Field::cells().any(|at| field.tile(at) == Tile::Shaft) {
         commands.spawn((
             Wreck,
-            sprites.sprite("c3_wreck", CABINET),
+            sprites.sprite(wreck_sprite(tuning), CABINET),
             SpriteAnimation::looping([0, 1], 0.25),
             Transform::from_xyz(WRECK_CENTRE.x, WRECK_CENTRE.y, 0.05),
             ChildOf(root),
@@ -338,6 +338,16 @@ pub fn spawn_field(
         ));
     }
     root
+}
+
+/// The wreck on Field 1-1's shaft floor: the Kestrel's when Cabinet 2 is
+/// the driver (#206), else the Wren's. Slice H keeps only the Kestrel's.
+pub fn wreck_sprite(tuning: &Tuning) -> &'static str {
+    if tuning.driver.enabled {
+        "c3_wreck_kestrel"
+    } else {
+        "c3_wreck"
+    }
 }
 
 fn spawn_strut(commands: &mut Commands, sprites: &Sprites, root: Entity, at: IVec2, axis: Axis) {
