@@ -21,8 +21,8 @@ bodies with Volt veins and a 1 px Foam outline.
   outline with no Volt left, so it reads as harmless while it scrolls off;
   frames 3-4 the hulk smouldering, Steel smoke curling up off the split
   and the embers glowing in turn.
-- c2_spark (8x8, 6 frames): frames 0-3 crackle on the road; frames 4-5
-  fizzle out.
+- c2_spark (8x8, 6 frames): frames 0-3 crackle on the road, a Dusk
+  shadow under them; frames 4-5 fizzle out.
 - c2_arc_pylon (8x12, 3 frames): a pylon at the road's edge, at rest, then
   flickering (the warning), then live.
 - c2_arc_beam (8x4, 4 frames): a tile of the arc across the road; frames
@@ -309,6 +309,18 @@ def wreck_frames(car, split, seed):
     return [hot, torn, hulk] + smoulder
 
 
+def shadow(frame):
+    """A Dusk shadow a pixel down and right of everything drawn, so it
+    sits on the road."""
+    out = copy(frame)
+    h, w = len(frame), len(frame[0])
+    for y in range(h):
+        for x in range(w):
+            if frame[y][x] != "." and x + 1 < w and y + 1 < h and frame[y + 1][x + 1] == ".":
+                out[y + 1][x + 1] = "1"
+    return out
+
+
 def spark_frames():
     """Six jagged rays from a 2x2 Foam core, re-rolled each frame."""
     rng = random.Random(2061)
@@ -328,8 +340,8 @@ def spark_frames():
         for x, y in ((3, 2), (4, 5), (2, 4), (5, 3)):
             f[y][x] = "7"
         f[3][3] = f[3][4] = f[4][3] = f[4][4] = "5"
-        frames.append(f)
-    frames.append(grid("""
+        frames.append(shadow(f))
+    frames.append(shadow(grid("""
 ........
 ..7..7..
 ....7...
@@ -338,7 +350,7 @@ def spark_frames():
 .....7..
 ...7....
 ........
-"""))
+""")))
     frames.append(grid("""
 ........
 ........

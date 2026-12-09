@@ -449,6 +449,12 @@ scores 1,000.
 - Stage 2 places them in the order S, C, G.
 - In each Stage, one of the three is on a fork's harder branch.
 
+**Graphics pass (#223).** The fuel can is shaded Plum down its right side
+and carries a Foam drop on its face; every 1.2 s a thin Foam shine sweeps
+across it, so it catches the eye among the cars. The Boost cell is
+outlined in Dusk and shaded Plum to the lower right, so it reads as a
+round cell on the asphalt with its glint turning round the rim.
+
 ## The road
 
 The road is built from **sections**, each of which has:
@@ -587,7 +593,7 @@ flips the sprite for the other side.
 | `c2_hound_wreck` | 12×20 | 0 overload, 1 splitting, 2 the burnt hulk (no Volt), 3–4 smoke rising off it (the hulk cycles 2, 3, 4) |
 | `c2_sower` | 14×28 | 0–1 pulse (the tyres turn between them), 2 dropping a Spark, 3 signalling left, 4 right |
 | `c2_sower_wreck` | 14×28 | 0 overload, 1 splitting, 2 the burnt hulk (no Volt), 3–4 smoke rising off it (the hulk cycles 2, 3, 4) |
-| `c2_spark` | 8×8 | 0–3 crackle, 4–5 fizzle |
+| `c2_spark` | 8×8 | 0–3 crackle, 4–5 fizzle (a Dusk shadow under it, so it sits on the road) |
 | `c2_arc_pylon` | 8×12 | 0 rest, 1 flicker (warning), 2 live |
 | `c2_arc_beam` | 8×4, tiles sideways | 0–2 live, 3 the warning's dotted line |
 | `c2_root_crack` | 24×24 | 0 dim, 1 glowing |
@@ -607,8 +613,8 @@ flips the sprite for the other side.
 | `c2_gantry_post`, `c2_gantry_beam` | 6×10, 8×6 (beam tiles sideways) | Relay and finish gantries |
 | `c2_relay_lamp` | 6×6 | 0 dark, 1 lit (blink until passed, then lit) |
 | `c2_finish_banner` | 8×8, tiles sideways | the finish gantry's chequers |
-| `c2_fuel_can` | 8×10 | 0 plain, 1 glint |
-| `c2_boost_cell` | 8×8 | 4, a glint turning round it |
+| `c2_fuel_can` | 8×10 | 0 plain, 1–3 a Foam shine sweeping across (shown for 0.45 s every 1.2 s) |
+| `c2_boost_cell` | 8×8 | 4, a glint turning round its Dusk-outlined, Plum-shaded rim |
 | `c2_boost_pip` | 6×7 | the HUD's Boost cells: 0–4 empty to full by quarters, 5 full with a glint |
 | `c2_edge_line` | 1×24, tiles down | the solid edge line, an Ember reflector every 24 px |
 | `c2_shade` | 4×4, tiles | the dithered shadow under gantries and the fork sign |

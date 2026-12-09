@@ -424,7 +424,7 @@ mod tests {
             ("c2_gantry_beam", 8, 6, 1, false, false, false),
             ("c2_relay_lamp", 6, 6, 2, false, false, false),
             ("c2_finish_banner", 8, 8, 1, false, false, false),
-            ("c2_fuel_can", 8, 10, 2, false, false, false),
+            ("c2_fuel_can", 8, 10, 4, false, false, false),
             ("c2_boost_cell", 8, 8, 4, false, false, false),
             ("c2_boost_pip", 6, 7, 6, false, false, false),
             ("c2_horizon", 160, 20, 1, false, false, true),
