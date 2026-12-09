@@ -15,6 +15,7 @@
 
 use bevy::prelude::*;
 
+use super::kestrel::tread_step;
 use super::road::Road;
 use super::shave::{ShaveTarget, ShaveWatch};
 use super::tuning::DriverTuning;
@@ -301,6 +302,21 @@ pub(super) fn wake(
     }
 }
 
+/// Traffic's frame: plain (0) or an indicator blinking (1 left, 2 right),
+/// plus three when the tread has stepped on. The Hauler never signals and
+/// has only its two tread frames.
+pub fn traffic_frame(kind: Kind, signal: Option<i8>, tread: bool) -> usize {
+    if kind == Kind::Hauler {
+        return tread as usize;
+    }
+    let look = match signal {
+        Some(dir) if dir < 0 => 1,
+        Some(_) => 2,
+        None => 0,
+    };
+    look + 3 * tread as usize
+}
+
 /// Spawns a car on the road, Shaveable; the Static's cars can be wrecked.
 pub(super) fn spawn_car<'a>(
     commands: &'a mut Commands,
@@ -352,12 +368,14 @@ pub(super) fn drive(
             distance: car.distance,
             x: car.x(&road),
         };
-        // Frame 1 is the left indicator, mirrored for the right.
+        // The Static's cars have their own frames (`static_cars::animate`).
+        if car.kind.is_static() {
+            continue;
+        }
         let signal = car.signal().filter(|_| blink_on);
         if let Some(atlas) = sprite.texture_atlas.as_mut() {
-            atlas.index = signal.is_some() as usize;
+            atlas.index = traffic_frame(car.kind, signal, tread_step(car.distance));
         }
-        sprite.flip_x = signal == Some(1);
     }
 }
 

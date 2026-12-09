@@ -391,11 +391,11 @@ mod tests {
         use super::super::palette::{DANGER, EXTRA};
         // (name, width, height, frames, is sand, is the Static, is ground)
         let art = [
-            ("c2_kestrel", 12, 20, 10, false, false, false),
-            ("c2_kestrel_flame", 8, 10, 3, false, false, false),
-            ("c2_runabout", 10, 16, 2, false, false, false),
-            ("c2_swerver", 10, 16, 2, false, false, false),
-            ("c2_hauler", 14, 36, 1, false, false, false),
+            ("c2_kestrel", 12, 20, 30, false, false, false),
+            ("c2_kestrel_flame", 8, 10, 4, false, false, false),
+            ("c2_runabout", 10, 16, 6, false, false, false),
+            ("c2_swerver", 10, 16, 6, false, false, false),
+            ("c2_hauler", 14, 36, 2, false, false, false),
             ("c2_hero_run", 4, 6, 4, false, false, false),
             ("c2_hound", 12, 20, 4, false, true, false),
             ("c2_hound_warning", 12, 8, 2, false, true, false),

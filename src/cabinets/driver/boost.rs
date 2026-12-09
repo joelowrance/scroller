@@ -106,7 +106,7 @@ pub(super) fn spawn_flame(commands: &mut Commands, kestrel: Entity, sprites: &Sp
         car.spawn((
             BoostFlame,
             sprites.sprite("c2_kestrel_flame", CABINET),
-            SpriteAnimation::looping([0, 1, 2], FLAME_FRAME_SECONDS),
+            SpriteAnimation::looping([0, 1, 2, 3], FLAME_FRAME_SECONDS),
             // Under the tail: the car is 20 tall, the flame 10.
             Transform::from_xyz(0.0, -14.0, -0.1),
             Visibility::Hidden,

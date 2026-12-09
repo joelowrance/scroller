@@ -240,11 +240,81 @@ fn a_cone_knocks() {
 fn the_kestrel_leans_with_its_sideways_speed() {
     use super::kestrel::lean_frame;
     let top = Tuning::default().driver.kestrel.steer_speed;
-    assert_eq!(lean_frame(0.0, top, false), 2);
-    assert_eq!(lean_frame(-top, top, false), 0);
-    assert_eq!(lean_frame(top / 2.0, top, false), 3);
-    assert_eq!(lean_frame(top * 3.0, top, false), 4);
-    assert_eq!(lean_frame(-top, top, true), 5, "Charged glows");
+    assert_eq!(lean_frame(0.0, top), 2);
+    assert_eq!(lean_frame(-top, top), 0);
+    assert_eq!(lean_frame(top / 2.0, top), 3);
+    assert_eq!(lean_frame(top * 3.0, top), 4);
+}
+
+#[test]
+fn the_kestrel_rolls_glows_when_charged_and_shows_its_brake_lights() {
+    use super::kestrel::{Look, body_frame, tread_step};
+    let frames = crate::sprites::sprite_pixels("c2_kestrel", CABINET)
+        .unwrap()
+        .frames as usize;
+    let rolling = Look::default();
+    assert_eq!(body_frame(2, rolling), 2, "straight, at rest, is frame 2");
+    // The tread steps on with the road, so the wheels turn.
+    let stepped = Look {
+        tread: true,
+        ..rolling
+    };
+    assert_eq!(body_frame(2, stepped), 12);
+    assert_ne!(tread_step(0.0), tread_step(8.0));
+    assert_eq!(tread_step(0.0), tread_step(16.0));
+    assert_eq!(tread_step(-1.0), tread_step(15.0), "steps below 0 too");
+    // Charged: the stripe glows, and the outline flickers; the tread and
+    // the brake don't show.
+    let charged = Look {
+        charged: true,
+        braking: true,
+        tread: true,
+        glow: false,
+    };
+    assert_eq!(body_frame(0, charged), 5);
+    assert_eq!(
+        body_frame(
+            0,
+            Look {
+                glow: true,
+                ..charged
+            }
+        ),
+        15
+    );
+    // Braking lights the tail, and still rolls.
+    let braking = Look {
+        braking: true,
+        ..rolling
+    };
+    assert_eq!(body_frame(4, braking), 24);
+    assert_eq!(
+        body_frame(
+            4,
+            Look {
+                tread: true,
+                ..braking
+            }
+        ),
+        29
+    );
+    assert_eq!(frames, 30, "every look's five leans are drawn");
+}
+
+#[test]
+fn traffic_blinks_the_indicator_on_its_own_side_and_rolls() {
+    use super::traffic::{Kind, traffic_frame};
+    assert_eq!(traffic_frame(Kind::Runabout, None, false), 0);
+    assert_eq!(traffic_frame(Kind::Swerver, Some(-1), false), 1);
+    assert_eq!(traffic_frame(Kind::Swerver, Some(1), false), 2);
+    assert_eq!(traffic_frame(Kind::Swerver, Some(1), true), 5);
+    assert_eq!(traffic_frame(Kind::Hauler, None, true), 1);
+    for (kind, most) in [(Kind::Runabout, 5), (Kind::Swerver, 5), (Kind::Hauler, 1)] {
+        let frames = crate::sprites::sprite_pixels(kind.sprite(), CABINET)
+            .unwrap()
+            .frames as usize;
+        assert_eq!(frames, most + 1, "{kind:?}");
+    }
 }
 
 #[test]
