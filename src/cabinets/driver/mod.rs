@@ -258,6 +258,7 @@ impl Plugin for DriverPlugin {
                         shave::shaves,
                         view::place_on_road.in_set(PlaceOnRoad),
                         view::draw_road,
+                        view::draw_roadside,
                     )
                         .chain()
                         .after(KitSet::Timeline)

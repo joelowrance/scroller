@@ -1,0 +1,9 @@
+# A Spire Road street lamp's head from above, 5x5 (scripts/art/c2_road_depth.py):
+# a Foam lens with an Ember filament in a Steel hood. Code draws its arm.
+# Format: see README.md in this folder.
+
+.313.
+35553
+15651
+35553
+.313.

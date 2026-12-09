@@ -863,7 +863,13 @@ impl Plugin for FlipPlugin {
         )
         .add_systems(
             Update,
-            (update, view::place_on_road, view::draw_road, fold_road)
+            (
+                update,
+                view::place_on_road,
+                view::draw_road,
+                view::draw_roadside,
+                fold_road,
+            )
                 .chain()
                 .run_if(in_state(Screen::CabinetTransition))
                 .run_if(resource_exists::<Flip>),
