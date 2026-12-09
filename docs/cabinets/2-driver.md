@@ -229,6 +229,17 @@ and leaning one or two steps each way (the right-hand frames mirror the
 left). A Boost flame, 8×10 in Ember with a Foam core, flickers from the tail
 while Charged.
 
+**Graphics pass (#223).** The body is lit from the top left, with Steel down
+its right side; the windscreen breaks the stripe, and a Steel spoiler
+carries the tail lights. Its four tyres stand out from the body, Dusk with
+Plum grooves that step on every 8 px of road (`kestrel::TREAD_STEP`), so
+the wheels turn with its speed. Holding the brake lights the tail: the
+lights spill onto the outline and glow under the car. While Charged the
+tread isn't drawn (the wheels are a blur) and the outline flickers Orchid,
+the Boost's colour, every 0.05 s; the flame's tip flicks Orchid too. These
+are looks only: the sprite, hitbox and tuning are unchanged, and the look
+constants live in the code, not tuning, as no gameplay reads them.
+
 ### Driving
 
 | Property | Value | Key |
@@ -377,6 +388,11 @@ once it comes within 120 px of the top of the screen, so the player always
 meets it where the Stage file puts it.
 
 Keys: `driver.traffic.<name>.<property>`.
+
+**Graphics pass (#223).** Traffic is lit as the Kestrel is: a Foam glint on
+the leading edge, Plum dithered down the right side, and tyres whose tread
+steps with each car's own speed. Each indicator side is drawn rather than
+mirrored, so the shading stays on the right when a car signals right.
 
 ## The Static
 
@@ -552,10 +568,10 @@ flips the sprite for the other side.
 
 | Sprite | Size | Frames |
 |---|---|---|
-| `c2_kestrel` | 12×20 | 0–4 lean −2…+2 (frame 2 + lean); 5–9 the same while Charged (stripe Foam) |
-| `c2_kestrel_flame` | 8×10 | 3 flicker, drawn under the tail while Charged |
-| `c2_runabout`, `c2_swerver` | 10×16 | 0 plain, 1 left indicator (mirrored for right) |
-| `c2_hauler` | 14×36 | 1 |
+| `c2_kestrel` | 12×20 | 30: lean + 5 × look. Leans 0–4 are −2…+2 (2 straight). Looks: 0 rolling, 1 Charged (stripe Foam), 2 rolling with the tread stepped on, 3 Charged with the outline glowing Orchid, 4–5 braking (tread A, B) |
+| `c2_kestrel_flame` | 8×10 | 4 flicker, drawn under the tail while Charged |
+| `c2_runabout`, `c2_swerver` | 10×16 | 0 plain, 1 left indicator, 2 right indicator; 3–5 the same with the tread stepped on |
+| `c2_hauler` | 14×36 | 0–1 the tread's two steps |
 | `c2_hero_run` | 4×6 | the 1 → 2 run: stride 0, 1, 0, 2; 3 getting in |
 | `c2_hound` | 12×20 | 0–1 hunting, 2–3 crackle before a lunge |
 | `c2_hound_warning` | 12×8 | the chevron: 0 bright, 1 dim |

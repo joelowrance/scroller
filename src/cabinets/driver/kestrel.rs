@@ -36,12 +36,59 @@ pub fn wants_from(controls: &Controls, charged: bool) -> Wants {
     }
 }
 
-/// `c2_kestrel`'s frame for a sideways speed: frame 2 is straight, and it
-/// leans up to two steps either way (frames 0–4). Frames 5–9 are the same
-/// while Charged, the stripe glowing.
-pub fn lean_frame(vx: f32, steer_speed: f32, charged: bool) -> usize {
+/// Road travelled per step of the tyres' tread, px.
+const TREAD_STEP: f32 = 8.0;
+/// The Charged glow's flicker, s a frame.
+const GLOW_SECONDS: f32 = 0.05;
+
+/// `c2_kestrel`'s lean for a sideways speed: 2 is straight, and it leans up
+/// to two steps either way (0–4).
+pub fn lean_frame(vx: f32, steer_speed: f32) -> usize {
     let lean = (vx / steer_speed.max(1.0) * 2.0).round().clamp(-2.0, 2.0);
-    (2.0 + lean) as usize + if charged { 5 } else { 0 }
+    (2.0 + lean) as usize
+}
+
+/// Which way up a tyre's tread is after `distance` of road: it steps every
+/// [`TREAD_STEP`], so the wheels turn with the car's speed.
+pub fn tread_step(distance: f32) -> bool {
+    (distance / TREAD_STEP).floor().rem_euclid(2.0) == 1.0
+}
+
+/// How the Kestrel looks this frame, beyond its lean.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Look {
+    pub charged: bool,
+    pub braking: bool,
+    /// The tread's step ([`tread_step`]).
+    pub tread: bool,
+    /// The Charged glow's flicker is on.
+    pub glow: bool,
+}
+
+/// `c2_kestrel`'s frame: `lean` (0–4) plus five for each look. Looks 0 and
+/// 2 roll, 1 and 3 are Charged (3 with the outline glowing), 4 and 5 brake.
+/// Charged wins over braking; the tread isn't drawn while Charged, as the
+/// wheels are a blur.
+pub fn body_frame(lean: usize, look: Look) -> usize {
+    let row = match look {
+        Look {
+            charged: true,
+            glow,
+            ..
+        } => 1 + 2 * glow as usize,
+        Look {
+            braking: true,
+            tread,
+            ..
+        } => 4 + tread as usize,
+        Look { tread, .. } => 2 * tread as usize,
+    };
+    lean + 5 * row
+}
+
+/// When the Charged glow is on: it flickers every [`GLOW_SECONDS`].
+pub fn glow_on(seconds: f32) -> bool {
+    ((seconds / GLOW_SECONDS) as u32).is_multiple_of(2)
 }
 
 pub(super) fn spawn_kestrel(commands: &mut Commands, tuning: &Tuning, sprites: &Sprites, car: Car) {
@@ -104,7 +151,13 @@ pub(super) fn drive(
     transform.translation.x = car.x;
     transform.translation.y = car.screen_y;
     if let Some(atlas) = sprite.texture_atlas.as_mut() {
-        atlas.index = lean_frame(car.vx, t.kestrel.steer_speed, charged);
+        let look = Look {
+            charged,
+            braking: wants.brake,
+            tread: tread_step(car.distance),
+            glow: glow_on(time.elapsed_secs()),
+        };
+        atlas.index = body_frame(lean_frame(car.vx, t.kestrel.steer_speed), look);
     }
     *camera = RoadCamera {
         distance: car.distance,
