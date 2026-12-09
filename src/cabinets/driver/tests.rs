@@ -763,3 +763,73 @@ fn charged_the_kestrel_smashes_a_snarl_and_a_spark() {
     assert!(sounds(&mut app).contains(&Sfx::SnarlSmash));
     assert_eq!(points_past_distance(&mut app), 800 + 50);
 }
+
+#[derive(Resource, Default)]
+struct Chains(Vec<u32>);
+
+fn log_shaves(mut shaved: MessageReader<hud::Shaved>, mut log: ResMut<Chains>) {
+    log.0.extend(shaved.read().map(|s| s.chain));
+}
+
+/// Attract Mode's demo, as `demo::start` sets it up: Stage 1 on its own
+/// road, no debug keys, and the autopilot driving because a
+/// [`crate::demo::Demo`] is on. Over the first 20 s of The Salt (doc,
+/// "Attract Mode demo and Practice") it keeps up the pace, Shaves traffic
+/// into a chain, and loses no life.
+#[test]
+fn the_attract_demo_drives_the_salt_shaving_without_losing_a_life() {
+    let t = tuning();
+    let mut app = app_with(None, Session::new_demo(CABINET, &t));
+    app.insert_resource(crate::demo::Demo::default())
+        .init_resource::<Chains>()
+        .add_systems(Update, log_shaves);
+    assert_eq!(
+        app.world().resource::<Road>().finish,
+        stage_road(0, &t).finish,
+        "The Salt"
+    );
+    let start = car(&mut app).distance;
+    seconds(&mut app, 20.0);
+    let gone = car(&mut app).distance - start;
+    assert!(
+        gone > 20.0 * t.driver.road.reference_speed * 0.9,
+        "kept up the pace: {gone}"
+    );
+    let chains = &app.world().resource::<Chains>().0;
+    assert!(chains.iter().any(|&c| c >= 2), "built a chain: {chains:?}");
+    assert_eq!(
+        app.world().resource::<Log>().lost,
+        0,
+        "the demo lost a life"
+    );
+}
+
+/// Without a demo or `?autopilot`, the autopilot leaves the Kestrel to
+/// the player.
+#[test]
+fn the_autopilot_stays_off_outside_the_demo() {
+    let mut app = app_on(None);
+    seconds(&mut app, 0.5);
+    assert!(app.world().resource::<autopilot::AutoWants>().0.is_none());
+}
+
+/// Practice starts The Salt with fresh lives, a full tank, the starting
+/// Boost cells and no carried Power-ups (doc: "Practice starts Stage 1
+/// with fresh lives").
+#[test]
+fn practice_starts_the_salt_fresh() {
+    let t = tuning();
+    let session = Session::new_practice(CABINET, &t);
+    assert_eq!((session.stage, session.lives), (0, t.starting_lives));
+    let mut app = app_with(None, session);
+    assert_eq!(
+        app.world().resource::<Road>().finish,
+        stage_road(0, &t).finish,
+        "The Salt"
+    );
+    let supplies = app.world().resource::<pickups::Supplies>();
+    assert_eq!(supplies.power, supplies::PowerUps::default());
+    assert!(supplies.tank.fuel > t.driver.fuel.tank - 1.0, "a full tank");
+    let car = car(&mut app);
+    assert!(car.distance < 50.0, "on the start line: {}", car.distance);
+}

@@ -662,12 +662,19 @@ rest send their sounds where they happen:
   and building a chain. As in UNDERFIELD, it is an autopilot and not a
   button-timed script, so it copes with a browser's uneven frames. It must
   finish the slice without losing a life on the default tuning, and a test
-  runs it.
+  runs it. *Decision (slice G3):* on screen the demo lasts
+  `attract_demo_seconds` (10 s), the same as every other Cabinet's demo, so
+  Attract Mode keeps one rhythm. The test still drives the full 20 s, so a
+  longer demo stays safe if that number goes up.
 - **Autopilot:** it picks the lane with the most clear road ahead and
   prefers Shaves when they are safe. It Boosts only through a Snarl that
   blocks its lane, and brakes when a car closes faster than the crash speed.
-  `?autopilot` and `scripts/stages-web.sh` use it too.
-- **Practice:** unchanged. Practice starts Stage 1 with fresh lives.
+  `?autopilot` and `scripts/stages-web.sh` use it too. While it Shaves a
+  car, it doesn't brake for that car once the Kestrel is clear beside it,
+  because the Shave's gap sits inside the margin it keeps from everything
+  else.
+- **Practice:** unchanged. Practice starts Stage 1 with fresh lives, a
+  full tank, the starting Boost cells and no Power-ups.
 
 ## Marquee name
 
