@@ -415,6 +415,15 @@ Spark. Hounds are bullies, not instant deaths.
 
 Keys: `driver.enemies.<name>.<property>`, as in the proposed section.
 
+**Graphics pass (#223).** The Hound and the Sower are lit from the top
+left: a Plum rim inside the Foam outline on the lit side, Dusk below it.
+Their tyres stand out from the body and turn between frames, as traffic's
+do. The Hound's head stays dark round two Volt eye slits angled in, which
+burn Foam while it crackles, and it has Volt tail lights. The Sower draws
+both indicator sides, so its shading stays put when it signals right. A
+wreck's hulk no longer lies still: it smoulders for good, Steel smoke
+rising off the split every 0.25 s while its embers glow and fade in turn.
+
 ## Pickups and Power-ups
 
 - **Fuel can** (8×10, Ember with a Steel cap): +35 fuel.
@@ -573,11 +582,11 @@ flips the sprite for the other side.
 | `c2_runabout`, `c2_swerver` | 10×16 | 0 plain, 1 left indicator, 2 right indicator; 3–5 the same with the tread stepped on |
 | `c2_hauler` | 14×36 | 0–1 the tread's two steps |
 | `c2_hero_run` | 4×6 | the 1 → 2 run: stride 0, 1, 0, 2; 3 getting in |
-| `c2_hound` | 12×20 | 0–1 hunting, 2–3 crackle before a lunge |
+| `c2_hound` | 12×20 | 0–1 hunting, 2–3 crackle before a lunge (the tyres turn between each pair) |
 | `c2_hound_warning` | 12×8 | the chevron: 0 bright, 1 dim |
-| `c2_hound_wreck` | 12×20 | 0 overload, 1 splitting, 2 the burnt hulk (no Volt) |
-| `c2_sower` | 14×28 | 0–1 pulse, 2 dropping a Spark, 3 signalling left (mirrored for right) |
-| `c2_sower_wreck` | 14×28 | 0 overload, 1 splitting, 2 the burnt hulk (no Volt) |
+| `c2_hound_wreck` | 12×20 | 0 overload, 1 splitting, 2 the burnt hulk (no Volt), 3–4 smoke rising off it (the hulk cycles 2, 3, 4) |
+| `c2_sower` | 14×28 | 0–1 pulse (the tyres turn between them), 2 dropping a Spark, 3 signalling left, 4 right |
+| `c2_sower_wreck` | 14×28 | 0 overload, 1 splitting, 2 the burnt hulk (no Volt), 3–4 smoke rising off it (the hulk cycles 2, 3, 4) |
 | `c2_spark` | 8×8 | 0–3 crackle, 4–5 fizzle |
 | `c2_arc_pylon` | 8×12 | 0 rest, 1 flicker (warning), 2 live |
 | `c2_arc_beam` | 8×4, tiles sideways | 0–2 live, 3 the warning's dotted line |
