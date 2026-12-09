@@ -1,0 +1,9 @@
+#! background
+# A shadow on the road, 4x4 (scripts/art/c2_road_depth.py): every other
+# pixel Dusk. Tiled under what stands above the road.
+# Format: see README.md in this folder.
+
+1.1.
+.1.1
+1.1.
+.1.1

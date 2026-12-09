@@ -1,0 +1,28 @@
+# The edge line, 1x24 (scripts/art/c2_road_depth.py): solid Foam just inside
+# the asphalt's edge, with an Ember reflector every 24 px. Tiles down.
+# Format: see README.md in this folder.
+
+6
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5
+5

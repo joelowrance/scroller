@@ -585,11 +585,37 @@ flips the sprite for the other side.
 | `c2_fuel_can` | 8×10 | 0 plain, 1 glint |
 | `c2_boost_cell` | 8×8 | 4, a glint turning round it |
 | `c2_boost_pip` | 6×7 | the HUD's Boost cells: 0–4 empty to full by quarters, 5 full with a glint |
+| `c2_edge_line` | 1×24, tiles down | the solid edge line, an Ember reflector every 24 px |
+| `c2_shade` | 4×4, tiles | the dithered shadow under gantries and the fork sign |
+| `c2_lamp`, `c2_lamp_pool` | 5×5, 36×32 | a Spire Road lamp's head, and its pool of light on the road |
+| `c2_delineator` | 3×6 | a marker post along the Salt's open edges |
 | `c2_horizon` | 160×20, tiles sideways | the far ridges |
 | `c2_spire` | 24×48 | 0–2 small, nearer, near (Stage 2 grows it) |
 
 Power-ups use the shared `capsule`, and explosions use the shared kit
 `burst`.
+
+**Depth (#223, `scripts/art/c2_road_depth.py`, `view.rs`).** The light
+comes from the horizon ahead, so shadows fall down the screen. All of it
+is looks only: no hitbox, distance or timing depends on it.
+
+- A solid Foam **edge line** runs just inside each edge of the asphalt
+  (3 px in from a rail, 1 px from sand or the Salt) and along both sides
+  of a fork's median, so the road's edge and the fork's split read at top
+  speed. The lane dashes are unchanged.
+- **The drop under a bridge** is far below, so it scrolls at half the
+  road's speed.
+- **Gantries, Relay lamps and the fork sign stand above the road.** They
+  scroll 1.15× as fast as it, about the Kestrel's line, so each still
+  passes over the Kestrel at its own distance. Each casts a dithered Dusk
+  shadow 7 px down the road.
+- **The Spire Road is lit** (Stage 2): a street lamp every 96 px of road,
+  on alternate sides, on any railed edge. Its arm reaches from a post on
+  the rail to 8 px over the asphalt, and a pool of dithered Steel light
+  lies on the road under it.
+- **The Salt** (Stage 1): marker posts with Ember reflectors every 48 px
+  along open edges, and specks of salt dust blowing across, passing 1.35×
+  as fast as the road because they are nearer the camera.
 
 ## Sound and music
 

@@ -1,0 +1,10 @@
+# A marker post along the Salt's open edge, 3x6
+# (scripts/art/c2_road_depth.py): Steel with an Ember reflector on top.
+# Format: see README.md in this folder.
+
+.6.
+363
+333
+.3.
+.3.
+.1.
