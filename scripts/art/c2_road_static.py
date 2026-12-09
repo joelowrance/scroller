@@ -5,19 +5,24 @@ bodies with Volt veins and a 1 px Foam outline.
 
 - c2_hound (12x20, 4 frames): frames 0-1 the veins pulse as it hunts;
   frames 2-3 it crackles before a lunge, sparks jumping off its flanks.
+  Lit from the top left (a Plum rim inside the Foam outline), with Volt
+  eye slits and tail lights, and tyres that turn between frames.
 - c2_hound_warning (12x8, 2 frames): the Volt chevron that blinks at the
   bottom of the screen in a Hound's lane, pointing up (bright, dim).
 - c2_sower (14x28, 4 frames): the Static truck. Frames 0-1 pulse; frame 2
-  drops a Spark, its rear hatch blazing; frame 3 signals a lane change
-  with an Orchid indicator on the left (code mirrors it for the right).
+  drops a Spark, its rear hatch blazing; frames 3 and 4 signal a lane
+  change with an Orchid indicator on the left and the right. Lit and
+  tyred as the Hound is.
 - c2_hound_wreck (12x20, 3 frames) and c2_sower_wreck (14x28, 3 frames):
   a Static car wrecked against a rail or smashed while Charged. Frame 0
   overloads (the veins flare Foam, the outline Volt); frame 1 splits
   across the middle with Volt shards flying off and Ember fire in the
   split; frame 2 is the burnt-out hulk, Dusk and Plum under a broken Steel
-  outline with no Volt left, so it reads as harmless while it scrolls off.
-- c2_spark (8x8, 6 frames): frames 0-3 crackle on the road; frames 4-5
-  fizzle out.
+  outline with no Volt left, so it reads as harmless while it scrolls off;
+  frames 3-4 the hulk smouldering, Steel smoke curling up off the split
+  and the embers glowing in turn.
+- c2_spark (8x8, 6 frames): frames 0-3 crackle on the road, a Dusk
+  shadow under them; frames 4-5 fizzle out.
 - c2_arc_pylon (8x12, 3 frames): a pylon at the road's edge, at rest, then
   flickering (the warning), then live.
 - c2_arc_beam (8x4, 4 frames): a tile of the arc across the road; frames
@@ -87,23 +92,57 @@ def veins(body, spine, branches, phase):
     return out
 
 
-def hound_frames():
-    body = outline(HOUND_MASK, "1", "5")
-    frames = [veins(body, 5, 4, p) for p in (0, 2)]
-    rng = random.Random(206)
-    for p in (1, 3):
-        f = veins(body, 5, 3, p)
-        # The headlights flare Foam, and sparks jump off both flanks.
-        f[2][5] = f[2][6] = "7"
-        for _ in range(4):
-            y = rng.randrange(4, 18)
+def lit(mask):
+    """A Static car's body from its mask: a Foam outline, a Plum rim inside
+    it along the lit top and left, and Dusk elsewhere."""
+    body = outline(mask, "1", "5")
+    for y, row in enumerate(body):
+        for x, c in enumerate(row):
+            if c == "1" and ((x > 0 and row[x - 1] == "5") or (y > 0 and body[y - 1][x] == "5")):
+                body[y][x] = "2"
+    return body
+
+
+def tyres(frame, spots, roll):
+    """Tyres at (x, y) spots outside the body: Dusk with a Plum groove every
+    other row; `roll` moves the grooves a row, so the wheels turn."""
+    out = copy(frame)
+    for x, y in spots:
+        assert out[y][x] == ".", (x, y)
+        out[y][x] = "2" if (y + roll) % 2 else "1"
+    return out
+
+
+HOUND_TYRES = [(x, y) for x in (0, 11) for y in (6, 7, 8, 13, 14, 15, 16)]
+
+
+def hound(phase, roll, crackle=False, seed=0):
+    """A Hound: veins pulse down its back behind a dark head, its eyes two
+    Volt slits angled in, Volt tail lights. Crackling, the veins branch
+    tighter, the eyes burn Foam and sparks jump off both flanks."""
+    body = lit(HOUND_MASK)
+    head = copy(body[:5])
+    f = veins(body, 5, 3 if crackle else 4, phase)
+    f[:5] = head
+    for x, y in ((3, 4), (4, 3), (7, 3), (8, 4)):
+        f[y][x] = "7"
+    if crackle:
+        f[3][4] = f[3][7] = "5"
+    f[17][3] = f[17][8] = "7"
+    f = tyres(f, HOUND_TYRES, roll)
+    if crackle:
+        rng = random.Random(seed)
+        for _ in range(5):
+            y = rng.randrange(3, 19)
             for x in (0, 11):
                 if f[y][x] == ".":
                     f[y][x] = "7"
-        frames.append(f)
-    for f in frames[:2]:
-        f[2][5] = f[2][6] = "7"
-    return frames
+    return f
+
+
+def hound_frames():
+    """0-1 hunting, 2-3 crackling; the tyres turn between each pair."""
+    return [hound(0, 0), hound(2, 1), hound(1, 0, True, 1), hound(3, 1, True, 2)]
 
 
 HOUND_WARNING = grid("""
@@ -149,12 +188,19 @@ SOWER_MASK = grid("""
 """)
 
 
+SOWER_TYRES = [(x, y) for x in (1, 12) for y in (4, 5, 6)] + [
+    (x, y) for x in (0, 13) for y in (11, 12, 13, 14, 20, 21, 22, 23)
+]
+
+
 def sower_frames():
-    body = outline(SOWER_MASK, "1", "5")
+    """0-1 pulsing (the tyres turn between them), 2 dropping a Spark (the
+    hatch blazes), 3 and 4 signalling left and right in Orchid."""
+    body = lit(SOWER_MASK)
     # The cab's windscreen glows a dim Volt band.
     for x in range(4, 10):
         body[3][x] = "7"
-    frames = [veins(body, 6, 3, p) for p in (0, 1)]
+    frames = [tyres(veins(body, 6, 3, p), SOWER_TYRES, p) for p in (0, 1)]
     hatch_rows = range(21, 25)
 
     def hatch(f, lit):
@@ -167,10 +213,11 @@ def sower_frames():
 
     frames = [hatch(f, False) for f in frames]
     frames.append(hatch(frames[0], True))
-    signal = copy(frames[0])
-    signal[3][2] = "4"
-    signal[25][1] = "4"
-    frames.append(signal)
+    for front, rear in (((2, 3), (1, 25)), ((11, 3), (12, 25))):
+        signal = copy(frames[0])
+        signal[front[1]][front[0]] = "4"
+        signal[rear[1]][rear[0]] = "4"
+        frames.append(signal)
     return frames
 
 
@@ -236,9 +283,42 @@ def wreck_frames(car, split, seed):
             if hulk[y][x] != "." and rng.random() < 0.5:
                 hulk[y][x] = "."
     inside = [(x, y) for y in range(h) for x in range(w) if hulk[y][x] in "12"]
-    for x, y in rng.sample(inside, 3):
+    embers = rng.sample(inside, 3)
+    for x, y in embers:
         hulk[y][x] = "6"
-    return [hot, torn, hulk]
+
+    # 3-4: the hulk smouldering (code cycles 2, 3, 4). Steel smoke curls up
+    # off the split, and the embers glow and fade in turn.
+    smoulder = []
+    for k in range(2):
+        f = copy(hulk)
+        for i, (x, y) in enumerate(embers):
+            if (i + k) % 2:
+                f[y][x] = "2"
+        # Three 2x2 puffs rising from the split, swaying as they go.
+        for i in range(3):
+            px = w // 2 - 1 + (-1, 1)[(i + k) % 2] * (i % 2 + 1)
+            py = split - 1 - 3 * i - 2 * k
+            # The lowest puff is whole; higher ones thin out.
+            cells = ((0, 0), (1, 0), (0, 1), (1, 1)) if i == 0 else ((0, 0), (1, 0), (0, 1))
+            for dx, dy in cells:
+                x, y = px + dx, py + dy
+                if 0 <= y < h and 0 <= x < w and f[y][x] != "6":
+                    f[y][x] = "3"
+        smoulder.append(f)
+    return [hot, torn, hulk] + smoulder
+
+
+def shadow(frame):
+    """A Dusk shadow a pixel down and right of everything drawn, so it
+    sits on the road."""
+    out = copy(frame)
+    h, w = len(frame), len(frame[0])
+    for y in range(h):
+        for x in range(w):
+            if frame[y][x] != "." and x + 1 < w and y + 1 < h and frame[y + 1][x + 1] == ".":
+                out[y + 1][x + 1] = "1"
+    return out
 
 
 def spark_frames():
@@ -260,8 +340,8 @@ def spark_frames():
         for x, y in ((3, 2), (4, 5), (2, 4), (5, 3)):
             f[y][x] = "7"
         f[3][3] = f[3][4] = f[4][3] = f[4][4] = "5"
-        frames.append(f)
-    frames.append(grid("""
+        frames.append(shadow(f))
+    frames.append(shadow(grid("""
 ........
 ..7..7..
 ....7...
@@ -270,7 +350,7 @@ def spark_frames():
 .....7..
 ...7....
 ........
-"""))
+""")))
     frames.append(grid("""
 ........
 ........
@@ -449,8 +529,10 @@ def main():
     write(
         "c2_hound",
         """HEADLONG's Hound, 12x20 from above (scripts/art/c2_road_static.py): a Dusk
-car with Volt veins and a Foam outline. Frames 0-1 pulse as it hunts;
-frames 2-3 crackle before a lunge, sparks off its flanks.""",
+car with Volt veins, Volt eye slits and a Foam outline, a Plum rim inside
+it on the lit top and left. Frames 0-1 pulse as it hunts; frames 2-3
+crackle before a lunge, eyes Foam and sparks off its flanks. Its tyres
+turn between frames.""",
         hound_frames(),
     )
     write(
@@ -464,8 +546,9 @@ frame 1 dim.""",
         "c2_sower",
         """HEADLONG's Sower, 14x28 (scripts/art/c2_road_static.py): a Static truck,
 Dusk with Volt veins and a Foam outline, a hatch at the rear. Frames 0-1
-pulse; frame 2 drops a Spark (the hatch blazes); frame 3 signals a lane
-change, Orchid on the left (code mirrors it for the right).""",
+pulse; frame 2 drops a Spark (the hatch blazes); frames 3 and 4 signal a
+lane change, Orchid on the left and the right. A Plum rim inside the
+outline lights it from the top left, and its tyres turn.""",
         sower_frames(),
     )
     write(
@@ -473,7 +556,8 @@ change, Orchid on the left (code mirrors it for the right).""",
         """A Hound wrecked, 12x20 (scripts/art/c2_road_static.py). Frame 0 overloads
 (veins Foam, outline Volt); frame 1 splits across the middle, Ember fire in
 the gap and Volt shards flying; frame 2 the burnt-out hulk, Dusk and Plum
-under a broken Steel outline, no Volt left.""",
+under a broken Steel outline, no Volt left; frames 3-4 it smoulders, Steel
+smoke curling off the split.""",
         wreck_frames(hound_frames()[0], 9, 2071),
     )
     write(
@@ -481,7 +565,8 @@ under a broken Steel outline, no Volt left.""",
         """A Sower wrecked, 14x28 (scripts/art/c2_road_static.py). Frame 0 overloads
 (veins Foam, outline Volt); frame 1 splits behind the cab, Ember fire in
 the gap and Volt shards flying; frame 2 the burnt-out hulk, Dusk and Plum
-under a broken Steel outline, no Volt left.""",
+under a broken Steel outline, no Volt left; frames 3-4 it smoulders, Steel
+smoke curling off the split.""",
         wreck_frames(sower_frames()[0], 12, 2072),
     )
     write(

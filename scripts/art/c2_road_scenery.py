@@ -43,10 +43,10 @@ Road furniture and paint (any role):
 
 Pickups:
 
-- c2_fuel_can (8x10, 2 frames): an Ember can with a Steel cap; frame 1
-  glints.
-- c2_boost_cell (8x8, 4 frames): an Orchid pip with a Foam glint that
-  turns round it.
+- c2_fuel_can (8x10, 4 frames): an Ember can with a Steel cap and a Foam
+  drop, shaded Plum on the right; frames 1-3 sweep a shine across it.
+- c2_boost_cell (8x8, 4 frames): an Orchid pip outlined in Dusk, shaded
+  Plum to the lower right, with a Foam glint that turns round it.
 
 The HUD:
 
@@ -327,46 +327,55 @@ FINISH_BANNER = grid("""
 33333333
 """)
 
+# The fuel can: Ember, Plum down its shaded right side, a Steel cap, a
+# Foam drop on its face, outlined in Dusk.
 FUEL_CAN = grid("""
-..33....
-.3333...
-16666661
-16666661
-16611661
-16611661
-16666661
-16666661
-16666661
+..131...
+.13331..
+16666621
+16665621
+16655621
+16555521
+16555521
+16655621
+16666621
 .111111.
 """)
 
 
 def fuel_can_frames():
-    glint = copy(FUEL_CAN)
-    glint[2][2] = glint[3][2] = "5"
-    return [FUEL_CAN, glint]
+    """0 plain; 1-3 a thin Foam shine sweeping across the Ember."""
+    frames = [FUEL_CAN]
+    for k in range(3):
+        f = copy(FUEL_CAN)
+        for y, row in enumerate(f):
+            for x, c in enumerate(row):
+                if c == "6" and x + y - 2 == 1 + 3 * k:
+                    f[y][x] = "5"
+        frames.append(f)
+    return frames
 
 
+# The Boost cell: an Orchid pip outlined in Dusk round a Dusk core, Plum
+# shading its lower right.
 BOOST_CELL = grid("""
-..4444..
-.444444.
-44444444
-44444444
-44444444
-44444444
-.444444.
-..4444..
+..1111..
+.144441.
+14444441
+14411441
+14411421
+14444421
+.144221.
+..1111..
 """)
 
 
 def boost_cell_frames():
-    ring = [(2, 1), (5, 1), (6, 5), (2, 6)]
+    """A Foam glint turning round the rim."""
+    ring = [(2, 1), (5, 1), (6, 4), (2, 6)]
     frames = []
     for gx, gy in ring:
         f = copy(BOOST_CELL)
-        # A Dusk core so the pip reads as a cell, and a Foam glint.
-        for x, y in ((3, 3), (4, 3), (3, 4), (4, 4)):
-            f[y][x] = "1"
         f[gy][gx] = "5"
         frames.append(f)
     return frames
@@ -480,10 +489,12 @@ sideways between its posts; the road shows through.""", [GANTRY_BEAM])
 0 dark, frame 1 lit Orchid; it blinks until passed, then stays lit.""", RELAY_LAMP)
     write("c2_finish_banner", """The finish gantry's banner, 8x8 (scripts/art/c2_road_scenery.py):
 Foam-and-Dusk chequers between Steel edges. Tiles sideways.""", [FINISH_BANNER])
-    write("c2_fuel_can", """A fuel can, 8x10 (scripts/art/c2_road_scenery.py): Ember with a Steel cap,
-outlined in Dusk. Frame 1 glints Foam.""", fuel_can_frames())
-    write("c2_boost_cell", """A Boost cell, 8x8 (scripts/art/c2_road_scenery.py): an Orchid pip with a
-Dusk core and a Foam glint turning round it, four frames.""", boost_cell_frames())
+    write("c2_fuel_can", """A fuel can, 8x10 (scripts/art/c2_road_scenery.py): Ember with a Steel cap
+and a Foam drop, Plum down its right side, outlined in Dusk. Frame 0 plain;
+frames 1-3 sweep a Foam shine across it.""", fuel_can_frames())
+    write("c2_boost_cell", """A Boost cell, 8x8 (scripts/art/c2_road_scenery.py): an Orchid pip outlined in
+Dusk round a Dusk core, Plum to the lower right, with a Foam glint turning
+round it, four frames.""", boost_cell_frames())
     write("c2_boost_pip", """One Boost cell in the HUD, 6x7 (scripts/art/c2_road_scenery.py): a Steel
 frame round a Dusk slot that fills with Orchid from the bottom. Frames 0-4
 empty, a quarter, half, three quarters, full; frame 5 full with a Foam

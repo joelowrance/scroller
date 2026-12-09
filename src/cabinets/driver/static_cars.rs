@@ -45,6 +45,8 @@ const ANIMATION_FPS: f32 = 8.0;
 const DROP_FRAME_SECONDS: f32 = 0.15;
 /// A wreck's overload and splitting frames, s each; then the hulk.
 const WRECK_FRAME_SECONDS: f32 = 0.1;
+/// A hulk's smoke and embers change this often, s.
+const SMOULDER_SECONDS: f32 = 0.25;
 /// A hulk this far behind the Kestrel is gone.
 const HULK_BEHIND: f32 = 240.0;
 
@@ -419,8 +421,8 @@ pub(super) fn sowers(
 }
 
 /// The Static cars' frames: a Hound hunting (0–1) or crackling (2–3); a
-/// Sower pulsing (0–1), dropping (2) or signalling (3, mirrored right).
-/// Runs after `traffic::drive`, which sets traffic's indicator frames.
+/// Sower pulsing (0–1), dropping (2) or signalling (3 left, 4 right).
+/// `traffic::drive` leaves these cars to it.
 pub(super) fn animate(
     time: Res<Time>,
     mut hounds: Query<(&Hound, &mut Sprite), Without<Sower>>,
@@ -435,16 +437,33 @@ pub(super) fn animate(
     }
     for (sower, car, mut sprite) in &mut sowers {
         let signal = car.signal().filter(|_| tick == 0);
-        sprite.flip_x = signal == Some(1);
+        sprite.flip_x = false;
         if let Some(atlas) = &mut sprite.texture_atlas {
-            atlas.index = if signal.is_some() {
-                3
-            } else if sower.since < DROP_FRAME_SECONDS {
-                2
-            } else {
-                tick
-            };
+            atlas.index = sower_frame(signal, sower.since < DROP_FRAME_SECONDS, tick);
         }
+    }
+}
+
+/// A Sower's frame: signalling (3 left, 4 right) over dropping a Spark (2)
+/// over pulsing (`tick`, 0–1).
+pub fn sower_frame(signal: Option<i8>, dropping: bool, tick: usize) -> usize {
+    match signal {
+        Some(dir) if dir < 0 => 3,
+        Some(_) => 4,
+        None if dropping => 2,
+        None => tick,
+    }
+}
+
+/// A wreck's frame `age` seconds in: overloading (0), splitting (1), then
+/// the hulk smouldering for good: clear (2), then smoke rising (3–4), a
+/// frame every [`SMOULDER_SECONDS`].
+pub fn hulk_frame(age: f32) -> usize {
+    let frame = (age / WRECK_FRAME_SECONDS) as usize;
+    if frame < 2 {
+        frame
+    } else {
+        2 + ((age - 2.0 * WRECK_FRAME_SECONDS) / SMOULDER_SECONDS) as usize % 3
     }
 }
 
@@ -549,8 +568,8 @@ pub(super) fn wreck(
     }
 }
 
-/// A hulk shows its overload and splitting frames, then lies burnt out
-/// where it was wrecked until it is far behind.
+/// A hulk shows its overload and splitting frames, then lies burnt out and
+/// smouldering where it was wrecked until it is far behind.
 pub(super) fn hulks(
     mut commands: Commands,
     time: Res<Time>,
@@ -564,7 +583,7 @@ pub(super) fn hulks(
             continue;
         }
         if let Some(atlas) = &mut sprite.texture_atlas {
-            atlas.index = ((hulk.age / WRECK_FRAME_SECONDS) as usize).min(2);
+            atlas.index = hulk_frame(hulk.age);
         }
     }
 }
@@ -596,6 +615,29 @@ mod tests {
     use super::*;
 
     const DT: f32 = 1.0 / 60.0;
+
+    #[test]
+    fn a_sower_signals_on_its_own_side_over_dropping_over_pulsing() {
+        assert_eq!(sower_frame(Some(-1), true, 1), 3);
+        assert_eq!(sower_frame(Some(1), false, 0), 4);
+        assert_eq!(sower_frame(None, true, 1), 2);
+        assert_eq!(sower_frame(None, false, 1), 1);
+    }
+
+    #[test]
+    fn a_wreck_overloads_splits_then_smoulders_for_good() {
+        assert_eq!(hulk_frame(0.0), 0);
+        assert_eq!(hulk_frame(WRECK_FRAME_SECONDS + 0.01), 1);
+        let hulk = 2.0 * WRECK_FRAME_SECONDS + 0.01;
+        assert_eq!(hulk_frame(hulk), 2);
+        assert_eq!(hulk_frame(hulk + SMOULDER_SECONDS), 3);
+        assert_eq!(hulk_frame(hulk + 2.0 * SMOULDER_SECONDS), 4);
+        assert_eq!(hulk_frame(hulk + 3.0 * SMOULDER_SECONDS), 2, "for good");
+        for name in ["c2_hound_wreck", "c2_sower_wreck"] {
+            let sheet = crate::sprites::sprite_pixels(name, super::super::CABINET).unwrap();
+            assert_eq!(sheet.frames, 5, "{name}");
+        }
+    }
     const LANE: f32 = 24.0;
 
     fn hound_car(lane: u32, t: &DriverTuning) -> Vehicle {

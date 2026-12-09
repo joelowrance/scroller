@@ -128,7 +128,7 @@ pub(super) fn spawn_pickups(
         match pickup {
             RoadPickup::FuelCan => entity.insert((
                 sprites.sprite("c2_fuel_can", CABINET),
-                crate::sprites::SpriteAnimation::looping([0, 0, 0, 0, 0, 0, 1, 1], GLINT_SECONDS),
+                crate::sprites::SpriteAnimation::looping([0, 0, 0, 0, 0, 1, 2, 3], GLINT_SECONDS),
             )),
             RoadPickup::BoostCell => entity.insert((
                 sprites.sprite("c2_boost_cell", CABINET),
