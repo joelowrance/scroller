@@ -8,18 +8,16 @@
 //! Cabinet 3's tunneler has no scroll either: its second Stage rises when
 //! the last Field's Gate opens, cued by [`RunOutCue`].
 //!
-//! Cabinet 2's thrust flier has no scroll either: its Stage clock follows the
-//! Wren's progress along the route, so The Sink switches to `SinkDepths` for
-//! the last 20 s of route at the designed pace, toward the bottom.
+//! Cabinet 2's driver scrolls as fast as the Kestrel drives: its Stage clock
+//! follows the Kestrel's distance, so The Spire Road switches to `SpireRun`
+//! for the last 20 s of road at the reference speed, toward the Sink.
 
 use bevy::prelude::*;
 
 use super::{RunOutCue, Song, StageMusic};
-use crate::cabinets::driver;
 use crate::flow::Screen;
 use crate::kit::StageRun;
 use crate::run::Session;
-use crate::tuning::Tuning;
 
 /// The second Stage switches to its run-out music once fewer than this many
 /// seconds of scroll are left (the design docs say "the last 20 s").
@@ -36,9 +34,9 @@ pub fn stage_song(cabinet: usize, stage: usize, seconds_left: f32) -> Option<Son
         (0, 0) => Song::LowTide,
         (0, _) if run_out => Song::FoundryClimb,
         (0, _) => Song::Foundry,
-        (1, 0) => Song::Flue,
-        (1, _) if run_out => Song::SinkDepths,
-        (1, _) => Song::Sink,
+        (1, 0) => Song::Salt,
+        (1, _) if run_out => Song::SpireRun,
+        (1, _) => Song::SpireRoad,
         (2, 0) => Song::Wreckfall,
         (2, _) if run_out => Song::RootsClimb,
         (2, _) => Song::Roots,
@@ -47,19 +45,6 @@ pub fn stage_song(cabinet: usize, stage: usize, seconds_left: f32) -> Option<Son
         (3, _) => Song::Crown,
         _ => return None,
     })
-}
-
-/// The song for a Stage of Cabinet 2's driver (docs/cabinets/2-driver.md),
-/// given the seconds of road left at the reference speed: The Spire Road
-/// thickens for its last 20 s, toward the Sink. It takes over Cabinet 2's
-/// row of [`stage_song`] while `driver.enabled` is on, until the flier is
-/// removed (#206, slice H).
-pub fn driver_stage_song(stage: usize, seconds_left: f32) -> Song {
-    match stage {
-        0 => Song::Salt,
-        _ if seconds_left < RUN_OUT_SECONDS => Song::SpireRun,
-        _ => Song::SpireRoad,
-    }
 }
 
 /// Seconds until the scroll ends, following the Stage's speed keys, so a
@@ -85,7 +70,6 @@ pub fn seconds_left(run: &StageRun) -> f32 {
 
 fn choose_stage_music(
     session: Res<Session>,
-    tuning: Option<Res<Tuning>>,
     run: Option<Res<StageRun>>,
     cue: Option<Res<RunOutCue>>,
     mut music: ResMut<StageMusic>,
@@ -95,12 +79,7 @@ fn choose_stage_music(
         Some(_) => f32::INFINITY,
         None => run.map_or(f32::INFINITY, |r| seconds_left(&r)),
     };
-    let song = if session.cabinet == driver::CABINET && driver::driver_on(tuning) {
-        Some(driver_stage_song(session.stage, left))
-    } else {
-        stage_song(session.cabinet, session.stage, left)
-    };
-    music.set_if_neq(StageMusic(song));
+    music.set_if_neq(StageMusic(stage_song(session.cabinet, session.stage, left)));
 }
 
 pub struct StageMusicPlugin;
@@ -126,9 +105,11 @@ mod tests {
         assert_eq!(stage_song(0, 0, 5.0), Some(Song::LowTide));
         assert_eq!(stage_song(0, 1, 60.0), Some(Song::Foundry));
         assert_eq!(stage_song(0, 1, 19.9), Some(Song::FoundryClimb));
-        assert_eq!(stage_song(1, 0, 5.0), Some(Song::Flue));
-        assert_eq!(stage_song(1, 1, 60.0), Some(Song::Sink));
-        assert_eq!(stage_song(1, 1, 0.0), Some(Song::SinkDepths));
+        assert_eq!(stage_song(1, 0, 5.0), Some(Song::Salt));
+        assert_eq!(stage_song(1, 0, 200.0), Some(Song::Salt));
+        assert_eq!(stage_song(1, 1, 60.0), Some(Song::SpireRoad));
+        assert_eq!(stage_song(1, 1, 20.0), Some(Song::SpireRoad));
+        assert_eq!(stage_song(1, 1, 19.9), Some(Song::SpireRun));
         assert_eq!(stage_song(2, 0, 5.0), Some(Song::Wreckfall));
         assert_eq!(stage_song(2, 1, 60.0), Some(Song::Roots));
         // The Strider Standoff holds the scroll at exactly 20 s left: the
@@ -141,15 +122,6 @@ mod tests {
         assert_eq!(stage_song(3, 1, 20.0), Some(Song::Crown));
         assert_eq!(stage_song(3, 1, 19.9), Some(Song::CrownRise));
         assert_eq!(stage_song(4, 0, 60.0), None);
-    }
-
-    #[test]
-    fn the_driver_has_its_songs_and_the_spire_road_thickens_at_the_end() {
-        assert_eq!(driver_stage_song(0, 5.0), Song::Salt);
-        assert_eq!(driver_stage_song(0, 200.0), Song::Salt);
-        assert_eq!(driver_stage_song(1, 60.0), Song::SpireRoad);
-        assert_eq!(driver_stage_song(1, 20.0), Song::SpireRoad);
-        assert_eq!(driver_stage_song(1, 19.9), Song::SpireRun);
     }
 
     #[test]

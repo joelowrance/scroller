@@ -6,7 +6,7 @@
 //! (`docs/cabinets/2-driver.md`, "Premise"). 7.5 seconds; the spans are the
 //! constants below:
 //!
-//! - [`GLIDE`], [`BANK`], [`TURN`]: as the flier's Transition opens. The
+//! - [`GLIDE`], [`BANK`], [`TURN`]: as the retired flier's Transition opened. The
 //!   Wren eases from where Stage 1-2 left it to the cruise spot, the shaft's
 //!   walls close in, it pitches its nose up and the scene turns 90°, so the
 //!   Wren climbs the shaft. STATIC TIDE's lit marquee over "CLEAR!"
@@ -106,7 +106,7 @@ const STRIDE_SECONDS: f32 = 0.08;
 const STRIDE: [usize; 4] = [0, 1, 0, 2];
 const GET_IN_FRAME: usize = 3;
 
-/// The shaft (as the flier's Transition draws it).
+/// The shaft (as the retired flier's Transition drew it).
 const WALL_Y: f32 = 92.0;
 const WALL_CLOSE_IN: f32 = 48.0;
 const WALL_FALL_AWAY: f32 = 170.0;
@@ -441,7 +441,7 @@ fn spawn(
         sprite
     };
 
-    // The shaft, as the flier's Transition draws it, in Cabinet 1's colours.
+    // The shaft, as the retired flier's Transition drew it, in Cabinet 1's colours.
     commands
         .spawn((
             Shaft,
@@ -943,18 +943,13 @@ fn update(
     }
 }
 
-/// Whether this 1 → 2 Transition plays: into Cabinet 2 with the driver on.
-fn into_the_driver(session: Res<crate::run::Session>, tuning: Option<Res<Tuning>>) -> bool {
-    session.cabinet == CABINET && driver::driver_on(tuning)
-}
-
 pub(super) struct SaltPlugin;
 
 impl Plugin for SaltPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             OnEnter(Screen::CabinetTransition),
-            spawn.run_if(into_the_driver),
+            spawn.run_if(super::into_cabinet_2),
         )
         .add_systems(
             Update,

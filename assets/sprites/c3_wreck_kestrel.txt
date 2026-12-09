@@ -1,9 +1,9 @@
 #! background
-# The Kestrel's wreck on Field 1-1's shaft floor, 64x26 (mid layer, as
-# c3_wreck): HEADLONG's car side-on and upside down on its crushed roof,
+# The Kestrel's wreck on Field 1-1's shaft floor, 64x26 (mid layer):
+# HEADLONG's car side-on and upside down on its crushed roof,
 # wheels up, its burnt Iron shell lit Ochre by the fire on its tail (c3_flame
 # burns there). Two frames for the fire. The 2 -> 3 Transition crashes it
-# here when the driver is on (#206, slice G2).
+# here (#206, slice G2).
 # Drawn by scripts/art/c3_wreck_kestrel.py.
 # Format: see README.md in this folder.
 

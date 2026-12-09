@@ -18,7 +18,6 @@ pub mod on_foot;
 mod placeholder;
 pub mod shooter;
 pub mod side_shooter;
-pub mod thrust_flier;
 pub mod tunneler;
 
 pub const CABINET_COUNT: usize = 4;
@@ -50,8 +49,6 @@ pub const CABINETS: [CabinetInfo; CABINET_COUNT] = [
         accent: PALETTES[0].color(ACCENT),
     },
     CabinetInfo {
-        // The top-down driver (#206). Until slice H swaps it in for good,
-        // the thrust flier plays here unless `driver.enabled` is set.
         marquee: "HEADLONG",
         genre: "TOP-DOWN DRIVER",
         scroll: Scroll::Upward,
@@ -102,7 +99,6 @@ impl Plugin for CabinetsPlugin {
             .add_plugins((
                 placeholder::PlaceholderCabinetPlugin,
                 side_shooter::SideShooterPlugin,
-                thrust_flier::ThrustFlierPlugin,
                 driver::DriverPlugin,
                 tunneler::TunnelerPlugin,
                 climber::ClimberPlugin,

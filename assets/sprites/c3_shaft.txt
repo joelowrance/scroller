@@ -4,7 +4,7 @@
 # edges); then the open far wall, 2 + 3 * row + texture, for shaft row 0
 # (roots hanging from the roof), 1 (strata and Iron stones) and 2 (scree
 # on the floor), three textures each. The wreck burning on the right is
-# c3_wreck with c3_flame, as in the 2 -> 3 Transition.
+# c3_wreck_kestrel with c3_flame, as in the 2 -> 3 Transition.
 # Drawn by scripts/art/c3_backdrop.py (#173).
 # Format: see README.md in this folder.
 

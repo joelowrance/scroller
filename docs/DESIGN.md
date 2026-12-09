@@ -15,8 +15,8 @@ renamed.
 
 - Four Cabinets in a fixed order, two Stages each:
   1. Side-scrolling shooter (ship)
-  2. Top-down driver (car, races a highway across the plain; replacing the
-     thrust-and-gravity flier, #206)
+  2. Top-down driver (car, races a highway across the plain; it replaced the
+     thrust-and-gravity flier in #206)
   3. Dig-and-trap tunneler (on foot, underground, one screen at a time)
   4. Vertical climber (on foot, scrolls upward)
 - One Hero for the whole Run: pilots the ship in Cabinet 1, crash-lands and
@@ -120,7 +120,7 @@ Transitions, the HUD, Practice, the Attract Mode demo and the Ending):
 
 1. **STATIC TIDE**, the side-scrolling shooter
 2. **HEADLONG**, the top-down driver (#206; the user picked the name). It
-   replaces UPDRAFT, the thrust-and-gravity flier, which still plays under
-   the HEADLONG name until the driver is ready
+   replaced UPDRAFT, the thrust-and-gravity flier (retired in
+   [cabinets/retired/2-thrust-flier.md](cabinets/retired/2-thrust-flier.md))
 3. **UNDERFIELD**, the dig-and-trap tunneler
 4. **HIGHWIRE**, the vertical climber

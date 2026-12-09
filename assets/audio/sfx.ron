@@ -169,143 +169,13 @@
          env: (decay: 1.0, sustain: 0.0, release: 0.1), volume: 0.18),
     ],
 
-    // ------------------------------------------- Cabinet 2, the thrust flier
-    // docs/cabinets/2-thrust-flier.md, "Sound and music". The crash (LifeLost
-    // and ExplosionLarge), shot hits (EnemyHit, ExplosionSmall), the Crusher's
-    // slam (CrusherSlam), a Power-up taken at its max (Medal), the final hit
-    // (FinalHit) and the STAGE CLEAR sting reuse the sounds above.
-    // The engine: a short noise rumble with soft edges, sent about every
-    // 0.1 s while thrusting so the bursts run together into one loop.
-    Engine: [
-        (wave: Noise, freq: 700, gate: 0.14,
-         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.056),
-        (wave: Triangle, freq: 55, gate: 0.14,
-         env: (attack: 0.02, sustain: 0.8, release: 0.04), volume: 0.056),
-    ],
-    // The engine on an empty tank: the same rumble, sputtering and rougher.
-    EngineEmpty: [
-        (at: 0.00, wave: Noise, freq: 400, gate: 0.04,
-         env: (decay: 0.04, sustain: 0.0, release: 0.01), volume: 0.084),
-        (at: 0.07, wave: Noise, freq: 300, gate: 0.05,
-         env: (decay: 0.05, sustain: 0.0, release: 0.01), volume: 0.072),
-        (wave: Square(duty: 0.125), freq: 45, gate: 0.12,
-         vibrato: (depth: 2.0, rate: 22.0),
-         env: (decay: 0.12, sustain: 0.0, release: 0.01), volume: 0.036),
-    ],
-    // One step of the turn: a dry, very quiet tick.
-    TurnTick: [
-        (wave: Square(duty: 0.125), freq: 2600, gate: 0.012,
-         env: (decay: 0.012, sustain: 0.0, release: 0.004), volume: 0.06),
-    ],
-    // One shot along the nose, at most every 0.35 s: rounder than Cabinet 1's tick.
-    FlierShot: [
-        (wave: Square(duty: 0.25), freq: 1400, gate: 0.08, slide: -19,
-         env: (decay: 0.08, sustain: 0.0, release: 0.01), volume: 0.16),
-        (wave: Noise, freq: 6000, gate: 0.03,
-         env: (decay: 0.03, sustain: 0.0, release: 0.01), volume: 0.06),
-    ],
-    // Feet on a Pad: a low metal clunk.
-    PadClunk: [
-        (wave: Triangle, freq: 110, gate: 0.10, slide: -7,
-         env: (decay: 0.10, sustain: 0.0, release: 0.02), volume: 0.40),
-        (wave: Square(duty: 0.5), freq: 330, gate: 0.04,
-         env: (decay: 0.04, sustain: 0.0, release: 0.01), volume: 0.10),
-        (wave: Noise, freq: 1500, gate: 0.05,
-         env: (decay: 0.05, sustain: 0.0, release: 0.01), volume: 0.12),
-    ],
-    // A soft landing (once per Pad): a two-note chime after the clunk.
-    SoftLanding: [
-        (at: 0.08, wave: Square(duty: 0.25), freq: 1319, gate: 0.06, volume: 0.18),   // E6
-        (at: 0.15, wave: Square(duty: 0.25), freq: 1976, gate: 0.20, volume: 0.18,
-         vibrato: (depth: 0.15, rate: 10.0), env: (release: 0.15)),                   // B6
-    ],
-    // Refuelling on a Pad: a bubbling burble; send about every 0.3 s while the
-    // tank fills.
-    Refuel: [
-        (at: 0.00, wave: Triangle, freq: 330, gate: 0.05, slide: 5, volume: 0.14),
-        (at: 0.07, wave: Triangle, freq: 392, gate: 0.05, slide: 5, volume: 0.14),
-        (at: 0.14, wave: Triangle, freq: 440, gate: 0.05, slide: 5, volume: 0.14),
-        (at: 0.21, wave: Triangle, freq: 523, gate: 0.05, slide: 5, volume: 0.14,
-         env: (release: 0.03)),
-    ],
+    // ---------------------------------------------------------------- Cabinet 2
+    // Kept from the retired thrust flier for the driver; the driver's own
+    // sounds are further down.
     // The tank is low: two short beeps; send about once a second while it is.
     LowFuel: [
         (at: 0.00, wave: Square(duty: 0.5), freq: 988, gate: 0.07, volume: 0.15),    // B5
         (at: 0.12, wave: Square(duty: 0.5), freq: 988, gate: 0.07, volume: 0.15),    // B5
-    ],
-    // A Miner runs aboard: a bright little chirp up.
-    MinerBoard: [
-        (at: 0.00, wave: Square(duty: 0.125), freq: 1568, gate: 0.04, volume: 0.20), // G6
-        (at: 0.05, wave: Square(duty: 0.125), freq: 2093, gate: 0.04, volume: 0.20), // C7
-        (at: 0.10, wave: Square(duty: 0.125), freq: 2637, gate: 0.08, volume: 0.20,
-         env: (release: 0.05)),                                                       // E7
-    ],
-    // Air in a vent: a soft hiss; send about once a second while the Wren is in
-    // one, and as a gust starts.
-    VentHiss: [
-        (wave: Noise, freq: 9000, gate: 0.9,
-         vibrato: (depth: 0.8, rate: 2.5),
-         env: (attack: 0.2, sustain: 0.7, release: 0.2), volume: 0.06),
-    ],
-    // A Bloom crackles (a Pulse Bloom's flicker before it swells).
-    BloomCrackle: [
-        (at: 0.00, wave: Noise, freq: 5000, gate: 0.02,
-         env: (decay: 0.02, sustain: 0.0, release: 0.005), volume: 0.14),
-        (at: 0.06, wave: Noise, freq: 7000, gate: 0.015,
-         env: (decay: 0.015, sustain: 0.0, release: 0.005), volume: 0.12),
-        (at: 0.15, wave: Noise, freq: 4000, gate: 0.02,
-         env: (decay: 0.02, sustain: 0.0, release: 0.005), volume: 0.14),
-        (at: 0.27, wave: Noise, freq: 6000, gate: 0.02,
-         env: (decay: 0.02, sustain: 0.0, release: 0.005), volume: 0.10),
-    ],
-    // A Spitter glows for 0.8 s before it spits: a rising whine.
-    SpitterGlow: [
-        (wave: Square(duty: 0.125), freq: 330, gate: 0.8, slide: 19,
-         vibrato: (depth: 0.4, rate: 14.0),
-         env: (attack: 0.3, sustain: 0.7, release: 0.03), volume: 0.10),
-    ],
-    // The bolt leaves the Spitter: a wet pop.
-    SpitterSpit: [
-        (wave: Square(duty: 0.5), freq: 220, gate: 0.07, slide: 12,
-         env: (decay: 0.07, sustain: 0.0, release: 0.01), volume: 0.22),
-        (wave: Noise, freq: 3000, gate: 0.05,
-         env: (decay: 0.05, sustain: 0.0, release: 0.01), volume: 0.16),
-    ],
-    // A Veil's core is shot and the whole sheet drops: a falling fizz.
-    VeilBreak: [
-        (wave: Noise, freq: 10000, gate: 0.5, slide: -30,
-         env: (decay: 0.5, sustain: 0.0, release: 0.05), volume: 0.30),
-        (wave: Square(duty: 0.125), freq: 1760, gate: 0.4, slide: -24,
-         vibrato: (depth: 0.6, rate: 30.0),
-         env: (decay: 0.4, sustain: 0.0, release: 0.05), volume: 0.14),
-    ],
-    // A Crusher sheds dust for 0.6 s before it moves.
-    CrusherDust: [
-        (wave: Noise, freq: 1200, gate: 0.6,
-         vibrato: (depth: 1.0, rate: 12.0),
-         env: (attack: 0.05, sustain: 0.6, release: 0.05), volume: 0.12),
-    ],
-    // Shale shakes for 0.6 s and falls: a low rumble.
-    ShaleRumble: [
-        (wave: Noise, freq: 500, gate: 0.6, slide: -5,
-         vibrato: (depth: 1.5, rate: 16.0),
-         env: (attack: 0.05, sustain: 0.7, release: 0.1), volume: 0.20),
-        (wave: Triangle, freq: 60, gate: 0.6,
-         vibrato: (depth: 1.0, rate: 16.0),
-         env: (attack: 0.05, sustain: 0.7, release: 0.1), volume: 0.20),
-    ],
-    // Power-ups F, T and S: the shared rise, their own top notes.
-    PowerUpTank: [
-        (at: 0.00, wave: Square(duty: 0.25), freq: 659, gate: 0.04, volume: 0.25),
-        (at: 0.04, wave: Square(duty: 0.25), freq: 988, gate: 0.04, volume: 0.25),
-        (at: 0.08, wave: Square(duty: 0.25), freq: 1397, gate: 0.10, volume: 0.25,
-         vibrato: (depth: 0.2, rate: 12.0), env: (release: 0.08)),                    // F6
-    ],
-    PowerUpThrust: [
-        (at: 0.00, wave: Square(duty: 0.25), freq: 659, gate: 0.04, volume: 0.25),
-        (at: 0.04, wave: Square(duty: 0.25), freq: 988, gate: 0.04, volume: 0.25),
-        (at: 0.08, wave: Square(duty: 0.25), freq: 1568, gate: 0.10, volume: 0.25,
-         vibrato: (depth: 0.2, rate: 12.0), env: (release: 0.08)),                    // G6
     ],
     PowerUpShield: [
         (at: 0.00, wave: Square(duty: 0.25), freq: 659, gate: 0.04, volume: 0.25),
@@ -313,8 +183,7 @@
         (at: 0.08, wave: Square(duty: 0.25), freq: 1865, gate: 0.10, volume: 0.25,
          vibrato: (depth: 0.2, rate: 12.0), env: (release: 0.08)),                    // A#6
     ],
-    // The Shield takes a crash and the Wren bounces off: a glassy crack and a
-    // boing.
+    // The Shield takes a crash: a glassy crack and a boing.
     ShieldBreak: [
         (wave: Noise, freq: 12000, gate: 0.12, slide: -12,
          env: (decay: 0.12, sustain: 0.0, release: 0.03), volume: 0.30),
@@ -368,15 +237,6 @@
         (at: 0.04, wave: Square(duty: 0.25), freq: 988, gate: 0.04, volume: 0.25),
         (at: 0.08, wave: Square(duty: 0.25), freq: 1865, gate: 0.10, volume: 0.25,
          vibrato: (depth: 0.2, rate: 12.0), env: (release: 0.08)),                    // Bb6
-    ],
-    // A Crusher slams down: a heavy boom with a clank on top.
-    CrusherSlam: [
-        (wave: Triangle, freq: 70, gate: 0.25, slide: -12,
-         env: (decay: 0.25, sustain: 0.0, release: 0.03), volume: 0.45),
-        (wave: Noise, freq: 2000, gate: 0.15,
-         env: (decay: 0.15, sustain: 0.0, release: 0.03), volume: 0.24),
-        (wave: Square(duty: 0.125), freq: 900, gate: 0.05,
-         env: (decay: 0.05, sustain: 0.0, release: 0.01), volume: 0.08),
     ],
     // A crumbling ledge starts to shake: a dry creak.
     LedgeCreak: [

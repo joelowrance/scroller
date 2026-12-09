@@ -6,7 +6,7 @@
 #   scripts/transitions-web.sh                    build dist/, serve it, capture
 #   SMOKE_SKIP_BUILD=1 scripts/transitions-web.sh use the existing dist/
 #   SCALE=0.1 scripts/transitions-web.sh          Transition speed (default 0.05)
-#   QUERY='&driver' scripts/transitions-web.sh    extra URL flags (here HEADLONG)
+#   QUERY='&gallery' scripts/transitions-web.sh   extra URL flags
 #
 # Needs what scripts/smoke-web.sh needs, plus Python 3 with Pillow.
 set -euo pipefail

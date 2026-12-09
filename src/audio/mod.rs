@@ -97,50 +97,15 @@ sfx_list! {
     HookWarning,
     /// The crash that ends Cabinet 2 and starts the 2 → 3 Transition.
     FinalHit,
-    // Cabinet 2, the thrust flier (docs/cabinets/2-thrust-flier.md). The crash
-    // (LifeLost, ExplosionLarge), shot hits (EnemyHit, ExplosionSmall), the
-    // Crusher's slam (CrusherSlam), a maxed Power-up (Medal) and FinalHit
-    // reuse the sounds above.
-    /// The engine's rumble; send about every 0.1 s while thrusting.
-    Engine,
-    /// The engine on an empty tank, rougher; send as often as [`Sfx::Engine`].
-    EngineEmpty,
-    /// One turn step.
-    TurnTick,
-    /// One shot along the nose.
-    FlierShot,
-    /// The Wren lands on a Pad.
-    PadClunk,
-    /// A soft landing, once per Pad (after [`Sfx::PadClunk`]).
-    SoftLanding,
-    /// Refuelling on a Pad; send about every 0.3 s while the tank fills.
-    Refuel,
+    // Cabinet 2: the sounds the driver kept from the retired thrust flier
+    // (docs/cabinets/retired/2-thrust-flier.md). Its own follow further down.
     /// The tank is low; send about once a second while it is.
     LowFuel,
-    /// A Miner runs aboard.
-    MinerBoard,
-    /// Air in a vent; send about once a second while the Wren is in one, and
-    /// as a gust starts.
-    VentHiss,
-    /// A Bloom crackles (a Pulse Bloom flickers before it swells).
-    BloomCrackle,
-    /// A Spitter's 0.8 s glow before it spits.
-    SpitterGlow,
-    /// A Spitter spits its bolt.
-    SpitterSpit,
-    /// A Veil's core is shot and the sheet drops.
-    VeilBreak,
-    /// A Crusher sheds dust before it moves.
-    CrusherDust,
-    /// Shale shakes before it falls.
-    ShaleRumble,
-    PowerUpTank,
-    PowerUpThrust,
     PowerUpShield,
     /// The Shield takes a crash.
     ShieldBreak,
     // The retired run-and-gun Cabinet 3 (docs/cabinets/retired/3-run-and-gun.md).
-    // Cabinet 4 reuses its on-foot sounds; CrusherSlam is UPDRAFT's.
+    // Cabinet 4 reuses its on-foot sounds.
     /// A soft step, every other run frame.
     Footstep,
     Jump,
@@ -150,7 +115,6 @@ sfx_list! {
     PowerUpFlare,
     PowerUpJet,
     PowerUpHustle,
-    CrusherSlam,
     /// A crumbling ledge starts to shake.
     LedgeCreak,
     /// A Standoff locks in as the scroll stops.
@@ -320,13 +284,6 @@ pub enum Song {
     FoundryClimb,
     /// A one-shot sting on the Stage Card after a Stage is cleared.
     StageClear,
-    /// Cabinet 2, Stage 1: The Flue.
-    Flue,
-    /// Cabinet 2, Stage 2: The Sink.
-    Sink,
-    /// Cabinet 2, Stage 2 toward the bottom: The Sink with its percussion at
-    /// its thickest.
-    SinkDepths,
     /// The sting under the 1 → 2 Cabinet Transition (plays once).
     BankUp,
     /// Cabinet 3, Stage 1.
@@ -356,15 +313,12 @@ pub enum Song {
 }
 
 impl Song {
-    pub const ALL: [Song; 21] = [
+    pub const ALL: [Song; 18] = [
         Song::Title,
         Song::LowTide,
         Song::Foundry,
         Song::FoundryClimb,
         Song::StageClear,
-        Song::Flue,
-        Song::Sink,
-        Song::SinkDepths,
         Song::BankUp,
         Song::Wreckfall,
         Song::Roots,
@@ -720,10 +674,6 @@ mod tests {
         assert_eq!(defs[&Song::LowTide].bpm, 150.0);
         assert_eq!(defs[&Song::Foundry].bpm, 160.0);
         assert_eq!(defs[&Song::FoundryClimb].bpm, 160.0);
-        // docs/cabinets/2-thrust-flier.md: about 120 and 100 BPM.
-        assert_eq!(defs[&Song::Flue].bpm, 120.0);
-        assert_eq!(defs[&Song::Sink].bpm, 100.0);
-        assert_eq!(defs[&Song::SinkDepths].bpm, 100.0);
         // docs/cabinets/retired/3-run-and-gun.md: about 120 and 150 BPM.
         assert_eq!(defs[&Song::Wreckfall].bpm, 120.0);
         assert_eq!(defs[&Song::Roots].bpm, 150.0);
@@ -813,8 +763,6 @@ mod tests {
         let quietest = [
             Song::LowTide,
             Song::Foundry,
-            Song::Flue,
-            Song::Sink,
             Song::Wreckfall,
             Song::Roots,
             Song::Footings,
@@ -836,14 +784,10 @@ mod tests {
 
     /// The sounds sent on a beat while something lasts, and the beat (from
     /// each sender: the side shooter's fire rate, the climber's steps and
-    /// rungs, the Wren's `sound.rs`, the doc comments on [`Sfx`]).
-    const REPEATED: [(Sfx, f32); 20] = [
+    /// rungs, the Kestrel's `sound.rs`, the doc comments on [`Sfx`]).
+    const REPEATED: [(Sfx, f32); 16] = [
         (Sfx::Shot, 0.1),
-        (Sfx::Engine, 0.1),
-        (Sfx::EngineEmpty, 0.1),
-        (Sfx::Refuel, 0.3),
         (Sfx::LowFuel, 1.0),
-        (Sfx::VentHiss, 1.0),
         (Sfx::Footstep, 0.25),
         (Sfx::LadderRung, 1.0 / 6.0),
         (Sfx::DigSoil, 0.25),

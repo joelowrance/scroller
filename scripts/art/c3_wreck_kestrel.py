@@ -8,10 +8,9 @@ side-on and upside down on its crushed roof, wheels in the air, its tail
 cocked up on the left where `c3_flame` burns (18 px left of and 9 px above
 the sprite's centre) and its nose ploughed into the spoil on the right.
 
-It has the size, place and two-frame fire flicker of `c3_wreck` (the Wren's
-wreck, which UPDRAFT's Transition leaves), so `tunneler/view.rs` draws one
-or the other at the same spot. Slice H removes the Wren's and renames this
-one to `c3_wreck`.
+It took the size, place and two-frame fire flicker of the Wren's old wreck
+(`c3_wreck`, removed with UPDRAFT in #206), so `tunneler/view.rs` draws it
+at that spot.
 
 UNDERFIELD's scale is about three times HEADLONG's (its Hero is 12x16 to
 the driver's 4x6), so the 12x20 Kestrel is about 46 px long here.
@@ -46,8 +45,8 @@ def tilt(x):
 
 
 def car(g, flicker):
-    # The ground first: the spoil the floor's soil meets, as c3_wreck has
-    # it, with the heap the nose ploughed up on the right.
+    # The ground first: the spoil the floor's soil meets, as the Wren's old
+    # wreck had it, with the heap the nose ploughed up on the right.
     for x in range(W):
         top = 23 if (x * 7) % 11 > 2 else 22
         for y in range(top, H):
@@ -112,11 +111,11 @@ def main():
     frames = [car(blank(), False), car(blank(), True)]
     header = (
         "#! background\n"
-        "# The Kestrel's wreck on Field 1-1's shaft floor, 64x26 (mid layer, as\n"
-        "# c3_wreck): HEADLONG's car side-on and upside down on its crushed roof,\n"
+        "# The Kestrel's wreck on Field 1-1's shaft floor, 64x26 (mid layer):\n"
+        "# HEADLONG's car side-on and upside down on its crushed roof,\n"
         "# wheels up, its burnt Iron shell lit Ochre by the fire on its tail (c3_flame\n"
         "# burns there). Two frames for the fire. The 2 -> 3 Transition crashes it\n"
-        "# here when the driver is on (#206, slice G2).\n"
+        "# here (#206, slice G2).\n"
         "# Drawn by scripts/art/c3_wreck_kestrel.py.\n"
         "# Format: see README.md in this folder.\n"
     )

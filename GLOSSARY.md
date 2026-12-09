@@ -14,7 +14,7 @@ The game's name, shown on the title logo, the window and the web page.
 _Avoid_: Scroller (that's the repository and crate)
 
 **Marquee name**:
-The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, HEADLONG (the top-down driver that replaces UPDRAFT, #206), UNDERFIELD and HIGHWIRE. The game shows it wherever it names a Cabinet.
+The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, HEADLONG (the top-down driver, which replaced UPDRAFT in #206), UNDERFIELD and HIGHWIRE. The game shows it wherever it names a Cabinet.
 _Avoid_: Title, working name
 
 **Stage**:
@@ -60,14 +60,6 @@ _Avoid_: Player (that's the human), protagonist, character
 **Restart Point**:
 A place within a Stage where the Hero reappears after losing a life (but not the last one).
 _Avoid_: Checkpoint, respawn
-
-**Pad**:
-A landing platform in UPDRAFT (retired with it, #206), the only safe surface in its caverns; landing on one refuels the Wren and makes it the Restart Point. The Launch Pad starts a Stage and the Exit Pad ends it.
-_Avoid_: Platform, base, helipad
-
-**Miner**:
-A person stranded on a Pad in UPDRAFT's caverns (retired with it, #206); landing on their Pad rescues them, for score.
-_Avoid_: Survivor, hostage, passenger
 
 **Relay**:
 A gantry over the road in the top-down driver (Cabinet 2); driving under one makes it the Restart Point.

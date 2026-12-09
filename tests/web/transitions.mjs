@@ -91,7 +91,7 @@ const capture = async (name) => {
   }
 };
 
-// QUERY adds flags to the URL, such as `&driver` for HEADLONG (#206).
+// QUERY adds flags to the URL, such as `&gallery`.
 const url = `${base}?debug&transition_time_scale=${SCALE}${process.env.QUERY ?? ""}`;
 await page.goto(url);
 await page.waitForSelector("#loading", { state: "detached", timeout: 60_000 });

@@ -1,7 +1,7 @@
 # Cabinet 2: HEADLONG (top-down driver)
 
-The design that issue #206 builds. It replaces UPDRAFT, the thrust-and-gravity
-flier ([2-thrust-flier.md](2-thrust-flier.md)), which the user rejected as an
+The design that issue #206 builds. It replaced UPDRAFT, the thrust-and-gravity
+flier ([retired/2-thrust-flier.md](retired/2-thrust-flier.md)), which the user rejected as an
 idea: "i dont like updraft". When asked what should replace it, they chose a
 **top-down chase/driving game**: a high-speed vehicle run seen from above.
 The Hero weaves through traffic, rams and dodges the Static, and grabs fuel
@@ -22,8 +22,7 @@ as the other Cabinets do.
   at the end of this doc.
 - The code goes in `src/cabinets/driver/`.
 - Roads, traffic, the Static, pickups and Relays go in
-  `assets/stages/road-1.ron` and `road-2.ron`. These names stay clear of the
-  flier's `2-1.ron` and `2-2.ron` until the flier is removed.
+  `assets/stages/road-1.ron` and `road-2.ron`.
 - Sprite sizes are given here so the sprite files can match them. The sizes
   live in the sprite files, not in tuning.
 
@@ -101,8 +100,7 @@ collect. The Kestrel has one verb beyond driving, and it is Boost.
   6. The Kestrel pulls away into Stage 1's first frame.
 
   The rotation (now a tilt, from side-on to overhead) and the recolour stay.
-  The flight up the shaft is the same opening the flier's Transition has
-  today.
+  The flight up the shaft is the same opening the flier's Transition had.
 
   **As built (slice G1, `src/screens/transition/salt.rs`).** It runs 7.5 s.
   - The tilt is drawn as the Salt unfolding up from the bottom of the
@@ -111,7 +109,7 @@ collect. The Kestrel has one verb beyond driving, and it is Boost.
     up and off the top.
   - The Wren comes in high, drawn larger, and shrinks to its normal size as
     it touches down. The Wren stays Cabinet 1's sprite throughout: it is
-    Cabinet 1's ship, and the flier's top-down Wren goes in slice H.
+    Cabinet 1's ship; the flier's top-down Wren went with the flier.
   - The bolt is a crackling line in Cabinet 1's Static colour. The scene
     keeps Cabinet 1's colours until the Hero is in the car, then recolours.
   - The wreck lies in the lane to the Kestrel's left. The Kestrel is parked
@@ -629,13 +627,13 @@ thickens toward the Sink. Decisions:
   the roar had to be too faint to hear before the pair sat under the music.
 - **Levels.** Held at its send rate, every engine step is −23 to −24.5 dB RMS
   and `MotorRoar` is −23.5 dB. The rail scrape is −28 dB, sent every 0.15 s.
-  The quietest Stage track is the Flue, at −20.8 dB, so all of them are
-  at least 2 dB under it. The driver's own tracks are louder (`Salt` −17.6 dB,
+  All of them are at least 2 dB under the quietest Stage track
+  (`repeated_sounds_sit_under_the_music` checks it). The driver's own tracks are louder (`Salt` −17.6 dB,
   `SpireRoad` −19.1 dB), so in this Cabinet the engine sits further under.
 - **Reused sounds:** the crash (`LifeLost`, `ExplosionLarge`), the Shield
   (`PowerUpShield`, `ShieldBreak`), the low-fuel beep (`LowFuel`), the Arc's
-  flicker (`ArcHum`), a maxed Power-up (`Medal`) and `FinalHit`. Slice H
-  must keep these when it removes the flier.
+  flicker (`ArcHum`), a maxed Power-up (`Medal`) and `FinalHit`. They
+  stayed when the flier was removed.
 
 **Who sends what.** `driver/sound.rs` paces the Kestrel's own sounds from
 its state each frame:
@@ -649,7 +647,7 @@ its state each frame:
   forward, and `ExplosionLarge` on a lost life.
 
 The sound thresholds are constants in `sound.rs`, as UPDRAFT's were, not
-tuning. The Stage music follows `driver.enabled`. The slices that add the
+tuning. The slices that add the
 rest send their sounds where they happen:
 
 - B: `Bump`, `Shave1`–`Shave4` by the chain, `BoostIgnite` and
@@ -753,7 +751,7 @@ driver: (
   speed.** Every threat comes from ahead or is announced from behind, so
   reading the road is fair at 320×240.
 - **Same palette, same HUD gauge.** Cabinet 2's palette and its fuel gauge
-  stay when the flier code is removed. That way the Transitions' recolour
+  stayed when the flier code was removed. That way the Transitions' recolour
   step needs no change, and the gauge doesn't have to be redrawn. Dusk and
   Plum suit a night highway.
 - **The Transitions are rewritten, but the story keeps its turns.** In

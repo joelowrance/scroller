@@ -171,8 +171,8 @@ impl Plugin for KitPlugin {
                 (clock::start_clock, clock::tick_clock.run_if(stage_live))
                     .chain()
                     // Last, so the clock reads the frame's final progress:
-                    // UPDRAFT's Wren sets it to 1.0 on the Exit Pad in
-                    // `Timeline..Move`, and that frame ends the Stage.
+                    // a Cabinet whose Hero ends the Stage may set it to
+                    // 1.0 in `Timeline..Move`, and that frame ends it.
                     .after(Effects)
                     .run_if(in_state(Screen::Playing))
                     .run_if(resource_exists::<StageRun>),

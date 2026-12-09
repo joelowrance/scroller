@@ -26,9 +26,6 @@ macro_rules! tuning_struct {
 }
 
 tuning_struct!(DriverTuning {
-    /// Plays the driver as Cabinet 2 instead of the thrust flier, until the
-    /// flier is removed (#206). `?driver` on the web URL sets it too.
-    enabled: bool = false,
     /// Debug: the autopilot drives each Stage (needs `debug_keys`).
     debug_autopilot: bool = false,
     /// Debug: drive the gallery road (`assets/stages/road-gallery.ron`),

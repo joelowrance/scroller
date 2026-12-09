@@ -1,7 +1,7 @@
 # Retired: Cabinet 2 as a vertical shooter
 
 > **Retired by #135.** UPDRAFT is now a thrust-and-gravity flier, designed
-> in [2-thrust-flier.md](../2-thrust-flier.md). This doc stays as the record
+> in [2-thrust-flier.md](2-thrust-flier.md). This doc stays as the record
 > of the old design. Its code was removed in #168 and its last sprites
 > (`enemy_bullet`, `chevron_up`) in #196; the names below are history.
 
