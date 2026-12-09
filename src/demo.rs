@@ -38,8 +38,9 @@ const SIDE_SHOOTER: &[Step] = &[
 
 /// Cabinets 2, 3 and 4 have no script: while a [`Demo`] is on, their Heroes
 /// use the Cabinet's own autopilot (the route their Stage tests clear
-/// unattended), because flying a cavern or a Hero on foot needs the terrain
-/// to be read.
+/// unattended), because driving through traffic or a Hero on foot needs the
+/// road or the terrain to be read. HEADLONG's autopilot drives whenever a
+/// [`Demo`] is on.
 const SCRIPTS: [Option<&[Step]>; CABINET_COUNT] = [Some(SIDE_SHOOTER), None, None, None];
 
 /// The Cabinet the next demo shows; each Attract Mode round takes the next.

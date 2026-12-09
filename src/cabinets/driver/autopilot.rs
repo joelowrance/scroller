@@ -20,6 +20,7 @@ use super::road::Road;
 use super::traffic::{Kind, Swerve, Vehicle};
 use super::tuning::DriverTuning;
 use super::view::Cone;
+use crate::demo::Demo;
 use crate::kit::collision::Hitbox;
 use crate::tuning::Tuning;
 
@@ -252,6 +253,7 @@ pub fn decide(
     let mut target = road.lane_x(ahead, lane);
 
     // Shave a steady car in the next lane, if fast enough to count.
+    let mut shaving = None;
     if car.speed >= t.shave.min_speed {
         let shaveable = obstacles.iter().find(|o| {
             let lead = o.distance - car.distance;
@@ -269,6 +271,7 @@ pub fn decide(
                 .is_none_or(|b| b.distance == o.distance && b.x == o.x);
             if no_other || line.0 > SHAVE_REACH {
                 target = x;
+                shaving = Some(*o);
             }
         }
     }
@@ -284,8 +287,18 @@ pub fn decide(
         0
     };
 
-    // Speed: flat out, unless closing on something in its own line.
-    let (gap, front) = clear_along(car, hh, hw, obstacles, |_| car.x);
+    // Speed: flat out, unless closing on something in its own line. The
+    // car it is Shaving doesn't count once the Kestrel is clear beside it:
+    // the Shave's gap is inside the margin it keeps from everything else.
+    let ahead_of: Vec<Obstacle> = obstacles
+        .iter()
+        .filter(|o| {
+            shaving
+                .is_none_or(|s| **o != s || (car.x - o.x).abs() < o.half.x + hw + SHAVE_GAP / 2.0)
+        })
+        .copied()
+        .collect();
+    let (gap, front) = clear_along(car, hh, hw, &ahead_of, |_| car.x);
     let mut gas = true;
     let mut brake = false;
     let mut boost = false;
@@ -316,9 +329,10 @@ pub fn decide(
 pub struct AutoWants(pub Option<Decision>);
 
 /// Reads the road and decides, before Boost and the Kestrel use it. It
-/// drives with `?autopilot` and debug keys on.
+/// drives Attract Mode's demo, and `?autopilot` with debug keys on.
 pub(super) fn drive(
     tuning: Res<Tuning>,
+    demo: Option<Res<Demo>>,
     road: Res<Road>,
     boost: Res<Boost>,
     kestrel: Single<&Kestrel>,
@@ -330,7 +344,7 @@ pub(super) fn drive(
     mut auto: ResMut<AutoWants>,
 ) {
     let t = &tuning.driver;
-    if !(tuning.debug_keys && t.debug_autopilot) {
+    if demo.is_none() && !(tuning.debug_keys && t.debug_autopilot) {
         auto.0 = None;
         return;
     }
