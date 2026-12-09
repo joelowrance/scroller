@@ -29,7 +29,7 @@ use crate::tuning::Tuning;
 /// Height of one strip of road on screen.
 const STRIP: f32 = 4.0;
 /// The play area's bottom and top (under the HUD).
-const BOTTOM: f32 = -120.0;
+pub const BOTTOM: f32 = -120.0;
 pub const TOP: f32 = 108.0;
 const STRIPS: usize = ((TOP - BOTTOM) / STRIP) as usize;
 /// A rail tile's width; it straddles the rail's line.

@@ -9,8 +9,9 @@
 //! where the file puts it.
 //!
 //! [`Vehicle`] is the car's motion (no Bevy). The shove and contact rules
-//! that act on it are in `contact.rs`; Hounds and Sowers (slice C) can be
-//! [`Vehicle`]s too.
+//! that act on it are in `contact.rs`. The Static's cars, Hounds and
+//! Sowers, are [`Vehicle`]s too, with their own ways in `static_cars.rs`:
+//! a Sower wakes here like traffic, and a Hound comes from behind.
 
 use bevy::prelude::*;
 
@@ -40,14 +41,20 @@ pub enum Kind {
     Runabout,
     Hauler,
     Swerver,
+    /// The Static's cars.
+    Hound,
+    Sower,
 }
 
 impl Kind {
+    /// The kinds that wake ahead of the Kestrel. A Hound comes from behind
+    /// instead (`static_cars.rs`), so `"hound"` isn't one.
     pub fn parse(kind: &str) -> Option<Self> {
         match kind {
             "runabout" => Some(Self::Runabout),
             "hauler" => Some(Self::Hauler),
             "swerver" => Some(Self::Swerver),
+            "sower" => Some(Self::Sower),
             _ => None,
         }
     }
@@ -57,6 +64,8 @@ impl Kind {
             Self::Runabout => "c2_runabout",
             Self::Hauler => "c2_hauler",
             Self::Swerver => "c2_swerver",
+            Self::Hound => "c2_hound",
+            Self::Sower => "c2_sower",
         }
     }
 
@@ -64,8 +73,15 @@ impl Kind {
     pub fn size(self) -> Vec2 {
         match self {
             Self::Hauler => Vec2::new(14.0, 36.0),
+            Self::Hound => Vec2::new(12.0, 20.0),
+            Self::Sower => Vec2::new(14.0, 28.0),
             _ => Vec2::new(10.0, 16.0),
         }
+    }
+
+    /// Of the Static: it can be wrecked, and a Shave past it scores double.
+    pub fn is_static(self) -> bool {
+        matches!(self, Self::Hound | Self::Sower)
     }
 }
 
@@ -98,7 +114,8 @@ pub struct Vehicle {
 
 impl Vehicle {
     pub fn new(kind: Kind, distance: f32, lane: u32, speed: f32, t: &DriverTuning) -> Self {
-        let swerve = (kind == Kind::Swerver).then(|| Swerve::Holding(interval(0, t)));
+        let swerve = matches!(kind, Kind::Swerver | Kind::Sower)
+            .then(|| Swerve::Holding(interval(kind, 0, t)));
         Self {
             kind,
             distance,
@@ -183,7 +200,7 @@ impl Vehicle {
             Swerve::Holding(_) => {
                 let (first, last) = road.branch_lanes(self.distance, self.lane);
                 if first == last {
-                    Swerve::Holding(interval(self.swerves, t))
+                    Swerve::Holding(interval(self.kind, self.swerves, t))
                 } else {
                     // Alternate ways, but never off the carriageway.
                     let mut dir = if self.swerves.is_multiple_of(2) {
@@ -215,7 +232,7 @@ impl Vehicle {
                 let done = done + dt / s.change_seconds.max(0.01);
                 if done >= 1.0 {
                     self.swerves += 1;
-                    Swerve::Holding(interval(self.swerves, t))
+                    Swerve::Holding(interval(self.kind, self.swerves, t))
                 } else {
                     Swerve::Changing { from, done }
                 }
@@ -225,8 +242,12 @@ impl Vehicle {
 }
 
 /// A Swerver's wait before its `n`-th swerve: the two ends of
-/// `interval_seconds` in turn, so it is steady from run to run.
-fn interval(n: u32, t: &DriverTuning) -> f32 {
+/// `interval_seconds` in turn, so it is steady from run to run. A Sower
+/// changes lanes every `lane_change_seconds`.
+fn interval(kind: Kind, n: u32, t: &DriverTuning) -> f32 {
+    if kind == Kind::Sower {
+        return t.enemies.sower.lane_change_seconds;
+    }
     let (a, b) = t.traffic.swerver.interval_seconds;
     if n.is_multiple_of(2) { a } else { b }
 }
@@ -243,6 +264,8 @@ fn speed_of(kind: Kind, params: &ron::Map, t: &DriverTuning) -> f32 {
             .clamp(tr.runabout.speed.0, tr.runabout.speed.1),
         Kind::Hauler => tr.hauler.speed,
         Kind::Swerver => tr.swerver.speed,
+        Kind::Sower => t.enemies.sower.speed,
+        Kind::Hound => t.enemies.hound.arrive_speed,
     }
 }
 
@@ -271,23 +294,40 @@ pub(super) fn wake(
         };
         let speed = speed_of(kind, &spawn.params, t);
         let car = Vehicle::new(kind, spawn.at, spawn.lane, speed, t);
-        let half = car.half_size();
-        commands.spawn((
-            car,
-            RoadPos {
-                distance: car.distance,
-                x: car.x(&road),
-            },
-            ShaveTarget {
-                half_width: half.x,
-                double: kind == Kind::Hauler,
-            },
-            ShaveWatch::default(),
-            sprites.sprite(kind.sprite(), CABINET),
-            Transform::from_xyz(0.0, 0.0, 3.0),
-            DespawnOnExit(Screen::Playing),
-        ));
+        let mut entity = spawn_car(&mut commands, &sprites, &road, car);
+        if kind == Kind::Sower {
+            entity.insert(super::static_cars::Sower::new(t));
+        }
     }
+}
+
+/// Spawns a car on the road, Shaveable; the Static's cars can be wrecked.
+pub(super) fn spawn_car<'a>(
+    commands: &'a mut Commands,
+    sprites: &Sprites,
+    road: &Road,
+    car: Vehicle,
+) -> EntityCommands<'a> {
+    let half = car.half_size();
+    let mut entity = commands.spawn((
+        car,
+        RoadPos {
+            distance: car.distance,
+            x: car.x(road),
+        },
+        ShaveTarget {
+            half_width: half.x,
+            double: car.kind == Kind::Hauler || car.kind.is_static(),
+        },
+        ShaveWatch::default(),
+        sprites.sprite(car.kind.sprite(), CABINET),
+        Transform::from_xyz(0.0, 0.0, 3.0),
+        DespawnOnExit(Screen::Playing),
+    ));
+    if car.kind.is_static() {
+        entity.insert(super::static_cars::StaticCar::default());
+    }
+    entity
 }
 
 /// Drives every car one frame and sets its place on the road; cars far
