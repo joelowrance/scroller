@@ -11,6 +11,7 @@ use super::boost::Boost;
 use super::drive::Car;
 use super::kestrel::Kestrel;
 use super::shave::Chain;
+use super::static_cars::{SHOVED_SECONDS, StaticCar, Wreck};
 use super::traffic::Vehicle;
 use super::tuning::DriverTuning;
 use crate::audio::{PlaySfx, Sfx};
@@ -96,25 +97,43 @@ pub fn meet(
 }
 
 /// The Kestrel against every car, after both have moved. A crash costs a
-/// life; a bump breaks the Shave chain.
+/// life; a bump breaks the Shave chain. One of the Static's cars shoved
+/// from the side can be wrecked for a moment after (`static_cars.rs`), and
+/// one rammed while Charged is wrecked.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn touch_cars(
     tuning: Res<Tuning>,
     boost: Res<Boost>,
     mut kestrel: Single<&mut Kestrel>,
-    mut cars: Query<(&mut Vehicle, &mut super::RoadPos)>,
+    mut cars: Query<(
+        Entity,
+        &mut Vehicle,
+        &mut super::RoadPos,
+        Option<&mut StaticCar>,
+    )>,
+    mut wrecks: MessageWriter<Wreck>,
     mut chain: ResMut<Chain>,
     mut struck: MessageWriter<HeroStruck>,
     mut sfx: MessageWriter<PlaySfx>,
 ) {
     let t = &tuning.driver;
     let car = &mut kestrel.0;
-    for (mut other, mut pos) in &mut cars {
+    for (entity, mut other, mut pos, static_car) in &mut cars {
         let Some(hit) = meet(car, &mut other, pos.x, boost.is_charged(), t) else {
             continue;
         };
         pos.distance = other.distance;
         match hit {
-            Hit::Shove | Hit::Knock => {}
+            Hit::Shove => {
+                if let Some(mut s) = static_car {
+                    s.shoved = SHOVED_SECONDS;
+                }
+            }
+            Hit::Knock => {
+                if static_car.is_some() {
+                    wrecks.write(Wreck(entity));
+                }
+            }
             Hit::Bump => {
                 chain.break_off();
                 sfx.write(PlaySfx(Sfx::Bump));

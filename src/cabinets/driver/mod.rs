@@ -18,7 +18,9 @@
 //!   Bevy); `pickups.rs`: fuel, pickups, Power-ups, the Relay refill and
 //!   scoring in play; `hud.rs`: the fuel gauge, Boost pips and chain popup.
 //! - `hazards.rs`: the Static that stands on the road: Sparks, Arcs, Roots
-//!   and Snarls.
+//!   and Snarls, and a Charged Kestrel smashing them.
+//! - `static_cars.rs`: the Static's cars, Hounds and Sowers, and wrecking
+//!   them.
 //! - `autopilot.rs`: drives for `?autopilot`, the Stage tests and the demo.
 //!
 //! **Placing things on the road.** Anything that sits on or drives along
@@ -54,6 +56,7 @@ pub mod pickups;
 pub mod road;
 pub mod shave;
 pub mod sound;
+pub mod static_cars;
 pub mod supplies;
 pub mod traffic;
 pub mod tuning;
@@ -180,6 +183,7 @@ fn spawn_stage(
     commands.insert_resource(shave::Chain::default());
     commands.insert_resource(traffic::TrafficCursor::default());
     commands.insert_resource(autopilot::AutoWants::default());
+    commands.insert_resource(static_cars::HoundCursor::default());
     let car = drive::Car::new(0.0, road.middle_lane_x(0.0), &tuning.driver);
     commands.insert_resource(RoadCamera {
         distance: car.distance,
@@ -221,6 +225,7 @@ fn end_stage(mut commands: Commands) {
     commands.remove_resource::<boost::Boost>();
     commands.remove_resource::<shave::Chain>();
     commands.remove_resource::<traffic::TrafficCursor>();
+    commands.remove_resource::<static_cars::HoundCursor>();
     commands.remove_resource::<pickups::Supplies>();
     commands.remove_resource::<autopilot::AutoWants>();
 }
@@ -237,6 +242,7 @@ impl Plugin for DriverPlugin {
     fn build(&self, app: &mut App) {
         app.add_message::<hud::Shaved>()
             .init_resource::<KestrelLastSeen>()
+            .add_message::<static_cars::Wreck>()
             .add_systems(
                 OnEnter(Screen::Playing),
                 spawn_stage.run_if(cabinet_is(CABINET)).run_if(driver_on),
@@ -254,9 +260,15 @@ impl Plugin for DriverPlugin {
                         autopilot::drive,
                         boost::burn,
                         kestrel::drive,
+                        static_cars::hunt,
+                        static_cars::hounds,
                         traffic::wake,
                         traffic::drive,
+                        static_cars::sowers,
+                        static_cars::animate,
                         contact::touch_cars,
+                        static_cars::shoved_into,
+                        static_cars::wreck,
                         shave::shaves,
                         view::place_on_road.in_set(PlaceOnRoad),
                         view::draw_road,
@@ -268,18 +280,21 @@ impl Plugin for DriverPlugin {
                         kestrel::after_restart,
                         view::reset_after_restart,
                         traffic::reset_after_restart,
+                        static_cars::reset_after_restart,
                         shave::reset_after_restart,
                     )
                         .chain()
                         .after(KitSet::Resolve)
                         .before(KitSet::Effects),
-                    view::knock_cones
-                        .after(kestrel::drive)
-                        .before(PlaceOnRoad),
+                    view::knock_cones.after(kestrel::drive).before(PlaceOnRoad),
+                    hazards::smash
+                        .after(KitSet::Collide)
+                        .before(KitSet::Effects),
                     (
                         hazards::age_sparks,
                         hazards::cycle_arcs,
                         hazards::grow_roots,
+                        static_cars::hulks,
                     )
                         .after(kestrel::drive)
                         .before(PlaceOnRoad),

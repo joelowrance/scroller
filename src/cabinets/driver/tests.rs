@@ -484,7 +484,7 @@ fn the_gallery_road_has_one_of_each_kind_of_the_standing_static() {
     let mut t = tuning();
     t.apply_query("?debug&gallery");
     let road = stage_road(0, &t);
-    for kind in ["spark", "arc", "root", "snarl"] {
+    for kind in ["spark", "arc", "root", "snarl", "hound", "sower"] {
         assert!(road.spawns.iter().any(|s| s.kind == kind), "{kind}");
     }
     // Without the debug keys it is the Stage's own road.
@@ -682,4 +682,102 @@ fn each_stage_has_its_three_fuel_cans_and_the_gallery_has_every_pickup() {
     ] {
         assert!(road.spawns.iter().any(|s| s.kind == kind), "{kind}");
     }
+}
+
+/// Points scored past the distance points.
+fn points_past_distance(app: &mut App) -> u64 {
+    let distance = (car(app).distance / 100.0) as u64 * 10;
+    app.world().resource::<Log>().score - distance
+}
+
+fn count<C: Component>(app: &mut App) -> usize {
+    let mut q = app.world_mut().query_filtered::<(), With<C>>();
+    q.iter(app.world()).count()
+}
+
+#[test]
+fn a_hound_blinks_its_chevron_then_hunts_beside_the_kestrel_and_gives_up() {
+    use super::static_cars::{Chevron, Hound};
+    use crate::audio::Sfx;
+    let mut app = app_on(Some(static_road(r#"(at: 100.0, kind: "hound", lane: 0)"#)));
+    listen(&mut app);
+    // The Kestrel reaches 100 px at 0.7 s; the chevron blinks for 1.0 s.
+    seconds(&mut app, 1.0);
+    assert_eq!(count::<Chevron>(&mut app), 1);
+    assert_eq!(count::<Hound>(&mut app), 0, "not yet");
+    assert!(sounds(&mut app).contains(&Sfx::HoundPing));
+    seconds(&mut app, 2.0);
+    assert_eq!(count::<Chevron>(&mut app), 0);
+    let d = car(&mut app).distance;
+    let mut q = app
+        .world_mut()
+        .query_filtered::<&traffic::Vehicle, With<Hound>>();
+    let hound = *q.single(app.world()).unwrap();
+    assert!((hound.distance - d).abs() < 30.0, "beside the Kestrel");
+    assert!(sounds(&mut app).contains(&Sfx::HoundLunge));
+    // Its lunges shove; they don't kill. After 10 s beside the Kestrel it
+    // speeds off, out of sight ahead.
+    seconds(&mut app, 16.0);
+    assert_eq!(count::<Hound>(&mut app), 0, "gave up and sped off");
+    assert_eq!(lost(&app), 0);
+}
+
+#[test]
+fn shoving_a_hound_into_the_rail_wrecks_it_for_its_score() {
+    use super::static_cars::{Hound, Hulk};
+    let mut app = app_on(Some(static_road(r#"(at: 100.0, kind: "hound", lane: 0)"#)));
+    // It comes up in lane 0, by the left rail.
+    seconds(&mut app, 2.6);
+    assert_eq!(count::<Hound>(&mut app), 1);
+    press(&mut app, &[Button::Left]);
+    seconds(&mut app, 1.5);
+    assert_eq!(count::<Hound>(&mut app), 0, "wrecked");
+    assert_eq!(count::<Hulk>(&mut app), 1, "its hulk lies on the road");
+    assert_eq!(points_past_distance(&mut app), 500);
+    assert_eq!(lost(&app), 0);
+}
+
+#[test]
+fn a_sower_lays_sparks_behind_it() {
+    use super::hazards::Spark;
+    use crate::audio::Sfx;
+    let mut app = app_on(Some(static_road(r#"(at: 250.0, kind: "sower", lane: 2)"#)));
+    listen(&mut app);
+    seconds(&mut app, 2.2);
+    assert!(count::<Spark>(&mut app) >= 3, "one every 0.7 s");
+    assert!(sounds(&mut app).contains(&Sfx::SowerDrop));
+}
+
+#[test]
+fn charged_the_kestrel_wrecks_a_sower_it_rams() {
+    use super::static_cars::{Hulk, Sower};
+    let mut app = app_on(Some(static_road(r#"(at: 150.0, kind: "sower", lane: 1)"#)));
+    press(&mut app, &[Button::A, Button::B]);
+    app.update();
+    press(&mut app, &[Button::A]);
+    seconds(&mut app, 1.0);
+    assert_eq!(count::<Sower>(&mut app), 0);
+    assert_eq!(count::<Hulk>(&mut app), 1);
+    assert_eq!(lost(&app), 0);
+    assert!(points_past_distance(&mut app) >= 600);
+}
+
+#[test]
+fn charged_the_kestrel_smashes_a_snarl_and_a_spark() {
+    use super::hazards::{Snarl, Spark};
+    use crate::audio::Sfx;
+    let mut app = app_on(Some(static_road(
+        r#"(at: 150.0, kind: "spark", lane: 1),
+           (at: 250.0, kind: "snarl", lane: 1, params: {"lanes": 1})"#,
+    )));
+    listen(&mut app);
+    press(&mut app, &[Button::A, Button::B]);
+    app.update();
+    press(&mut app, &[Button::A]);
+    seconds(&mut app, 1.0);
+    assert_eq!(lost(&app), 0);
+    assert_eq!(count::<Snarl>(&mut app), 0);
+    assert_eq!(count::<Spark>(&mut app), 0);
+    assert!(sounds(&mut app).contains(&Sfx::SnarlSmash));
+    assert_eq!(points_past_distance(&mut app), 800 + 50);
 }

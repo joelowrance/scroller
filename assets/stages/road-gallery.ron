@@ -1,11 +1,11 @@
 // HEADLONG's debug gallery (`?debug&gallery`): one of each kind of the
-// standing Static and of the pickups on a straight four-lane road, for
+// Static (standing, then a Hound and a Sower) and of the pickups on a straight four-lane road, for
 // looking at them. The Kestrel starts in lane 2; play it with `?invincible`
 // to drive through.
 (
-    finish: 4000.0,
+    finish: 6000.0,
     relays: [1800.0],
-    sections: [(length: 4000.0, lanes: 4)],
+    sections: [(length: 6000.0, lanes: 4)],
     spawns: [
         (at: 600.0, kind: "spark", lane: 1),
         (at: 700.0, kind: "spark", lane: 3),
@@ -20,5 +20,9 @@
         (at: 3590.0, kind: "power_up:G", lane: 2),
         (at: 3660.0, kind: "power_up:C", lane: 2),
         (at: 3730.0, kind: "power_up:S", lane: 2),
+        // The Static's cars: a Hound comes up from behind on the left, and
+        // a Sower lays Sparks ahead.
+        (at: 3900.0, kind: "hound", lane: 1),
+        (at: 4500.0, kind: "sower", lane: 0),
     ],
 )

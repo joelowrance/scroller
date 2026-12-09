@@ -4,7 +4,7 @@
 //! crashes the Kestrel on touch, through the kit's [`Layer::Hazard`].
 //!
 //! - **Spark:** crackles in its lane for `spark.life_seconds`, then fizzles.
-//!   Sowers drop them too (slice C, part 2).
+//!   Sowers drop them too (`static_cars.rs`).
 //! - **Arc:** a pylon at each road edge. On its cycle the pylons flicker
 //!   for `arc.warn_seconds`, then the beam spans the road for
 //!   `arc.live_seconds`, then they rest. `params: {"phase": s}` offsets its
@@ -16,17 +16,19 @@
 //!
 //! A lost life clears the Sparks and lays the Roots back down.
 //!
-//! What this leaves to slice B (Boost): a Charged Kestrel goes through the
-//! Static and wrecks it for its score (Spark 50, Root 300, Snarl 800).
+//! A Charged Kestrel carries the kit's [`Ramming`], so the kit lets it
+//! through the Static; [`smash`] then smashes a Spark, a risen Root or a
+//! Snarl it touches, for its score. An Arc can't be smashed.
 
 use bevy::prelude::*;
 
 use super::road::{Road, RoadSpawn};
 use super::{CABINET, RoadCamera, RoadPos};
 use crate::audio::{PlaySfx, Sfx};
+use crate::cabinets::ScoreGained;
 use crate::flow::Screen;
-use crate::kit::StageRestarted;
-use crate::kit::collision::{Hitbox, Layer};
+use crate::kit::collision::{Contact, Hitbox, Layer};
+use crate::kit::{Blast, BlastSize, Ramming, StageRestarted};
 use crate::sprites::Sprites;
 use crate::tuning::Tuning;
 
@@ -43,7 +45,7 @@ const HIT_MARGIN: f32 = 2.0;
 const ANIMATION_FPS: f32 = 10.0;
 /// Sounds come only from what is near the screen: within this many px of
 /// the Kestrel along the road.
-const HEARD_WITHIN: f32 = 240.0;
+pub(super) const HEARD_WITHIN: f32 = 240.0;
 
 #[derive(Component, Clone, Copy, Debug)]
 pub struct Spark {
@@ -341,6 +343,51 @@ pub(super) fn grow_roots(
             _ => {}
         }
         root.0 = next;
+    }
+}
+
+/// A Charged Kestrel smashes the Static it touches: a Spark, a risen Root
+/// or a Snarl is gone, for its score and a blast.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn smash(
+    mut commands: Commands,
+    tuning: Res<Tuning>,
+    camera: Res<RoadCamera>,
+    mut contacts: MessageReader<Contact>,
+    ramming: Query<(), With<Ramming>>,
+    sparks: Query<&RoadPos, With<Spark>>,
+    roots: Query<&RoadPos, With<Root>>,
+    snarls: Query<&RoadPos, With<Snarl>>,
+    mut score: MessageWriter<ScoreGained>,
+    mut blast: MessageWriter<Blast>,
+    mut sfx: MessageWriter<PlaySfx>,
+) {
+    let e = &tuning.driver.enemies;
+    let mut done = Vec::new();
+    for c in contacts.read() {
+        if c.a_layer != Layer::Hazard || c.b_layer != Layer::Hero || !ramming.contains(c.b) {
+            continue;
+        }
+        if done.contains(&c.a) {
+            continue;
+        }
+        let (pos, points, sound) = if let Ok(pos) = snarls.get(c.a) {
+            (pos, e.snarl.score, Sfx::SnarlSmash)
+        } else if let Ok(pos) = roots.get(c.a) {
+            (pos, e.root.score, Sfx::ExplosionSmall)
+        } else if let Ok(pos) = sparks.get(c.a) {
+            (pos, e.spark.score, Sfx::ExplosionSmall)
+        } else {
+            continue;
+        };
+        done.push(c.a);
+        commands.entity(c.a).despawn();
+        score.write(ScoreGained(points));
+        blast.write(Blast {
+            at: Vec2::new(pos.x, camera.screen_y_of(pos.distance)),
+            size: BlastSize::for_score(points, &tuning.kit),
+        });
+        sfx.write(PlaySfx(sound));
     }
 }
 
