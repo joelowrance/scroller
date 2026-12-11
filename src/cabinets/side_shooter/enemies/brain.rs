@@ -60,7 +60,8 @@ pub enum Brain {
     Barnacle(Barnacle),
     Clam(Clam),
     Mote(Mote),
-    /// Moves with the scenery and does nothing else (Arc Gate pylons).
+    Spout(Spout),
+    /// Moves with the scenery and does nothing else (Arc Gate pylons, Casks).
     Drift,
 }
 
@@ -76,6 +77,7 @@ impl Brain {
             Brain::Barnacle(b) => b.step(pos, ctx, t),
             Brain::Clam(b) => b.step(pos, ctx, t),
             Brain::Mote(b) => b.step(pos, ctx, t),
+            Brain::Spout(b) => b.step(pos, ctx, t),
             Brain::Drift => {
                 pos.x -= ctx.scroll * ctx.dt;
                 Out::default()
@@ -89,6 +91,7 @@ impl Brain {
             Brain::Bellbuoy(b) => b.telegraph.is_some(),
             Brain::Lamplighter(b) => b.telegraph(t),
             Brain::Barnacle(b) => !b.silent && b.timer < t.barnacle.telegraph_seconds,
+            Brain::Spout(b) => b.telegraph.is_some(),
             _ => false,
         }
     }
@@ -592,6 +595,49 @@ impl Barnacle {
     }
 }
 
+// --- Spout -----------------------------------------------------------------
+
+/// A floor vent (#231). While the Hero is to its left and within
+/// `trigger_range` along x, it flashes, then throws one slow shot straight
+/// up that drifts left with the terrain, so it rises in a column over it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Spout {
+    cooldown: f32,
+    /// Seconds left of the flash before it fires.
+    telegraph: Option<f32>,
+}
+
+impl Spout {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    fn step(&mut self, pos: &mut Vec2, ctx: &Ctx, t: &EnemyTypes) -> Out {
+        let s = &t.spout;
+        pos.x -= ctx.scroll * ctx.dt;
+        let mut out = Out::default();
+        let in_range = ctx
+            .hero_ahead_of(*pos)
+            .is_some_and(|h| pos.x - h.x <= s.trigger_range);
+        if let Some(left) = &mut self.telegraph {
+            *left -= ctx.dt;
+            if *left <= 0.0 {
+                self.telegraph = None;
+                self.cooldown = s.cooldown;
+                // Never once the Hero has passed it.
+                if ctx.hero_ahead_of(*pos).is_some() {
+                    out.shots.push(Vec2::new(-ctx.scroll, s.shot_speed));
+                }
+            }
+        } else if self.cooldown > 0.0 {
+            self.cooldown -= ctx.dt;
+        } else if in_range {
+            self.telegraph = Some(s.telegraph_seconds);
+        }
+        out
+    }
+}
+
 // --- Clam ------------------------------------------------------------------
 
 #[derive(Clone, Debug, PartialEq)]
@@ -856,6 +902,40 @@ mod tests {
         let mut pos = Vec2::new(0.0, t.bellbuoy.wave_y);
         let outs = run(&mut b, &mut pos, Some(Vec2::new(30.0, 0.0)), 5.0);
         assert_eq!(shots(&outs), 0);
+    }
+
+    #[test]
+    fn spout_flashes_then_throws_one_slow_shot_up_with_the_scroll() {
+        let t = types();
+        let mut b = Brain::Spout(Spout::new());
+        let mut pos = Vec2::new(0.0, -99.0);
+        // The Hero 60 px to its left: in range.
+        let hero = Some(Vec2::new(-60.0, -40.0));
+        let outs = run(&mut b, &mut pos, hero, t.spout.telegraph_seconds - 0.05);
+        assert_eq!(shots(&outs), 0, "flashing first");
+        assert!(b.telegraph(&t));
+        let outs = run(&mut b, &mut pos, hero, 0.1);
+        let shot: Vec<_> = outs.iter().flat_map(|o| o.shots.clone()).collect();
+        assert_eq!(shot, [Vec2::new(-30.0, t.spout.shot_speed)]);
+        // Then it waits out its cooldown.
+        let outs = run(&mut b, &mut pos, hero, t.spout.cooldown - 0.1);
+        assert_eq!(shots(&outs), 0);
+    }
+
+    #[test]
+    fn spout_is_silent_out_of_range_and_once_passed() {
+        let t = types();
+        let far = Some(Vec2::new(-(t.spout.trigger_range + 60.0), 0.0));
+        let mut b = Brain::Spout(Spout::new());
+        let mut pos = Vec2::new(0.0, -99.0);
+        // Out of range for a second (it drifts 30 px closer meanwhile).
+        assert_eq!(shots(&run(&mut b, &mut pos, far, 1.0)), 0);
+        let mut b = Brain::Spout(Spout::new());
+        let mut pos = Vec2::new(0.0, -99.0);
+        assert_eq!(
+            shots(&run(&mut b, &mut pos, Some(Vec2::new(30.0, 0.0)), 5.0)),
+            0
+        );
     }
 
     #[test]

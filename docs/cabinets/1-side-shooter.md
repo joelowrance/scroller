@@ -716,22 +716,22 @@ or two drones.
 | 0:00 | calm | Restart Point. Cliff mouth: terrain rises from the floor only. |
 | 0:02 | teach | **Bomblets** (#231): the floor rolls in with a row of three Casks on a hilltop, nothing shooting. |
 | 0:04 | teach | Floor Barnacles, one at a time (two). |
+| 0:09 | teach | One Spout alone on a hill as the ceiling comes in (#231). |
 | 0:11 | test | Ceiling appears. Barnacles above and below, plus a Skiff V → **T**. |
-| 0:19 | teach | One Spout alone on a hill under the ceiling (#231). |
 | 0:23 | twist | Firing Gulls (Stage 2 variant) in an open hall, 2.5 s apart, a pair of Casks on the floor below them. |
 | 0:28 | teach | One Clam pair in open space. |
 | 0:29 | breathe | Wide chamber, gantries in the background. |
 | 0:30 | calm | **Restart Point.** |
-| 0:32 | teach | First Mote cloud, open space → **S**. |
+| 0:30 | test | **Bomb run 1** (#231): the ceiling drops to 88 px over two Casks, a Spout, a floor Barnacle, a Spout and two more Casks, then rises into the narrow corridor. |
+| 0:32 | teach | First Mote cloud → **S**. It rises out of bomb run 1's mouth (low, at y = −60) into the open hall where the Hero is. |
 | 0:39 | test | The corridor narrows to 100 px (the nearest the tile grid allows to 96). Barnacles plus a Lamplighter. Scroll 26 px/s. |
 | 0:48 | teach | First Arc Gate, alone, in a straight corridor. |
 | 0:51 | test | Two Arc Gates 80 px apart with a Mote cloud → **G**. |
-| 0:57 | breathe | The corridor opens out. |
+| 0:58 | test | **Bomb run 2** (#231): out of the narrow corridor the ceiling drops to 88 px over a Spout, two Casks and a Spout, then opens out. |
 | 1:03 | calm | **Restart Point.** |
-| 1:06 | test | **Bomb run 1** (#231), entered 3 s after the Restart Point so a respawn lands in quiet corridor: the ceiling drops to 88 px over two Spouts, a Cask row and a floor Barnacle, then lifts again for the Hooks. |
 | 1:11 | twist | Hooks from behind in a 132 px corridor (the Tail pays off), a Skiff V ahead → **W**. |
 | 1:16 | set piece | **Ferry** in the great furnace hall, with Barnacles and Casks on the floor and a firing Gull snake → **D**. |
-| 1:28 | test | **Bomb run 2** (#231), short: the ceiling drops to 88 px over a Spout pair and Casks. It ends a second before the Restart Point, which stays in a quiet moment. Steam vents (scenery only) in the background. |
+| 1:29 | breathe | Short. Steam vents (scenery only), a low hill. |
 | 1:34 | calm | **Restart Point.** |
 | 1:36 | test | The gauntlet: a 76 px corridor (the narrowest in the Stage) with an Arc Gate, Barnacles, then a Mote cloud → **B**. |
 | 1:50 | run-out | Scroll rises to 40 px/s. The ceiling lifts away and the terrain ramps up into a vertical shaft full of rising Motes (no collision, scenery). |
@@ -742,11 +742,30 @@ breathers and the run-out.
 
 #231 adds the floor, the ground pieces and the two bomb runs without
 changing the Stage's length (1:56, #139), its scroll speeds, its Restart
-Points or its Power-ups. The bomb runs take the quiet corridor a few
-seconds after the 1:03 Restart Point and the 1:29 breather; the narrow corridor (0:39), the
-Arc Gates and the gauntlet keep their terrain, because their pylon heights
-and the 72 px minimum are already tuned. The times for the new beats are
-targets; the Stage file and its checks settle the exact positions.
+Points or its Power-ups. The narrow corridor (0:39), the Arc Gates and the
+gauntlet keep their terrain, because their pylon heights and the 72 px
+minimum are already tuned.
+
+**Where the bomb runs went (the Stage file, #231).** The times in this table
+are when a beat *enters* on the right. The Hero meets terrain about 270
+scroll px (8 s) later. Measured that way, the slots first planned for the
+bomb runs (1:06 and 1:28) don't work. All of 1:01–1:14 must keep a 120 px
+corridor for the Hooks (`hook_min_gap`), and 1:16–1:39 is under the Ferry,
+which holds at screen x 60 at y = 30, so a lowered ceiling would bury it.
+So bomb run 1 takes the end of the 0:29 chamber, after the Clam and before
+the narrow corridor, and is reached at about 0:39–0:44. Bomb run 2 takes the
+0:57 breather between the narrow corridor and the Hooks' stretch, and is
+reached at about 1:03–1:06. Bomb run 2 enters before the 1:03 Restart Point,
+as the last Arc Gate already did, so after a lost life there it is replayed
+empty. Its low ceiling starts more than 100 px (3 s) ahead of the Wren's
+respawn, which the Restart Point check holds. The Spout teach moved to 0:09
+(reached at about 0:18), so the Spout is taught before either run.
+
+The Stage tests hold the layout to this section:
+- Casks, Spouts and floor Barnacles stand on flat floor.
+- The ceiling is at least 72 px above every Cask and Spout.
+- There is a floor from the cliff mouth to the run-out.
+- There are exactly two bomb runs, each with at least two Spouts and two Casks.
 
 For a perfect player, the T, the second S and the fourth bomb are new in
 Stage 2. G and D are already at their maximum and become medals, and the W is
@@ -770,20 +789,19 @@ after a Restart Point counts normally.
 
 **Measured totals** (#11, remeasured for #65; the test
 `extra_lives_land_where_the_design_doc_says` recomputes them from the Stage
-files and tuning). A perfect Stage, bombed bullets left out (Stage 2's row is from before
-#231; the Casks and Spouts add to it and the Stage slice remeasures it,
-keeping the extra lives where the next paragraph says):
+files and tuning). A perfect Stage, bombed bullets left out (Stage 2 remeasured for #231's
+13 Casks, 5 Spouts and extra Barnacle, which add 3,850):
 
 | | Enemies | Formation bonus | Clear + no miss | Core total | Every Power-up already maxed | Ferries left to launch every Skiff | Most |
 |---|---|---|---|---|---|---|---|
 | Stage 1 | 18,900 | 6,600 | 8,000 | 33,500 | +8,000 | +3,200 | 44,700 |
-| Stage 2 | 18,400 | 2,500 | 8,000 | 28,900 | +6,000 | +1,600 | 36,500 |
+| Stage 2 | 22,250 | 2,500 | 8,000 | 32,750 | +6,000 | +1,600 | 40,350 |
 
 The shorter Stages lost some enemies, but the denser second halves added
 others, so the totals barely moved. The extra lives still land where they
 should. A flawless Stage 1 earns 25,500 before its clear bonus, so it passes
 the first extra life (20,000) in the second half. The second (70,000) needs
-more than both core totals (62,400), so only a player squeezing out the
+more than both core totals (66,250 since #231; 62,400 before), so only a player squeezing out the
 extras gets it before Cabinet 2.
 
 ## Playtest changes (#65)

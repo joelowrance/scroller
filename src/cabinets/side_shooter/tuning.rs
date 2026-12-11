@@ -278,6 +278,8 @@ pub struct EnemyTypes {
     pub clam: Clam,
     pub mote: Mote,
     pub arc_gate: ArcGate,
+    pub cask: Cask,
+    pub spout: Spout,
 }
 
 /// Declares a tuning struct whose `Default` is the listed values.
@@ -442,6 +444,20 @@ tuning_struct!(Mote {
     speed: f32 = 65.0,
     turn_rate: f32 = 90.0,
     lifetime: f32 = 8.0,
+});
+
+tuning_struct!(Cask {
+    hp: u32 = 3,
+    score: u64 = 150,
+});
+
+tuning_struct!(Spout {
+    hp: u32 = 6,
+    score: u64 = 300,
+    trigger_range: f32 = 96.0,
+    telegraph_seconds: f32 = 0.4,
+    shot_speed: f32 = 60.0,
+    cooldown: f32 = 1.6,
 });
 
 tuning_struct!(ArcGate {

@@ -136,6 +136,114 @@ fn barnacles_and_pylons_sit_on_the_terrain() {
     }
 }
 
+/// The floor pieces (#231): each `(s, half width, bottom, top)` in scroll
+/// pixels, where `s` is the terrain position under its centre.
+fn ground_pieces(stage: usize) -> Vec<(f32, f32, f32, f32, String)> {
+    use crate::cabinets::side_shooter::enemies::look;
+    timeline(stage)
+        .spawns
+        .iter()
+        .filter_map(|spawn| {
+            let kind = kind_for(&spawn.kind)?;
+            let on_floor = matches!(spawn.kind.as_str(), "cask" | "spout")
+                || (spawn.kind == "barnacle" && !params(spawn).ceiling);
+            let size = look::size(kind);
+            on_floor.then(|| {
+                (
+                    under(spawn.at, spawn.pos.0),
+                    size.x / 2.0,
+                    spawn.pos.1 - size.y / 2.0,
+                    spawn.pos.1 + size.y / 2.0,
+                    format!("{} at {}", spawn.kind, spawn.at),
+                )
+            })
+        })
+        .collect()
+}
+
+/// The terrain columns under `s - half .. s + half`, by their centres.
+fn columns_under(s: f32, half: f32) -> impl Iterator<Item = f32> {
+    let first = ((s - half) / terrain::TILE).floor() as i32;
+    let last = ((s + half - 0.01) / terrain::TILE).floor() as i32;
+    (first..=last).map(|c| c as f32 * terrain::TILE + terrain::TILE / 2.0)
+}
+
+#[test]
+fn ground_pieces_stand_on_flat_floor() {
+    let ground = terrain(1);
+    let pieces = ground_pieces(1);
+    assert!(pieces.iter().any(|p| p.4.starts_with("cask")));
+    assert!(pieces.iter().any(|p| p.4.starts_with("spout")));
+    for (s, half, bottom, _, name) in pieces {
+        for c in columns_under(s, half) {
+            let floor = ground.heights_at(c).0;
+            assert_eq!(
+                floor, bottom,
+                "{name}: the floor under it at {c} is {floor}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_corridor_over_ground_pieces_is_never_narrower_than_the_minimum() {
+    // docs/cabinets/1-side-shooter.md, Cask and Spout: the 72 px minimum is
+    // measured from their tops. (Floor Barnacles came before #231; the
+    // gauntlet's are held to the terrain minimum, above.)
+    let ground = terrain(1);
+    let min_gap = Tuning::default().side_shooter.terrain.min_gap;
+    let pieces = ground_pieces(1).into_iter();
+    for (s, half, _, top, name) in pieces.filter(|p| !p.4.starts_with("barnacle")) {
+        for c in columns_under(s, half) {
+            let ceiling = ground.heights_at(c).1;
+            assert!(ceiling - top >= min_gap, "{name}: {} px", ceiling - top);
+        }
+    }
+}
+
+#[test]
+fn stage_two_has_a_floor_from_the_cliff_mouth_to_the_run_out() {
+    let ground = terrain(1);
+    let run_out = 3280.0;
+    let mut s = 64.0;
+    while s <= run_out {
+        assert!(ground.heights_at(s).0 > -120.0, "no floor at {s}");
+        s += 4.0;
+    }
+}
+
+/// The bomb runs (#231): stretches where the ceiling is down to 88 px above
+/// the floor, with Spouts and Casks in them.
+#[test]
+fn stage_two_has_two_bomb_runs_with_spouts_and_casks() {
+    let ground = terrain(1);
+    let length = timeline(1).length;
+    let mut runs: Vec<(f32, f32)> = Vec::new();
+    let mut s = 0.0;
+    while s <= length {
+        let (floor, ceiling) = ground.heights_at(s);
+        if ceiling - floor <= 88.0 && floor <= -96.0 {
+            match runs.last_mut() {
+                Some(run) if s - run.1 <= 4.0 => run.1 = s,
+                _ => runs.push((s, s)),
+            }
+        }
+        s += 4.0;
+    }
+    assert_eq!(runs.len(), 2, "{runs:?}");
+    let pieces = ground_pieces(1);
+    for (from, to) in runs {
+        let inside = |kind: &str| {
+            pieces
+                .iter()
+                .filter(|p| p.4.starts_with(kind) && (from..=to).contains(&p.0))
+                .count()
+        };
+        assert!(inside("spout") >= 2, "Spouts in {from}..{to}");
+        assert!(inside("cask") >= 2, "Casks in {from}..{to}");
+    }
+}
+
 #[test]
 fn hooks_only_come_where_the_corridor_is_wide() {
     let ground = terrain(1);
@@ -398,6 +506,8 @@ pub(crate) fn score_budget(stage: usize) -> ScoreBudget {
             Kind::Clam => t.clam.score,
             Kind::Mote => t.mote.score,
             Kind::ArcPylon => t.arc_gate.score,
+            Kind::Cask => t.cask.score,
+            Kind::Spout => t.spout.score,
         };
         budget.enemies += members * score;
         if params.drop.is_some() {
