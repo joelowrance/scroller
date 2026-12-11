@@ -1,4 +1,4 @@
-# Cabinet 2: the maze chase
+# Cabinet 2: GROUND FAULT, the maze chase
 
 The design that issue #233 builds. It replaces HEADLONG, the top-down driver
 ([retired/2-driver.md](retired/2-driver.md)). After the playtest on #223 the
@@ -11,10 +11,10 @@ Terms are from [GLOSSARY.md](../../GLOSSARY.md), and the settled design is in
 [Cabinet 1](1-side-shooter.md) rule applies unchanged. The user can override
 anything here by commenting on #233.
 
-**Marquee name.** Not chosen yet: three proposals are in
-[Marquee name](#marquee-name), and the PM picks one. Until then this doc says
-"the maze chase", and code and tuning use the genre name `maze`, as the
-other Cabinets use theirs.
+**Marquee name.** **GROUND FAULT**, picked by the PM on #233 from the three
+proposals in [Marquee name](#marquee-name). This doc also calls it "the maze
+chase", and code and tuning use the genre name `maze`, as the other
+Cabinets use theirs.
 
 **Where things live.**
 
@@ -155,8 +155,10 @@ appears anywhere.
   player can see every Node, hunter and Breaker.
 - **The maze strip** is the 12 px band under it (y ∈ [−120, −108]):
   - the maze's number and name at the left ("1-2 VALVE DECK");
-  - the Node counter in the middle, in Foam, larger than anything else in
-    the strip ("NODES 087"). Under 20 it turns Volt and pulses;
+  - the Node counter in the middle, in Foam, the brightest thing in the
+    strip ("NODES 087"; the name beside it is Steel). Under 20 it turns
+    Volt and pulses. It isn't drawn larger: the font is 7 px tall, so
+    doubled it wouldn't fit the 12 px strip;
   - the Slam pips at the right (Ember, dark when spent), then the surge bar
     while a surge runs (an Ember bar emptying over its length).
 - The shared HUD strip shows the score, the Stage, the Power-ups (F, L and
@@ -554,7 +556,8 @@ screenshot by `scripts/gallery-web.sh 2`.
   grilles that exist.
 - **Length.** A greedy tour from the start, always to the nearest Node by
   path, at the Hero's speed, divided by `maze.stage.reference_efficiency`
-  (0.8, for detours round hunters), plus 4 s per maze, gives each Stage
+  (0.8, for detours round hunters), plus 4 s per maze
+  (`maze.stage.per_maze_seconds`), gives each Stage
   between 120 and 150 s (`maze.stage.min_seconds`, `max_seconds`).
 - No hunter can reach the start in under 3 s of the first move: by path
   from its Coil door (after its release clock) or from its beat at its
@@ -735,7 +738,8 @@ Cabinets do.
 
 ## Marquee name
 
-Three proposals; the PM picks one.
+**GROUND FAULT**, the PM's pick on #233 (2026-12-11); the user can override
+it there. The three proposals were:
 
 - **GROUND FAULT** (recommended): the electrical fault that trips a
   breaker, which is the Cabinet's one trick: the Hero throws a Breaker and
@@ -745,7 +749,9 @@ Three proposals; the PM picks one.
 - **LOCKOUT**: the sealed station, its shutters and its lockdown, and the
   Hero shutting the hunters out. One hard word, like HIGHWIRE.
 
-## Proposed `tuning.ron` section
+## The `tuning.ron` section
+
+In `assets/tuning.ron` since #233 slice A.
 
 ```ron
 maze: (
@@ -773,7 +779,8 @@ maze: (
     power_ups: (fleet_step: 4.0, fleet_max_steps: 2, long_surge_step: 1.5,
                 long_surge_max_steps: 2, shield_blink_seconds: 1.0),
     clear: (flash_seconds: 1.2, wipe_seconds: 0.8),
-    stage: (reference_efficiency: 0.8, min_seconds: 120.0, max_seconds: 150.0),
+    stage: (reference_efficiency: 0.8, per_maze_seconds: 4.0,
+            min_seconds: 120.0, max_seconds: 150.0),
     score: (node: 10, breaker: 50, earth: 300, maze_clear: 2000,
             maxed_power_up: 1000, stage_clear: 3000, no_miss: 5000),
 )
@@ -821,3 +828,30 @@ maze: (
   could drag; hunters speeding up makes it the climax instead.
 - **Same palette.** As with HEADLONG: the Transitions' recolour step and the
   shared art keep working, and Dusk and Plum suit a dark station.
+
+### Decisions in slice A (#233)
+
+- **The kit's timeline is the Stage's Nodes.** One unit per Node, with each
+  maze's start a Restart Point where its Nodes begin, so the Stage clock's
+  progress is Nodes out ÷ the Stage's Nodes, as "Building it" says, and the
+  kit rewinds a lost life to the current maze's start. The mark waits half a
+  Node short of the next maze until the flash (and wipe) are over, so the
+  Stage clears when the last maze's flash ends, not on its last Node.
+- **The wipe swaps the maze half way.** A Dusk curtain drops over the maze
+  for the first half of `wipe_seconds` and lifts off the next one in the
+  second, so the swap is never seen.
+- **Out of a duct, the Hero keeps its heading** if that way is open, else
+  takes the grille's first open side. So a crawl reads as one run that
+  went under the floor.
+- **A shutter shutting ahead of the Hero mid-step** sends it back to the
+  centre it left, and it stops there, as at any closed shutter.
+- **Lockdown group a starts shut and b open**; slice C runs the cycle.
+- **Warden's beat is keyed by kind** in the Stage file: `beats:
+  {"warden": [(col, row), ...]}`.
+- **After a lost life the Hero is hidden for `respawn_delay_seconds`**, then
+  stands at the start and blinks for `kit.invulnerable_seconds`, waiting for
+  the first move.
+- **Slice A draws flat colour blocks** in the palette roles above until F1's
+  sprites land, and hunters only stand where they start (slice B moves
+  them).
+

@@ -9,6 +9,8 @@
 // that can't keep up with the time scale doesn't fail the test.
 //
 // Usage: node stages.mjs <base-url> <screenshot-dir> <cabinet 1-4>
+// STAGES_QUERY adds to the URL's query, e.g. STAGES_QUERY=maze plays
+// Cabinet 2 as the maze chase while it is behind its switch (#233).
 // Run by scripts/smoke-web.sh (every Cabinet with Stages) and
 // scripts/stages-web.sh (one Cabinet).
 import { mkdir } from "node:fs/promises";
@@ -92,7 +94,8 @@ const startStage = async (c, s) => {
 
 try {
   // The autopilot runs Cabinet 3's Hero, whose run drives the scroll.
-  await page.goto(`${base}?debug&invincible&autopilot&time_scale=${SCALE}`);
+  const extra = process.env.STAGES_QUERY ? `&${process.env.STAGES_QUERY}` : "";
+  await page.goto(`${base}?debug&invincible&autopilot&time_scale=${SCALE}${extra}`);
   await page.waitForSelector("#loading", { state: "detached", timeout: 60_000 });
   await page.click("#game");
   await wait(500);

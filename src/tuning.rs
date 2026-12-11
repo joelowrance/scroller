@@ -9,6 +9,7 @@ use serde::Deserialize;
 
 use crate::cabinets::climber::tuning::ClimberTuning;
 use crate::cabinets::driver::tuning::DriverTuning;
+use crate::cabinets::maze::tuning::MazeTuning;
 use crate::cabinets::side_shooter::tuning::SideShooterTuning;
 use crate::cabinets::tunneler::tuning::TunnelerTuning;
 use crate::presentation::PresentationTuning;
@@ -50,6 +51,9 @@ pub struct Tuning {
     /// Cabinet 2, the top-down driver.
     #[serde(default)]
     pub driver: DriverTuning,
+    /// Cabinet 2, GROUND FAULT, the maze chase (#233): it plays instead of
+    /// HEADLONG when `maze.enabled` is set or the URL has `?maze`.
+    pub maze: MazeTuning,
     pub tunneler: TunnelerTuning,
     pub climber: ClimberTuning,
 }
@@ -231,6 +235,7 @@ impl Default for Tuning {
             placeholder: PlaceholderTuning::default(),
             side_shooter: SideShooterTuning::default(),
             driver: DriverTuning::default(),
+            maze: MazeTuning::default(),
             tunneler: TunnelerTuning::default(),
             climber: ClimberTuning::default(),
         }
@@ -304,6 +309,7 @@ impl Tuning {
                     self.climber.enemy_gallery = on;
                     self.tunneler.enemy_gallery = on;
                     self.driver.enemy_gallery = on;
+                    self.maze.enemy_gallery = on;
                 }
                 "autopilot" => {
                     let on = value != "0" && value != "false";
@@ -311,7 +317,9 @@ impl Tuning {
                     self.tunneler.debug_autopilot = on;
                     self.climber.debug_autopilot = on;
                     self.driver.debug_autopilot = on;
+                    self.maze.debug_autopilot = on;
                 }
+                "maze" => self.maze.enabled = value != "0" && value != "false",
                 "time_scale" => {
                     if let Ok(scale) = value.parse() {
                         self.time_scale = scale;
@@ -445,6 +453,9 @@ mod tests {
         assert!(t.invincible_hero);
         assert_eq!(t.time_scale, 8.0);
         assert_eq!(t.transition_time_scale, 0.1);
+        assert!(!t.maze.enabled, "HEADLONG is Cabinet 2 unless asked");
+        t.apply_query("maze&autopilot");
+        assert!(t.maze.enabled && t.maze.debug_autopilot);
         t.apply_query("invincible=0&time_scale=oops");
         assert!(!t.invincible_hero);
         assert_eq!(t.time_scale, 8.0);

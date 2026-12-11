@@ -14,6 +14,7 @@ use crate::sprites::palette::{ACCENT, BACKDROP, PALETTES};
 
 pub mod climber;
 pub mod driver;
+pub mod maze;
 pub mod on_foot;
 mod placeholder;
 pub mod shooter;
@@ -100,6 +101,7 @@ impl Plugin for CabinetsPlugin {
                 placeholder::PlaceholderCabinetPlugin,
                 side_shooter::SideShooterPlugin,
                 driver::DriverPlugin,
+                maze::MazePlugin,
                 tunneler::TunnelerPlugin,
                 climber::ClimberPlugin,
             ));

@@ -1,0 +1,229 @@
+//! Cabinet 2: GROUND FAULT, the maze chase. Design:
+//! `docs/cabinets/2-maze.md`.
+//!
+//! - `grid.rs`: a maze as plain data, parsed from the Stage file: tiles,
+//!   Nodes, shutters, flaps, ducts, the Coil and shortest paths.
+//! - `runner.rs`: how the Hero runs, as plain data.
+//! - `station.rs`: the Stage in play: Nodes going out, the clear and the
+//!   wipe to the next maze, restarts, and the kit's timeline.
+//! - `hunters.rs`: the hunters and the surge (slices B and C fill these in).
+//! - `autopilot.rs`: plays for `?autopilot` and the tests (slice D grows it).
+//! - `view.rs`: flat-colour drawing until slice F1's art.
+//!
+//! **Behind a switch until ready.** Cabinet 2 plays the maze chase when
+//! `maze.enabled` is set or the URL has `?maze`; otherwise HEADLONG plays
+//! as before. #233 slice H removes HEADLONG and the switch.
+//!
+//! **The kit.** Lives, hit-stop, the Shield and the restart are the kit's:
+//! a hunter's touch will be a [`HeroStruck`](crate::kit::HeroStruck). The
+//! kit's timeline is the Stage's Nodes (see `station.rs`).
+
+// Slice A lays down what slices B (hunters), C (the station and the surge)
+// and D (Stages and the autopilot) build on; parts of it are unused until
+// they land.
+#![allow(dead_code)]
+
+use bevy::prelude::*;
+
+use super::cabinet_is;
+use crate::cabinets::{LifeLost, ScoreGained, StageCleared};
+use crate::flow::Screen;
+use crate::kit::{DrivenScroll, KitSet, StageRun, stage_live};
+use crate::run::Session;
+use crate::tuning::Tuning;
+
+pub mod autopilot;
+pub mod grid;
+pub mod hunters;
+pub mod runner;
+pub mod station;
+pub mod tuning;
+pub mod view;
+
+use grid::{Maze, StageSpec};
+use station::Station;
+
+/// This Cabinet's place in the Run.
+pub const CABINET: usize = 1;
+
+/// The Stage files: the Pumphall and the Sumps.
+pub const STAGES: [&str; 2] = [
+    include_str!("../../../assets/stages/maze-1.ron"),
+    include_str!("../../../assets/stages/maze-2.ron"),
+];
+
+/// Run condition: Cabinet 2 is the maze chase, not HEADLONG.
+pub fn maze_on(tuning: Res<Tuning>) -> bool {
+    tuning.maze.enabled
+}
+
+/// Run condition: Cabinet 2 is still HEADLONG.
+pub fn headlong_on(tuning: Res<Tuning>) -> bool {
+    !tuning.maze.enabled
+}
+
+/// A Stage's mazes.
+pub fn stage(index: usize) -> Vec<Maze> {
+    StageSpec::parse(STAGES[index.min(1)])
+        .and_then(|s| s.mazes())
+        .expect("Cabinet 2 Stage files are checked by the tests")
+}
+
+/// When present, the Stage plays these mazes instead of its own (the
+/// headless tests' small mazes).
+#[derive(Resource, Clone, Debug)]
+pub struct MazesOverride(pub Vec<Maze>);
+
+fn spawn_stage(
+    mut commands: Commands,
+    tuning: Res<Tuning>,
+    session: Res<Session>,
+    over: Option<Res<MazesOverride>>,
+) {
+    let mazes = over.map_or_else(|| stage(session.stage), |o| o.0.clone());
+    commands.insert_resource(StageRun::new(Station::timeline(&mazes)));
+    commands.insert_resource(DrivenScroll(0.0));
+    let station = Station::new(mazes, &tuning.maze);
+    view::spawn_view(&mut commands, &station, &tuning);
+    commands.insert_resource(station);
+    commands.insert_resource(hunters::Surge::default());
+    commands.insert_resource(Misses::default());
+    commands.insert_resource(crate::audio::maze::MazeMusic::default());
+}
+
+/// The Stage's designed length is its pace time. Runs in `PostUpdate`,
+/// after the kit has started the clock for the new Stage.
+fn clock_counts_pace(
+    tuning: Res<Tuning>,
+    stage: Res<StageRun>,
+    station: Res<Station>,
+    mut clock: ResMut<crate::kit::StageClock>,
+) {
+    if stage.is_added() {
+        clock.designed = Station::pace_seconds(&station.mazes, &tuning.maze);
+    }
+}
+
+/// Lives lost so far in this Stage, for the no-miss bonus.
+#[derive(Resource, Default)]
+struct Misses(u32);
+
+fn count_misses(mut lost: MessageReader<LifeLost>, misses: Option<ResMut<Misses>>) {
+    let n = lost.read().count() as u32;
+    if let Some(mut misses) = misses {
+        misses.0 += n;
+    }
+}
+
+/// The Stage clear bonus, plus the no-miss bonus if no life was lost.
+pub fn stage_bonus_points(t: &tuning::MazeTuning, misses: u32) -> u64 {
+    t.score.stage_clear + if misses == 0 { t.score.no_miss } else { 0 }
+}
+
+/// The Stage clear and no-miss bonuses, paid as the Stage clears (before
+/// the flow saves the score and shows the Stage Card), as in Cabinet 1.
+fn stage_bonus(
+    tuning: Res<Tuning>,
+    misses: Res<Misses>,
+    mut cleared: MessageReader<StageCleared>,
+    mut score: MessageWriter<ScoreGained>,
+) {
+    if cleared.read().count() > 0 {
+        score.write(ScoreGained(stage_bonus_points(&tuning.maze, misses.0)));
+    }
+}
+
+fn end_stage(mut commands: Commands) {
+    commands.remove_resource::<Station>();
+    commands.remove_resource::<hunters::Surge>();
+    commands.remove_resource::<Misses>();
+    commands.remove_resource::<DrivenScroll>();
+    commands.remove_resource::<crate::audio::maze::MazeMusic>();
+}
+
+pub struct MazePlugin;
+
+impl Plugin for MazePlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(
+            OnEnter(Screen::Playing),
+            spawn_stage.run_if(cabinet_is(CABINET)).run_if(maze_on),
+        )
+        .add_systems(
+            Update,
+            station::drive_timeline
+                .before(KitSet::Timeline)
+                .run_if(cabinet_is(CABINET))
+                .run_if(in_state(Screen::Playing))
+                .run_if(resource_exists::<Station>)
+                .run_if(resource_exists::<StageRun>)
+                .run_if(resource_exists::<DrivenScroll>),
+        )
+        .add_systems(
+            Update,
+            (
+                (station::tick_respawn, station::run_hero, station::run_clear)
+                    .chain()
+                    .after(KitSet::Timeline)
+                    .before(KitSet::Move),
+                station::after_restart
+                    .after(KitSet::Resolve)
+                    .before(KitSet::Effects),
+            )
+                .run_if(cabinet_is(CABINET))
+                // The Session can move to this Cabinet a frame before the
+                // last one's Stage ends; wait for this Cabinet's own.
+                .run_if(resource_exists::<Station>)
+                .run_if(stage_live),
+        )
+        .add_systems(
+            Update,
+            (
+                view::rebuild,
+                view::sync_maze,
+                view::draw_hero,
+                view::draw_strip,
+                view::draw_wipe,
+            )
+                .chain()
+                .after(KitSet::Effects)
+                .run_if(cabinet_is(CABINET))
+                .run_if(resource_exists::<Station>)
+                .run_if(in_state(Screen::Playing)),
+        )
+        .add_systems(
+            Update,
+            (
+                count_misses,
+                stage_bonus
+                    .after(KitSet::Timeline)
+                    .before(crate::flow::FlowSet),
+            )
+                .run_if(cabinet_is(CABINET))
+                .run_if(resource_exists::<Misses>)
+                .run_if(in_state(Screen::Playing)),
+        )
+        .add_systems(
+            Update,
+            station::cue_run_out
+                .run_if(cabinet_is(CABINET))
+                .run_if(resource_exists::<Station>)
+                .run_if(resource_exists::<crate::audio::maze::MazeMusic>)
+                .run_if(in_state(Screen::Playing)),
+        )
+        .add_systems(
+            PostUpdate,
+            clock_counts_pace
+                .run_if(cabinet_is(CABINET))
+                .run_if(in_state(Screen::Playing))
+                .run_if(resource_exists::<StageRun>)
+                .run_if(resource_exists::<Station>),
+        )
+        .add_systems(OnExit(Screen::Playing), end_stage);
+    }
+}
+
+#[cfg(test)]
+mod play_tests;
+#[cfg(test)]
+mod stage_files;
