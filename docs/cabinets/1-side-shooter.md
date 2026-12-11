@@ -384,7 +384,7 @@ General fairness rules (from #11's checklist):
 | 3 | Bellbuoy | 1 | 12×12 | 10 | 300 | single |
 | 4 | Lamplighter | 1, 2 | 20×14 | 36 | 500 | single |
 | 5 | Hook | 1, 2 | 14×8 | 2 | 200 | pair |
-| 6 | Ferry | 1, 2 | 48×32 | 400 / 640 | 2,000 | single; launches Skiffs |
+| 6 | Ferry | 1, 2 | 48×32 | 300 / 540 | 2,000 | single; launches Skiffs |
 | 7 | Barnacle | 2 | 12×10 | 10 | 400 | single |
 | 8 | Clam | 2 | 16×14 | 14 | 800 | pair |
 | 9 | Mote | 2 | 4×4 | 1 | 50 | cloud of 10 |
@@ -452,6 +452,8 @@ about 1.6 s and its second at 2.6 s. A typical player kills it in about
 2.25 s, so expect one shot, and two from a slow start. Then it leaves
 upward or downward at 80 px/s (`lamplighter.exit_speed: 80.0`), away from the
 Hero's half of the screen. It's the first enemy worth focusing fire on.
+It shows its damage and goes out in a short chain of blasts (see
+[The big ships read as killable](#the-big-ships-read-as-killable)).
 
 ### 5. Hook: the ambush from behind
 
@@ -494,13 +496,55 @@ bottom at 20 px/s (`ferry.sink_speed: 20.0`), taking its Power-up with it.
   (`ferry.first_ring_delay: 2.0`), then every 2.5 s
   (`ferry.ring_interval: 2.5`; 3.0 before #65). The ring is slow and evenly spaced, so it is a
   pattern to thread through, not a wall.
-- HP 360 in Stage 1 (`ferry.hp: 360`; 400 before #65) and 640 in Stage 2
-  (`ferry.hp_stage2: 640`). At perfect power it lasts about 10 s, which is
-  three or four launches and four rings. The longer hold leaves a typical
-  player (about 18 s) the time the weaker gun needs.
+- HP 300 in Stage 1 (`ferry.hp: 300`; 360 before #97, 400 before #65) and
+  540 in Stage 2 (`ferry.hp_stage2: 540`; 640 before #97). At perfect power
+  it lasts about 10 s, which is three or four launches and four rings. The
+  longer hold leaves a typical player (about 18 s) the time the weaker gun
+  needs.
+- A Ferry that holds its full time and leaves has **escaped**: it dips its
+  bow and dives off the bottom with its drive smoking, RETREAT blinking over
+  it and its HP bar still showing what was left. It can still be shot down on
+  the way out.
 
 A Ferry counts as a one-member Formation and **always** drops a Power-up. A
 Ferry is a set piece. One appears near the end of each Stage half.
+
+### The big ships read as killable
+
+After the #12 playtest asked whether the big ships could be destroyed at
+all, the Lamplighter and the Ferry show the damage they take (#230). The
+rules are unchanged; only the feedback is new.
+
+- **Damage steps.** Their art has three damage steps on top of the whole
+  ship, by HP left: cracked below 3/4 (jagged Night cracks with Rust edges,
+  dead ports), battered below 1/2 (breaches torn open; the Ferry's mast
+  bends and a nozzle dies, the Lamplighter's fin bends), and wrecked below
+  1/4 (panels blown off, so the silhouette itself changes: the Ferry loses
+  its mast, a hangar corner, its prow tip, lower hangar plating and its top
+  nozzle). Battered, they smoke from the hull and now and then spark;
+  wrecked, they smoke and spark constantly.
+- **A stronger hit flash.** As well as the white silhouette every enemy
+  shows on a hit, a big ship's art is knocked back a pixel while it flashes.
+- **An HP bar under the Ferry**, from the shared kit (`kit::HealthBar`):
+  32 px wide, a Foam frame round a Signal fill, with a pale stretch that
+  drains behind the fill to show the HP just lost. It travels with the
+  Ferry, so it shows only while the Ferry is on screen. The Lamplighter has
+  none: it dies in under 3 s and its damage steps say enough.
+- **A big death** (`kit::Wreck`). The kill and the score land on the
+  killing shot, but the husk stays, flashing and shuddering, while a chain
+  of blasts runs across its hull: 7 for a Ferry
+  (`ferry.wreck_blasts: 7`), 3 for a Lamplighter
+  (`lamplighter.wreck_blasts: 3`), 0.1 s apart
+  (`kit.wreck.blast_seconds: 0.1`). Then it goes out in one final blast. A
+  Ferry, worth more than `kit.big_explosion_score`, also gets the usual short
+  hit-stop and shake on the kill, and a heavier one on the final blast
+  (`kit.wreck.final_shake: 0.8`, `kit.wreck.final_hit_stop: 0.1`). Its
+  points rise from where it died for 1.4 s (`kit.wreck.score_seconds`).
+- **Ferry HP stays at 300 / 540.** The issue asked whether to lower it
+  once the feedback was in. The 18 s typical kill is what the hold time
+  was tuned for (#65, #97), and the problem the playtest found was that
+  the damage didn't show, not that it took too long. Lower it only if a
+  playtest with this feedback still finds the Ferry a wall.
 
 ### 7. Barnacle: the turret (Stage 2)
 

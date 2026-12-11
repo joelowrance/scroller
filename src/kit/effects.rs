@@ -128,6 +128,14 @@ pub struct Explode {
     pub color: Color,
 }
 
+/// A puff of smoke at a point, drifting by `drift` pixels per second: a
+/// damaged hull smoking, an engine's exhaust.
+#[derive(Message, Clone, Copy, Debug)]
+pub struct Smoke {
+    pub at: Vec2,
+    pub drift: Vec2,
+}
+
 /// Briefly tints an entity's sprite white.
 #[derive(Message, Clone, Copy, Debug)]
 pub struct Flash(pub Entity);
@@ -205,7 +213,7 @@ impl Default for EffectRng {
 
 impl EffectRng {
     /// A number in 0..1.
-    fn next(&mut self) -> f32 {
+    pub(super) fn next(&mut self) -> f32 {
         let mut x = self.0;
         x ^= x << 13;
         x ^= x >> 17;
@@ -241,7 +249,7 @@ pub(super) fn spawn_explosions(
 }
 
 /// The Cabinet whose palette the effects use.
-fn cabinet(session: Option<&Session>) -> usize {
+pub(super) fn cabinet(session: Option<&Session>) -> usize {
     session.map_or(0, |s| s.cabinet)
 }
 
@@ -364,6 +372,26 @@ pub(super) fn spawn_blasts(
             let drift = Vec2::new(offset.x * 0.4, b.smoke_speed * (0.5 + rng.next()));
             commands.entity(puff).insert(Velocity(drift));
         }
+    }
+}
+
+pub(super) fn spawn_smoke(
+    mut commands: Commands,
+    tuning: Res<Tuning>,
+    sprites: Option<Res<Sprites>>,
+    session: Option<Res<Session>>,
+    mut requests: MessageReader<Smoke>,
+) {
+    let Some(sprites) = sprites.as_deref() else {
+        requests.clear();
+        return;
+    };
+    let cabinet = cabinet(session.as_deref());
+    let seconds = tuning.kit.blast.smoke_frame_seconds;
+    for &Smoke { at, drift } in requests.read() {
+        let at = at.round().extend(SMOKE_Z);
+        let puff = spawn_fx(&mut commands, sprites, "fx_smoke", cabinet, at, seconds);
+        commands.entity(puff).insert(Velocity(drift));
     }
 }
 

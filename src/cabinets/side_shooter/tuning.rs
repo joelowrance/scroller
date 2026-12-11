@@ -373,6 +373,7 @@ tuning_struct!(Lamplighter {
     shot_speed: f32 = 100.0,
     fire_interval: f32 = 1.0,
     exit_speed: f32 = 80.0,
+    wreck_blasts: u32 = 3,
 });
 
 tuning_struct!(Hook {
@@ -407,6 +408,7 @@ tuning_struct!(Ferry {
     ring_speed: f32 = 70.0,
     first_ring_delay: f32 = 2.0,
     ring_interval: f32 = 2.5,
+    wreck_blasts: u32 = 7,
 });
 
 tuning_struct!(Barnacle {

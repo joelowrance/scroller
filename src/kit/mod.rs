@@ -32,11 +32,13 @@ pub mod clock;
 pub mod collision;
 pub mod combat;
 pub mod effects;
+pub mod health_bar;
 pub mod motion;
 pub mod platform;
 pub mod scenery;
 pub mod stage;
 pub mod timeline;
+pub mod wreck;
 
 pub use capsule::capsule_visual;
 pub use clock::StageClock;
@@ -47,12 +49,14 @@ pub use combat::{
     PickupCollected, Pierce, Ramming, ScoreValue, Shield, ShieldAbsorbed,
 };
 pub use effects::{
-    Blast, BlastSize, Explode, FIREBALL_FRAMES, Flash, ImpactFreeze, MuzzleFlash, Shake, Spark,
-    Trail,
+    Blast, BlastSize, Explode, FIREBALL_FRAMES, Flash, ImpactFreeze, MuzzleFlash, Shake, Smoke,
+    Spark, Trail,
 };
+pub use health_bar::HealthBar;
 pub use motion::{DespawnOffscreen, Lifetime, Velocity, projectile};
 pub use stage::{HitStopTimer, StageRestarted, stage_live};
 pub use timeline::{DrivenScroll, SpawnRequested, StageRun, StageTimeline};
+pub use wreck::{Wreck, Wrecking};
 
 use crate::flow::{Screen, gameplay_running};
 
@@ -89,6 +93,7 @@ impl Plugin for KitPlugin {
             .add_message::<Explode>()
             .add_message::<Blast>()
             .add_message::<Spark>()
+            .add_message::<Smoke>()
             .add_message::<MuzzleFlash>()
             .add_message::<Flash>()
             .add_message::<Shake>()
@@ -135,10 +140,12 @@ impl Plugin for KitPlugin {
                         .chain()
                         .in_set(Resolve),
                     (
+                        wreck::run_wrecks,
                         effects::spawn_blasts,
                         effects::spawn_explosions,
                         effects::run_pending_blasts,
                         effects::spawn_sparks,
+                        effects::spawn_smoke,
                         effects::spawn_muzzle_flashes,
                         effects::add_trails,
                         effects::grow_trails,
@@ -149,6 +156,14 @@ impl Plugin for KitPlugin {
                         effects::run_flashes,
                         effects::shake_camera,
                         effects::blink,
+                    )
+                        .chain()
+                        .in_set(Effects),
+                    (
+                        wreck::show_wreck_scores,
+                        wreck::rise_wreck_scores,
+                        health_bar::add_health_bars,
+                        health_bar::run_health_bars,
                     )
                         .chain()
                         .in_set(Effects),

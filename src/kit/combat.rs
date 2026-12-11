@@ -3,7 +3,9 @@
 //! - A Hero shot hitting an enemy deals its [`Damage`] as a [`Hurt`]. Any
 //!   system can send [`Hurt`] (a bomb, say). Every such hit also sends a
 //!   [`Spark`]. An enemy with no [`Health`] left explodes (a [`Blast`] sized
-//!   by its score) and awards its [`ScoreValue`] as [`ScoreGained`]. An
+//!   by its score) and awards its [`ScoreValue`] as [`ScoreGained`]; one with
+//!   a [`Wreck`] stays as a husk for its chain of blasts instead (see
+//!   `wreck.rs`). An
 //!   [`Immune`] enemy takes no damage, but still uses up the shot.
 //! - An enemy, enemy shot or terrain touching the Hero sends [`HeroStruck`]
 //!   (see `stage.rs` for what follows).
@@ -16,6 +18,7 @@ use bevy::prelude::*;
 
 use super::collision::{Contact, Layer};
 use super::effects::{Blast, BlastSize, Flash, Spark};
+use super::wreck::{Wreck, Wrecking};
 use crate::cabinets::ScoreGained;
 use crate::tuning::Tuning;
 
@@ -113,7 +116,8 @@ pub struct PickupCollected {
 /// An enemy was shot down (its points are sent separately as [`ScoreGained`]).
 #[derive(Message, Clone, Copy, Debug)]
 pub struct EnemyDestroyed {
-    /// The enemy, despawned at the end of this frame.
+    /// The enemy, despawned at the end of this frame (or, with a [`Wreck`],
+    /// left as a husk with [`Wrecking`] until its chain of blasts ends).
     pub entity: Entity,
     pub at: Vec2,
     pub score: u64,
@@ -216,7 +220,13 @@ pub(super) fn resolve_contacts(
 pub(super) fn apply_hurt(
     mut commands: Commands,
     mut hurts: MessageReader<Hurt>,
-    mut enemies: Query<(&mut Health, Option<&ScoreValue>, &Transform, Has<Immune>)>,
+    mut enemies: Query<(
+        &mut Health,
+        Option<&ScoreValue>,
+        &Transform,
+        Has<Immune>,
+        Option<&Wreck>,
+    )>,
     tuning: Res<Tuning>,
     mut score: MessageWriter<ScoreGained>,
     mut destroyed: MessageWriter<EnemyDestroyed>,
@@ -224,14 +234,13 @@ pub(super) fn apply_hurt(
     mut flash: MessageWriter<Flash>,
 ) {
     for hurt in hurts.read() {
-        let Ok((mut health, value, transform, immune)) = enemies.get_mut(hurt.target) else {
+        let Ok((mut health, value, transform, immune, wreck)) = enemies.get_mut(hurt.target) else {
             continue;
         };
         if immune {
             continue;
         }
         if health.take(hurt.damage) {
-            commands.entity(hurt.target).try_despawn();
             let at = transform.translation.truncate();
             let points = value.map_or(0, |v| v.0);
             if points > 0 {
@@ -242,6 +251,15 @@ pub(super) fn apply_hurt(
                 at,
                 score: points,
             });
+            if let Some(wreck) = wreck {
+                // The husk stays for its chain of blasts; nothing touches it.
+                commands
+                    .entity(hurt.target)
+                    .try_remove::<(Health, Layer, Wreck)>()
+                    .try_insert(Wrecking::new(wreck, points));
+                continue;
+            }
+            commands.entity(hurt.target).try_despawn();
             blast.write(Blast {
                 at,
                 size: BlastSize::for_score(points, &tuning.kit),

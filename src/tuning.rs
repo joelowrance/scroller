@@ -84,6 +84,38 @@ pub struct KitTuning {
     pub capsule_frame_seconds: f32,
     /// How muzzle flashes and shot trails look.
     pub shot_fx: ShotFxTuning,
+    /// How a big enemy with a [`Wreck`](crate::kit::Wreck) goes out.
+    pub wreck: WreckTuning,
+}
+
+/// A big enemy's death (see `kit::Wreck`): a chain of blasts across its hull,
+/// then a final large blast with a shake and a hit-stop, and its points
+/// rising where it died. Looks only: the score and the kill land at once.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default)]
+pub struct WreckTuning {
+    /// Seconds between the blasts of the chain.
+    pub blast_seconds: f32,
+    /// Shake added by the final blast (1.0 is the most).
+    pub final_shake: f32,
+    /// Seconds the Stage freezes on the final blast.
+    pub final_hit_stop: f32,
+    /// Seconds the points show, rising.
+    pub score_seconds: f32,
+    /// Pixels the points rise in that time.
+    pub score_rise: f32,
+}
+
+impl Default for WreckTuning {
+    fn default() -> Self {
+        Self {
+            blast_seconds: 0.1,
+            final_shake: 0.8,
+            final_hit_stop: 0.1,
+            score_seconds: 1.4,
+            score_rise: 14.0,
+        }
+    }
 }
 
 /// The look of muzzle flashes and the trails behind Hero shots (see
@@ -237,6 +269,7 @@ impl Default for KitTuning {
             blast: BlastTuning::default(),
             capsule_frame_seconds: 0.06,
             shot_fx: ShotFxTuning::default(),
+            wreck: WreckTuning::default(),
         }
     }
 }
