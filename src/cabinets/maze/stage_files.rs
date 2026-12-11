@@ -5,18 +5,45 @@
 
 use super::grid::{Group, Maze, Mover, StageSpec, TILE, cells};
 use super::tuning::MazeTuning;
-use super::{STAGES, stage};
+use super::{GALLERY, STAGES, stage};
 
-/// Every Stage file's mazes, with their names.
+/// Every Stage file's mazes and the gallery's, with their names.
 fn all_mazes() -> Vec<(String, Maze)> {
-    (0..STAGES.len())
+    let mut all: Vec<_> = (0..STAGES.len())
         .flat_map(|s| {
             stage(s)
                 .into_iter()
                 .enumerate()
                 .map(move |(i, m)| (format!("{}-{} {}", s + 1, i + 1, m.name), m))
         })
-        .collect()
+        .collect();
+    for m in StageSpec::parse(GALLERY).unwrap().mazes().unwrap() {
+        all.push((m.name.clone(), m));
+    }
+    all
+}
+
+#[test]
+fn the_gallery_has_one_of_each_hunter_and_every_kind_of_door() {
+    use super::grid::{HunterKind, Tile, cells};
+    let maze = &StageSpec::parse(GALLERY).unwrap().mazes().unwrap()[0];
+    let mut kinds: Vec<_> = maze.hunters.iter().map(|&(k, _)| k).collect();
+    kinds.sort();
+    assert_eq!(
+        kinds,
+        vec![
+            HunterKind::Hob,
+            HunterKind::Warden,
+            HunterKind::Latch,
+            HunterKind::Skulk
+        ]
+    );
+    assert!(maze.hunters.iter().all(|&(_, release)| release == 0.0));
+    assert!(maze.shutters.iter().any(|s| s.lockdown.is_none()));
+    assert!(maze.shutters.iter().any(|s| s.lockdown == Some(Group::A)));
+    assert!(maze.shutters.iter().any(|s| s.lockdown == Some(Group::B)));
+    assert!(cells().any(|c| matches!(maze.tile(c), Tile::Flap(_))));
+    assert!(!maze.ducts.is_empty());
 }
 
 #[test]

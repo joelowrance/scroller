@@ -855,3 +855,29 @@ maze: (
   sprites land, and hunters only stand where they start (slice B moves
   them).
 
+
+### Decisions in slice B (#233)
+
+- **The hunters are plain data in one `Pack`** (`maze/hunters.rs`), as
+  UNDERFIELD's enemies are: the kit's own contacts would despawn them on a
+  lost life, and the rules want testing without Bevy. A touch is the
+  hunters' hitbox overlapping the Hero's (both 6 × 6), sent to the kit as
+  a `HeroStruck`. As in the kit, an invincible Hero (`?invincible`) and a
+  demo's Hero are never touched, and nor is a Hero crawling through a duct.
+- **Released, a hunter is in the Coil's doorway at once** and stands there
+  for `door_seconds`. Hunters released together share the doorway.
+- **Skulk first surfaces at its release time**, then `surface_seconds`
+  after each time it drops back in. With no grille far enough from the
+  Hero, it waits another `surface_seconds`.
+- **With no way to the Hero at all** (doors shut round it), a hunter takes
+  any open way on rather than stand, still never straight back unless it
+  must.
+- **Warden walks back to the nearest tile of its beat**, then round it. Its
+  next beat tile may be behind it after a charge; the beat wins over the
+  no-reversing rule.
+- **A door Latch shuts while the Hero stands in it** shuts (with Latch's
+  clank) the moment the Hero steps off, as lockdown shutters do.
+- **The hunters vanish as a maze clears** (they "fizzle out" during the
+  flash) and the next maze brings its own.
+- **The clear's Foam flash is a plate over each bulkhead**, shown on the
+  flash's beats, since the autotiled sprites can't be tinted brighter.

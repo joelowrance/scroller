@@ -6,9 +6,11 @@
 //! - `runner.rs`: how the Hero runs, as plain data.
 //! - `station.rs`: the Stage in play: Nodes going out, the clear and the
 //!   wipe to the next maze, restarts, and the kit's timeline.
-//! - `hunters.rs`: the hunters and the surge (slices B and C fill these in).
+//! - `hunters.rs`: the hunters' rules as plain data (the [`Pack`]), and
+//!   the surge (slice C).
+//! - `play.rs`: the hunters in play: running, touching the Hero, going home.
 //! - `autopilot.rs`: plays for `?autopilot` and the tests (slice D grows it).
-//! - `view.rs`: flat-colour drawing until slice F1's art.
+//! - `view.rs`: drawing it all with slice F1's sprites.
 //!
 //! **Behind a switch until ready.** Cabinet 2 plays the maze chase when
 //! `maze.enabled` is set or the URL has `?maze`; otherwise HEADLONG plays
@@ -35,12 +37,14 @@ use crate::tuning::Tuning;
 pub mod autopilot;
 pub mod grid;
 pub mod hunters;
+pub mod play;
 pub mod runner;
 pub mod station;
 pub mod tuning;
 pub mod view;
 
 use grid::{Maze, StageSpec};
+use hunters::Pack;
 use station::Station;
 
 /// This Cabinet's place in the Run.
@@ -51,6 +55,10 @@ pub const STAGES: [&str; 2] = [
     include_str!("../../../assets/stages/maze-1.ron"),
     include_str!("../../../assets/stages/maze-2.ron"),
 ];
+
+/// The debug gallery: one maze with one of each hunter and every kind of
+/// door, played instead of the Stage with `?debug&gallery`.
+pub const GALLERY: &str = include_str!("../../../assets/stages/maze-gallery.ron");
 
 /// Run condition: Cabinet 2 is the maze chase, not HEADLONG.
 pub fn maze_on(tuning: Res<Tuning>) -> bool {
@@ -69,6 +77,17 @@ pub fn stage(index: usize) -> Vec<Maze> {
         .expect("Cabinet 2 Stage files are checked by the tests")
 }
 
+/// The mazes to play: the Stage's, or the gallery's when it is switched on.
+fn stage_to_play(index: usize, tuning: &Tuning) -> Vec<Maze> {
+    if tuning.debug_keys && tuning.maze.enemy_gallery {
+        StageSpec::parse(GALLERY)
+            .and_then(|s| s.mazes())
+            .expect("the gallery file is checked by the tests")
+    } else {
+        stage(index)
+    }
+}
+
 /// When present, the Stage plays these mazes instead of its own (the
 /// headless tests' small mazes).
 #[derive(Resource, Clone, Debug)]
@@ -78,13 +97,15 @@ fn spawn_stage(
     mut commands: Commands,
     tuning: Res<Tuning>,
     session: Res<Session>,
+    sprites: Res<crate::sprites::Sprites>,
     over: Option<Res<MazesOverride>>,
 ) {
-    let mazes = over.map_or_else(|| stage(session.stage), |o| o.0.clone());
+    let mazes = over.map_or_else(|| stage_to_play(session.stage, &tuning), |o| o.0.clone());
     commands.insert_resource(StageRun::new(Station::timeline(&mazes)));
     commands.insert_resource(DrivenScroll(0.0));
     let station = Station::new(mazes, &tuning.maze);
-    view::spawn_view(&mut commands, &station, &tuning);
+    view::spawn_view(&mut commands, &sprites, &station, &tuning);
+    commands.insert_resource(Pack::new(station.maze(), 0));
     commands.insert_resource(station);
     commands.insert_resource(hunters::Surge::default());
     commands.insert_resource(Misses::default());
@@ -135,6 +156,7 @@ fn stage_bonus(
 
 fn end_stage(mut commands: Commands) {
     commands.remove_resource::<Station>();
+    commands.remove_resource::<Pack>();
     commands.remove_resource::<hunters::Surge>();
     commands.remove_resource::<Misses>();
     commands.remove_resource::<DrivenScroll>();
@@ -162,11 +184,19 @@ impl Plugin for MazePlugin {
         .add_systems(
             Update,
             (
-                (station::tick_respawn, station::run_hero, station::run_clear)
+                (
+                    station::tick_respawn,
+                    station::run_hero,
+                    play::run_hunters,
+                    play::hit_the_hero,
+                    station::run_clear,
+                    play::follow_maze,
+                )
                     .chain()
                     .after(KitSet::Timeline)
                     .before(KitSet::Move),
-                station::after_restart
+                (station::after_restart, play::send_home)
+                    .chain()
                     .after(KitSet::Resolve)
                     .before(KitSet::Effects),
             )
@@ -174,6 +204,7 @@ impl Plugin for MazePlugin {
                 // The Session can move to this Cabinet a frame before the
                 // last one's Stage ends; wait for this Cabinet's own.
                 .run_if(resource_exists::<Station>)
+                .run_if(resource_exists::<Pack>)
                 .run_if(stage_live),
         )
         .add_systems(
@@ -182,6 +213,7 @@ impl Plugin for MazePlugin {
                 view::rebuild,
                 view::sync_maze,
                 view::draw_hero,
+                view::draw_hunters,
                 view::draw_strip,
                 view::draw_wipe,
             )
@@ -189,6 +221,7 @@ impl Plugin for MazePlugin {
                 .after(KitSet::Effects)
                 .run_if(cabinet_is(CABINET))
                 .run_if(resource_exists::<Station>)
+                .run_if(resource_exists::<Pack>)
                 .run_if(in_state(Screen::Playing)),
         )
         .add_systems(

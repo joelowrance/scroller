@@ -148,7 +148,11 @@ fn nothing_moves_until_the_first_press_then_the_hero_keeps_running() {
 
 #[test]
 fn the_autopilot_clears_maze_1_1_and_the_stage() {
-    let mut app = build(tuning(true, true), 0, None);
+    // Invincible, as `stages-web.sh` plays it: slice A's autopilot doesn't
+    // dodge (slice D's does).
+    let mut tuning = tuning(true, true);
+    tuning.invincible_hero = true;
+    let mut app = build(tuning, 0, None);
     let nodes = station(&app).maze().nodes_total as u64;
     let seconds = run_until(&mut app, 120.0, |a| a.world().resource::<Log>().cleared > 0);
     let log = app.world().resource::<Log>();
@@ -224,29 +228,27 @@ fn a_lost_life_puts_the_hero_back_at_the_start_and_keeps_the_nodes_out() {
 
 #[test]
 fn the_bulkheads_flash_foam_when_a_maze_clears() {
-    use crate::sprites::palette::{BRIGHT, PALETTES, SHADE};
     let mazes = vec![corridor("#S..P#"), corridor("#S...P#")];
     let mut app = build(tuning(true, true), 0, Some(mazes));
-    let walls = |app: &mut App| {
+    app.update();
+    let lit = |app: &mut App| {
         let mut q = app
             .world_mut()
-            .query_filtered::<&Sprite, With<super::view::Bulkhead>>();
-        q.iter(app.world()).map(|s| s.color).collect::<Vec<_>>()
+            .query_filtered::<&Visibility, With<super::view::FlashPlate>>();
+        q.iter(app.world())
+            .map(|v| *v == Visibility::Inherited)
+            .collect::<Vec<_>>()
     };
-    let (foam, plum) = (
-        PALETTES[CABINET].color(BRIGHT),
-        PALETTES[CABINET].color(SHADE),
-    );
-    assert!(walls(&mut app).iter().all(|&c| c == plum));
+    assert!(lit(&mut app).iter().all(|&on| !on));
     run_until(&mut app, 5.0, |a| {
         matches!(station(a).phase, Phase::Flash { .. })
     });
     let mut seen = Vec::new();
     while matches!(station(&app).phase, Phase::Flash { .. }) {
         app.update();
-        let w = walls(&mut app);
+        let w = lit(&mut app);
         assert!(!w.is_empty());
-        seen.push(w[0] == foam);
+        seen.push(w[0]);
     }
     let flashes = seen.windows(2).filter(|p| !p[0] && p[1]).count() + usize::from(seen[0]);
     assert_eq!(flashes, 3, "three Foam flashes: {seen:?}");
@@ -289,4 +291,64 @@ fn the_sumps_run_out_starts_in_the_last_mazes_last_nodes() {
     });
     app.update();
     assert!(app.world().resource::<MazeMusic>().run_out);
+}
+
+/// A corridor with the Coil's door above its middle: Hob comes out right
+/// next to the Hero.
+fn ambush() -> Maze {
+    let mut s = spec(&["#", "#####C#", "#####=#", "#S.........P#"]);
+    s.hunters.push(super::grid::HunterSpec {
+        kind: "hob".into(),
+        release_seconds: 0.0,
+    });
+    Maze::parse(&s).unwrap()
+}
+
+#[test]
+fn hunters_wait_for_the_first_move_then_a_touch_costs_a_life_and_sends_them_home() {
+    use super::hunters::{Doing, Pack};
+    let mut tuning = tuning(true, false);
+    tuning.maze.hero.hit_stop_seconds = 0.0;
+    let mut app = build(tuning, 0, Some(vec![ambush()]));
+    run_until(&mut app, 3.0, |_| false);
+    let pack = app.world().resource::<Pack>();
+    assert_eq!(
+        pack.hunters[0].doing,
+        Doing::Wait,
+        "nothing moves before a press"
+    );
+    // One tap right: the Hero runs along the corridor; Hob comes out of the
+    // door above it and turns after it, but the Hero runs into the wall at
+    // the end and Hob catches up.
+    press(&mut app, &[Button::Right]);
+    app.update();
+    press(&mut app, &[]);
+    let seconds = run_until(&mut app, 10.0, |a| {
+        a.world().resource::<Log>().lives_lost > 0
+    });
+    assert_eq!(
+        app.world().resource::<Log>().lives_lost,
+        1,
+        "not caught in {seconds:.1} s"
+    );
+    app.update();
+    let pack = app.world().resource::<Pack>();
+    assert_eq!(pack.hunters[0].doing, Doing::Wait, "back in the Coil");
+    assert_eq!(pack.clock, 0.0);
+    assert!(!station(&app).started);
+    // Still waiting a while later, until the Hero moves again.
+    run_until(&mut app, 3.0, |_| false);
+    assert_eq!(app.world().resource::<Pack>().hunters[0].doing, Doing::Wait);
+}
+
+#[test]
+fn an_invincible_hero_and_a_demo_are_never_caught() {
+    let mut tuning = tuning(true, false);
+    tuning.invincible_hero = true;
+    let mut app = build(tuning, 0, Some(vec![ambush()]));
+    press(&mut app, &[Button::Right]);
+    app.update();
+    press(&mut app, &[]);
+    run_until(&mut app, 6.0, |_| false);
+    assert_eq!(app.world().resource::<Log>().lives_lost, 0);
 }

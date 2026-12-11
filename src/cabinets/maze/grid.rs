@@ -83,6 +83,11 @@ pub struct Shutter {
     /// `None` for a door the Hero can Slam; otherwise its lockdown group.
     pub lockdown: Option<Group>,
     pub shut: bool,
+    /// A door shut for a while (by Latch, or a Slam): seconds until it opens.
+    pub open_in: Option<f32>,
+    /// A door asked to shut while the Hero stood on it: it shuts for this
+    /// many seconds the moment the Hero leaves its tile.
+    pub waiting: Option<f32>,
 }
 
 /// Who is moving, which sets where it may step.
@@ -290,6 +295,8 @@ impl Maze {
                             lockdown,
                             // Group a starts shut, b open; doors start open.
                             shut: lockdown == Some(Group::A),
+                            open_in: None,
+                            waiting: None,
                         });
                         Tile::Shutter
                     }
@@ -407,7 +414,52 @@ impl Maze {
     pub fn open_doors(&mut self) {
         for s in self.shutters.iter_mut().filter(|s| s.lockdown.is_none()) {
             s.shut = false;
+            s.open_in = None;
+            s.waiting = None;
         }
+    }
+
+    /// Shuts the door at `at` for `seconds`, or, if the Hero is on its tile
+    /// (`hero` is the cells it is in), as soon as the Hero leaves. A shut
+    /// door's clock starts again. Returns whether it shut now.
+    pub fn shut_door(&mut self, at: IVec2, seconds: f32, hero: &[IVec2]) -> bool {
+        let Some(s) = self.shutter_mut(at).filter(|s| s.lockdown.is_none()) else {
+            return false;
+        };
+        if hero.contains(&at) {
+            s.waiting = Some(seconds);
+            return false;
+        }
+        s.shut = true;
+        s.open_in = Some(seconds);
+        true
+    }
+
+    /// Runs the doors' clocks: a timed door opens when its time is up, and
+    /// a waiting one shuts once the Hero is off it. Returns the doors that
+    /// shut.
+    pub fn tick_doors(&mut self, dt: f32, hero: &[IVec2]) -> Vec<IVec2> {
+        let mut shut = Vec::new();
+        for s in self.shutters.iter_mut().filter(|s| s.lockdown.is_none()) {
+            if let Some(left) = s.open_in {
+                let left = left - dt;
+                if left > 0.0 {
+                    s.open_in = Some(left);
+                } else {
+                    s.open_in = None;
+                    s.shut = false;
+                }
+            }
+            if let Some(seconds) = s.waiting
+                && !hero.contains(&s.at)
+            {
+                s.waiting = None;
+                s.shut = true;
+                s.open_in = Some(seconds);
+                shut.push(s.at);
+            }
+        }
+        shut
     }
 
     /// The grille a duct from `cell` comes out of, if `cell` is a duct's
@@ -737,5 +789,25 @@ pub mod tests {
         assert_eq!(m.duct_from(IVec2::new(2, 1)), Some(IVec2::new(5, 1)));
         assert_eq!(m.duct_from(IVec2::new(5, 1)), None, "one-way for the Hero");
         assert_eq!(m.exit_step(IVec2::new(5, 1)), LEFT);
+    }
+
+    #[test]
+    fn a_door_shuts_for_a_while_but_never_on_the_hero() {
+        let mut m = corridor("#S.D.P#");
+        let door = IVec2::new(3, 1);
+        assert!(m.shut_door(door, 1.0, &[IVec2::new(1, 1)]));
+        assert!(m.shutter(door).unwrap().shut);
+        assert!(m.tick_doors(0.6, &[]).is_empty());
+        assert!(m.shutter(door).unwrap().shut);
+        m.tick_doors(0.6, &[]);
+        assert!(!m.shutter(door).unwrap().shut, "open after its second");
+        // The Hero on it: it waits, then shuts as the Hero steps off.
+        assert!(!m.shut_door(door, 1.0, &[door]));
+        assert!(m.tick_doors(0.5, &[door]).is_empty());
+        assert!(!m.shutter(door).unwrap().shut);
+        assert_eq!(m.tick_doors(0.1, &[IVec2::new(4, 1)]), vec![door]);
+        assert!(m.shutter(door).unwrap().shut);
+        m.open_doors();
+        assert!(!m.shutter(door).unwrap().shut);
     }
 }

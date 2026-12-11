@@ -1,42 +1,79 @@
-//! Drawing the maze in flat colours until slice F1's art lands
-//! (`docs/cabinets/2-maze.md`, "Screen" and "Palette"): bulkheads, Nodes,
-//! Breakers, shutters, flaps, grilles and the Coil, the Hero, the maze
-//! strip under the maze, the clear's flash and the wipe.
+//! Drawing the maze with slice F1's sprites (`docs/cabinets/2-maze.md`,
+//! "Screen" and "Art"): the autotiled bulkheads and the floors, Nodes,
+//! Breakers, shutters, flaps, grilles and the Coil, the Hero, the hunters,
+//! the maze strip under the maze, the clear's flash and the wipe.
+//!
+//! Each sprite file's header gives its frame order; the `frame` helpers
+//! below follow them.
 
 use bevy::prelude::*;
 
 use super::CABINET;
-use super::grid::{self, COLS, Maze, ROWS, TILE, Tile, cell_center};
-use super::hunters::{Hunter, spawn_hunters};
+use super::grid::{self, COLS, DOWN, LEFT, Maze, RIGHT, ROWS, TILE, Tile, UP, cell_center};
+use super::hunters::{Doing, HunterMode, Pack};
 use super::station::{Phase, Station};
 use crate::flow::Screen;
 use crate::font::{Align, PixelText, text_at};
 use crate::kit::{Hero, HitStop, Hitbox, Invulnerable, Layer, Shield};
 use crate::run::Session;
-use crate::sprites::palette::{
-    ACCENT, BACKDROP, BRIGHT, DANGER, EXTRA, FILL, PALETTES, SHADE, WARM,
-};
+use crate::sprites::Sprites;
+use crate::sprites::palette::{BACKDROP, BRIGHT, DANGER, FILL, PALETTES};
 use crate::tuning::Tuning;
 
 /// The maze strip's centre line, under the maze.
 const STRIP_Y: f32 = -114.0;
-/// The maze is under the strip's text and the wipe's curtain.
+/// The maze is under the hunters, the Hero, the wipe's curtain and the
+/// strip.
 const MAZE_Z: f32 = 1.0;
+const HUNTER_Z: f32 = 4.0;
+const HERO_Z: f32 = 5.0;
 const CURTAIN_Z: f32 = 8.0;
 const STRIP_Z: f32 = 9.0;
 /// Pixels between the Slam pips' centres.
 const SLAM_PIP_GAP: f32 = 8.0;
+/// Seconds a frame of the walk and glow cycles shows.
+const STEP_SECONDS: f32 = 0.15;
+/// Seconds of Skulk's climb out of its grille (its three frames).
+const CLIMB_SECONDS: f32 = 0.3;
 
 fn color(role: u8) -> Color {
     PALETTES[CABINET].color(role)
+}
+
+/// A sprite file's frame order counts facings N, E, S, W.
+fn facing_index(way: IVec2) -> usize {
+    match way {
+        UP => 0,
+        RIGHT => 1,
+        DOWN => 2,
+        LEFT => 3,
+        _ => 0,
+    }
+}
+
+fn set_frame(sprite: &mut Sprite, frame: usize) {
+    if let Some(atlas) = sprite.texture_atlas.as_mut()
+        && atlas.index != frame
+    {
+        atlas.index = frame;
+    }
+}
+
+fn shown(on: bool) -> Visibility {
+    if on {
+        Visibility::Inherited
+    } else {
+        Visibility::Hidden
+    }
 }
 
 /// The drawn maze, by its index in the Stage.
 #[derive(Component)]
 pub struct MazeRoot(pub usize);
 
+/// A bulkhead's Foam plate, shown on the beats of a clear's flash.
 #[derive(Component)]
-pub struct Bulkhead;
+pub struct FlashPlate;
 
 #[derive(Component)]
 pub struct NodeView(pub IVec2);
@@ -44,9 +81,19 @@ pub struct NodeView(pub IVec2);
 #[derive(Component)]
 pub struct BreakerView(pub IVec2);
 
-/// A shutter's leaf, shown while it is shut.
+/// A shutter, and the first frame of its corridor's set.
 #[derive(Component)]
-pub struct ShutterLeaf(pub IVec2);
+pub struct ShutterView {
+    pub at: IVec2,
+    pub base: usize,
+}
+
+#[derive(Component)]
+pub struct GrilleView(pub IVec2);
+
+/// A hunter, by its place in the [`Pack`].
+#[derive(Component)]
+pub struct HunterView(pub usize);
 
 /// The Hero's drawn body, hidden while it crawls or waits to respawn (the
 /// kit's blink owns the Hero entity's own visibility).
@@ -66,13 +113,13 @@ pub struct SlamPip(pub u32);
 pub struct Curtain;
 
 /// Spawns the Hero (with the kit's parts), the strip and the wipe's
-/// curtain; the maze itself is drawn by [`rebuild`].
-pub fn spawn_view(commands: &mut Commands, station: &Station, tuning: &Tuning) {
+/// curtain; the maze and its hunters are drawn by [`rebuild`].
+pub fn spawn_view(commands: &mut Commands, sprites: &Sprites, station: &Station, tuning: &Tuning) {
     let t = &tuning.maze.hero;
     let at = station.runner.position();
     commands
         .spawn((
-            Transform::from_xyz(at.x, at.y, 5.0),
+            Transform::from_xyz(at.x, at.y, HERO_Z),
             Visibility::default(),
             (Hero, Layer::Hero),
             Hitbox::new(t.hitbox.0, t.hitbox.1),
@@ -87,17 +134,10 @@ pub fn spawn_view(commands: &mut Commands, station: &Station, tuning: &Tuning) {
         .with_children(|hero| {
             hero.spawn((
                 HeroBody,
-                Sprite::from_color(color(BRIGHT), Vec2::new(8.0, 10.0)),
+                sprites.frame("c2_hero", CABINET, 0),
                 Transform::default(),
                 Visibility::Inherited,
-            ))
-            .with_children(|body| {
-                // The visor, on the side it faces (up, before rotating).
-                body.spawn((
-                    Sprite::from_color(color(ACCENT), Vec2::new(6.0, 3.0)),
-                    Transform::from_xyz(0.0, 2.5, 0.1),
-                ));
-            });
+            ));
         });
 
     commands.spawn((
@@ -118,7 +158,7 @@ pub fn spawn_view(commands: &mut Commands, station: &Station, tuning: &Tuning) {
     for n in 0..tuning.maze.slam.slams_per_maze {
         commands.spawn((
             SlamPip(n),
-            Sprite::from_color(color(WARM), Vec2::new(6.0, 7.0)),
+            sprites.frame("c2_strip_pips", CABINET, 0),
             Transform::from_xyz(150.0 - n as f32 * SLAM_PIP_GAP, STRIP_Y, STRIP_Z),
             DespawnOnExit(Screen::Playing),
         ));
@@ -132,8 +172,28 @@ pub fn spawn_view(commands: &mut Commands, station: &Station, tuning: &Tuning) {
     ));
 }
 
-/// Draws one maze under a root, tile by tile.
-fn spawn_maze(commands: &mut Commands, maze: &Maze, index: usize) {
+/// A bulkhead's autotile mask: which neighbours are bulkheads too (N 1,
+/// E 2, S 4, W 8; past the edge counts as bulkhead).
+pub fn bulkhead_mask(maze: &Maze, cell: IVec2) -> usize {
+    [UP, RIGHT, DOWN, LEFT]
+        .into_iter()
+        .enumerate()
+        .filter(|&(_, way)| maze.tile(cell + way) == Tile::Wall)
+        .map(|(bit, _)| 1 << bit)
+        .sum()
+}
+
+/// What a drawn part is, for the systems that update it.
+enum Mark {
+    Flash,
+    Node(IVec2),
+    Breaker(IVec2),
+    Shutter(IVec2, usize),
+    Grille(IVec2),
+}
+
+/// Draws one maze of Stage `stage` under a root, tile by tile.
+fn spawn_maze(commands: &mut Commands, sprites: &Sprites, maze: &Maze, index: usize, stage: usize) {
     let root = commands
         .spawn((
             MazeRoot(index),
@@ -142,107 +202,86 @@ fn spawn_maze(commands: &mut Commands, maze: &Maze, index: usize) {
             DespawnOnExit(Screen::Playing),
         ))
         .id();
+    let mut marks: Vec<(Entity, Mark)> = Vec::new();
     let mut part = |sprite: Sprite, at: Vec2, z: f32| -> Entity {
         commands
             .spawn((sprite, Transform::from_xyz(at.x, at.y, z), ChildOf(root)))
             .id()
     };
-    let mut marks: Vec<(Entity, Mark)> = Vec::new();
-    let rect = |role: u8, w: f32, h: f32| Sprite::from_color(color(role), Vec2::new(w, h));
+    let frame = |name: &str, i: usize| sprites.frame(name, CABINET, i);
+    // Stage 1's deck plate or Stage 2's grating, two of each, mixed.
+    let set = stage.min(1);
     for cell in grid::cells() {
         let c = cell_center(cell);
+        let floor = set * 2 + ((cell.x * 7 + cell.y * 3) % 2) as usize;
         match maze.tile(cell) {
             Tile::Wall => {
-                marks.push((part(rect(SHADE, TILE, TILE), c, 0.0), Mark::Bulkhead));
-            }
-            Tile::Coil => {
                 part(
-                    Sprite::from_color(color(SHADE).with_alpha(0.4), Vec2::splat(TILE)),
+                    frame("c2_bulkhead", set * 16 + bulkhead_mask(maze, cell)),
                     c,
                     0.0,
                 );
+                let plate = Sprite::from_color(color(BRIGHT), Vec2::splat(TILE));
+                marks.push((part(plate, c, 0.05), Mark::Flash));
+            }
+            Tile::Coil => {
+                part(frame("c2_coil", 0), c, 0.0);
             }
             Tile::CoilDoor => {
-                part(rect(ACCENT, TILE, 3.0), c, 0.0);
+                part(frame("c2_coil", 0), c, 0.0);
+                part(frame("c2_coil", 1), c, 0.1);
             }
             Tile::Shutter => {
-                let across =
-                    maze.is_floorish(cell + grid::LEFT) || maze.is_floorish(cell + grid::RIGHT);
-                // Posts either side of the corridor, and the leaf across it.
-                let (post, off, leaf) = if across {
-                    (
-                        Vec2::new(4.0, 2.0),
-                        Vec2::new(0.0, 5.0),
-                        Vec2::new(3.0, TILE),
-                    )
-                } else {
-                    (
-                        Vec2::new(2.0, 4.0),
-                        Vec2::new(5.0, 0.0),
-                        Vec2::new(TILE, 3.0),
-                    )
-                };
-                for side in [-1.0, 1.0] {
-                    part(rect(FILL, post.x, post.y), c + off * side, 0.1);
-                }
-                let e = part(rect(FILL, leaf.x, leaf.y), c, 0.1);
-                marks.push((e, Mark::Leaf(cell)));
-                if maze.shutter(cell).is_some_and(|s| s.lockdown.is_some()) {
-                    // The lockdown lamp (lit by slice C before a swap).
-                    part(rect(SHADE, 2.0, 2.0), c + Vec2::new(4.0, 4.0), 0.2);
-                }
+                part(frame("c2_floor", floor), c, 0.0);
+                // An east-west corridor has its posts top and bottom.
+                let across = maze.is_floorish(cell + LEFT) || maze.is_floorish(cell + RIGHT);
+                let base = if across { 0 } else { 8 };
+                let e = part(frame("c2_shutter", base), c, 0.1);
+                marks.push((e, Mark::Shutter(cell, base)));
             }
             Tile::Flap(way) => {
-                part(rect(FILL, 10.0, 10.0), c, 0.0);
-                part(rect(BACKDROP, 8.0, 8.0), c, 0.05);
-                let arrow = Vec2::new(way.x as f32, -way.y as f32) * 2.5;
-                part(rect(EXTRA, 4.0, 4.0), c + arrow, 0.1);
+                part(frame("c2_floor", floor), c, 0.0);
+                part(frame("c2_flap", facing_index(way) * 3), c, 0.1);
             }
             Tile::Grille(_) => {
-                part(rect(FILL, 10.0, 10.0), c, 0.0);
-                part(rect(BACKDROP, 6.0, 6.0), c, 0.05);
-                part(rect(FILL, 2.0, 6.0), c, 0.1);
+                part(frame("c2_floor", floor), c, 0.0);
+                marks.push((part(frame("c2_grille", 0), c, 0.1), Mark::Grille(cell)));
             }
-            Tile::Floor => {}
+            Tile::Floor => {
+                part(frame("c2_floor", floor), c, 0.0);
+            }
         }
         if maze.has_node(cell) {
-            let e = part(rect(DANGER, 4.0, 4.0), c, 0.2);
-            marks.push((e, Mark::Node(cell)));
+            marks.push((part(frame("c2_node", 0), c, 0.2), Mark::Node(cell)));
         }
         if maze.breakers.contains(&cell) {
-            part(rect(WARM, 10.0, 10.0), c, 0.2);
-            let e = part(rect(BACKDROP, 4.0, 4.0), c, 0.3);
-            marks.push((e, Mark::Breaker(cell)));
+            marks.push((part(frame("c2_breaker", 0), c, 0.2), Mark::Breaker(cell)));
         }
     }
     for (e, mark) in marks {
         let mut e = commands.entity(e);
         match mark {
-            Mark::Bulkhead => e.insert(Bulkhead),
-            Mark::Leaf(at) => e.insert(ShutterLeaf(at)),
+            Mark::Flash => e.insert((FlashPlate, Visibility::Hidden)),
             Mark::Node(at) => e.insert(NodeView(at)),
             Mark::Breaker(at) => e.insert(BreakerView(at)),
+            Mark::Shutter(at, base) => e.insert(ShutterView { at, base }),
+            Mark::Grille(at) => e.insert(GrilleView(at)),
         };
     }
-}
-
-/// What a drawn part is, for the systems that update it.
-enum Mark {
-    Bulkhead,
-    Leaf(IVec2),
-    Node(IVec2),
-    Breaker(IVec2),
 }
 
 /// Draws the current maze and its hunters whenever it changes (at the
 /// Stage start and half way through each wipe).
 pub(super) fn rebuild(
     mut commands: Commands,
+    sprites: Res<Sprites>,
+    session: Res<Session>,
     station: Res<Station>,
+    pack: Res<Pack>,
     roots: Query<(Entity, &MazeRoot)>,
-    hunters: Query<Entity, With<Hunter>>,
+    hunters: Query<Entity, With<HunterView>>,
 ) {
-    if roots.iter().any(|(_, r)| r.0 == station.index) {
+    if roots.iter().any(|(_, r)| r.0 == station.index) || pack.maze_index != station.index {
         return;
     }
     for (e, _) in &roots {
@@ -251,68 +290,153 @@ pub(super) fn rebuild(
     for e in &hunters {
         commands.entity(e).despawn();
     }
-    spawn_maze(&mut commands, station.maze(), station.index);
-    spawn_hunters(&mut commands, station.maze());
+    spawn_maze(
+        &mut commands,
+        &sprites,
+        station.maze(),
+        station.index,
+        session.stage,
+    );
+    for (i, h) in pack.hunters.iter().enumerate() {
+        let at = h.position();
+        commands.spawn((
+            HunterView(i),
+            sprites.frame(sheet(h.kind), CABINET, 0),
+            Transform::from_xyz(at.x, at.y, HUNTER_Z),
+            Visibility::Hidden,
+            DespawnOnExit(Screen::Playing),
+        ));
+    }
 }
 
-/// Nodes go out, shutters shut, and the bulkheads flash at a clear.
+fn sheet(kind: grid::HunterKind) -> &'static str {
+    match kind {
+        grid::HunterKind::Hob => "c2_hob",
+        grid::HunterKind::Warden => "c2_warden",
+        grid::HunterKind::Latch => "c2_latch",
+        grid::HunterKind::Skulk => "c2_skulk",
+    }
+}
+
+/// Nodes glow and go out, shutters shut, Breakers are thrown, grilles
+/// rattle under Skulk, and the bulkheads flash Foam at a clear.
+#[allow(clippy::type_complexity)]
 pub(super) fn sync_maze(
+    time: Res<Time>,
     station: Res<Station>,
+    pack: Res<Pack>,
     tuning: Res<Tuning>,
-    mut nodes: Query<(&NodeView, &mut Visibility), Without<ShutterLeaf>>,
-    mut leaves: Query<(&ShutterLeaf, &mut Visibility), Without<NodeView>>,
-    mut walls: Query<&mut Sprite, With<Bulkhead>>,
+    mut nodes: Query<(&NodeView, &mut Sprite, &mut Visibility), Without<FlashPlate>>,
+    mut breakers: Query<(&BreakerView, &mut Sprite), (Without<NodeView>, Without<ShutterView>)>,
+    mut shutters: Query<(&ShutterView, &mut Sprite), (Without<NodeView>, Without<BreakerView>)>,
+    mut grilles: Query<
+        (&GrilleView, &mut Sprite),
+        (
+            Without<NodeView>,
+            Without<BreakerView>,
+            Without<ShutterView>,
+        ),
+    >,
+    mut plates: Query<&mut Visibility, (With<FlashPlate>, Without<NodeView>)>,
 ) {
     let maze = station.maze();
-    let shown = |on: bool| {
-        if on {
-            Visibility::Inherited
-        } else {
-            Visibility::Hidden
-        }
-    };
-    for (node, mut vis) in &mut nodes {
+    let beat = (time.elapsed_secs() / STEP_SECONDS) as usize;
+    for (node, mut sprite, mut vis) in &mut nodes {
         vis.set_if_neq(shown(maze.has_node(node.0)));
+        set_frame(&mut sprite, (beat + (node.0.x + node.0.y) as usize) / 3 % 2);
     }
-    for (leaf, mut vis) in &mut leaves {
-        vis.set_if_neq(shown(maze.shutter(leaf.0).is_some_and(|s| s.shut)));
+    for (breaker, mut sprite) in &mut breakers {
+        set_frame(
+            &mut sprite,
+            usize::from(!maze.breakers.contains(&breaker.0)),
+        );
     }
-    let wall = match station.phase {
+    for (view, mut sprite) in &mut shutters {
+        let shut = maze.shutter(view.at).is_some_and(|s| s.shut);
+        set_frame(&mut sprite, view.base + if shut { 3 } else { 0 });
+    }
+    for (grille, mut sprite) in &mut grilles {
+        let rattling = pack
+            .hunters
+            .iter()
+            .any(|h| matches!(h.doing, Doing::Rattle { at, .. } if at == grille.0));
+        set_frame(&mut sprite, if rattling { 1 + beat % 2 } else { 0 });
+    }
+    let flash = match station.phase {
         Phase::Flash { left } => {
             let total = tuning.maze.clear.flash_seconds.max(f32::EPSILON);
-            let step = ((1.0 - left / total) * 6.0) as u32;
-            if step.is_multiple_of(2) {
-                color(BRIGHT)
-            } else {
-                color(SHADE)
-            }
+            (((1.0 - left / total) * 6.0) as u32).is_multiple_of(2)
         }
-        Phase::Done => color(BRIGHT),
-        _ => color(SHADE),
+        Phase::Done => true,
+        _ => false,
     };
-    for mut sprite in &mut walls {
-        if sprite.color != wall {
-            sprite.color = wall;
-        }
+    for mut vis in &mut plates {
+        vis.set_if_neq(shown(flash));
     }
 }
 
-/// The Hero faces the way it runs, and is hidden while it crawls through a
-/// duct or waits to respawn.
+/// The Hero faces the way it runs and runs through its frames; it is
+/// hidden while it crawls through a duct or waits to respawn.
 pub(super) fn draw_hero(
     station: Res<Station>,
-    mut body: Single<(&mut Transform, &mut Visibility), With<HeroBody>>,
+    mut body: Single<(&mut Sprite, &mut Visibility), With<HeroBody>>,
 ) {
-    let (transform, visibility) = &mut *body;
-    let f = station.runner.facing;
-    let angle = Vec2::new(f.x as f32, -f.y as f32).to_angle() - std::f32::consts::FRAC_PI_2;
-    transform.rotation = Quat::from_rotation_z(angle);
-    let hidden = station.respawn.is_some() || station.runner.crawl.is_some();
-    visibility.set_if_neq(if hidden {
-        Visibility::Hidden
+    let (sprite, visibility) = &mut *body;
+    let r = &station.runner;
+    // Run A, stand, run B, stand, by the distance run.
+    let pose = if r.is_moving() {
+        let along = r.position().x + r.position().y;
+        [1, 0, 2, 0][((along.abs() / 4.0) as usize) % 4]
     } else {
-        Visibility::Inherited
-    });
+        0
+    };
+    set_frame(sprite, facing_index(r.facing) * 3 + pose);
+    let hidden = station.respawn.is_some() || r.crawl.is_some();
+    visibility.set_if_neq(shown(!hidden));
+}
+
+/// The hunters where the pack has them, in the frame for what they're
+/// doing; hidden in the ducts and as the maze clears. In a maze's last
+/// Nodes they flicker.
+pub(super) fn draw_hunters(
+    time: Res<Time>,
+    tuning: Res<Tuning>,
+    station: Res<Station>,
+    pack: Res<Pack>,
+    mut views: Query<(&HunterView, &mut Sprite, &mut Transform, &mut Visibility)>,
+) {
+    let beat = (time.elapsed_secs() / STEP_SECONDS) as usize;
+    let late = station.maze().nodes_left <= tuning.maze.hunters.last_nodes;
+    let t = &tuning.maze;
+    for (view, mut sprite, mut transform, mut vis) in &mut views {
+        let Some(h) = pack.hunters.get(view.0) else {
+            continue;
+        };
+        let at = h.position();
+        transform.translation.x = at.x;
+        transform.translation.y = at.y;
+        let facing = facing_index(h.facing());
+        let walk = facing * 2 + beat % 2;
+        let frame = match h.doing {
+            Doing::Flare { .. } => 8,
+            Doing::Charge { way } => 9 + facing_index(way),
+            Doing::Daze { .. } => 13,
+            Doing::Hunt { left } if left > t.skulk.hunt_seconds - CLIMB_SECONDS => {
+                let climbed = (t.skulk.hunt_seconds - left) / CLIMB_SECONDS;
+                8 + ((climbed * 3.0) as usize).min(2)
+            }
+            Doing::Wait | Doing::Door { .. } => facing * 2,
+            _ => walk,
+        };
+        set_frame(&mut sprite, frame);
+        let flicker = late && h.mode() == HunterMode::Out && beat.is_multiple_of(4);
+        let alpha = if flicker { 0.6 } else { 1.0 };
+        if sprite.color.alpha() != alpha {
+            sprite.color = sprite.color.with_alpha(alpha);
+        }
+        let visible = h.mode() != HunterMode::InDucts && station.phase == Phase::Play;
+        vis.set_if_neq(shown(visible));
+    }
 }
 
 /// The strip: the maze's number and name, the Node counter (Volt and
@@ -346,14 +470,7 @@ pub(super) fn draw_strip(
         nodes.color = want;
     }
     for (pip, mut sprite) in &mut pips {
-        let lit = if pip.0 < station.slams_left {
-            color(WARM)
-        } else {
-            color(SHADE)
-        };
-        if sprite.color != lit {
-            sprite.color = lit;
-        }
+        set_frame(&mut sprite, usize::from(pip.0 >= station.slams_left));
     }
 }
 
@@ -381,4 +498,27 @@ pub(super) fn draw_wipe(
     sprite.custom_size = Some(Vec2::new(w, (top - bottom).max(0.0)));
     transform.translation.y = (top + bottom) / 2.0;
     visibility.set_if_neq(Visibility::Inherited);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::grid::tests::spec;
+    use super::*;
+
+    #[test]
+    fn a_bulkhead_knows_its_bulkhead_neighbours() {
+        let maze = Maze::parse(&spec(&["#", "#S.P#", "##=#", "##C#"])).unwrap();
+        // (0, 1): the edge west, (0, 0) north and (0, 2) south are walls.
+        assert_eq!(bulkhead_mask(&maze, IVec2::new(0, 1)), 1 | 4 | 8);
+        // (2, 0) on the top edge: floor below it.
+        assert_eq!(bulkhead_mask(&maze, IVec2::new(2, 0)), 1 | 2 | 8);
+        // (1, 2): the start above, the door to the east.
+        assert_eq!(bulkhead_mask(&maze, IVec2::new(1, 2)), 4 | 8);
+    }
+
+    #[test]
+    fn sprite_files_count_facings_north_east_south_west() {
+        let order: Vec<_> = [UP, RIGHT, DOWN, LEFT].map(facing_index).into();
+        assert_eq!(order, vec![0, 1, 2, 3]);
+    }
 }
