@@ -91,8 +91,13 @@ controls in version 1.
 |--------------------|-----------------|-----------------------------------|------------------|
 | Move (WASD/arrows) | move            | left/right steer, up gas, down brake | move / climb  |
 | A (Space, Z)       | fire            | gas                               | jump             |
-| B (`;`, X)         | bomb / special  | Boost (spends a cell)             | fire             |
+| B (`;`, X)         | drop bomblets   | Boost (spends a cell)             | fire             |
+| A+B together       | the Undertow    | —                                 | —                |
 | Start (Enter, Esc) | pause           | pause                             | pause            |
+
+In STATIC TIDE, B drops ground bombs (bomblets, unlimited and
+rate-limited) and pressing A and B together sets off the Undertow, its
+screen-clearing bomb (the user's decision on #231).
 
 UNDERFIELD (Cabinet 3) has no jump and no gun: there A sets a prop and B is
 the Jolt, its short-range tool (#136; for the user's call in #140).
