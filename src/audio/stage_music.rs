@@ -11,9 +11,14 @@
 //! Cabinet 2's driver scrolls as fast as the Kestrel drives: its Stage clock
 //! follows the Kestrel's distance, so The Spire Road switches to `SpireRun`
 //! for the last 20 s of road at the reference speed, toward the Sink.
+//!
+//! Cabinet 2's maze chase has no scroll: while its [`MazeMusic`] exists it
+//! decides Cabinet 2's song instead (`audio/maze.rs`), Stage 2's run-out
+//! keyed by the Nodes left in the last maze.
 
 use bevy::prelude::*;
 
+use super::maze::{MazeMusic, maze_song};
 use super::{RunOutCue, Song, StageMusic};
 use crate::flow::Screen;
 use crate::kit::StageRun;
@@ -72,8 +77,14 @@ fn choose_stage_music(
     session: Res<Session>,
     run: Option<Res<StageRun>>,
     cue: Option<Res<RunOutCue>>,
+    maze: Option<Res<MazeMusic>>,
     mut music: ResMut<StageMusic>,
 ) {
+    if let Some(maze) = maze.filter(|_| session.cabinet == 1) {
+        let song = maze_song(session.stage, maze.run_out);
+        music.set_if_neq(StageMusic(Some(song)));
+        return;
+    }
     let left = match cue {
         Some(cue) if cue.0 => 0.0,
         Some(_) => f32::INFINITY,
@@ -122,6 +133,37 @@ mod tests {
         assert_eq!(stage_song(3, 1, 20.0), Some(Song::Crown));
         assert_eq!(stage_song(3, 1, 19.9), Some(Song::CrownRise));
         assert_eq!(stage_song(4, 0, 60.0), None);
+    }
+
+    fn session(cabinet: usize, stage: usize) -> Session {
+        let mut session = Session::new_run(&crate::tuning::Tuning::default());
+        session.cabinet = cabinet;
+        session.stage = stage;
+        session
+    }
+
+    fn chosen(app: &mut App) -> Option<Song> {
+        app.update();
+        app.world().resource::<StageMusic>().0
+    }
+
+    #[test]
+    fn the_maze_chase_plays_its_own_tracks_while_it_runs_cabinet_two() {
+        let mut app = App::new();
+        app.init_resource::<StageMusic>()
+            .add_systems(Update, choose_stage_music);
+        app.insert_resource(session(1, 0));
+        // HEADLONG, with no maze cue and no scroll yet.
+        assert_eq!(chosen(&mut app), Some(Song::Salt));
+        app.insert_resource(MazeMusic::default());
+        assert_eq!(chosen(&mut app), Some(Song::Pumphall));
+        app.insert_resource(session(1, 1));
+        assert_eq!(chosen(&mut app), Some(Song::Sumps));
+        app.insert_resource(MazeMusic { run_out: true });
+        assert_eq!(chosen(&mut app), Some(Song::SumpsRun));
+        // A cue left behind doesn't touch any other Cabinet.
+        app.insert_resource(session(2, 1));
+        assert_eq!(chosen(&mut app), Some(Song::Roots));
     }
 
     #[test]

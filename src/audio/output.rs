@@ -4,6 +4,11 @@
 //! master gain and a soft limiter (so effects over music never hard-clip),
 //! and hands one mono stream to rodio.
 //!
+//! Music voices can be **ducked**: while the duck is set (the maze's surge
+//! loop sets it), every voice marked `ducks` is turned down to
+//! [`Master::set_duck`]'s level, sliding there over [`DUCK_SLIDE_SECONDS`]
+//! so the change never clicks.
+//!
 //! The device is opened lazily by [`Output::open`], which the plugin calls only
 //! after the player's first input: browsers refuse to start audio before a
 //! user gesture and log an autoplay warning if the game tries.
@@ -22,11 +27,25 @@ use super::synth::SAMPLE_RATE;
 /// Mixed level above which the limiter starts to round peaks off.
 const LIMIT_KNEE: f32 = 0.8;
 
+/// How long the duck takes to slide all the way down or back up, s.
+pub const DUCK_SLIDE_SECONDS: f32 = 0.12;
+
 /// Controls shared with the bus, read once per sample.
-#[derive(Default)]
 pub struct Master {
     gain: AtomicU32,
     paused: AtomicBool,
+    /// The level ducked voices slide toward (1.0 is not ducked).
+    duck: AtomicU32,
+}
+
+impl Default for Master {
+    fn default() -> Self {
+        Self {
+            gain: AtomicU32::new(0.0f32.to_bits()),
+            paused: AtomicBool::new(false),
+            duck: AtomicU32::new(1.0f32.to_bits()),
+        }
+    }
 }
 
 impl Master {
@@ -44,6 +63,16 @@ impl Master {
 
     fn paused(&self) -> bool {
         self.paused.load(Ordering::Relaxed)
+    }
+
+    /// Sets the level ducked voices slide to: 1.0 lifts the duck.
+    pub fn set_duck(&self, level: f32) {
+        self.duck
+            .store(level.clamp(0.0, 1.0).to_bits(), Ordering::Relaxed);
+    }
+
+    fn duck(&self) -> f32 {
+        f32::from_bits(self.duck.load(Ordering::Relaxed))
     }
 }
 
@@ -68,6 +97,8 @@ pub struct Play {
     /// Whether gameplay pause silences it (menu sounds keep playing).
     pub pausable: bool,
     pub gain: f32,
+    /// Whether the duck turns it down (the Stage tracks, not the effects).
+    pub ducks: bool,
 }
 
 /// One buffer playing once or on a loop.
@@ -114,6 +145,18 @@ struct Bus {
     incoming: Receiver<Voice>,
     voices: Vec<Voice>,
     master: Arc<Master>,
+    /// The ducked voices' level now, sliding toward [`Master::duck`].
+    duck: f32,
+}
+
+/// Moves the duck level one sample toward its target.
+fn slide_duck(now: f32, target: f32) -> f32 {
+    let step = 1.0 / (DUCK_SLIDE_SECONDS * SAMPLE_RATE as f32);
+    if now < target {
+        (now + step).min(target)
+    } else {
+        (now - step).max(target)
+    }
 }
 
 impl Iterator for Bus {
@@ -122,10 +165,12 @@ impl Iterator for Bus {
     fn next(&mut self) -> Option<Self::Item> {
         self.voices.extend(self.incoming.try_iter());
         let paused = self.master.paused();
+        self.duck = slide_duck(self.duck, self.master.duck());
+        let duck = self.duck;
         let mut sum = 0.0;
         self.voices.retain_mut(|v| match v.next(paused) {
             Some(s) => {
-                sum += s;
+                sum += if v.play.ducks { s * duck } else { s };
                 true
             }
             None => false,
@@ -190,6 +235,7 @@ impl Output {
                     incoming,
                     voices: Vec::new(),
                     master: self.master.clone(),
+                    duck: 1.0,
                 });
                 info!("Sound device open");
                 Device::Open { _sink: sink, bus }
@@ -226,6 +272,7 @@ mod tests {
         looping: false,
         pausable: true,
         gain: 1.0,
+        ducks: false,
     };
 
     fn voice(samples: &[f32], play: Play) -> (Voice, StopHandle) {
@@ -284,6 +331,7 @@ mod tests {
             incoming,
             voices: Vec::new(),
             master,
+            duck: 1.0,
         };
         tx.send(voice(&[0.2, 0.2], ONCE).0).unwrap();
         tx.send(voice(&[0.4], ONCE).0).unwrap();
@@ -292,6 +340,46 @@ mod tests {
         assert_eq!(bus.voices.len(), 1);
         assert_eq!(bus.next(), Some(0.0));
         assert!(bus.voices.is_empty());
+    }
+
+    #[test]
+    fn the_duck_slides_ducked_voices_down_and_back_and_leaves_the_rest() {
+        let master = Arc::new(Master::default());
+        master.set_gain(1.0);
+        let (tx, incoming) = channel();
+        let mut bus = Bus {
+            incoming,
+            voices: Vec::new(),
+            master: master.clone(),
+            duck: 1.0,
+        };
+        let held = Play {
+            looping: true,
+            ..ONCE
+        };
+        let track = Play {
+            ducks: true,
+            ..held
+        };
+        tx.send(voice(&[0.5], track).0).unwrap();
+        tx.send(voice(&[0.25], held).0).unwrap();
+        assert!((bus.next().unwrap() - 0.75).abs() < 1e-6);
+
+        master.set_duck(0.4);
+        let slide = (DUCK_SLIDE_SECONDS * SAMPLE_RATE as f32) as usize;
+        let first = bus.next().unwrap();
+        assert!(first < 0.75 && first > 0.74, "slides, no jump: {first}");
+        for _ in 0..slide {
+            bus.next();
+        }
+        // Only the track is turned down: 0.5 × 0.4 + 0.25.
+        assert!((bus.next().unwrap() - 0.45).abs() < 1e-6);
+
+        master.set_duck(1.0);
+        for _ in 0..slide {
+            bus.next();
+        }
+        assert!((bus.next().unwrap() - 0.75).abs() < 1e-6);
     }
 
     #[test]
