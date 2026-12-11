@@ -14,6 +14,8 @@ pub struct SideShooterTuning {
     /// Debug: play the enemy gallery instead of Stage 1 (needs `debug_keys`).
     /// `?gallery` on the web URL sets it too.
     pub enemy_gallery: bool,
+    /// Debug: the autopilot flies the Wren (`?autopilot` on the web URL).
+    pub debug_autopilot: bool,
     pub enemy: EnemyRules,
     pub enemies: EnemyTypes,
     pub hero: HeroTuning,
@@ -32,6 +34,7 @@ impl Default for SideShooterTuning {
         Self {
             stage2_bullet_speed_scale: 1.15,
             enemy_gallery: false,
+            debug_autopilot: false,
             enemy: EnemyRules::default(),
             enemies: EnemyTypes::default(),
             hero: HeroTuning::default(),
