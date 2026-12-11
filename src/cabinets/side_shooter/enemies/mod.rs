@@ -34,8 +34,9 @@ use crate::cabinets::{ScoreGained, cabinet_is};
 use crate::display::{HALF_H, HALF_W};
 use crate::flow::Screen;
 use crate::kit::{
-    DespawnOffscreen, EnemyDestroyed, Health, Hero, Hitbox, Immune, KitSet, Layer, ScoreValue,
-    SpawnRequested, StageRestarted, StageRun, StageTimeline, projectile, stage_live,
+    DespawnOffscreen, EnemyDestroyed, Health, Hero, Hitbox, Hurt, Immune, KitSet, Layer,
+    ScoreValue, SpawnRequested, StageRestarted, StageRun, StageTimeline, Wreck, Wrecking,
+    projectile, stage_live,
 };
 use crate::run::Session;
 use crate::sprites::Sprites;
@@ -316,6 +317,18 @@ fn spawn_enemy(
         entity.insert(Immune);
     }
     look::body(&mut entity, kind, flipped, hp.max(1), sprites);
+    // The big ships show they are being worn down and go out big (#230).
+    let wreck_blasts = match kind {
+        Kind::Ferry => Some(t.ferry.wreck_blasts),
+        Kind::Lamplighter => Some(t.lamplighter.wreck_blasts),
+        _ => None,
+    };
+    if let Some(blasts) = wreck_blasts {
+        entity.insert(Wreck { blasts, area: size });
+    }
+    if kind == Kind::Ferry {
+        entity.insert(look::ferry_health_bar(hp.max(1)));
+    }
     Some(entity.id())
 }
 
@@ -451,7 +464,8 @@ fn spawn_arc(
     ));
 }
 
-/// Steps every brain and fires what the fairness rules allow.
+/// Steps every brain and fires what the fairness rules allow. A wreck's
+/// brain is dead: it neither moves nor fires while its blasts run.
 #[allow(clippy::type_complexity)]
 fn think(
     mut commands: Commands,
@@ -460,13 +474,16 @@ fn think(
     session: Res<Session>,
     stage: Res<StageRun>,
     hero: Option<Single<&Transform, (With<Hero>, Without<Enemy>)>>,
-    mut enemies: Query<(
-        Entity,
-        &mut Enemy,
-        &mut EnemyBrain,
-        &mut Transform,
-        Has<Immune>,
-    )>,
+    mut enemies: Query<
+        (
+            Entity,
+            &mut Enemy,
+            &mut EnemyBrain,
+            &mut Transform,
+            Has<Immune>,
+        ),
+        Without<Wrecking>,
+    >,
     bullets: Query<(), With<EnemyBullet>>,
     sprites: Res<Sprites>,
 ) {
@@ -722,6 +739,28 @@ fn track_formations(
     }
 }
 
+/// Debug aid (F4 with `debug_keys`): takes a quarter of full HP off every
+/// Ferry and Lamplighter, so screenshots can show each damage step and the
+/// death without playing for them.
+fn debug_wear_down(
+    keys: Res<ButtonInput<KeyCode>>,
+    tuning: Res<Tuning>,
+    enemies: Query<(Entity, &Enemy, &look::Look)>,
+    mut hurt: MessageWriter<Hurt>,
+) {
+    if !tuning.debug_keys || !keys.just_pressed(KeyCode::F4) {
+        return;
+    }
+    for (entity, enemy, look) in &enemies {
+        if matches!(enemy.kind, Kind::Ferry | Kind::Lamplighter) {
+            hurt.write(Hurt {
+                target: entity,
+                damage: look.full_hp().div_ceil(4),
+            });
+        }
+    }
+}
+
 pub struct EnemiesPlugin;
 
 impl Plugin for EnemiesPlugin {
@@ -734,6 +773,8 @@ impl Plugin for EnemiesPlugin {
                     think,
                     show_cores,
                     look::show_skins,
+                    look::smoke_damaged,
+                    look::show_retreat,
                     aim_barrels,
                     run_arcs,
                     run_chevrons,
@@ -741,6 +782,7 @@ impl Plugin for EnemiesPlugin {
                     .chain()
                     .after(KitSet::Timeline)
                     .before(KitSet::Move),
+                debug_wear_down,
                 (clear_on_restart, track_formations)
                     .chain()
                     .after(KitSet::Resolve)
