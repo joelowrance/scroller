@@ -10,6 +10,7 @@ use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use super::doors::hero_cells;
+use super::hunters::Pack;
 use super::station::Station;
 use super::tuning::{MazeTuning, PowerUpTuning};
 use crate::audio::{PlaySfx, Sfx};
@@ -245,15 +246,25 @@ pub(super) fn sync_shield(
     }
 }
 
-/// The Shield absorbed a hunter's touch: it is spent, with its break.
+/// The Shield absorbed a hunter's touch: it is spent, with its break, and
+/// the hunter that touched the Hero goes home as if earthed, for no score.
 pub(super) fn shield_broke(
+    tuning: Res<Tuning>,
+    station: Res<Station>,
     mut absorbed: MessageReader<ShieldAbsorbed>,
     mut power: ResMut<PowerUps>,
+    mut pack: ResMut<Pack>,
     mut sfx: MessageWriter<PlaySfx>,
 ) {
-    if absorbed.read().count() > 0 {
-        power.shield = false;
-        sfx.write(PlaySfx(Sfx::ShieldBreak));
+    if absorbed.read().count() == 0 {
+        return;
+    }
+    power.shield = false;
+    sfx.write(PlaySfx(Sfx::ShieldBreak));
+    if pack.maze_index == station.index
+        && let Some(i) = pack.touching(station.runner.position(), &tuning.maze)
+    {
+        pack.earth(i, &tuning.maze);
     }
 }
 

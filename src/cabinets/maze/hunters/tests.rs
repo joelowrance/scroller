@@ -433,3 +433,146 @@ fn a_reset_sends_every_hunter_home_and_restarts_the_clocks() {
     assert_eq!(pack.clock, 0.0);
     assert_eq!(pack.hunters[0].facing(), UP);
 }
+
+// The surge (slice C): grounding, fleeing, earthing and re-forming.
+
+/// Hob out on the ring, walking: released at once and run until clear of
+/// the doorway.
+fn hob_out_on_the_ring(hero: IVec2) -> (Maze, Pack) {
+    let mut maze = Maze::parse(&with_hunters(&RING, &[("hob", 0.0)])).unwrap();
+    let mut pack = Pack::new(&maze, 0);
+    run(&mut pack, &mut maze, hero, 1.0);
+    assert_eq!(pack.hunters[0].mode(), HunterMode::Out);
+    (maze, pack)
+}
+
+/// Path length walked over `seconds`.
+fn walked(pack: &mut Pack, maze: &mut Maze, hero: IVec2, seconds: f32) -> f32 {
+    let seen = hero_at(hero);
+    let mut at = pack.hunters[0].position();
+    let mut path = 0.0;
+    let mut s = 0.0;
+    while s < seconds {
+        pack.step(maze, &seen, DT, &t());
+        let now = pack.hunters[0].position();
+        path += (now - at).length();
+        at = now;
+        s += DT;
+    }
+    path
+}
+
+#[test]
+fn a_surge_grounds_the_hunters_out_in_the_maze_and_turns_them_round() {
+    let hero = IVec2::new(1, 7);
+    let (mut maze, mut pack) = hob_out_on_the_ring(hero);
+    let heading = pack.hunters[0].heading;
+    pack.ground();
+    let h = &pack.hunters[0];
+    assert_eq!(h.mode(), HunterMode::Grounded);
+    assert_eq!(h.heading, -heading, "it turned round at once");
+    let path = walked(&mut pack, &mut maze, hero, 1.0);
+    assert!((path - 30.0).abs() < 1.0, "30 px/s grounded, walked {path}");
+    pack.unground();
+    assert_eq!(pack.hunters[0].mode(), HunterMode::Out);
+}
+
+#[test]
+fn a_hunter_in_the_coil_or_the_ducts_is_not_grounded() {
+    let mut maze = skulk_maze();
+    let mut pack = Pack::new(&maze, 0);
+    pack.ground();
+    assert_eq!(pack.hunters[0].mode(), HunterMode::InDucts);
+    let ring = Maze::parse(&with_hunters(&RING, &[("hob", 3.0)])).unwrap();
+    let mut coil = Pack::new(&ring, 0);
+    coil.ground();
+    assert_eq!(coil.hunters[0].mode(), HunterMode::InCoil);
+    run(&mut pack, &mut maze, IVec2::new(3, 3), 0.1);
+}
+
+#[test]
+fn a_grounded_hunter_flees_down_the_longer_way() {
+    // A corridor: with the Hero to its left, the way away is right.
+    let maze = Maze::parse(&spec(&["#", "#S........P#", "#=#", "#C#"])).unwrap();
+    let from = IVec2::new(5, 1);
+    assert_eq!(flee(&maze, from, IVec2::new(2, 1), None), Some(RIGHT));
+    assert_eq!(flee(&maze, from, IVec2::new(9, 1), None), Some(LEFT));
+    // Never straight back unless it must: a dead end sends it back.
+    assert_eq!(flee(&maze, from, IVec2::new(2, 1), Some(RIGHT)), Some(LEFT));
+    // At the far end, having run right, the only way is back.
+    let end = IVec2::new(10, 1);
+    assert_eq!(flee(&maze, end, IVec2::new(2, 1), Some(LEFT)), Some(LEFT));
+}
+
+#[test]
+fn a_grounded_warden_stops_its_charge_and_walks() {
+    let mut maze = warden_maze();
+    let mut pack = Pack::new(&maze, 0);
+    pack.hunters[0].doing = Doing::Charge { way: DOWN };
+    pack.ground();
+    assert_eq!(pack.hunters[0].doing, Doing::Walk);
+    assert_eq!(pack.hunters[0].mode(), HunterMode::Grounded);
+    pack.clock = 5.0;
+    // In line and in sight, but grounded: no flare.
+    let cues = run(&mut pack, &mut maze, IVec2::new(7, 4), 1.0);
+    assert!(!cues.iter().any(|c| matches!(c, Cue::Flare(_))));
+}
+
+#[test]
+fn an_earthed_hunter_runs_home_as_a_spark_and_re_forms_un_grounded() {
+    let hero = IVec2::new(1, 7);
+    let (mut maze, mut pack) = hob_out_on_the_ring(hero);
+    pack.ground();
+    pack.earth(0, &t());
+    assert_eq!(pack.hunters[0].mode(), HunterMode::Earthed);
+    assert!(
+        pack.touching_in(HunterMode::Out, cell_center(hero), &t())
+            .is_none()
+    );
+    // Home through the door to the Coil, fast (it is only a few tiles).
+    let mut s = 0.0;
+    while !matches!(pack.hunters[0].doing, Doing::Reform { .. }) && s < 2.0 {
+        run(&mut pack, &mut maze, hero, DT);
+        s += DT;
+    }
+    assert!(s < 0.5, "a spark runs home at 150 px/s, took {s:.2} s");
+    assert_eq!(maze.tile(pack.hunters[0].cell), Tile::Coil);
+    let cues = run(&mut pack, &mut maze, hero, 2.05);
+    assert_eq!(cues, vec![Cue::Door(0)], "formed again in 2 s, at the door");
+    run(&mut pack, &mut maze, hero, 0.6);
+    let h = &pack.hunters[0];
+    assert_eq!(h.mode(), HunterMode::Out, "out and un-grounded");
+    assert!(!h.grounded);
+}
+
+#[test]
+fn an_earthed_skulk_drops_back_into_the_ducts() {
+    let mut maze = skulk_maze();
+    let mut pack = Pack::new(&maze, 0);
+    let hero = IVec2::new(3, 3);
+    run(&mut pack, &mut maze, hero, 3.2);
+    assert!(matches!(pack.hunters[0].doing, Doing::Hunt { .. }));
+    pack.ground();
+    pack.earth(0, &t());
+    assert_eq!(pack.hunters[0].mode(), HunterMode::InDucts);
+    assert!(!pack.hunters[0].grounded);
+}
+
+#[test]
+fn a_grounded_latch_shuts_no_doors() {
+    let mut maze = Maze::parse(&with_hunters(
+        &["#", "#=#", "#C#", "#.#", "#.D...S..P#"],
+        &[("latch", 0.0)],
+    ))
+    .unwrap();
+    let mut pack = Pack::new(&maze, 0);
+    pack.hunters[0].doing = Doing::Walk;
+    pack.hunters[0].cell = IVec2::new(1, 4);
+    pack.hunters[0].grounded = true;
+    // The Hero to its left would make it flee right, through the door.
+    let cues = run(&mut pack, &mut maze, IVec2::new(0, 4), 0.0);
+    assert!(cues.is_empty());
+    let cues = run(&mut pack, &mut maze, IVec2::new(1, 3), 1.0);
+    assert!(!cues.iter().any(|c| matches!(c, Cue::Clank(_))), "{cues:?}");
+    assert!(pack.hunters[0].cell.x >= 3, "it fled through the door");
+}

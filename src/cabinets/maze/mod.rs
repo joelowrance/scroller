@@ -24,11 +24,6 @@
 //! a hunter's touch will be a [`HeroStruck`](crate::kit::HeroStruck). The
 //! kit's timeline is the Stage's Nodes (see `station.rs`).
 
-// Slice A lays down what slices B (hunters), C (the station and the surge)
-// and D (Stages and the autopilot) build on; parts of it are unused until
-// they land.
-#![allow(dead_code)]
-
 use bevy::prelude::*;
 
 use super::cabinet_is;
@@ -208,6 +203,7 @@ impl Plugin for MazePlugin {
                     station::tick_respawn,
                     station::run_hero,
                     play::run_hunters,
+                    play::earth_hunters,
                     play::hit_the_hero,
                     station::run_clear,
                     play::follow_maze,
@@ -239,7 +235,7 @@ impl Plugin for MazePlugin {
                 )
                     .chain()
                     .after(station::run_hero)
-                    .before(station::run_clear),
+                    .before(play::run_hunters),
                 (surge::end_on_restart, power::shield_broke)
                     .after(KitSet::Resolve)
                     .before(KitSet::Effects),
@@ -248,6 +244,7 @@ impl Plugin for MazePlugin {
                 .run_if(cabinet_is(CABINET))
                 .run_if(resource_exists::<Station>)
                 .run_if(resource_exists::<PowerUps>)
+                .run_if(resource_exists::<Pack>)
                 .run_if(stage_live),
         )
         .add_systems(
@@ -268,6 +265,7 @@ impl Plugin for MazePlugin {
                 view::sync_maze,
                 view::draw_hero,
                 view::draw_hunters,
+                view::light_bulkheads,
                 view::draw_strip,
                 view::draw_wipe,
             )

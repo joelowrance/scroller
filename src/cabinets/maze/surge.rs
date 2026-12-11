@@ -3,11 +3,11 @@
 //! it and starts a surge; a second one during a surge restarts its clock
 //! and the earthing count carries on. A lost life or the maze's clear ends
 //! it. The [`Surge`] resource is declared with the hunters, which it
-//! grounds.
+//! grounds ([`Pack::ground`]); `play::earth_hunters` earths them.
 
 use bevy::prelude::*;
 
-use super::hunters::Surge;
+use super::hunters::{Pack, Surge};
 use super::power::PowerUps;
 use super::station::{Phase, Station};
 use crate::audio::maze::SurgeCue;
@@ -70,6 +70,7 @@ pub(super) fn throw_breakers(
     power: Res<PowerUps>,
     mut station: ResMut<Station>,
     mut surge: ResMut<Surge>,
+    mut pack: ResMut<Pack>,
     mut score: MessageWriter<ScoreGained>,
     mut sfx: MessageWriter<PlaySfx>,
 ) {
@@ -90,26 +91,34 @@ pub(super) fn throw_breakers(
         };
         maze.breakers.remove(i);
         surge.throw(seconds);
+        if pack.maze_index == *index {
+            pack.ground();
+        }
         score.write(ScoreGained(tuning.maze.score.breaker));
         sfx.write(PlaySfx(Sfx::BreakerThrow));
     }
 }
 
-/// Runs the surge's clock while the maze runs, ends it as the maze clears,
-/// and keeps the surge loop's cue in step.
+/// Runs the surge's clock while the maze runs (the hunters hunt again when
+/// it runs out), ends it as the maze clears, and keeps the surge loop's
+/// cue in step.
 pub(super) fn run_surge(
     time: Res<Time>,
     tuning: Res<Tuning>,
     station: Res<Station>,
     mut surge: ResMut<Surge>,
+    mut pack: ResMut<Pack>,
     mut cue: ResMut<SurgeCue>,
 ) {
     if station.phase != Phase::Play {
         if surge.is_on() {
             surge.end();
         }
-    } else if station.is_running() {
-        surge.tick(time.delta_secs());
+    } else if station.is_running()
+        && surge.tick(time.delta_secs())
+        && pack.maze_index == station.index
+    {
+        pack.unground();
     }
     cue.set_if_neq(SurgeCue::of(surge.left, tuning.maze.surge.warn_seconds));
 }

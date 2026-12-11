@@ -1,12 +1,9 @@
 //! Drawing the station's parts over the maze (`docs/cabinets/2-maze.md`,
-//! "Screen", "Lockdown" and "Power-ups"): the capsule on its `P` tile,
-//! blinking before it goes; the lockdown lamps, blinking Ember before a
-//! swap; and the strip's surge bar, an Ember bar emptying over the surge.
-//!
-//! They sit on their own root for each maze, so the maze's drawing
-//! (`view.rs`) stays as it is. The surge-lit bulkheads and a shutter's
-//! blink before it opens are drawn with slice F1's sprite frames once the
-//! maze is drawn with them.
+//! "Screen" and "Power-ups"): the capsule on its `P` tile, blinking before
+//! it goes, and the strip's surge bar, an Ember bar emptying over the
+//! surge. They sit on their own root for each maze. The shutters' lamps,
+//! the surge-lit bulkheads and the grounded hunters are drawn in `view.rs`
+//! with slice F1's sprite frames.
 
 use bevy::prelude::*;
 
@@ -19,7 +16,7 @@ use super::surge::surge_seconds;
 use crate::flow::Screen;
 use crate::kit::capsule_visual;
 use crate::sprites::Sprites;
-use crate::sprites::palette::{PALETTES, SHADE, WARM};
+use crate::sprites::palette::{PALETTES, WARM};
 use crate::tuning::Tuning;
 
 /// Over the maze and its hunters, under the wipe's curtain.
@@ -31,8 +28,6 @@ const STRIP_Y: f32 = -114.0;
 const BAR_LEFT: f32 = 40.0;
 const BAR_WIDTH: f32 = 84.0;
 const BAR_HEIGHT: f32 = 3.0;
-/// The lamps blink this many times a second during a warning.
-const LAMP_BLINKS: f32 = 4.0;
 
 fn color(role: u8) -> Color {
     PALETTES[CABINET].color(role)
@@ -44,10 +39,6 @@ pub struct StationRoot(pub usize);
 
 #[derive(Component)]
 pub struct CapsuleView;
-
-/// A lockdown shutter's lamp.
-#[derive(Component)]
-pub struct LampView;
 
 #[derive(Component)]
 pub struct SurgeBar;
@@ -88,15 +79,6 @@ pub(super) fn rebuild_overlay(
         Visibility::Hidden,
         ChildOf(root),
     ));
-    for s in maze.shutters.iter().filter(|s| s.lockdown.is_some()) {
-        let at = cell_center(s.at) + Vec2::new(4.0, 4.0);
-        commands.spawn((
-            LampView,
-            Sprite::from_color(color(SHADE), Vec2::splat(2.0)),
-            Transform::from_xyz(at.x, at.y, 0.1),
-            ChildOf(root),
-        ));
-    }
     commands.spawn((
         SurgeBar,
         Sprite::from_color(color(WARM), Vec2::new(BAR_WIDTH, BAR_HEIGHT)),
@@ -114,19 +96,17 @@ fn shown(on: bool) -> Visibility {
     }
 }
 
-/// The capsule while it is out, the lamps' warning, and the surge bar.
+/// The capsule while it is out, and the surge bar.
 #[allow(clippy::type_complexity)]
 pub(super) fn draw_overlay(
-    time: Res<Time>,
     tuning: Res<Tuning>,
     station: Res<Station>,
     surge: Res<Surge>,
     power: Res<PowerUps>,
     mut capsule: Query<&mut Visibility, (With<CapsuleView>, Without<SurgeBar>)>,
-    mut lamps: Query<&mut Sprite, (With<LampView>, Without<SurgeBar>)>,
     mut bar: Query<
         (&mut Sprite, &mut Transform, &mut Visibility),
-        (With<SurgeBar>, Without<LampView>, Without<CapsuleView>),
+        (With<SurgeBar>, Without<CapsuleView>),
     >,
 ) {
     let t = &tuning.maze;
@@ -136,17 +116,6 @@ pub(super) fn draw_overlay(
         vis.set_if_neq(shown(
             playing && out && station.capsule.shown(t.capsule.blink_seconds),
         ));
-    }
-    let blink = ((time.elapsed_secs() * LAMP_BLINKS * 2.0) as u32).is_multiple_of(2);
-    let lit = if station.lockdown.warning(t.lockdown.warn_seconds) && blink {
-        color(WARM)
-    } else {
-        color(SHADE)
-    };
-    for mut sprite in &mut lamps {
-        if sprite.color != lit {
-            sprite.color = lit;
-        }
     }
     let full = surge_seconds(&station, *power, &tuning);
     let width = BAR_WIDTH * surge.bar(full);

@@ -50,6 +50,10 @@ pub enum Doing {
     Hunt { left: f32 },
     /// Skulk heading for the nearest grille to drop back in.
     Dive,
+    /// Earthed: a spark running home to the Coil.
+    Spark,
+    /// Earthed and home: forming again in the Coil.
+    Reform { left: f32 },
 }
 
 /// One of the Static's hunters.
@@ -71,6 +75,8 @@ pub struct Hunter {
     /// The way it last moved; it never turns straight back.
     pub heading: IVec2,
     pub doing: Doing,
+    /// Grounded by a surge: slow, fleeing, earthed by a touch.
+    pub grounded: bool,
 }
 
 impl Hunter {
@@ -97,6 +103,7 @@ impl Hunter {
             progress: 0.0,
             heading: IVec2::ZERO,
             doing,
+            grounded: false,
         }
     }
 
@@ -119,6 +126,8 @@ impl Hunter {
         match self.doing {
             Doing::Wait | Doing::Door { .. } => HunterMode::InCoil,
             Doing::Under { .. } | Doing::Rattle { .. } => HunterMode::InDucts,
+            Doing::Spark | Doing::Reform { .. } => HunterMode::Earthed,
+            _ if self.grounded => HunterMode::Grounded,
             _ => HunterMode::Out,
         }
     }
@@ -129,6 +138,16 @@ impl Hunter {
             Some(to) => from.lerp(cell_center(to), self.progress),
             None => from,
         }
+    }
+
+    /// Turns round where it is, mid-step or at a centre.
+    fn turn_round(&mut self) {
+        if let Some(to) = self.target {
+            self.target = Some(self.cell);
+            self.cell = to;
+            self.progress = 1.0 - self.progress;
+        }
+        self.heading = -self.heading;
     }
 
     /// The way it faces: the way it moves, or up while it hasn't.
@@ -253,11 +272,62 @@ impl Pack {
     /// The first hunter out in the maze whose hitbox overlaps the Hero's at
     /// `hero`.
     pub fn touching(&self, hero: Vec2, t: &MazeTuning) -> Option<usize> {
+        self.touching_in(HunterMode::Out, hero, t)
+    }
+
+    /// The first hunter in `mode` whose hitbox overlaps the Hero's.
+    pub fn touching_in(&self, mode: HunterMode, hero: Vec2, t: &MazeTuning) -> Option<usize> {
         let reach = (Vec2::from(t.hunters.hitbox) + Vec2::from(t.hero.hitbox)) / 2.0;
         self.hunters.iter().position(|h| {
             let d = (h.position() - hero).abs();
-            h.mode() == HunterMode::Out && d.x < reach.x && d.y < reach.y
+            h.mode() == mode && d.x < reach.x && d.y < reach.y
         })
+    }
+
+    /// A surge starts (or starts again): every hunter out in the maze is
+    /// grounded and turns round. Warden stops flaring, charging or reeling
+    /// and walks.
+    pub fn ground(&mut self) {
+        for h in &mut self.hunters {
+            if !matches!(h.mode(), HunterMode::Out | HunterMode::Grounded) {
+                continue;
+            }
+            if matches!(
+                h.doing,
+                Doing::Flare { .. } | Doing::Charge { .. } | Doing::Daze { .. }
+            ) {
+                h.doing = Doing::Walk;
+            }
+            h.grounded = true;
+            h.turn_round();
+        }
+    }
+
+    /// The surge ends: the grounded hunters turn round and hunt again.
+    pub fn unground(&mut self) {
+        for h in &mut self.hunters {
+            if std::mem::take(&mut h.grounded) {
+                h.turn_round();
+            }
+        }
+    }
+
+    /// Hunter `i` is earthed (by the Hero's touch in a surge, or the
+    /// Shield): a spark that runs home to re-form, or for Skulk, straight
+    /// back into the ducts.
+    pub fn earth(&mut self, i: usize, t: &MazeTuning) {
+        let h = &mut self.hunters[i];
+        h.grounded = false;
+        if h.kind == HunterKind::Skulk {
+            h.target = None;
+            h.progress = 0.0;
+            h.heading = IVec2::ZERO;
+            h.doing = Doing::Under {
+                left: t.skulk.surface_seconds,
+            };
+        } else {
+            h.doing = Doing::Spark;
+        }
     }
 
     /// One frame of the hunters, once the Hero has moved. Doors they shut
@@ -278,7 +348,7 @@ impl Pack {
     /// shuts turns round as it moves; one moving off it carries on.)
     fn push_back_from_shut_door(&mut self, i: usize, maze: &Maze) {
         let h = &mut self.hunters[i];
-        if h.mode() != HunterMode::Out
+        if !matches!(h.mode(), HunterMode::Out | HunterMode::Grounded)
             || h.target.is_some()
             || !maze.shutter(h.cell).is_some_and(|s| s.shut)
         {
@@ -375,7 +445,22 @@ impl Pack {
                 };
                 self.walk(i, maze, hero, dt, t, cues);
             }
-            Doing::Walk | Doing::Charge { .. } | Doing::Dive => {
+            Doing::Reform { left } => {
+                if left - dt > 0.0 {
+                    h.doing = Doing::Reform { left: left - dt };
+                } else {
+                    // Formed again: out through the doorway, un-grounded.
+                    h.cell = maze.coil_door;
+                    h.target = None;
+                    h.progress = 0.0;
+                    h.heading = IVec2::ZERO;
+                    h.doing = Doing::Door {
+                        left: t.hunters.door_seconds,
+                    };
+                    cues.push(Cue::Door(i));
+                }
+            }
+            Doing::Walk | Doing::Charge { .. } | Doing::Dive | Doing::Spark => {
                 self.walk(i, maze, hero, dt, t, cues);
             }
         }
@@ -395,7 +480,14 @@ impl Pack {
         let h = &self.hunters[i];
         let speed = match h.doing {
             Doing::Charge { .. } => t.warden.charge_speed,
+            Doing::Spark => t.surge.spark_speed,
+            _ if h.grounded => t.surge.grounded_speed,
             _ => walk_speed(t, h.kind, maze),
+        };
+        let who = if h.doing == Doing::Spark {
+            Mover::Spark
+        } else {
+            Mover::Hunter
         };
         let mut travel = speed * dt / TILE;
         // A few centres a frame at most, even at a crawl of a frame rate.
@@ -411,7 +503,7 @@ impl Pack {
                     h.target = Some(h.cell + step);
                 }
                 // A door shut in its face: back to the centre it left.
-                Some(to) if !maze.can_step(h.cell, to - h.cell, Mover::Hunter) => {
+                Some(to) if !maze.can_step(h.cell, to - h.cell, who) => {
                     h.target = Some(h.cell);
                     h.cell = to;
                     h.progress = 1.0 - h.progress;
@@ -445,8 +537,16 @@ impl Pack {
         cues: &mut Vec<Cue>,
     ) {
         let h = &mut self.hunters[i];
+        if h.doing == Doing::Spark && maze.tile(h.cell) == Tile::Coil {
+            h.heading = IVec2::ZERO;
+            h.doing = Doing::Reform {
+                left: t.surge.reform_seconds,
+            };
+            return;
+        }
         match (h.kind, h.doing) {
-            (HunterKind::Latch, Doing::Walk) => {
+            // A grounded Latch is fleeing, not pulling doors.
+            (HunterKind::Latch, Doing::Walk) if !h.grounded => {
                 if maze.shut_door(from, t.latch.shut_seconds, &hero.cells) {
                     cues.push(Cue::Clank(from));
                 }
@@ -456,6 +556,7 @@ impl Pack {
                     left: t.skulk.surface_seconds,
                 };
                 h.heading = IVec2::ZERO;
+                h.grounded = false;
             }
             _ => {}
         }
@@ -482,6 +583,15 @@ impl Pack {
                 .or_else(|| STEPS.into_iter().find(|&s| Some(s) != back && open(s)))
                 .or_else(|| back.filter(|&b| open(b)))
         };
+        if h.doing == Doing::Spark {
+            // Home by the shortest way into the Coil.
+            return maze
+                .nearest(h.cell, Mover::Spark, |c| maze.tile(c) == Tile::Coil)
+                .map(|(_, s, _)| s);
+        }
+        if h.grounded {
+            return flee(maze, h.cell, hero.cell, back);
+        }
         match (h.kind, h.doing) {
             (HunterKind::Warden, Doing::Charge { way }) => {
                 if open(way) {
@@ -533,6 +643,33 @@ impl Pack {
             _ => toward(hero.cell),
         }
     }
+}
+
+/// A grounded hunter's step: the open way (never straight back unless it
+/// must) that leaves it furthest from the Hero by path, ties broken up,
+/// left, down, right.
+pub fn flee(maze: &Maze, from: IVec2, hero: IVec2, back: Option<IVec2>) -> Option<IVec2> {
+    let dist = maze.distances_to(hero, Mover::Hunter);
+    let far = |s: IVec2| {
+        let to = from + s;
+        if in_bounds(to) {
+            dist[(to.y * super::grid::COLS + to.x) as usize].unwrap_or(u32::MAX)
+        } else {
+            0
+        }
+    };
+    let mut best: Option<(u32, IVec2)> = None;
+    for s in STEPS {
+        if Some(s) == back || !maze.can_step(from, s, Mover::Hunter) {
+            continue;
+        }
+        let d = far(s);
+        if best.is_none_or(|(bd, _)| d > bd) {
+            best = Some((d, s));
+        }
+    }
+    best.map(|(_, s)| s)
+        .or_else(|| back.filter(|&b| maze.can_step(from, b, Mover::Hunter)))
 }
 
 /// The grille Skulk comes up at: the one nearest the Hero by path that is

@@ -144,16 +144,24 @@ pub fn hero_cells(station: &Station) -> (Vec<IVec2>, IVec2) {
 }
 
 /// A or B (or both at once) Slams the door just behind the Hero, for a
-/// pip; with no door in reach it clicks and costs nothing.
+/// pip; with no door in reach, or before the first move, it clicks and
+/// costs nothing.
 pub(super) fn slam(
     tuning: Res<Tuning>,
     controls: Res<Controls>,
     mut station: ResMut<Station>,
     mut sfx: MessageWriter<PlaySfx>,
 ) {
-    if !station.is_running()
-        || !(controls.just_pressed(Button::A) || controls.just_pressed(Button::B))
-    {
+    if !(controls.just_pressed(Button::A) || controls.just_pressed(Button::B)) {
+        return;
+    }
+    // Before the first move (or while the Hero waits to respawn, or the
+    // maze clears) there is nothing behind it: a press still clicks, so a
+    // player who tries A first hears it register.
+    if !station.is_running() {
+        if station.phase == super::station::Phase::Play && station.respawn.is_none() {
+            sfx.write(PlaySfx(Sfx::SlamDud));
+        }
         return;
     }
     let t = &tuning.maze.slam;
