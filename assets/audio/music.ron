@@ -1690,4 +1690,422 @@
         },
         order: ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"],
     ),
+
+    // ---------------------------------------------------------------- Cabinet 2: the maze chase
+    // "Pumphall": original. Stage 1 of GROUND FAULT, the upper decks. A major,
+    // 132 BPM: a brisk square lead over a pumping sixteenth bassline, an
+    // arpeggio running underneath. About 47 s a loop.
+    Pumphall: (
+        bpm: 132,
+        rows_per_beat: 4,
+        channels: [
+            // Lead: brisk square
+            (instrument: (wave: Square(duty: 0.25), volume: 0.19,
+                          env: (attack: 0.004, decay: 0.08, sustain: 0.55, release: 0.04),
+                          vibrato: (depth: 0.12, rate: 6.0))),
+            // Arpeggio
+            (instrument: (wave: Square(duty: 0.125), volume: 0.06,
+                          env: (decay: 0.05, sustain: 0.2, release: 0.02))),
+            // Bass: pumping root, octave and fifth
+            (instrument: (wave: Triangle, volume: 0.36,
+                          env: (decay: 0.05, sustain: 0.4, release: 0.01))),
+            // Drums
+            (kit: {
+                "k": (freq: 150, gate: 0.08, instrument: (wave: Triangle, volume: 0.34, slide: -24,
+                      env: (decay: 0.08, sustain: 0.0, release: 0.01))),
+                "s": (freq: 4500, gate: 0.09, instrument: (wave: Noise, volume: 0.21,
+                      env: (decay: 0.09, sustain: 0.0, release: 0.02))),
+                "h": (freq: 15000, gate: 0.02, instrument: (wave: Noise, volume: 0.09,
+                      env: (decay: 0.02, sustain: 0.0, release: 0.01))),
+            }),
+        ],
+        patterns: {
+            "intro": [ // A
+                ". . . . . . . . . . . . . . . .",
+                ". . . . . . . . . . . . . . . .",
+                "A1 A1 A2 A1 E2 A1 A2 A1 A1 A1 A2 A1 E2 A1 A2 A1",
+                "k . h . s . h . k . h . s . h .",
+            ],
+            "intro2": [ // A
+                ". . . . . . . . . . . . . . . .",
+                "A4 C#5 E5 A5 A4 C#5 E5 A5 A4 C#5 E5 A5 A4 C#5 E5 A5",
+                "A1 A1 A2 A1 E2 A1 A2 A1 A1 A1 A2 A1 E2 A1 A2 A1",
+                "k . h . s . h k k . s . s s s s",
+            ],
+            "a1": [ // A
+                "E5 - A5 - C#6 - B5 A5 - - E5 - A5 - B5 -",
+                "A4 C#5 E5 A5 A4 C#5 E5 A5 A4 C#5 E5 A5 A4 C#5 E5 A5",
+                "A1 A1 A2 A1 E2 A1 A2 A1 A1 A1 A2 A1 E2 A1 A2 A1",
+                "k . h . s . h k k . h . s . h h",
+            ],
+            "a2": [ // F#m
+                "C#6 - - B5 A5 - F#5 - A5 - B5 - C#6 - E6 -",
+                "F#4 A4 C#5 F#5 F#4 A4 C#5 F#5 F#4 A4 C#5 F#5 F#4 A4 C#5 F#5",
+                "F#1 F#1 F#2 F#1 C#2 F#1 F#2 F#1 F#1 F#1 F#2 F#1 C#2 F#1 F#2 F#1",
+                "k . h . s . h k k . h . s . h h",
+            ],
+            "a3": [ // D
+                "D6 - - C#6 B5 - A5 - F#5 - A5 - D6 - F#6 -",
+                "D4 F#4 A4 D5 D4 F#4 A4 D5 D4 F#4 A4 D5 D4 F#4 A4 D5",
+                "D2 D2 D3 D2 A2 D2 D3 D2 D2 D2 D3 D2 A2 D2 D3 D2",
+                "k . h . s . h k k . h . s . h h",
+            ],
+            "a4": [ // E
+                "E6 - - - D6 - C#6 - B5 - - - G#5 - B5 -",
+                "E4 G#4 B4 E5 E4 G#4 B4 E5 E4 G#4 B4 E5 E4 G#4 B4 E5",
+                "E2 E2 E3 E2 B2 E2 E3 E2 E2 E2 E3 E2 B2 E2 E3 E2",
+                "k . h . s . h k k . s . s s s s",
+            ],
+            "a5": [ // A
+                "E5 - A5 - C#6 - E6 - D6 C#6 B5 - A5 - - -",
+                "A4 C#5 E5 A5 A4 C#5 E5 A5 A4 C#5 E5 A5 A4 C#5 E5 A5",
+                "A1 A1 A2 A1 E2 A1 A2 A1 A1 A1 A2 A1 E2 A1 A2 A1",
+                "k . h . s . h k k . h . s . h h",
+            ],
+            "a6": [ // F#m
+                "F#6 - E6 - C#6 - A5 - B5 - C#6 - A5 - F#5 -",
+                "F#4 A4 C#5 F#5 F#4 A4 C#5 F#5 F#4 A4 C#5 F#5 F#4 A4 C#5 F#5",
+                "F#1 F#1 F#2 F#1 C#2 F#1 F#2 F#1 F#1 F#1 F#2 F#1 C#2 F#1 F#2 F#1",
+                "k . h . s . h k k . h . s . h h",
+            ],
+            "a7": [ // D
+                "A5 - D6 - F#6 - E6 - D6 - C#6 - B5 - A5 -",
+                "D4 F#4 A4 D5 D4 F#4 A4 D5 D4 F#4 A4 D5 D4 F#4 A4 D5",
+                "D2 D2 D3 D2 A2 D2 D3 D2 D2 D2 D3 D2 A2 D2 D3 D2",
+                "k . h . s . h k k . h . s . h h",
+            ],
+            "a8": [ // E
+                "B5 - - - G#5 - E5 - G#5 - B5 - E6 - - -",
+                "E4 G#4 B4 E5 E4 G#4 B4 E5 E4 G#4 B4 E5 E4 G#4 B4 E5",
+                "E2 E2 E3 E2 B2 E2 E3 E2 E2 E2 E3 E2 B2 E2 E3 E2",
+                "k . h . s . h k k . s . s s s s",
+            ],
+            "b1": [ // D
+                "F#5 - A5 - - - F#5 - E5 - F#5 - A5 - - -",
+                "D4 F#4 A4 D5 D4 F#4 A4 D5 D4 F#4 A4 D5 D4 F#4 A4 D5",
+                "D2 D2 D3 D2 A2 D2 D3 D2 D2 D2 D3 D2 A2 D2 D3 D2",
+                "k . h . s . h k k . h . s . h h",
+            ],
+            "b2": [ // E
+                "G#5 - B5 - - - G#5 - F#5 - G#5 - B5 - - -",
+                "E4 G#4 B4 E5 E4 G#4 B4 E5 E4 G#4 B4 E5 E4 G#4 B4 E5",
+                "E2 E2 E3 E2 B2 E2 E3 E2 E2 E2 E3 E2 B2 E2 E3 E2",
+                "k . h . s . h k k . h . s . h h",
+            ],
+            "b3": [ // C#m
+                "C#6 - B5 - G#5 - E5 - G#5 - B5 - C#6 - E6 -",
+                "C#4 E4 G#4 C#5 C#4 E4 G#4 C#5 C#4 E4 G#4 C#5 C#4 E4 G#4 C#5",
+                "C#2 C#2 C#3 C#2 G#2 C#2 C#3 C#2 C#2 C#2 C#3 C#2 G#2 C#2 C#3 C#2",
+                "k . h . s . h k k . h . s . h h",
+            ],
+            "b4": [ // F#m
+                "F#6 - - - E6 - - - C#6 - - - B5 - G#5 -",
+                "F#4 A4 C#5 F#5 F#4 A4 C#5 F#5 F#4 A4 C#5 F#5 F#4 A4 C#5 F#5",
+                "F#1 F#1 F#2 F#1 C#2 F#1 F#2 F#1 F#1 F#1 F#2 F#1 C#2 F#1 F#2 F#1",
+                "k . h . s . h k k . s . s s s s",
+            ],
+            "b5": [ // D
+                "A5 - B5 - A5 - F#5 - A5 - D6 - - - A5 -",
+                "D4 F#4 A4 D5 D4 F#4 A4 D5 D4 F#4 A4 D5 D4 F#4 A4 D5",
+                "D2 D2 D3 D2 A2 D2 D3 D2 D2 D2 D3 D2 A2 D2 D3 D2",
+                "k . h . s . h k k . h . s . h h",
+            ],
+            "b6": [ // E
+                "B5 - C#6 - B5 - G#5 - B5 - E6 - - - B5 -",
+                "E4 G#4 B4 E5 E4 G#4 B4 E5 E4 G#4 B4 E5 E4 G#4 B4 E5",
+                "E2 E2 E3 E2 B2 E2 E3 E2 E2 E2 E3 E2 B2 E2 E3 E2",
+                "k . h . s . h k k . h . s . h h",
+            ],
+            "b7": [ // A
+                "C#6 - E6 - A6 - - - G#6 - E6 - C#6 - - -",
+                "A4 C#5 E5 A5 A4 C#5 E5 A5 A4 C#5 E5 A5 A4 C#5 E5 A5",
+                "A1 A1 A2 A1 E2 A1 A2 A1 A1 A1 A2 A1 E2 A1 A2 A1",
+                "k . h . s . h k k . h . s . h h",
+            ],
+            "b8": [ // E
+                "B5 - - - - - - - E5 - G#5 - B5 - D6 -",
+                "E4 G#4 B4 E5 E4 G#4 B4 E5 E4 G#4 B4 E5 E4 G#4 B4 E5",
+                "E2 E2 E3 E2 B2 E2 E3 E2 E2 E2 E3 E2 B2 E2 E3 E2",
+                "k . h . s . h k k . s . s s s s",
+            ],
+        },
+        order: ["intro", "intro2", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"],
+    ),
+
+    // "Sumps": original. Stage 2 of GROUND FAULT, the flooded lower decks.
+    // D minor, 126 BPM, with dripping noise hits. About 38 s a loop.
+    Sumps: (
+        bpm: 126,
+        rows_per_beat: 4,
+        channels: [
+            // Lead: hollow square, slow vibrato
+            (instrument: (wave: Square(duty: 0.5), volume: 0.17,
+                          env: (attack: 0.008, decay: 0.12, sustain: 0.55, release: 0.06),
+                          vibrato: (depth: 0.18, rate: 5.0))),
+            // Chord stabs (the run-out arpeggiates them)
+            (instrument: (wave: Square(duty: 0.125), volume: 0.07,
+                          env: (decay: 0.07, sustain: 0.3, release: 0.03))),
+            // Bass
+            (instrument: (wave: Triangle, volume: 0.36,
+                          env: (decay: 0.06, sustain: 0.5, release: 0.01))),
+            // Drums, with the drip: a short wet noise tick falling away
+            (kit: {
+                "k": (freq: 130, gate: 0.09, instrument: (wave: Triangle, volume: 0.34, slide: -24,
+                      env: (decay: 0.09, sustain: 0.0, release: 0.01))),
+                "s": (freq: 3500, gate: 0.10, instrument: (wave: Noise, volume: 0.20,
+                      env: (decay: 0.10, sustain: 0.0, release: 0.02))),
+                "h": (freq: 14000, gate: 0.02, instrument: (wave: Noise, volume: 0.08,
+                      env: (decay: 0.02, sustain: 0.0, release: 0.01))),
+                "d": (freq: 11000, gate: 0.04, instrument: (wave: Noise, volume: 0.13, slide: -30,
+                      env: (decay: 0.04, sustain: 0.0, release: 0.01))),
+            }),
+        ],
+        patterns: {
+            "intro": [ // Dm
+                ". . . . . . . . . . . . . . . .",
+                ". . . . . . . . . . . . . . . .",
+                "D2 - - - . . D2 . D2 - - - . . A1 .",
+                "k . . . d . . . k . . d . . . .",
+            ],
+            "intro2": [ // Dm
+                ". . . . . . . . . . . . . . . .",
+                ". . F4 . . . A4 . . . F4 . . . A4 .",
+                "D2 - D2 D3 . D2 A1 - D2 - D2 D3 . D2 C2 -",
+                "k . h . s . . d k . h d s . s s",
+            ],
+            "a1": [ // Dm
+                "D5 - - - F5 - A5 - - - G5 F5 E5 - D5 -",
+                ". . F4 . . . A4 . . . F4 . . . A4 .",
+                "D2 - D2 D3 . D2 A1 - D2 - D2 D3 . D2 C2 -",
+                "k . h d s . h . k . h . s d h .",
+            ],
+            "a2": [ // Bb
+                "F5 - - - D5 - Bb4 - - - C5 D5 F5 - - -",
+                ". . D4 . . . F4 . . . D4 . . . F4 .",
+                "Bb1 - Bb1 Bb2 . Bb1 F1 - Bb1 - Bb1 Bb2 . Bb1 A1 -",
+                "k . h d s . h . k . h . s d h .",
+            ],
+            "a3": [ // Gm
+                "G5 - - - Bb5 - A5 - G5 - F5 - E5 - F5 -",
+                ". . Bb4 . . . D5 . . . Bb4 . . . D5 .",
+                "G1 - G1 G2 . G1 D2 - G1 - G1 G2 . G1 Bb1 -",
+                "k . h d s . h . k . h . s d h .",
+            ],
+            "a4": [ // A
+                "E5 - - - C#5 - E5 - A5 - - - G5 - E5 -",
+                ". . C#5 . . . E5 . . . C#5 . . . E5 .",
+                "A1 - A1 A2 . A1 E2 - A1 - A1 A2 . A1 C#2 -",
+                "k . h d s . h . k . s d s s s s",
+            ],
+            "a5": [ // Dm
+                "D5 - - - F5 - A5 - D6 - - - C6 - A5 -",
+                ". . F4 . . . A4 . . . F4 . . . A4 .",
+                "D2 - D2 D3 . D2 A1 - D2 - D2 D3 . D2 C2 -",
+                "k . h d s . h . k . h . s d h .",
+            ],
+            "a6": [ // Bb
+                "Bb5 - - - A5 - F5 - D5 - - - F5 - G5 -",
+                ". . D4 . . . F4 . . . D4 . . . F4 .",
+                "Bb1 - Bb1 Bb2 . Bb1 F1 - Bb1 - Bb1 Bb2 . Bb1 A1 -",
+                "k . h d s . h . k . h . s d h .",
+            ],
+            "a7": [ // Gm
+                "G5 - A5 - Bb5 - D6 - C6 - Bb5 - A5 - G5 -",
+                ". . Bb4 . . . D5 . . . Bb4 . . . D5 .",
+                "G1 - G1 G2 . G1 D2 - G1 - G1 G2 . G1 Bb1 -",
+                "k . h d s . h . k . h . s d h .",
+            ],
+            "a8": [ // A
+                "A5 - - - - - - - E5 - G5 - C#6 - E5 -",
+                ". . C#5 . . . E5 . . . C#5 . . . E5 .",
+                "A1 - A1 A2 . A1 E2 - A1 - A1 A2 . A1 C#2 -",
+                "k . h d s . h . k . s d s s s s",
+            ],
+            "b1": [ // F
+                "A5 - - - C6 - - - A5 - G5 - F5 - - -",
+                ". . A4 . . . C5 . . . A4 . . . C5 .",
+                "F1 - F1 F2 . F1 C2 - F1 - F1 F2 . F1 A1 -",
+                "k . h d s . h . k . h . s d h .",
+            ],
+            "b2": [ // C
+                "G5 - - - E5 - - - C5 - D5 - E5 - - -",
+                ". . E4 . . . G4 . . . E4 . . . G4 .",
+                "C2 - C2 C3 . C2 G1 - C2 - C2 C3 . C2 E2 -",
+                "k . h d s . h . k . h . s d h .",
+            ],
+            "b3": [ // Dm
+                "F5 - - - E5 - D5 - A4 - - - D5 - F5 -",
+                ". . F4 . . . A4 . . . F4 . . . A4 .",
+                "D2 - D2 D3 . D2 A1 - D2 - D2 D3 . D2 C2 -",
+                "k . h d s . h . k . h . s d h .",
+            ],
+            "b4": [ // A
+                "E5 - - - - - G5 - F5 - E5 - C#5 - - -",
+                ". . C#5 . . . E5 . . . C#5 . . . E5 .",
+                "A1 - A1 A2 . A1 E2 - A1 - A1 A2 . A1 C#2 -",
+                "k . h d s . h . k . s d s s s s",
+            ],
+        },
+        order: ["intro", "intro2", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "b1", "b2", "b3", "b4", "a1", "a2", "a3", "a4"],
+    ),
+
+    // The Sumps' run-out, maze 2-3's last 30 Nodes: its A section thicker,
+    // the stabs arpeggiated, the bass in sixteenths, hats on every row and
+    // rolling toms. 126 BPM, 8 bars.
+    SumpsRun: (
+        bpm: 126,
+        rows_per_beat: 4,
+        channels: [
+            // Lead: hollow square, slow vibrato
+            (instrument: (wave: Square(duty: 0.5), volume: 0.17,
+                          env: (attack: 0.008, decay: 0.12, sustain: 0.55, release: 0.06),
+                          vibrato: (depth: 0.18, rate: 5.0))),
+            // Chord stabs (the run-out arpeggiates them)
+            (instrument: (wave: Square(duty: 0.125), volume: 0.07,
+                          env: (decay: 0.07, sustain: 0.3, release: 0.03))),
+            // Bass
+            (instrument: (wave: Triangle, volume: 0.36,
+                          env: (decay: 0.06, sustain: 0.5, release: 0.01))),
+            // Drums, with the drip: a short wet noise tick falling away
+            (kit: {
+                "k": (freq: 130, gate: 0.09, instrument: (wave: Triangle, volume: 0.34, slide: -24,
+                      env: (decay: 0.09, sustain: 0.0, release: 0.01))),
+                "s": (freq: 3500, gate: 0.10, instrument: (wave: Noise, volume: 0.20,
+                      env: (decay: 0.10, sustain: 0.0, release: 0.02))),
+                "h": (freq: 14000, gate: 0.02, instrument: (wave: Noise, volume: 0.08,
+                      env: (decay: 0.02, sustain: 0.0, release: 0.01))),
+                "t": (freq: 800, gate: 0.07, instrument: (wave: Noise, volume: 0.17, slide: -12,
+                      env: (decay: 0.07, sustain: 0.0, release: 0.01))),
+                "d": (freq: 11000, gate: 0.04, instrument: (wave: Noise, volume: 0.13, slide: -30,
+                      env: (decay: 0.04, sustain: 0.0, release: 0.01))),
+            }),
+        ],
+        patterns: {
+            "a1": [ // Dm
+                "D5 - - - F5 - A5 - - - G5 F5 E5 - D5 -",
+                "D4 F4 A4 D5 D4 F4 A4 D5 D4 F4 A4 D5 D4 F4 A4 D5",
+                "D2 D2 D3 D2 A1 D2 D3 D2 D2 D2 D3 D2 A1 D2 D3 D2",
+                "k h h d s h k h k h h d s h s t",
+            ],
+            "a2": [ // Bb
+                "F5 - - - D5 - Bb4 - - - C5 D5 F5 - - -",
+                "Bb3 D4 F4 Bb4 Bb3 D4 F4 Bb4 Bb3 D4 F4 Bb4 Bb3 D4 F4 Bb4",
+                "Bb1 Bb1 Bb2 Bb1 F1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 F1 Bb1 Bb2 Bb1",
+                "k h h d s h k h k h h d s h s t",
+            ],
+            "a3": [ // Gm
+                "G5 - - - Bb5 - A5 - G5 - F5 - E5 - F5 -",
+                "G4 Bb4 D5 G5 G4 Bb4 D5 G5 G4 Bb4 D5 G5 G4 Bb4 D5 G5",
+                "G1 G1 G2 G1 D2 G1 G2 G1 G1 G1 G2 G1 D2 G1 G2 G1",
+                "k h h d s h k h k h h d s h s t",
+            ],
+            "a4": [ // A
+                "E5 - - - C#5 - E5 - A5 - - - G5 - E5 -",
+                "A4 C#5 E5 A5 A4 C#5 E5 A5 A4 C#5 E5 A5 A4 C#5 E5 A5",
+                "A1 A1 A2 A1 E2 A1 A2 A1 A1 A1 A2 A1 E2 A1 A2 A1",
+                "k h s d s h s t s s t s s t t t",
+            ],
+            "a5": [ // Dm
+                "D5 - - - F5 - A5 - D6 - - - C6 - A5 -",
+                "D4 F4 A4 D5 D4 F4 A4 D5 D4 F4 A4 D5 D4 F4 A4 D5",
+                "D2 D2 D3 D2 A1 D2 D3 D2 D2 D2 D3 D2 A1 D2 D3 D2",
+                "k h h d s h k h k h h d s h s t",
+            ],
+            "a6": [ // Bb
+                "Bb5 - - - A5 - F5 - D5 - - - F5 - G5 -",
+                "Bb3 D4 F4 Bb4 Bb3 D4 F4 Bb4 Bb3 D4 F4 Bb4 Bb3 D4 F4 Bb4",
+                "Bb1 Bb1 Bb2 Bb1 F1 Bb1 Bb2 Bb1 Bb1 Bb1 Bb2 Bb1 F1 Bb1 Bb2 Bb1",
+                "k h h d s h k h k h h d s h s t",
+            ],
+            "a7": [ // Gm
+                "G5 - A5 - Bb5 - D6 - C6 - Bb5 - A5 - G5 -",
+                "G4 Bb4 D5 G5 G4 Bb4 D5 G5 G4 Bb4 D5 G5 G4 Bb4 D5 G5",
+                "G1 G1 G2 G1 D2 G1 G2 G1 G1 G1 G2 G1 D2 G1 G2 G1",
+                "k h h d s h k h k h h d s h s t",
+            ],
+            "a8": [ // A
+                "A5 - - - - - - - E5 - G5 - C#6 - E5 -",
+                "A4 C#5 E5 A5 A4 C#5 E5 A5 A4 C#5 E5 A5 A4 C#5 E5 A5",
+                "A1 A1 A2 A1 E2 A1 A2 A1 A1 A1 A2 A1 E2 A1 A2 A1",
+                "k h s d s h s t s s t s s t t t",
+            ],
+        },
+        order: ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"],
+    ),
+
+    // The surge's loop: original, over the ducked Stage track. 150 BPM, 2 bars.
+    Surge: (
+        bpm: 150,
+        rows_per_beat: 4,
+        channels: [
+            // A buzzing Ember arpeggio on A and E only, so it sits over
+            // either Stage track (A major, D minor)
+            (instrument: (wave: Square(duty: 0.125), volume: 0.13,
+                          env: (decay: 0.04, sustain: 0.4, release: 0.01),
+                          vibrato: (depth: 0.3, rate: 22.0))),
+            // Bass pulse
+            (instrument: (wave: Triangle, volume: 0.34,
+                          env: (decay: 0.05, sustain: 0.5, release: 0.01))),
+            // Drums
+            (kit: {
+                "k": (freq: 150, gate: 0.07, instrument: (wave: Triangle, volume: 0.32, slide: -24,
+                      env: (decay: 0.07, sustain: 0.0, release: 0.01))),
+                "s": (freq: 6000, gate: 0.06, instrument: (wave: Noise, volume: 0.16,
+                      env: (decay: 0.06, sustain: 0.0, release: 0.01))),
+                "h": (freq: 15000, gate: 0.02, instrument: (wave: Noise, volume: 0.08,
+                      env: (decay: 0.02, sustain: 0.0, release: 0.01))),
+            }),
+        ],
+        patterns: {
+            "a": [ // A5
+                "A5 E6 A6 E6 A5 E6 A6 E6 A5 E6 A6 E6 A5 E6 A6 E6",
+                "A2 - A3 - A2 - A3 - A2 - A3 - A2 - A3 -",
+                "k h s h k h s h k h s h k s s s",
+            ],
+            "b": [ // A5
+                "E5 A5 E6 A5 E5 A5 E6 A5 E5 A5 E6 A5 E5 A6 E6 A5",
+                "A2 - A3 - A2 - A3 - E2 - E3 - E2 - E3 -",
+                "k h s h k h s h k h s h k s k s",
+            ],
+        },
+        order: ["a", "b"],
+    ),
+
+    // The surge's last 1.5 s: the same loop, faster (200 BPM).
+    SurgeEnd: (
+        bpm: 200,
+        rows_per_beat: 4,
+        channels: [
+            // A buzzing Ember arpeggio on A and E only, so it sits over
+            // either Stage track (A major, D minor)
+            (instrument: (wave: Square(duty: 0.125), volume: 0.13,
+                          env: (decay: 0.04, sustain: 0.4, release: 0.01),
+                          vibrato: (depth: 0.3, rate: 22.0))),
+            // Bass pulse
+            (instrument: (wave: Triangle, volume: 0.34,
+                          env: (decay: 0.05, sustain: 0.5, release: 0.01))),
+            // Drums
+            (kit: {
+                "k": (freq: 150, gate: 0.07, instrument: (wave: Triangle, volume: 0.32, slide: -24,
+                      env: (decay: 0.07, sustain: 0.0, release: 0.01))),
+                "s": (freq: 6000, gate: 0.06, instrument: (wave: Noise, volume: 0.16,
+                      env: (decay: 0.06, sustain: 0.0, release: 0.01))),
+                "h": (freq: 15000, gate: 0.02, instrument: (wave: Noise, volume: 0.08,
+                      env: (decay: 0.02, sustain: 0.0, release: 0.01))),
+            }),
+        ],
+        patterns: {
+            "a": [ // A5
+                "A5 E6 A6 E6 A5 E6 A6 E6 A5 E6 A6 E6 A5 E6 A6 E6",
+                "A2 - A3 - A2 - A3 - A2 - A3 - A2 - A3 -",
+                "k h s h k h s h k h s h k s s s",
+            ],
+            "b": [ // A5
+                "E5 A5 E6 A5 E5 A5 E6 A5 E5 A5 E6 A5 E5 A6 E6 A5",
+                "A2 - A3 - A2 - A3 - E2 - E3 - E2 - E3 -",
+                "k h s h k h s h k h s h k s k s",
+            ],
+        },
+        order: ["a", "b"],
+    ),
 }

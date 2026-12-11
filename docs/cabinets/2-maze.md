@@ -649,6 +649,38 @@ grounded hunter fleeing.
 - Repeated sounds (the Node click above all) obey
   `repeated_sounds_sit_under_the_music`.
 
+### Who sends what
+
+The sounds and songs live in `assets/audio/sfx.ron` and `music.ron`; the
+cues and the stepped sounds' pickers in `src/audio/maze.rs`. Each sound is
+one `PlaySfx(Sfx::…)` message, sent once, on the frame the thing happens.
+
+| Sound | Sent by | When |
+|---|---|---|
+| `MazeMusic` (resource) | A | inserted when a maze Stage starts, removed when it ends; Cabinet 2 then plays `Pumphall` or `Sumps` instead of HEADLONG's tracks |
+| `MazeMusic.run_out` | A | set every frame from `maze::run_out(stage, maze, mazes, nodes_left)`: `SumpsRun` for maze 2-3's last 30 Nodes |
+| `NodeClick1`–`10` | A | a Node goes out: `maze::node_click(out, total)`, with `out` counting this Node |
+| `MazeClear` | A | the last Node goes out, with the first Foam flash |
+| `SlamClang` | C | a Slam shuts a shutter |
+| `SlamDud` | C | a Slam with no shutter in reach |
+| `DuctCrawl` | A | the Hero drops into a `from` grille |
+| `CoilBuzz` | B | a hunter steps into the Coil door for its 0.5 s |
+| `WardenFlare` | B | Warden stops and its eye flares (the 0.4 s warning) |
+| `WardenCharge` | B | Warden starts its charge |
+| `LatchClank` | B | a shutter shuts behind Latch |
+| `GrilleRattle` | B | Skulk's grille starts its 1.0 s rattle |
+| `Klaxon` | C | the lockdown warning starts, 1.0 s before a swap |
+| `ShutterThud` | C | a lockdown shutter shuts (at the swap, or late when the Hero steps off it); not a Slam or Latch, which have their own |
+| `BreakerThrow` | C | the Hero throws a Breaker (also a second one mid-surge) |
+| `SurgeCue` (resource) | C | set every frame to `SurgeCue::of(seconds_left, maze.surge.warn_seconds)`: the loop, then the faster loop for the last 1.5 s; the Stage track ducks under it. The audio plugin clears it when the Stage ends; a lost life ends the surge, so it goes `Off` too |
+| `Earth1`–`4` | C | a grounded hunter is earthed: `maze::earth_zap(place)`, the same place that scores 300 × place |
+| `CapsuleAppear` | C | the capsule appears on `P` |
+| `PowerUpSpeed`, `PowerUpSurge`, `PowerUpShield` | C | F, L and S taken; `Medal` instead when it is already at its max |
+| `ShieldBreak` | C | the Shield absorbs a touch |
+| `LifeLost` | nobody | the audio plugin plays it on the kit's `LifeLost` message |
+| Stage clear sting | nobody | the Stage Card after Stage 1 plays `StageClear` already; the 2 → 3 Transition keeps its `BailOut` sting under the short-out |
+| `ShortOut` | G2 | the 2 → 3 Transition's first frame, as the station shorts out |
+
 ## Attract Mode demo and Practice
 
 - **Demo:** the autopilot plays maze 1-1 from the start for 20 s, through its
