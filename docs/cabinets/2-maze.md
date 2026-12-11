@@ -905,3 +905,21 @@ maze: (
 - **Grounding, earthing, the spark's run home and the Shield sending a
   hunter home** need slice B's hunters, and land in slice C's second PR.
   The Shield already absorbs a touch and is spent.
+
+### Decisions in slice G1 (#233)
+
+- **A file of its own until slice H.** GROUND FAULT's 1 → 2 is
+  `src/screens/transition/sinkhead.rs`, played only with `?maze`; HEADLONG's
+  stays in `salt.rs` until H deletes it. The shaft opening and the bolt
+  they share moved into `shaft.rs`, so neither copy duplicates it.
+- **The zoom lands on play's frame.** Maze 1-1 is drawn inside Sinkhead's
+  roof by play's own `view::draw_maze`, at a quarter size, and the view
+  scales up 4× round the station, so the last frame is the maze exactly
+  where play draws it. Everything else fades over the last 0.6 s.
+- **The captions sit under the station** (y −56 and −84), so they never
+  cover the roof opening. They name GROUND FAULT / MAZE CHASE from
+  `maze::MARQUEE` and `maze::GENRE` while `CABINETS` still names HEADLONG.
+- **Sounds that outlive HEADLONG.** The bolt is `Lance`, the skid scrape
+  `DigRubble`, and the crash below `ExplosionLarge`, not the driver's
+  `ArcZap` or `RailScrape`, which slice H removes. 8 s in all, against
+  HEADLONG's 7.5.

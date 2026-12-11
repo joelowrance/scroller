@@ -59,6 +59,11 @@ use station::Station;
 /// This Cabinet's place in the Run.
 pub const CABINET: usize = 1;
 
+/// The marquee name and genre, shown by the Transitions while `CABINETS`
+/// still names HEADLONG (slice H moves them there).
+pub const MARQUEE: &str = "GROUND FAULT";
+pub const GENRE: &str = "MAZE CHASE";
+
 /// The Stage files: the Pumphall and the Sumps.
 pub const STAGES: [&str; 2] = [
     include_str!("../../../assets/stages/maze-1.ron"),

@@ -1,4 +1,6 @@
-//! The 1 → 2 Cabinet Transition into HEADLONG, the top-down driver: the
+//! The 1 → 2 Cabinet Transition into HEADLONG, the top-down driver, which
+//! plays while HEADLONG is still Cabinet 2 (GROUND FAULT's is
+//! [`sinkhead`](super::sinkhead); #233 slice H removes this one): the
 //! Wren climbs out of the shaft, the camera tilts from side-on to overhead,
 //! a Static bolt clips the Wren and it belly-lands on the causeway beside
 //! the parked Kestrel. The Hero runs to the car, the palette recolours, and
@@ -6,13 +8,9 @@
 //! (`docs/cabinets/2-driver.md`, "Premise"). 7.5 seconds; the spans are the
 //! constants below:
 //!
-//! - [`GLIDE`], [`BANK`], [`TURN`]: as the retired flier's Transition opened. The
-//!   Wren eases from where Stage 1-2 left it to the cruise spot, the shaft's
-//!   walls close in, it pitches its nose up and the scene turns 90°, so the
-//!   Wren climbs the shaft. STATIC TIDE's lit marquee over "CLEAR!"
+//! - The shaft ([`shaft`](super::shaft)): the Wren climbs the shaft and
+//!   bursts out of its mouth. STATIC TIDE's lit marquee over "CLEAR!"
 //!   ([`CAPTION_1`]).
-//! - [`BURST`]: the Wren bursts out of the shaft's mouth: the walls fall
-//!   away to the sides and the speed streaks fade, leaving the dusk sky.
 //! - [`TILT`]: the camera tilts down from side-on to overhead. The Salt
 //!   unfolds up from the bottom of the screen, the horizon and the Spire
 //!   riding its far edge until it lies flat, and the Wren comes in low over
@@ -38,12 +36,15 @@
 //! where the view is along the road at each moment. The road is drawn in
 //! flat palette colours, as play draws it today.
 
-use std::f32::consts::{FRAC_PI_2, PI};
+use std::f32::consts::PI;
 
 use bevy::color::Mix;
 use bevy::prelude::*;
 
 use super::fx::{self, Debris, Look, Piece, Trauma};
+use super::shaft::{
+    self, BOLT_LINKS, BURST, CAPTION_1, TILT, bolt_link, ease_out, place_link, smooth, tilt,
+};
 use super::{CLEARED, Span, marquee, noise, subtitle};
 use crate::audio::{PlaySfx, Sfx, Song, TransitionMusic};
 use crate::cabinets::CABINETS;
@@ -63,11 +64,6 @@ use crate::tuning::Tuning;
 
 /// Length of the whole sequence, in seconds.
 pub(super) const SECONDS: f32 = 7.5;
-pub(super) const GLIDE: Span = Span(0.0, 1.0);
-pub(super) const BANK: Span = Span(0.6, 1.8);
-pub(super) const TURN: Span = Span(0.8, 2.0);
-pub(super) const BURST: Span = Span(2.0, 2.6);
-pub(super) const TILT: Span = Span(2.3, 3.4);
 pub(super) const BOLT: Span = Span(3.2, HIT);
 /// When the bolt clips the Wren.
 pub(super) const HIT: f32 = 3.45;
@@ -77,21 +73,16 @@ pub(super) const RECOLOUR: Span = Span(5.6, 6.3);
 /// When the Kestrel's tail lights come on.
 pub(super) const LIGHTS: f32 = 6.0;
 pub(super) const PULL: Span = Span(6.3, SECONDS);
-pub(super) const CAPTION_1: Span = Span(0.15, 1.6);
 pub(super) const CAPTION_2: Span = Span(5.9, SECONDS);
 
-// The order the beats rely on, checked when compiling: the shaft is gone
-// before the plain is flat, the Wren is down before the Hero runs, the
+// The order the beats rely on, checked when compiling: the plain is flat
+// before the bolt hits, the Wren is down before the Hero runs, the
 // Hero is in before the car moves, and the captions never meet.
-const _: () = assert!(BURST.0 >= TURN.1 && TILT.0 < BURST.1 && TILT.1 <= BOLT.1);
+const _: () = assert!(TILT.1 <= BOLT.1);
 const _: () = assert!(BOLT.1 == HIT && SKID.0 >= HIT && RUN.0 >= SKID.1);
 const _: () = assert!(RUN.1 <= PULL.0 && LIGHTS > RECOLOUR.0 && RECOLOUR.1 <= PULL.0);
 const _: () = assert!(CAPTION_1.1 <= BURST.0 && CAPTION_2.0 >= RUN.0 && CAPTION_2.1 >= SECONDS);
 
-/// Where the Wren cruises up the shaft (scene coordinates). After the turn
-/// this is (0, −80) on screen.
-const CRUISE: Vec2 = Vec2::new(-80.0, 0.0);
-const BANK_DEGREES: f32 = 40.0;
 /// Where the Wren comes in over the Salt once the plain lies flat, as a
 /// height above its wreck spot on screen, and how much nearer the camera
 /// it looks up there.
@@ -105,17 +96,6 @@ const AIR_SPEED: f32 = 260.0;
 const STRIDE_SECONDS: f32 = 0.08;
 const STRIDE: [usize; 4] = [0, 1, 0, 2];
 const GET_IN_FRAME: usize = 3;
-
-/// The shaft (as the retired flier's Transition drew it).
-const WALL_Y: f32 = 92.0;
-const WALL_CLOSE_IN: f32 = 48.0;
-const WALL_FALL_AWAY: f32 = 170.0;
-const WALL_DEPTH: f32 = 140.0;
-const BLOCK: Vec2 = Vec2::new(32.0, 36.0);
-const BLOCK_COUNT: usize = 16;
-const FIELD: f32 = 210.0;
-const STREAK_COUNT: u32 = 72;
-const SCROLL_SPEED: f32 = 140.0;
 
 /// The overhead road: strips across the play area, as play draws it.
 const STRIP: f32 = 4.0;
@@ -131,29 +111,9 @@ const HORIZON: Vec2 = Vec2::new(160.0, 20.0);
 
 /// Draw order.
 const PLAIN_Z: f32 = 1.0;
-const SHAFT_Z: f32 = 4.0;
 const KESTREL_Z: f32 = 5.0;
 const WREN_Z: f32 = 7.0;
 const BOLT_Z: f32 = 7.5;
-
-fn smooth(x: f32) -> f32 {
-    x * x * (3.0 - 2.0 * x)
-}
-
-fn ease_out(x: f32) -> f32 {
-    1.0 - (1.0 - x).powi(3)
-}
-
-/// The shaft scene's turn at `t`, in radians (0 to 90° anticlockwise).
-pub(super) fn turn(t: f32) -> f32 {
-    smooth(TURN.at(t)) * FRAC_PI_2
-}
-
-/// How far the camera has tilted down onto the plain: 0 side-on, 1
-/// overhead. The plain is drawn squashed toward the bottom by this much.
-pub(super) fn tilt(t: f32) -> f32 {
-    smooth(TILT.at(t))
-}
 
 /// How far Cabinet 2's colours have taken over.
 pub(super) fn recolour(t: f32) -> f32 {
@@ -243,10 +203,7 @@ impl Plan {
     /// where Stage 1-2 left it, climbs the shaft, comes in high over the
     /// plain, takes the bolt and skids to its wreck spot.
     pub(super) fn wren(&self, t: f32, from: Vec2) -> (Vec2, f32, f32) {
-        let bank = (PI * BANK.at(t)).sin();
-        let scene = from.lerp(CRUISE, smooth(GLIDE.at(t))) + Vec2::new(0.0, 10.0 * bank);
-        let turned = Vec2::from_angle(turn(t)).rotate(scene);
-        let mut angle = turn(t) + bank * BANK_DEGREES.to_radians();
+        let (turned, mut angle) = shaft::climb(t, from);
         let air = self.wreck(SKID.1) + Vec2::Y * AIR_HEIGHT;
         let tilt = tilt(t);
         let mut at = turned.lerp(air, tilt);
@@ -340,7 +297,6 @@ impl RoadPiece {
 #[derive(Resource)]
 struct Salt {
     elapsed: f32,
-    scroll: f32,
     from: Vec2,
     plan: Plan,
     road: Road,
@@ -348,25 +304,12 @@ struct Salt {
     last_sound: f32,
 }
 
-/// The shaft scene root: it turns.
-#[derive(Component)]
-struct Shaft;
-
 /// The plain root: squashed toward the bottom of the screen by the tilt.
 #[derive(Component)]
 struct Plain;
 
 #[derive(Component)]
 enum Part {
-    Streak {
-        layer: usize,
-        x: f32,
-    },
-    Wall {
-        slot: usize,
-        side: f32,
-        body: bool,
-    },
     Strip {
         row: usize,
         piece: RoadPiece,
@@ -389,28 +332,6 @@ enum Part {
     Hero(usize),
     /// A link in the Static bolt, `k` of [`BOLT_LINKS`] from its tail.
     Bolt(usize),
-}
-
-const BOLT_LINKS: usize = 10;
-/// Where the bolt comes from: the swarm, off the top left.
-const BOLT_FROM: Vec2 = Vec2::new(-HALF_W - 10.0, HALF_H - 20.0);
-
-/// Link `k` of the bolt, from end to end: the bolt runs from the swarm
-/// toward `target`, its head `head` (0 to 1) of the way there, kinked at
-/// each joint by an amount that changes every `frame`, so it crackles.
-fn bolt_link(k: usize, head: f32, target: Vec2, frame: u32) -> (Vec2, Vec2) {
-    let normal = (target - BOLT_FROM).normalize_or_zero().perp();
-    let joint = |j: usize| {
-        let line = BOLT_FROM.lerp(target, head * j as f32 / BOLT_LINKS as f32);
-        // The ends stay put: from the swarm, to the head.
-        let kink = if j == 0 || j == BOLT_LINKS {
-            0.0
-        } else {
-            noise(frame * 16 + j as u32, 51) * 10.0 - 5.0
-        };
-        line + normal * kink
-    };
-    (joint(k), joint(k + 1))
 }
 
 /// Text shown during a span, with the backdrop-coloured plate behind it.
@@ -441,53 +362,7 @@ fn spawn(
         sprite
     };
 
-    // The shaft, as the retired flier's Transition drew it, in Cabinet 1's colours.
-    commands
-        .spawn((
-            Shaft,
-            Transform::from_xyz(0.0, 0.0, SHAFT_Z),
-            Visibility::default(),
-            DespawnOnExit(Screen::CabinetTransition),
-        ))
-        .with_children(|scene| {
-            for i in 0..STREAK_COUNT {
-                let layer = (noise(i, 1) * 3.0) as usize % 3;
-                let x = (noise(i, 2) * 2.0 - 1.0) * FIELD;
-                let y = (noise(i, 3) * 2.0 - 1.0) * FIELD;
-                scene.spawn((
-                    Part::Streak { layer, x },
-                    hidden(sprites.frame("stripe", 0, layer)),
-                    Transform::from_xyz(x, y, 1.0 + layer as f32 * 0.1),
-                ));
-            }
-            for slot in 0..BLOCK_COUNT {
-                for side in [1.0, -1.0] {
-                    let mut edge = sprites.sprite("shaft_wall", 0);
-                    edge.flip_y = side > 0.0;
-                    scene.spawn((
-                        Part::Wall {
-                            slot,
-                            side,
-                            body: false,
-                        },
-                        edge,
-                        Transform::from_xyz(0.0, 0.0, 2.1),
-                    ));
-                    scene.spawn((
-                        Part::Wall {
-                            slot,
-                            side,
-                            body: true,
-                        },
-                        Sprite::from_color(
-                            one::RUST.mix(&one::NIGHT, 0.55),
-                            Vec2::new(BLOCK.x, WALL_DEPTH),
-                        ),
-                        Transform::from_xyz(0.0, 0.0, 2.0),
-                    ));
-                }
-            }
-        });
+    shaft::spawn(&mut commands, &sprites);
 
     // The plain: the causeway across the Salt, the parked Kestrel, the
     // horizon on its far edge. Squashed flat until the tilt.
@@ -682,7 +557,6 @@ fn spawn(
 
     commands.insert_resource(Salt {
         elapsed: 0.0,
-        scroll: 0.0,
         from,
         plan,
         road,
@@ -694,11 +568,6 @@ fn spawn(
 #[derive(Component)]
 struct CaptionPlate;
 
-/// Wraps `x` into `-half..half`.
-fn wrap(x: f32, half: f32) -> f32 {
-    (x + half).rem_euclid(half * 2.0) - half
-}
-
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn update(
     mut commands: Commands,
@@ -707,10 +576,10 @@ fn update(
     mut backdrop: ResMut<Backdrop>,
     mut trauma: ResMut<Trauma>,
     mut sfx: MessageWriter<PlaySfx>,
-    mut roots: ParamSet<(
-        Query<&mut Transform, (With<Shaft>, Without<Part>)>,
-        Query<(&mut Transform, &mut Visibility), (With<Plain>, Without<Part>, Without<Caption>)>,
-    )>,
+    mut roots: Query<
+        (&mut Transform, &mut Visibility),
+        (With<Plain>, Without<Part>, Without<Caption>),
+    >,
     mut plates: Query<&mut Sprite, (With<CaptionPlate>, Without<Part>)>,
     mut parts: Query<(&mut Part, &mut Transform, &mut Sprite, &mut Visibility), Without<Caption>>,
     mut captions: Query<(&Caption, &mut Visibility), Without<Part>>,
@@ -720,8 +589,6 @@ fn update(
     let before = state.elapsed;
     state.elapsed += dt;
     let t = state.elapsed;
-    // The shaft scrolls past as the Wren climbs, until it is out.
-    state.scroll += SCROLL_SPEED * dt;
     let plan = state.plan;
     let crossed = |cue: f32| before < cue && t >= cue;
 
@@ -751,11 +618,8 @@ fn update(
     for mut sprite in &mut plates {
         sprite.color = backdrop_at(t);
     }
-    for mut transform in &mut roots.p0() {
-        transform.rotation = Quat::from_rotation_z(turn(t));
-    }
     let tilt = tilt(t);
-    for (mut transform, mut visibility) in &mut roots.p1() {
+    for (mut transform, mut visibility) in &mut roots {
         transform.scale.y = tilt;
         visibility.set_if_neq(if tilt > 0.0 {
             Visibility::Inherited
@@ -764,10 +628,6 @@ fn update(
         });
     }
 
-    let streak_alpha = GLIDE.at(t * 2.0) * (1.0 - BURST.at(t));
-    let burst = smooth(BURST.at(t));
-    let wall_y = WALL_Y + WALL_CLOSE_IN * (1.0 - ease_out(GLIDE.at(t))) + WALL_FALL_AWAY * burst;
-    let period = BLOCK.x * BLOCK_COUNT as f32;
     let (wren_at, wren_angle, wren_scale) = plan.wren(t, state.from);
     let kestrel = plan.kestrel(t);
     let wreck = plan.wreck(t);
@@ -807,23 +667,6 @@ fn update(
     for (mut part, mut transform, mut sprite, mut visibility) in &mut parts {
         let mut show = true;
         match &mut *part {
-            Part::Streak { layer, x } => {
-                *x = wrap(*x - SCROLL_SPEED * [0.5, 1.0, 1.8][*layer] * dt, FIELD);
-                transform.translation.x = x.round();
-                sprite.color = Color::WHITE.with_alpha(streak_alpha);
-                show = streak_alpha > 0.0;
-            }
-            Part::Wall { slot, side, body } => {
-                let x = wrap(*slot as f32 * BLOCK.x - state.scroll, period / 2.0);
-                let depth = if *body {
-                    BLOCK.y + WALL_DEPTH / 2.0
-                } else {
-                    BLOCK.y / 2.0
-                };
-                transform.translation.x = x.round();
-                transform.translation.y = (*side * (wall_y + depth)).round();
-                show = burst < 1.0;
-            }
             Part::Strip { row, piece } => {
                 let (a, b) = piece.span(&profiles[*row]);
                 let width = b - a;
@@ -914,12 +757,7 @@ fn update(
                 if show {
                     let target = plan.wren(HIT, state.from).0;
                     let (a, b) = bolt_link(*k, smooth(BOLT.at(t)), target, (t * 30.0) as u32);
-                    let middle = (a + b) / 2.0;
-                    let along = b - a;
-                    transform.translation.x = middle.x.round();
-                    transform.translation.y = middle.y.round();
-                    transform.rotation = Quat::from_rotation_z(along.y.atan2(along.x));
-                    sprite.custom_size = Some(Vec2::new(along.length() + 1.0, 2.0));
+                    place_link(a, b, &mut transform, &mut sprite);
                 }
             }
         }
@@ -949,7 +787,9 @@ impl Plugin for SaltPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             OnEnter(Screen::CabinetTransition),
-            spawn.run_if(super::into_cabinet_2),
+            spawn
+                .run_if(super::into_cabinet_2)
+                .run_if(crate::cabinets::maze::headlong_on),
         )
         .add_systems(
             Update,
@@ -1031,8 +871,7 @@ mod tests {
         assert_eq!((at, angle, scale), (from, 0.0, 1.0));
         // Climbing the shaft after the turn, nose up the screen.
         let (at, angle, _) = plan.wren(BURST.0, from);
-        assert!(at.distance(Vec2::new(0.0, -80.0)) < 1e-3, "{at}");
-        assert!((angle - FRAC_PI_2).abs() < 1e-3);
+        assert_eq!((at, angle), shaft::climb(BURST.0, from));
         // High over the plain as the bolt comes.
         let (at, _, scale) = plan.wren(HIT, from);
         assert!(at.y > plan.y + AIR_HEIGHT - 1.0 && scale > 1.2);
@@ -1047,19 +886,6 @@ mod tests {
         let (end, frame) = plan.hero(RUN.1 - 0.01).unwrap();
         assert!((end.x - plan.kestrel_x).abs() < 6.0);
         assert_eq!(frame, GET_IN_FRAME);
-    }
-
-    #[test]
-    fn the_bolt_is_one_unbroken_line_that_ends_on_the_wren() {
-        let target = Vec2::new(-20.0, -10.0);
-        for k in 1..BOLT_LINKS {
-            assert_eq!(
-                bolt_link(k - 1, 0.7, target, 3).1,
-                bolt_link(k, 0.7, target, 3).0
-            );
-        }
-        assert_eq!(bolt_link(0, 1.0, target, 5).0, BOLT_FROM);
-        assert_eq!(bolt_link(BOLT_LINKS - 1, 1.0, target, 5).1, target);
     }
 
     #[test]

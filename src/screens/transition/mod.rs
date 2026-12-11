@@ -17,6 +17,8 @@ mod climb;
 mod flip;
 mod fx;
 mod salt;
+mod shaft;
+mod sinkhead;
 
 /// Whether the Transition starting now is the 1 → 2 one.
 /// `session.cabinet` is already the incoming Cabinet.
@@ -108,17 +110,23 @@ pub struct TransitionPlugin;
 
 impl Plugin for TransitionPlugin {
     fn build(&self, app: &mut App) {
-        app.add_plugins((climb::ClimbPlugin, salt::SaltPlugin, flip::FlipPlugin))
-            .init_resource::<fx::Trauma>()
-            .add_systems(OnEnter(crate::flow::Screen::CabinetTransition), slow_down)
-            .add_systems(
-                Update,
-                (fx::run, fx::shake).run_if(in_state(crate::flow::Screen::CabinetTransition)),
-            )
-            .add_systems(
-                OnExit(crate::flow::Screen::CabinetTransition),
-                (normal_speed, fx::settle),
-            );
+        app.add_plugins((
+            climb::ClimbPlugin,
+            shaft::ShaftPlugin,
+            salt::SaltPlugin,
+            sinkhead::SinkheadPlugin,
+            flip::FlipPlugin,
+        ))
+        .init_resource::<fx::Trauma>()
+        .add_systems(OnEnter(crate::flow::Screen::CabinetTransition), slow_down)
+        .add_systems(
+            Update,
+            (fx::run, fx::shake).run_if(in_state(crate::flow::Screen::CabinetTransition)),
+        )
+        .add_systems(
+            OnExit(crate::flow::Screen::CabinetTransition),
+            (normal_speed, fx::settle),
+        );
     }
 }
 
@@ -154,7 +162,17 @@ mod tests {
 
     /// A Transition into Cabinet `to`, run until it hands over.
     fn run_transition(to: usize) -> App {
-        let tuning = Tuning::default();
+        run_transition_with(to, Tuning::default())
+    }
+
+    /// The same, with the maze chase as Cabinet 2 (`?maze`).
+    fn run_maze_transition(to: usize) -> App {
+        let mut tuning = Tuning::default();
+        tuning.maze.enabled = true;
+        run_transition_with(to, tuning)
+    }
+
+    fn run_transition_with(to: usize, tuning: Tuning) -> App {
         let mut session = Session::new_run(&tuning);
         session.cabinet = to;
         let mut app = App::new();
@@ -199,6 +217,30 @@ mod tests {
             assert!(frames < 85, "still in the Transition after 8.5 s");
         }
         assert!(frames >= 74, "about 7.5 seconds, took {frames} frames");
+        assert_eq!(screen(&app), Screen::StageCard);
+        assert_eq!(
+            *app.world().resource::<CardReason>(),
+            CardReason::AfterTransition
+        );
+        assert_eq!(app.world().resource::<Backdrop>().0, CABINETS[1].backdrop);
+        let mut sprites = app.world_mut().query::<&Sprite>();
+        assert_eq!(sprites.iter(app.world()).count(), 0, "all cleaned up");
+    }
+
+    #[test]
+    fn one_to_two_into_the_maze_drops_the_hero_into_sinkhead_then_shows_the_stage_card() {
+        let mut app = run_maze_transition(1);
+        assert_eq!(
+            app.world().resource::<TransitionMusic>().0,
+            Some(Song::BankUp)
+        );
+        let mut frames = 0;
+        while screen(&app) == Screen::CabinetTransition {
+            app.update();
+            frames += 1;
+            assert!(frames < 90, "still in the Transition after 9 s");
+        }
+        assert!(frames >= 79, "about 8 seconds, took {frames} frames");
         assert_eq!(screen(&app), Screen::StageCard);
         assert_eq!(
             *app.world().resource::<CardReason>(),
