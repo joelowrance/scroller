@@ -923,3 +923,31 @@ maze: (
   `DigRubble`, and the crash below `ExplosionLarge`, not the driver's
   `ArcZap` or `RailScrape`, which slice H removes. 8 s in all, against
   HEADLONG's 7.5.
+
+### Decisions in slice G2 (#233)
+
+- **The side-on half is shared.** GROUND FAULT's 2 → 3 is
+  `src/screens/transition/shortout.rs`, played only with `?maze`. Its
+  side-on Sink (Field 1-1, the spoil walls, the Hero's slide and landing)
+  is `flip.rs`'s, through `spawn_sink`, `stand_sink` and `down_the_wall`,
+  on the same tilt, drop and landing times, so slice H deletes only
+  flip's road half.
+- **It starts where play left the Hero.** `maze::HeroLastSeen` records
+  the Hero's spot each frame of a maze Stage; the cracks run from the
+  Coil's door to that tile by the maze's corridors (the hunters' shortest
+  path), and the floor gives way there. With no Stage played (a debug
+  jump or a test) it starts from maze 2-3's start.
+- **The flash is the clear's own Foam plates** (`FlashPlate`), then a Dusk
+  veil for the lights dying, so the short-out reads as the maze clear
+  going wrong.
+- **The Wren is already burning on the shaft floor** when the Sink stands
+  up: it went over the lip in 1 → 2, so there is no crash here. Field 1-1
+  draws `c3_wreck_wren` whenever the maze chase is Cabinet 2
+  (`tunneler::view::wreck_sprite`), and `c3_wreck_kestrel` until slice H
+  otherwise.
+- **The broken Sump** is a slab hanging over the left lip, side-on, with
+  the hole the Hero fell through; the Hero drops out of it onto the lip as
+  the camera tilts, then slides as in `flip`.
+- **Sounds:** `ShortOut` on the first frame (as the doc's table says),
+  `Rumble` as the cracks run, `CaveIn` as the floor gives, then flip's
+  slide scrape and landing; the `BailOut` sting runs under it.

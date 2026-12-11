@@ -323,7 +323,7 @@ pub fn spawn_field(
     if Field::cells().any(|at| field.tile(at) == Tile::Shaft) {
         commands.spawn((
             Wreck,
-            sprites.sprite(WRECK_SPRITE, CABINET),
+            sprites.sprite(wreck_sprite(tuning), CABINET),
             SpriteAnimation::looping([0, 1], 0.25),
             Transform::from_xyz(WRECK_CENTRE.x, WRECK_CENTRE.y, 0.05),
             ChildOf(root),
@@ -343,6 +343,21 @@ pub fn spawn_field(
 /// The wreck on Field 1-1's shaft floor: the Kestrel's, flipped there by
 /// the 2 → 3 Transition.
 pub const WRECK_SPRITE: &str = "c3_wreck_kestrel";
+
+/// The wreck on Field 1-1's shaft floor when the maze chase is Cabinet 2:
+/// the Wren, which went over the Sink's lip in the 1 → 2 Transition
+/// (`docs/cabinets/2-maze.md`, "2 → 3 (rewritten)").
+pub const WREN_WRECK_SPRITE: &str = "c3_wreck_wren";
+
+/// Which wreck lies on Field 1-1: the Wren's with the maze chase, the
+/// Kestrel's with HEADLONG (until #233 slice H).
+pub fn wreck_sprite(tuning: &Tuning) -> &'static str {
+    if tuning.maze.enabled {
+        WREN_WRECK_SPRITE
+    } else {
+        WRECK_SPRITE
+    }
+}
 
 fn spawn_strut(commands: &mut Commands, sprites: &Sprites, root: Entity, at: IVec2, axis: Axis) {
     let centre = cell_center(at);

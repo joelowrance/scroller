@@ -18,6 +18,7 @@ mod flip;
 mod fx;
 mod salt;
 mod shaft;
+mod shortout;
 mod sinkhead;
 
 /// Whether the Transition starting now is the 1 → 2 one.
@@ -116,6 +117,7 @@ impl Plugin for TransitionPlugin {
             salt::SaltPlugin,
             sinkhead::SinkheadPlugin,
             flip::FlipPlugin,
+            shortout::ShortoutPlugin,
         ))
         .init_resource::<fx::Trauma>()
         .add_systems(OnEnter(crate::flow::Screen::CabinetTransition), slow_down)
@@ -289,6 +291,36 @@ mod tests {
                     .is_none(),
             "the road's resources are gone"
         );
+    }
+
+    #[test]
+    fn two_to_three_out_of_the_maze_shorts_the_station_then_shows_cabinet_3s_stage_card() {
+        let mut app = run_maze_transition(2);
+        assert_eq!(
+            app.world().resource::<TransitionMusic>().0,
+            Some(Song::BailOut)
+        );
+        assert!(
+            app.world()
+                .get_resource::<crate::cabinets::driver::road::Road>()
+                .is_none(),
+            "no road in the maze's Transition"
+        );
+        let mut frames = 0;
+        while screen(&app) == Screen::CabinetTransition {
+            app.update();
+            frames += 1;
+            assert!(frames < 75, "still in the Transition after 7.5 s");
+        }
+        assert!(frames >= 64, "about 6.5 seconds, took {frames} frames");
+        assert_eq!(screen(&app), Screen::StageCard);
+        assert_eq!(
+            *app.world().resource::<CardReason>(),
+            CardReason::AfterTransition
+        );
+        assert_eq!(app.world().resource::<Backdrop>().0, CABINETS[2].backdrop);
+        let mut sprites = app.world_mut().query::<&Sprite>();
+        assert_eq!(sprites.iter(app.world()).count(), 0, "all cleaned up");
     }
 
     #[test]

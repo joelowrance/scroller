@@ -1,4 +1,7 @@
-//! The 2 → 3 Cabinet Transition out of HEADLONG, the top-down driver: past
+//! The 2 → 3 Cabinet Transition out of HEADLONG, the top-down driver, which
+//! plays while HEADLONG is still Cabinet 2 (GROUND FAULT's is
+//! [`shortout`](super::shortout), which shares the side-on Sink below;
+//! #233 slice H removes the road half of this file): past
 //! the finish gantry on the lip of the Sink, the road cracks Volt and a
 //! Root bursts through under the Kestrel. The Kestrel flips and the Hero is
 //! thrown clear as the car tumbles over the lip. The camera tilts back from
@@ -92,19 +95,19 @@ const _: () = assert!(CAPTION_1.1 <= TILT.0 && CAPTION_2.0 >= LAND.1 && CAPTION_
 
 /// The play area's bottom: the road folds into it, the Sink stands up out
 /// of it.
-const BOTTOM: f32 = -120.0;
+pub(super) const BOTTOM: f32 = -120.0;
 /// How far the view drops down the Sink: the Field starts this far below
 /// where play shows it, wholly off screen.
 pub(super) const DROP_BY: f32 = 244.0;
 /// The Sink's lip, the top of its spoil walls, in the Field's space.
-const LIP_Y: f32 = 300.0;
+pub(super) const LIP_Y: f32 = 300.0;
 /// The top of Field 1-1 (where the walls stand), and its shaft floor, in
 /// its own space.
-const FIELD_TOP: f32 = 104.0;
-const FLOOR_Y: f32 = 56.0;
+pub(super) const FIELD_TOP: f32 = 104.0;
+pub(super) const FLOOR_Y: f32 = 56.0;
 /// The spoil wall the Hero slides down: its face runs from the lip down to
 /// its foot at the Field's top. The ground is to its left.
-const LEFT_LIP_X: f32 = -136.0;
+pub(super) const LEFT_LIP_X: f32 = -136.0;
 const LEFT_FOOT_X: f32 = -108.0;
 /// The Sink's far wall, its face running from its lip down to its foot.
 /// The ground is to its right.
@@ -117,11 +120,11 @@ const WALL_STRIPS: usize = ((LIP_Y - FIELD_TOP) / WALL_STRIP) as usize;
 const BED: f32 = 3.0;
 const RIM: f32 = 2.0;
 /// The play Hero (`c3_digger`, 12×16), and where it stands on the lip.
-const DIGGER_H: f32 = 16.0;
+pub(super) const DIGGER_H: f32 = 16.0;
 /// How far the Hero rides off the face as it slides: its body is to the
 /// face's right. It comes onto the lip right at the edge.
 const SLIDE_OFF_FACE: f32 = 5.0;
-const HERO_ON_LIP_X: f32 = LEFT_LIP_X + SLIDE_OFF_FACE;
+pub(super) const HERO_ON_LIP_X: f32 = LEFT_LIP_X + SLIDE_OFF_FACE;
 /// The Hero leans back as it slides, radians, settling into it this fast.
 const SLIDE_LEAN: f32 = 0.35;
 const LEAN_IN_SECONDS: f32 = 0.15;
@@ -151,10 +154,10 @@ const MIN_SPEED: f32 = 90.0;
 const TRAIL_EVERY: f32 = 0.1;
 const WRECK_SMOKE_EVERY: f32 = 0.3;
 /// Dust off the Hero's slide: a puff every this many seconds.
-const SLIDE_DUST_EVERY: f32 = 0.12;
+pub(super) const SLIDE_DUST_EVERY: f32 = 0.12;
 const ROOT_SHAKE: f32 = 0.5;
 const CRASH_SHAKE: f32 = 0.85;
-const DEBRIS_G: f32 = 280.0;
+pub(super) const DEBRIS_G: f32 = 280.0;
 
 /// Draw order.
 const PIT_Z: f32 = -0.8;
@@ -192,8 +195,14 @@ pub(super) fn side_y(y: f32, t: f32) -> f32 {
     BOTTOM + tilt(t) * (y - DROP_BY + dropped(t) - BOTTOM)
 }
 
+/// Screen y of a height overhead as the view folds down into the bottom of
+/// the screen, `open` (1 to 0) of it still showing.
+pub(super) fn fold_y(y: f32, open: f32) -> f32 {
+    BOTTOM + open * (y - BOTTOM)
+}
+
 /// Where the left spoil wall's face is at height `y` (Field space).
-fn left_face(y: f32) -> f32 {
+pub(super) fn left_face(y: f32) -> f32 {
     let k = ((y - FIELD_TOP) / (LIP_Y - FIELD_TOP)).clamp(0.0, 1.0);
     LEFT_FOOT_X + (LEFT_LIP_X - LEFT_FOOT_X) * k
 }
@@ -315,27 +324,104 @@ impl Plan {
         at = at.lerp(on_lip, side);
         lean *= 1.0 - side;
         if t >= DROP.0 {
-            let h = LAND.at(t);
-            let world = if h > 0.0 {
-                // Hopping off the wall's foot onto Field 1-1's entry.
-                slide(LAND.0).lerp(self.land, smooth(h)) + Vec2::Y * HOP_HEIGHT * (PI * h).sin()
-            } else {
-                slide(t)
-            };
-            at = world + Vec2::Y * (dropped(t) - DROP_BY);
-            lean = SLIDE_LEAN * ((t - DROP.0) / LEAN_IN_SECONDS).min(1.0) * (1.0 - h);
+            (at, lean) = down_the_wall(t, self.land);
         }
         Some((at, lean, side))
     }
 }
 
+/// The Hero on screen from the drop on, sliding down the spoil wall and
+/// hopping off its foot onto `land` (where play starts it on Field 1-1):
+/// where, and how much it leans back.
+pub(super) fn down_the_wall(t: f32, land: Vec2) -> (Vec2, f32) {
+    let h = LAND.at(t);
+    let world = if h > 0.0 {
+        // Hopping off the wall's foot onto Field 1-1's entry.
+        slide(LAND.0).lerp(land, smooth(h)) + Vec2::Y * HOP_HEIGHT * (PI * h).sin()
+    } else {
+        slide(t)
+    };
+    let lean = SLIDE_LEAN * ((t - DROP.0) / LEAN_IN_SECONDS).clamp(0.0, 1.0) * (1.0 - h);
+    (world + Vec2::Y * (dropped(t) - DROP_BY), lean)
+}
+
 /// The Hero sliding down the spoil wall, in the Field's space: it keeps
 /// its height on screen as the view drops with it, until the wall's foot.
-fn slide(t: f32) -> Vec2 {
+pub(super) fn slide(t: f32) -> Vec2 {
     let on_lip = LIP_Y + DIGGER_H / 2.0;
     let foot = FIELD_TOP + DIGGER_H / 2.0;
     let y = (on_lip - dropped(t)).max(foot);
     Vec2::new(left_face(y - DIGGER_H / 2.0) + SLIDE_OFF_FACE, y)
+}
+
+/// Spawns the Sink side-on: Field 1-1 as play draws it, with the spoil
+/// walls standing on its top and a bed along each lip, squashed flat at the
+/// bottom of the screen until the tilt stands it up. Returns its root, a
+/// [`Sink`], which [`stand_sink`] places.
+pub(super) fn spawn_sink(
+    commands: &mut Commands,
+    sprites: &Sprites,
+    tuning: &Tuning,
+    field: &Field,
+) -> Entity {
+    let floor = field_view::spawn_field(commands, sprites, tuning, field, 0, Vec2::ZERO);
+    commands.entity(floor).remove::<FieldRoot>().insert((
+        Sink,
+        Transform::from_xyz(0.0, BOTTOM, 1.0).with_scale(Vec3::new(1.0, 0.0, 1.0)),
+        DespawnOnExit(Screen::CabinetTransition),
+    ));
+    let colours = PALETTES[tunneler::CABINET];
+    let mut block = |x0: f32, x1: f32, y0: f32, y1: f32, color: Color, z: f32| {
+        commands.spawn((
+            Sprite::from_color(color, Vec2::new((x1 - x0).max(0.0), y1 - y0)),
+            Transform::from_xyz((x0 + x1) / 2.0, (y0 + y1) / 2.0, z),
+            ChildOf(floor),
+        ));
+    };
+    for row in 0..WALL_STRIPS {
+        let y0 = FIELD_TOP + row as f32 * WALL_STRIP;
+        let mid = y0 + WALL_STRIP / 2.0;
+        let jag = |salt: u32| (noise(row as u32, salt) * 3.0).floor();
+        let left = left_face(mid) + jag(71);
+        let right = right_face(mid) - jag(72);
+        block(
+            -170.0,
+            left,
+            y0,
+            y0 + WALL_STRIP,
+            colours.color(SHADE),
+            WALL_Z,
+        );
+        block(
+            left,
+            left + RIM,
+            y0,
+            y0 + WALL_STRIP,
+            colours.color(FILL),
+            WALL_Z + 0.01,
+        );
+        block(
+            right,
+            170.0,
+            y0,
+            y0 + WALL_STRIP,
+            colours.color(SHADE),
+            WALL_Z,
+        );
+        block(
+            right - RIM,
+            right,
+            y0,
+            y0 + WALL_STRIP,
+            colours.color(FILL),
+            WALL_Z + 0.01,
+        );
+    }
+    // The road bed along the top of each lip.
+    let bed = PALETTES[driver::CABINET].color(SHADE);
+    block(-170.0, LEFT_LIP_X, LIP_Y, LIP_Y + BED, bed, WALL_Z + 0.02);
+    block(RIGHT_LIP_X, 170.0, LIP_Y, LIP_Y + BED, bed, WALL_Z + 0.02);
+    floor
 }
 
 #[derive(Resource)]
@@ -348,7 +434,14 @@ struct Flip {
 
 /// Field 1-1 and the Sink's walls: stands up and rises.
 #[derive(Component)]
-struct Sink;
+pub(super) struct Sink;
+
+/// Stands the Sink up out of the bottom of the screen and raises it by the
+/// drop.
+pub(super) fn stand_sink(t: f32, transform: &mut Transform) {
+    transform.translation.y = side_y(0.0, t).round();
+    transform.scale.y = tilt(t);
+}
 
 /// The Sink seen from overhead, past the open edge.
 #[derive(Component)]
@@ -470,63 +563,7 @@ fn spawn(
 
     // The Sink side-on: Field 1-1 as play draws it, its wreck hidden until
     // the crash, with the spoil walls standing on its top.
-    let floor = field_view::spawn_field(&mut commands, &sprites, &tuning, &field, 0, Vec2::ZERO);
-    commands.entity(floor).remove::<FieldRoot>().insert((
-        Sink,
-        Transform::from_xyz(0.0, BOTTOM, 1.0).with_scale(Vec3::new(1.0, 0.0, 1.0)),
-        DespawnOnExit(Screen::CabinetTransition),
-    ));
-    let colours = PALETTES[tunneler::CABINET];
-    let mut block = |x0: f32, x1: f32, y0: f32, y1: f32, color: Color, z: f32| {
-        commands.spawn((
-            Sprite::from_color(color, Vec2::new((x1 - x0).max(0.0), y1 - y0)),
-            Transform::from_xyz((x0 + x1) / 2.0, (y0 + y1) / 2.0, z),
-            ChildOf(floor),
-        ));
-    };
-    for row in 0..WALL_STRIPS {
-        let y0 = FIELD_TOP + row as f32 * WALL_STRIP;
-        let mid = y0 + WALL_STRIP / 2.0;
-        let jag = |salt: u32| (noise(row as u32, salt) * 3.0).floor();
-        let left = left_face(mid) + jag(71);
-        let right = right_face(mid) - jag(72);
-        block(
-            -170.0,
-            left,
-            y0,
-            y0 + WALL_STRIP,
-            colours.color(SHADE),
-            WALL_Z,
-        );
-        block(
-            left,
-            left + RIM,
-            y0,
-            y0 + WALL_STRIP,
-            colours.color(FILL),
-            WALL_Z + 0.01,
-        );
-        block(
-            right,
-            170.0,
-            y0,
-            y0 + WALL_STRIP,
-            colours.color(SHADE),
-            WALL_Z,
-        );
-        block(
-            right - RIM,
-            right,
-            y0,
-            y0 + WALL_STRIP,
-            colours.color(FILL),
-            WALL_Z + 0.01,
-        );
-    }
-    // The road bed along the top of each lip.
-    let bed = PALETTES[driver::CABINET].color(SHADE);
-    block(-170.0, LEFT_LIP_X, LIP_Y, LIP_Y + BED, bed, WALL_Z + 0.02);
-    block(RIGHT_LIP_X, 170.0, LIP_Y, LIP_Y + BED, bed, WALL_Z + 0.02);
+    let floor = spawn_sink(&mut commands, &sprites, &tuning, &field);
 
     // The crash, in the Field's space, and the falling Kestrel's smoke.
     let b = &tuning.kit.blast;
@@ -726,10 +763,8 @@ fn update(
         distance: plan.camera(t),
         screen_y: plan.y,
     };
-    let stand = tilt(t);
     for mut transform in &mut sink {
-        transform.translation.y = side_y(0.0, t).round();
-        transform.scale.y = stand;
+        stand_sink(t, &mut transform);
     }
     for mut visibility in &mut wreck {
         visibility.set_if_neq(if t >= CRASH {
@@ -841,7 +876,7 @@ fn fold_road(
             sprite.custom_size = Some(Vec2::new(pit.width, hi - lo));
             y = (lo + hi) / 2.0;
         }
-        transform.translation.y = BOTTOM + open * (y - BOTTOM);
+        transform.translation.y = fold_y(y, open);
         transform.scale.y = if y > view::TOP { 0.0 } else { open };
     }
 }
@@ -859,7 +894,9 @@ impl Plugin for FlipPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             OnEnter(Screen::CabinetTransition),
-            spawn.run_if(super::into_cabinet_3),
+            spawn
+                .run_if(super::into_cabinet_3)
+                .run_if(crate::cabinets::maze::headlong_on),
         )
         .add_systems(
             Update,
