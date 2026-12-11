@@ -169,7 +169,10 @@ Bellbuoys.
   320.0`), so it arcs forward and down. Its path is the same every time
   (it does not take the Wren's own movement), so a player learns where it
   lands: dropped from the middle of the screen it hits the floor about 0.8 s
-  later and 40 px ahead.
+  later and 40 px ahead of where it was dropped *on screen*. The floor
+  scrolls left meanwhile (about 25 px at Stage 2's 32 px/s), so measured
+  along the ground it lands about 65 px ahead: a ground piece is hit by a
+  bomblet dropped while it is still about 65 px in front of the Wren.
 - It bursts on the first enemy or terrain it touches, and below the bottom
   of the play area it is removed. An enemy it touches takes 10 damage
   (`side_shooter.bomblet.damage: 10`), enough for a Barnacle, Spout, Cask or
@@ -192,7 +195,9 @@ A ring of force bursts out from the Wren and sweeps the screen.
   buttons goes down no more than 0.1 s after the first
   (`side_shooter.bomb.chord_window: 0.1`). So a player who is holding A to
   fire and then presses B gets a bomblet, not the Undertow; to set it off
-  they press both at once. The shot or bomblet that the first press of the
+  they press both at once. In practice a firing player lets go of A for
+  a moment and presses both again; the hint line says `A+B` for that
+  reason. The shot or bomblet that the first press of the
   pair already made stays; the ring swallows everything near it anyway.
 
 - The ring grows from the Wren at 420 px/s
@@ -205,7 +210,7 @@ A ring of force bursts out from the Wren and sweeps the screen.
   Mote, Hook, Bellbuoy and Barnacle. Lamplighters, open Clams, Ferries and
   Arc Gate pylons survive but are hurt. A **closed Clam takes no damage**,
   because the shell blocks everything, but its bullets are still cancelled.
-- The Wren is invulnerable for 1.0 s from the moment B is pressed
+- The Wren is invulnerable for 1.0 s from the moment the Undertow is set off
   (`side_shooter.bomb.invulnerable_seconds: 1.0`). This makes the bomb a panic
   button that works.
 - **Count:** start with 2 (`side_shooter.bomb.starting: 2`), hold at most 4
@@ -550,18 +555,24 @@ the player is.
 
 ### 11. Cask: the prize on the floor (Stage 2, #231)
 
-A squat ore cask on the floor terrain, scrolling with it. It does nothing:
+A squat ore cask on the floor terrain, scrolling with it. It never fires:
 it is a target, worth 150 points (`cask.score: 150`), there to make a bomb
 run pay. HP 3 (`cask.hp: 3`), so one bomblet or three gun shots from a Wren
 flying low. Casks come in short rows on hilltops, where they are easy to
 see and a stick of bomblets clears the row. Rust hull, Foam outline, a
 Signal seal on its lid.
 
+**Ground pieces are solid.** A Cask or Spout is an enemy like a Barnacle:
+touching one costs a life (or the Ward), the same as touching any enemy.
+Their tops count as the floor for the corridor rule, so the 72 px minimum
+(`terrain.min_gap`) is measured from the top of the tallest ground piece
+in a stretch to the ceiling above it, not from the terrain line.
+
 ### 12. Spout: the upward launcher (Stage 2, #231)
 
 A squat vent on the floor that throws slow shots straight up. When the Hero
-is ahead of it by no more than 96 px (`spout.trigger_range: 96.0`, measured
-along x, and only while the Hero is still to its left), it flashes for
+is to its left and no more than 96 px from it along x
+(`spout.trigger_range: 96.0`), it flashes for
 0.4 s (`spout.telegraph_seconds: 0.4`) and fires one shot upward at 60 px/s
 (`spout.shot_speed: 60.0`, 69 in Stage 2 after the 1.15 scale), then waits
 1.6 s (`spout.cooldown: 1.6`). The shot drifts left with the terrain, so it
@@ -642,7 +653,9 @@ or two drones.
     dropping the floor. The floor is the bombing range: Barnacles, Casks and
     Spouts stand on it.
   - **Bomb runs (#231).** Two stretches where the ceiling comes down to
-    80–88 px above the floor, over a field of Spouts, Casks and a Barnacle.
+    88 px above the floor, over a field of Spouts, Casks and a Barnacle.
+    That leaves 78 px over a Spout or a Barnacle (both 10 px high), above the 72 px minimum measured from the tops of the
+    ground pieces (see Cask and Spout).
     The Wren has to fly low, a level gun passes over the ground pieces, and
     the Spouts' columns are in the way, so dropping bomblets ahead is the
     natural way through.
@@ -671,10 +684,10 @@ or two drones.
 | 0:51 | test | Two Arc Gates 80 px apart with a Mote cloud → **G**. |
 | 0:57 | breathe | The corridor opens out. |
 | 1:03 | calm | **Restart Point.** |
-| 1:04 | test | **Bomb run 1** (#231): the ceiling drops to about 88 px over two Spouts, a Cask row and a floor Barnacle, then lifts again for the Hooks. |
+| 1:06 | test | **Bomb run 1** (#231), entered 3 s after the Restart Point so a respawn lands in quiet corridor: the ceiling drops to 88 px over two Spouts, a Cask row and a floor Barnacle, then lifts again for the Hooks. |
 | 1:11 | twist | Hooks from behind in a 132 px corridor (the Tail pays off), a Skiff V ahead → **W**. |
 | 1:16 | set piece | **Ferry** in the great furnace hall, with Barnacles and Casks on the floor and a firing Gull snake → **D**. |
-| 1:28 | test | **Bomb run 2** (#231), short: the ceiling drops to about 80 px over a Spout pair and Casks. It ends a second before the Restart Point, which stays in a quiet moment. Steam vents (scenery only) in the background. |
+| 1:28 | test | **Bomb run 2** (#231), short: the ceiling drops to 88 px over a Spout pair and Casks. It ends a second before the Restart Point, which stays in a quiet moment. Steam vents (scenery only) in the background. |
 | 1:34 | calm | **Restart Point.** |
 | 1:36 | test | The gauntlet: a 76 px corridor (the narrowest in the Stage) with an Arc Gate, Barnacles, then a Mote cloud → **B**. |
 | 1:50 | run-out | Scroll rises to 40 px/s. The ceiling lifts away and the terrain ramps up into a vertical shaft full of rising Motes (no collision, scenery). |
@@ -685,8 +698,8 @@ breathers and the run-out.
 
 #231 adds the floor, the ground pieces and the two bomb runs without
 changing the Stage's length (1:56, #139), its scroll speeds, its Restart
-Points or its Power-ups. The bomb runs take the quiet corridor after the
-1:03 Restart Point and the 1:29 breather; the narrow corridor (0:39), the
+Points or its Power-ups. The bomb runs take the quiet corridor a few
+seconds after the 1:03 Restart Point and the 1:29 breather; the narrow corridor (0:39), the
 Arc Gates and the gauntlet keep their terrain, because their pylon heights
 and the 72 px minimum are already tuned. The times for the new beats are
 targets; the Stage file and its checks settle the exact positions.
