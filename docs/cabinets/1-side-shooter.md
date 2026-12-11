@@ -1091,3 +1091,12 @@ Stages), A+B together sets off the Undertow.** Decisions made from there:
   never touch terrain, and destroy every Spout and Cask in the two bomb runs
   with bomblets. The Attract demo's STATIC TIDE script drops bomblets and
   sets off one Undertow, so the demo shows all three controls.
+- **As built (#231).** The autopilot is `side_shooter/autopilot.rs`, and
+  `?autopilot` turns it on in the browser too. That is how
+  `tests/web/stages.mjs` now flies Cabinet 1. It steers for the middle of
+  the tightest corridor over the next 120 px, so it is already low when a
+  bomb run's ceiling comes down. It holds B only when a bomblet dropped now
+  would land on a ground piece. The play-through is
+  `side_shooter/stage_checks.rs`. The gun can't reach a piece on the floor
+  from the corridor's middle: with B switched off, every Cask and Spout
+  survives the run.

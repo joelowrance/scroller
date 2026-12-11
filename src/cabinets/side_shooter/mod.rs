@@ -15,6 +15,7 @@ use crate::screens::hud::PowerUpReadout;
 use crate::sprites::Sprites;
 use crate::tuning::Tuning;
 
+pub mod autopilot;
 pub mod bomblets;
 pub mod enemies;
 pub mod hero;
@@ -129,6 +130,7 @@ impl Plugin for SideShooterPlugin {
             (
                 spawn_requested.after(KitSet::Timeline),
                 (
+                    autopilot::fly.run_if(|t: Res<Tuning>| t.side_shooter.debug_autopilot),
                     hero::fly_in,
                     hero::steer,
                     hero::pose,
@@ -165,5 +167,7 @@ impl Plugin for SideShooterPlugin {
     }
 }
 
+#[cfg(test)]
+mod stage_checks;
 #[cfg(test)]
 mod tests;

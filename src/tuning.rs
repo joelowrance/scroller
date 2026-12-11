@@ -307,6 +307,7 @@ impl Tuning {
                 }
                 "autopilot" => {
                     let on = value != "0" && value != "false";
+                    self.side_shooter.debug_autopilot = on;
                     self.tunneler.debug_autopilot = on;
                     self.climber.debug_autopilot = on;
                     self.driver.debug_autopilot = on;
