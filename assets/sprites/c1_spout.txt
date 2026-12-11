@@ -1,0 +1,15 @@
+# Cabinet 1 Spout, 10x10: a squat floor vent that throws slow shots
+# straight up (#231). Rust stack on a wide Slate-banded base, Signal throat
+# at the top under the look::Core overlay.
+# Format: see README.md in this folder.
+
+...5775...
+...5885...
+...5885...
+..588885..
+.58888885.
+.58222285.
+5888888885
+5882222885
+5888888885
+5555555555

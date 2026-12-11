@@ -47,6 +47,8 @@ pub fn size(kind: Kind) -> Vec2 {
         Kind::Clam => (16.0, 14.0),
         Kind::Mote => (4.0, 4.0),
         Kind::ArcPylon => (10.0, 16.0),
+        Kind::Cask => (12.0, 8.0),
+        Kind::Spout => (10.0, 10.0),
     };
     Vec2::new(w, h)
 }
@@ -64,6 +66,8 @@ pub fn sprite_name(kind: Kind) -> &'static str {
         Kind::Clam => "c1_clam",
         Kind::Mote => "c1_mote",
         Kind::ArcPylon => "c1_arc_pylon",
+        Kind::Cask => "c1_cask",
+        Kind::Spout => "c1_spout",
     }
 }
 
@@ -82,6 +86,8 @@ pub fn core_rect(kind: Kind) -> (u32, u32, u32, u32) {
         Kind::Clam => (6, 5, 4, 4),
         Kind::Mote => (1, 1, 1, 1),
         Kind::ArcPylon => (3, 6, 4, 4),
+        Kind::Cask => (5, 1, 2, 1),
+        Kind::Spout => (4, 0, 2, 1),
     }
 }
 
@@ -96,7 +102,7 @@ fn idle(kind: Kind) -> Option<(&'static [usize], f32)> {
         Kind::Ferry => (&[0, 1], 0.5),
         Kind::Mote => (&[0, 1], 0.1),
         Kind::ArcPylon => (&[0, 1], 0.15),
-        Kind::Barnacle | Kind::Clam => return None,
+        Kind::Barnacle | Kind::Clam | Kind::Cask | Kind::Spout => return None,
     })
 }
 
@@ -207,7 +213,7 @@ pub fn core_offset(kind: Kind, flipped: bool) -> Vec2 {
 /// barrel as children.
 pub fn body(entity: &mut EntityCommands, kind: Kind, flipped: bool, hp: u32, sprites: &Sprites) {
     let hull = match kind {
-        Kind::Barnacle | Kind::ArcPylon | Kind::Clam => RUST,
+        Kind::Barnacle | Kind::ArcPylon | Kind::Clam | Kind::Cask | Kind::Spout => RUST,
         _ => SEA,
     };
     let name = sprite_name(kind);

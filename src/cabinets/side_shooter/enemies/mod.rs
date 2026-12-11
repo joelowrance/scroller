@@ -18,6 +18,9 @@
 //! - `fires`: Gulls only, the Stage 2 variant that shoots.
 //! - `flip`: Gulls only, the wave in opposite phase, so two snakes cross.
 //! - `ceiling`: Barnacles only, mounted upside down.
+//!
+//! Casks and Spouts (#231) stand on the floor: their `pos.y` is the floor
+//! plus half their height, and the Stage tests check it.
 //! - `floor_y` / `ceiling_y`: Arc Gates only, the pylons' centres. Both are
 //!   expected; a missing one logs a warning and falls back to
 //!   [`ARC_DEFAULT_FLOOR_Y`] / [`ARC_DEFAULT_CEILING_Y`].
@@ -72,6 +75,10 @@ pub enum Kind {
     Mote,
     /// One of the two pylons of an Arc Gate.
     ArcPylon,
+    /// An ore cask on the floor: a target that never fires (#231).
+    Cask,
+    /// A floor vent that throws slow shots straight up (#231).
+    Spout,
 }
 
 /// An enemy of Cabinet 1.
@@ -238,6 +245,8 @@ pub fn layout(
             lead,
             Brain::Barnacle(brain::Barnacle::new(params.ceiling, t)),
         )],
+        Kind::Cask => vec![(lead, Brain::Drift)],
+        Kind::Spout => vec![(lead, Brain::Spout(brain::Spout::new()))],
         Kind::ArcPylon => {
             let (floor, ceiling) = params.pylon_ys();
             vec![
@@ -261,6 +270,8 @@ pub fn kind_for(name: &str) -> Option<Kind> {
         "clam" => Kind::Clam,
         "mote" => Kind::Mote,
         "arc_gate" => Kind::ArcPylon,
+        "cask" => Kind::Cask,
+        "spout" => Kind::Spout,
         _ => return None,
     })
 }
@@ -294,6 +305,8 @@ fn spawn_enemy(
         Kind::Clam => (t.clam.hp, t.clam.score),
         Kind::Mote => (t.mote.hp, t.mote.score),
         Kind::ArcPylon => (t.arc_gate.hp, t.arc_gate.score),
+        Kind::Cask => (t.cask.hp, t.cask.score),
+        Kind::Spout => (t.spout.hp, t.spout.score),
     };
     let size = look::size(kind);
     let hitbox = (size - 2.0 * rules.hitbox_inset).max(Vec2::ONE);

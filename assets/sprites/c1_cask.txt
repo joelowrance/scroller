@@ -1,0 +1,13 @@
+# Cabinet 1 Cask, 12x8: an ore cask on the Foundry floor (#231). Rust
+# hull with two Slate hoops, Signal seal on the lid under the look::Core
+# overlay. A target: it never fires.
+# Format: see README.md in this folder.
+
+..55555555..
+.5888778885.
+588888888885
+582222222285
+588888888885
+588888888885
+582222222285
+555555555555
