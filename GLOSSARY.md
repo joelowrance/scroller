@@ -14,7 +14,7 @@ The game's name, shown on the title logo, the window and the web page.
 _Avoid_: Scroller (that's the repository and crate)
 
 **Marquee name**:
-The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, Cabinet 2's (the maze chase, name being picked in #233; until then HEADLONG, the top-down driver it replaces), UNDERFIELD and HIGHWIRE. The game shows it wherever it names a Cabinet.
+The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, GROUND FAULT (the maze chase, Cabinet 2 from #233; until it swaps in, HEADLONG, the top-down driver it replaces, still plays), UNDERFIELD and HIGHWIRE. The game shows it wherever it names a Cabinet.
 _Avoid_: Title, working name
 
 **Stage**:
@@ -26,7 +26,7 @@ The showpiece sequence that plays between one Cabinet and the next.
 _Avoid_: Level transition, cutscene
 
 **Maze**:
-One screen-sized maze of the maze chase (Cabinet 2); a Stage is three mazes, played in order, and a maze is cleared when its last Node goes out.
+One screen-sized maze of GROUND FAULT, the maze chase (Cabinet 2); a Stage is three mazes, played in order, and a maze is cleared when its last Node goes out.
 _Avoid_: Level, board, room
 
 **Node**:

@@ -1,0 +1,40 @@
+// Cabinet 2, Stage 1: The Pumphall (docs/cabinets/2-maze.md, "Stage 1").
+// Slice A of #233 ships maze 1-1 only; slice D adds 1-2 and 1-3 and holds
+// every maze to the doc with src/cabinets/maze/stage_checks.rs.
+// Tiles: '#' bulkhead, '.' Node, ' ' floor, 'S' start, 'o' Breaker,
+// 'P' capsule spot, 'C' Coil, '=' Coil door, 'D' shutter, 'a'/'b' lockdown
+// shutter, '^' 'v' '<' '>' flap, '1'-'9' grille.
+(
+    mazes: [
+        (
+            // The start faces a straight run of Nodes up the spine to the
+            // cross corridor, where the first Breaker lies one turn from
+            // the Coil's door. The second Breaker is in the far corner.
+            name: "INTAKE",
+            grid: [
+                "##########################",
+                "###.......######......P###",
+                "###.#####.#CCCC#.#####.###",
+                "###.#####.#CCCC#.#####.###",
+                "###.#####.###=##.#####.###",
+                "###.#####.### ##.#####.###",
+                "###.........o..........###",
+                "#########.##.###.#########",
+                "#########.##.###.#########",
+                "#########.##.###.#########",
+                "#########.##.###.#########",
+                "###.......##.###.......###",
+                "###.#####.##.###.#####.###",
+                "###.#####.##.###.#####.###",
+                "###.#####.##.###.#####.###",
+                "###.#####.##.###.#####.###",
+                "###o......##S###.......###",
+                "##########################",
+            ],
+            hunters: [(kind: "hob", release_seconds: 3.0)],
+            surge_seconds: 6.0,
+            speed_factor: 1.0,
+            capsule: "F",
+        ),
+    ],
+)

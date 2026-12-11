@@ -224,6 +224,39 @@
         score: (per_100px: 10, shave: 50, fuel_per_unit: 20, maxed_power_up: 1000,
                 stage_clear: 3000, no_miss: 5000),
     ),
+    // Cabinet 2: GROUND FAULT, the maze chase (docs/cabinets/2-maze.md, #233).
+    // It plays instead of HEADLONG when `enabled` is true or the URL has
+    // `?maze`. Debug (needs debug_keys): `?autopilot`, `?gallery`.
+    maze: (
+        enabled: false,
+        debug_autopilot: false,
+        enemy_gallery: false,
+        tile: 12.0,
+        hero: (speed: 60.0, turn_buffer_seconds: 0.25, corner_grace: 3.0,
+               hitbox: (6.0, 6.0), hit_stop_seconds: 0.15,
+               respawn_delay_seconds: 1.0),
+        slam: (reach_tiles: 3, shut_seconds: 4.0, slams_per_maze: 3),
+        lockdown: (warn_seconds: 1.0),
+        duct: (crawl_seconds: 0.6),
+        hunters: (door_seconds: 0.5, hitbox: (6.0, 6.0), last_nodes: 20,
+                  last_nodes_factor: 1.1, max_speed: 54.0),
+        hob: (speed: 50.0, scent_seconds: 8.0),
+        warden: (speed: 45.0, charge_speed: 96.0, sight_tiles: 10,
+                 warn_seconds: 0.4, daze_seconds: 0.6, start_grace_seconds: 3.0),
+        latch: (speed: 46.0, shut_seconds: 4.0),
+        skulk: (speed: 50.0, surface_seconds: 7.0, min_tiles: 4,
+                warn_seconds: 1.0, hunt_seconds: 6.0),
+        surge: (grounded_speed: 30.0, warn_seconds: 1.5, earth_freeze_seconds: 0.1,
+                spark_speed: 150.0, reform_seconds: 2.0),
+        capsule: (seconds: 10.0, blink_seconds: 2.0),
+        power_ups: (fleet_step: 4.0, fleet_max_steps: 2, long_surge_step: 1.5,
+                    long_surge_max_steps: 2, shield_blink_seconds: 1.0),
+        clear: (flash_seconds: 1.2, wipe_seconds: 0.8),
+        stage: (reference_efficiency: 0.8, per_maze_seconds: 4.0,
+                min_seconds: 120.0, max_seconds: 150.0),
+        score: (node: 10, breaker: 50, earth: 300, maze_clear: 2000,
+                maxed_power_up: 1000, stage_clear: 3000, no_miss: 5000),
+    ),
     // Cabinet 3: UNDERFIELD (docs/cabinets/3-tunneler.md).
     // Debug (needs debug_keys): `?autopilot` makes the Hero dig by itself.
     tunneler: (

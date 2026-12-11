@@ -235,7 +235,9 @@ impl Plugin for DriverPlugin {
             .add_message::<static_cars::Wreck>()
             .add_systems(
                 OnEnter(Screen::Playing),
-                spawn_stage.run_if(cabinet_is(CABINET)),
+                spawn_stage
+                    .run_if(cabinet_is(CABINET))
+                    .run_if(super::maze::headlong_on),
             )
             .add_systems(
                 PostUpdate,
