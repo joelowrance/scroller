@@ -97,6 +97,15 @@ fn stage_to_play(index: usize, tuning: &Tuning) -> Vec<Maze> {
     }
 }
 
+/// Where the Hero was last drawn in a maze, for the 2 → 3 Transition to
+/// start from (`None` before any maze has been played).
+#[derive(Resource, Default, Clone, Copy, Debug)]
+pub struct HeroLastSeen(pub Option<Vec2>);
+
+fn remember_hero(station: Res<Station>, mut last: ResMut<HeroLastSeen>) {
+    last.0 = Some(station.runner.position());
+}
+
 /// When present, the Stage plays these mazes instead of its own (the
 /// headless tests' small mazes).
 #[derive(Resource, Clone, Debug)]
@@ -182,6 +191,13 @@ pub struct MazePlugin;
 
 impl Plugin for MazePlugin {
     fn build(&self, app: &mut App) {
+        app.init_resource::<HeroLastSeen>().add_systems(
+            Update,
+            remember_hero
+                .run_if(cabinet_is(CABINET))
+                .run_if(resource_exists::<Station>)
+                .run_if(in_state(Screen::Playing)),
+        );
         app.add_systems(
             OnEnter(Screen::Playing),
             spawn_stage.run_if(cabinet_is(CABINET)).run_if(maze_on),
