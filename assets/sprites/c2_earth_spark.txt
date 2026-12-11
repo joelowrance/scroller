@@ -1,0 +1,25 @@
+# An earthed hunter running home to the Coil, 6x6: a Volt spark with a
+# Foam core, 3 frames.
+# Drawn by scripts/art/c2_maze_actors.py.
+# Format: see README.md in this folder.
+
+..7...
+.757..
+75557.
+.757..
+..7...
+......
+
+....7.
+7..7..
+.555..
+..557.
+.7..7.
+......
+
+......
+.7..7.
+..55..
+.755..
+7...7.
+...7..

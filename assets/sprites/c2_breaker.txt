@@ -1,0 +1,27 @@
+# A Breaker, 10x10: a Steel-rimmed lever box, an Ember lamp and hazard
+# stripe, a Foam handle. 0: armed, handle up (the engine pulses it). 1:
+# thrown, handle down, lamp dark.
+# Drawn by scripts/art/c2_maze_actors.py.
+# Format: see README.md in this folder.
+
+.33333333.
+3222222223
+3266225523
+3266225523
+3222223223
+3222223223
+3222222223
+3626262623
+3222222223
+.33333333.
+
+.33333333.
+3222222223
+3211223223
+3211223223
+3222223223
+3222225523
+3222225523
+3626262623
+3222222223
+.33333333.

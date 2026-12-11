@@ -620,6 +620,22 @@ lockdown lamps), Clay only on the Sumps' rust and the flaps' arrows.
 | `c2_sinkhead` | 96×64 | the station's roof from above, for 1 → 2: shut, plates sliding ×2, open |
 | `c3_wreck_wren` | 64×26 | the Wren on its back on the shaft floor, 2 frames, replacing `c3_wreck_kestrel` |
 
+Each sprite file's header gives its frame order. Calls made while drawing
+them (slice F1):
+
+- Facings run N, E, S, W everywhere, the same order as the bulkhead masks'
+  bits. Movers are drawn facing north and turned for the rest.
+- A grounded hunter's outline turns Steel as well as its veins, with only
+  its eyes left Foam, so it reads as harmless at a glance. Its frames face
+  north; the engine turns them to the way it flees.
+- A grille rattling as Skulk comes up flecks Volt (it is the Static
+  coming), but the Coil hums in Steel and Plum: the room is not the Static
+  itself. Sinkhead's roof uses no Volt or Clay, and is a background sprite.
+- The bulkheads aren't marked background because the surge-lit set glows
+  Ember. The floors are.
+- `maze_sprites_keep_their_sizes_and_palette_rules` lives in
+  `src/sprites/maze_art_tests.rs` until `src/cabinets/maze/` exists.
+
 Power-ups use the shared `capsule`, and earthing, losing a life and the
 2 → 3 floor use the shared `burst`. The Ending's Cabinet 2 vignette
 ([ending.md](../ending.md)) becomes the Hero in a maze corridor with a
