@@ -49,6 +49,14 @@ _Avoid_: Power pellet, power-up (that's the capsule), energizer
 A door in a maze corridor; it shuts when the Hero Slams it (A or B), behind Latch, or on the station's lockdown cycle, and a shut one is a wall.
 _Avoid_: Gate (that's UNDERFIELD's), hatch
 
+**Slam**:
+The maze chase's one verb (A or B): it shuts the nearest Shutter the Hero has just run through, for a few seconds; three per maze.
+_Avoid_: Close, lock, door button
+
+**Surge**:
+The few seconds after the Hero throws a Breaker, in which the hunters are grounded: slowed, fleeing, and earthed for points by a touch.
+_Avoid_: Power mode, frightened mode, power-up
+
 **Field**:
 One screen-sized dig area of an UNDERFIELD Stage; a Stage is three Fields, played in order.
 _Avoid_: Room, screen, level

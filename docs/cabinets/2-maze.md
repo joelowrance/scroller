@@ -54,10 +54,12 @@ appears in the second maze, once shutters do.
 
 ## Why it's fun (the rules behind every number)
 
-1. **The Hero is faster than any hunter, but not faster than two.** In open
-   corridors a moving Hero always outruns a hunter. Danger comes from
-   being cut off, doubling back or running into a dead end, so the skill is
-   routing, not reflexes.
+1. **The Hero outruns any walking hunter, but not two.** No hunter ever
+   walks faster than 54 px/s, 90% of the Hero's base 60, whatever the
+   speed-ups (see [the cap](#the-speed-cap)). Warden's charge is the one
+   exception, and it only goes in a straight line, so turning a corner
+   beats it. Danger comes from being cut off, doubling back or running into
+   a dead end, so the skill is routing, not reflexes.
 2. **Each hunter has one rule the player can read.** Hob follows your
    trail. Warden charges down straight lines. Latch shuts doors behind
    itself. Skulk comes out of the ducts. Each is introduced alone, and each
@@ -215,7 +217,8 @@ with an Orchid visor, facing the way it runs.
   a time. It keeps running in the last direction pressed until a wall, a
   closed shutter or a flap against it stops it. Reversing is instant.
 - **Before the first press of each maze, and after a respawn,** the Hero
-  stands still at the start and the hunters' release clocks don't run.
+  stands still at the start, the hunters' release clocks don't run, and
+  Warden stands still on its beat. Nothing moves until the first press.
 - A Node is put out when the Hero's centre reaches its tile's centre.
 
 ## The maze
@@ -258,6 +261,8 @@ the Hero and to hunters.
   click and no pip spent. A Slam can't shut lockdown shutters.
 - A hunter on the shutter's tile when it shuts is pushed back to the tile it
   came from, and chooses again.
+- A Slam never shuts the shutter the Hero is standing on; it takes the next
+  one back within reach, or does nothing.
 
 Slam is how the Hero breaks a chase: run through a door, Slam it, and the
 hunter behind must go round.
@@ -268,9 +273,11 @@ From maze 2-2, some shutters are on the station's **lockdown cycle**. At any
 moment one group (`a` or `b`) is shut and the other open. Every 9.0 s
 (`maze.lockdown.period_seconds: 9.0`, per maze in the Stage file) they swap.
 For 1.0 s before a swap (`warn_seconds: 1.0`), every lockdown shutter's lamp
-blinks Ember and a klaxon sounds. Anything on a closing shutter's tile is
-pushed out the way it came from, the Hero included. Hunters route with the
-shutters as they are.
+blinks Ember and a klaxon sounds. **A shutter never closes on the Hero:**
+if the Hero is on its tile at the swap, that shutter waits and shuts the
+moment the Hero leaves the tile. A hunter on a closing shutter's tile is
+pushed back to the tile it came from. Hunters route with the shutters as
+they are. The same rule holds for a shutter Latch shuts behind it.
 
 ### Flaps
 
@@ -293,7 +300,9 @@ Stage file as `ducts: [(from: 1, to: 2)]`.
 
 The **Coil** is the hunters' room, an Orchid-doored cell somewhere in each
 maze. Hunters start in it and step out on their own release clocks (seconds
-after the Hero's first move, from the Stage file). Before stepping out, a
+after the Hero's first move, from the Stage file). Warden is the exception:
+it starts on the first tile of its beat (see Warden below), and Skulk starts
+in the ducts. Before stepping out, a
 hunter stands in the doorway for 0.5 s (`maze.hunters.door_seconds`). The
 Hero can't enter the Coil.
 
@@ -315,12 +324,25 @@ shape so they can be told apart without colour.
   flickers. The end of a maze is always the tensest part.
 - The Stage file scales every hunter's speed per maze (`speed_factor`).
 
+### The speed cap
+
+A hunter's walking speed is its base speed × the maze's `speed_factor` ×
+the last-20-Nodes factor, **capped at 54 px/s** (`maze.hunters.max_speed:
+54.0`), 90% of the Hero's base speed. So in Stage 2's last mazes, Hob's
+50 × 1.1 × 1.1 = 60.5 is held at 54, and the Hero still pulls away in a
+straight corridor. Only Warden's charge (96 px/s) and the earth spark's
+run home go faster, and neither turns to follow the Hero. The speed-ups
+still matter: they close the gap between the hunters, so the end of a maze
+has less room to breathe. A test holds the cap below the Hero's base speed,
+and the Stage checks assert that every hunter's walking speed in every
+maze, with every speed-up, comes out at or under it.
+
 | Hunter | Its rule | Speed | First seen |
 |---|---|---|---|
 | **Hob** | follows the Hero's trail | 50 px/s | 1-1 |
 | **Warden** | patrols a beat and charges down straight lines | 45, charging 96 | 1-2 |
 | **Latch** | chases slowly and shuts every shutter it passes | 46 | 1-3 |
-| **Skulk** | rides the ducts and comes up near the Hero | 54 | 2-1 |
+| **Skulk** | rides the ducts and comes up near the Hero | 50 | 2-1 |
 
 **Hob: the tracker.** Every tile the Hero enters is marked with the time.
 At each tile centre, Hob takes the open neighbour with the newest mark, if
@@ -340,6 +362,18 @@ or a closed shutter. It never turns while charging. It stands dazed for 0.6 s
 path, and can charge again on the way. Turning a corner beats it; lingering
 in its line doesn't.
 
+- **At the start of a maze and after a lost life,** Warden stands on the
+  first tile of its beat until the Hero's first move. Then it walks, but it
+  doesn't charge for its first 3.0 s (`warden.start_grace_seconds: 3.0`),
+  the same 3 s the Stage checks give every hunter.
+- **Its beat never sees the start.** The Stage checks assert that no tile of
+  a Warden's beat has a clear straight line to the start within
+  `sight_tiles`, and that the beat is at least 3 s of walking from the start
+  by path. So Warden can't reach the start in the first 3 s even when the
+  grace ends.
+- **Earthed,** its spark runs to the Coil like any hunter's; it forms again
+  there and walks back to its beat by the shortest path.
+
 **Latch: the door shutter.** It chases by the shortest path at 46 px/s,
 the slowest hunter. Every shutter it walks through (not lockdown shutters)
 shuts behind it for 4.0 s (`latch.shut_seconds: 4.0`), so it leaves a trail
@@ -351,7 +385,7 @@ can't hurt or be hurt there. Every 7.0 s (`skulk.surface_seconds: 7.0`) it
 chooses the grille nearest the Hero by path, but at least 4 tiles away
 (`skulk.min_tiles: 4`). That grille rattles Volt for 1.0 s
 (`skulk.warn_seconds: 1.0`), then Skulk climbs out and chases by the
-shortest path at 54 px/s for 6.0 s (`skulk.hunt_seconds: 6.0`). Then it heads
+shortest path at 50 px/s for 6.0 s (`skulk.hunt_seconds: 6.0`). Then it heads
 to the nearest grille and drops back in. Maze 2-1 releases it from the ducts
 instead of the Coil.
 
@@ -406,11 +440,12 @@ Stage 1 places them in the order F, S, L; Stage 2 in the order S, L, F.
 **Losing a life** (touching a hunter that isn't grounded):
 
 1. Hit-stop, then the Hero bursts.
-2. Every hunter goes back to the Coil (Skulk to the ducts), and any surge
+2. Every hunter goes back where it started: Hob and Latch to the Coil,
+   Warden to the first tile of its beat, Skulk to the ducts. Any surge
    ends. Shutters open; the lockdown cycle carries on.
 3. After 1.0 s the Hero stands at the maze's start and blinks for
-   `kit.invulnerable_seconds`. The release clocks start again at the Hero's
-   first move.
+   `kit.invulnerable_seconds`. Nothing moves until the Hero's first move;
+   then the release clocks and Warden's grace start again.
 4. Nodes put out stay out. Breakers thrown stay thrown. Slams spent stay
    spent. A capsule on the floor stays.
 
@@ -434,7 +469,7 @@ The upper decks: lit, clean Steel-edged bulkheads. Each maze adds one idea.
 | Maze | Name | Hunters (release s) | New | Nodes | Breakers | Capsule | Speed factor | Est. time |
 |---|---|---|---|---|---|---|---|---|
 | 1-1 | INTAKE | Hob (3) | the goal, running, a Breaker | ~100 | 2 | F | 1.0 | 0:32 |
-| 1-2 | VALVE DECK | Hob (3), Warden (on its beat from the start) | shutters and Slam; Warden | ~130 | 3 | S | 1.0 | 0:40 |
+| 1-2 | VALVE DECK | Hob (3), Warden (beat; moves at the first press, charges from 3 s) | shutters and Slam; Warden | ~130 | 3 | S | 1.0 | 0:40 |
 | 1-3 | PUMP GALLERY | Hob (3), Warden (beat), Latch (8) | flaps; Latch | ~150 | 3 | L | 1.05 | 0:46 |
 
 With 4 s a maze for the clear and the wipe, Stage 1 is about 2:10.
@@ -443,13 +478,15 @@ With 4 s a maze for the clear and the wipe, Stage 1 is about 2:10.
 
 - **1-1 INTAKE.** The start is at the bottom middle, facing a straight run of
   Nodes up to a cross corridor. The Coil is at the top middle with Hob
-  visible inside. A Breaker sits beside the first run, within 8 tiles of the
-  start, and the second is in the far corner. Loops are short (3–5 tiles a
+  visible inside. The first Breaker lies on the route itself: on the cross
+  corridor at the top of the first run, one turn from the Coil's door, so a
+  Hero who follows the Nodes runs over it just as Hob comes out (the Stages
+  slice times Hob's release to the run). The second is in the far corner. Loops are short (3–5 tiles a
   side), so turning comes up at once. No shutters, flaps or ducts.
 - **1-2 VALVE DECK.** The first shutter is between the start and the first
   junction, so the Hero runs through a door frame in its first second.
-  Warden's beat runs along a long straight the player can see from the
-  start, so its first charge is seen before it matters.
+  Warden's beat runs along a long straight in plain view of the start, but
+  never in line with it, so its first charge is seen before it matters.
 - **1-3 PUMP GALLERY.** Two flaps lead out of the start area, so the first
   short cut is one the Hero is already using. Latch's Coil door faces a
   run of three shutters, so its doors are seen closing.
@@ -518,7 +555,14 @@ screenshot by `scripts/gallery-web.sh 2`.
   path, at the Hero's speed, divided by `maze.stage.reference_efficiency`
   (0.8, for detours round hunters), plus 4 s per maze, gives each Stage
   between 120 and 150 s (`maze.stage.min_seconds`, `max_seconds`).
-- No hunter can reach the start in under 3 s of the first move.
+- No hunter can reach the start in under 3 s of the first move: by path
+  from its Coil door (after its release clock) or from its beat at its
+  capped speed.
+- **Warden never sees the start:** no tile of a beat has a clear straight
+  line to the start within `warden.sight_tiles`.
+- **The speed cap holds:** every hunter's walking speed, with the maze's
+  `speed_factor` and the last-20-Nodes factor, is at or under
+  `maze.hunters.max_speed`, which is below the Hero's base speed.
 - The Node counts are within 10% of the tables above; the Breakers,
   capsules and their letters match exactly.
 - The autopilot clears both Stages without losing a life.
@@ -667,12 +711,12 @@ maze: (
     lockdown: (warn_seconds: 1.0),
     duct: (crawl_seconds: 0.6),
     hunters: (door_seconds: 0.5, hitbox: (6.0, 6.0), last_nodes: 20,
-              last_nodes_factor: 1.1),
+              last_nodes_factor: 1.1, max_speed: 54.0),
     hob: (speed: 50.0, scent_seconds: 8.0),
     warden: (speed: 45.0, charge_speed: 96.0, sight_tiles: 10,
-             warn_seconds: 0.4, daze_seconds: 0.6),
+             warn_seconds: 0.4, daze_seconds: 0.6, start_grace_seconds: 3.0),
     latch: (speed: 46.0, shut_seconds: 4.0),
-    skulk: (speed: 54.0, surface_seconds: 7.0, min_tiles: 4,
+    skulk: (speed: 50.0, surface_seconds: 7.0, min_tiles: 4,
             warn_seconds: 1.0, hunt_seconds: 6.0),
     surge: (grounded_speed: 30.0, warn_seconds: 1.5, earth_freeze_seconds: 0.1,
             spark_speed: 150.0, reform_seconds: 2.0),
