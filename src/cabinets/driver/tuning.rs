@@ -217,7 +217,7 @@ mod tests {
     /// The doc's proposed section parses to exactly these defaults too.
     #[test]
     fn the_design_doc_section_matches_the_defaults() {
-        let doc = include_str!("../../../docs/cabinets/2-driver.md");
+        let doc = include_str!("../../../docs/cabinets/retired/2-driver.md");
         let start = doc.find("driver: (").expect("tuning block in the doc");
         let end = start + doc[start..].find("\n```").expect("end of the block");
         let block = &doc[start + "driver: ".len()..end].trim_end();

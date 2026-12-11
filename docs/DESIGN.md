@@ -15,12 +15,13 @@ renamed.
 
 - Four Cabinets in a fixed order, two Stages each:
   1. Side-scrolling shooter (ship)
-  2. Top-down driver (car, races a highway across the plain; it replaced the
+  2. Maze chase (on foot, clears a sealed station one maze at a time; it
+     replaces HEADLONG, the top-down driver, in #233, which had replaced the
      thrust-and-gravity flier in #206)
   3. Dig-and-trap tunneler (on foot, underground, one screen at a time)
   4. Vertical climber (on foot, scrolls upward)
-- One Hero for the whole Run: pilots the ship in Cabinet 1, crash-lands and
-  drives a car in Cabinet 2, is thrown clear, and is on foot for 3–4.
+- One Hero for the whole Run: pilots the ship in Cabinet 1, crash-lands at
+  the start of Cabinet 2, and is on foot from there to the end.
 - One score and one pool of lives across the Run. 3 lives at the start, an
   extra life at 20,000 then every 50,000, capped at 5.
 - Losing a life puts the Hero back at the nearest Restart Point in the
@@ -35,10 +36,11 @@ renamed.
 - A Stage takes a decent player 2–2.5 minutes, in every Cabinet, so a Run is
   about 20. Anything longer gets boring (the user, #67, then #98). A Stage is
   trimmed by cutting or tightening beats, never by speeding up the scroll.
-- No bosses. A Stage ends when the Hero reaches the end of its scroll (in
-  Cabinet 2, the finish gantry). In UNDERFIELD, which
-  doesn't scroll, it ends when the Hero leaves the Stage's third Field
-  through its Gate.
+- No bosses. A Stage ends when the Hero reaches the end of its scroll. The
+  two Cabinets that don't scroll are played one screen at a time, three
+  screens a Stage: in the maze chase a Stage ends when the last Node of its
+  third maze goes out, and in UNDERFIELD when the Hero leaves the Stage's
+  third Field through its Gate.
 - A Stage Card plays between a Cabinet's two Stages.
 
 ## Save
@@ -59,11 +61,13 @@ Each is its own unique sequence that connects the two Cabinets as one story:
 
 1. **1 → 2:** the ship banks up the shaft and out onto the plain, the camera
    tilts 90° from side-on to overhead, and the ship, clipped by the Static,
-   belly-lands on the road beside a car, which the Hero takes.
-2. **2 → 3:** the Static breaks the road at the lip of the Sink, the car
-   flips, the Hero is thrown clear, the car crashes on the Sink's shaft
-   floor and the Hero slides down its spoil wall after it, as the camera
-   tilts back to side-on.
+   skids to the lip of the Sink. The Hero is thrown clear at the hatch of
+   Sinkhead, the Static's station, and the ship goes over the edge. The
+   Hero goes in on foot.
+2. **2 → 3:** the last Node goes out and the station shorts out. The floor
+   of its lowest deck gives way, the camera tilts back to side-on, and the
+   Hero slides down the Sink's spoil wall to its shaft floor, where the
+   ship lies burning.
 3. **3 → 4:** the Hero breaks out of the ground at the foot of a huge tower
    and starts climbing; the view pans upward.
 
@@ -87,12 +91,12 @@ Any button returns to the title menu.
 Two buttons plus Start, the same everywhere, plus gamepad support. No touch
 controls in version 1.
 
-| Input              | STATIC TIDE     | HEADLONG (Cabinet 2)              | On-foot Cabinets |
+| Input              | STATIC TIDE     | Maze chase (Cabinet 2)            | On-foot Cabinets |
 |--------------------|-----------------|-----------------------------------|------------------|
-| Move (WASD/arrows) | move            | left/right steer, up gas, down brake | move / climb  |
-| A (Space, Z)       | fire            | gas                               | jump             |
-| B (`;`, X)         | drop bomblets   | Boost (spends a cell)             | fire             |
-| A+B together       | the Undertow    | —                                 | —                |
+| Move (WASD/arrows) | move            | run (keeps running to a wall)     | move / climb     |
+| A (Space, Z)       | fire            | Slam (shut the shutter behind)    | jump             |
+| B (`;`, X)         | drop bomblets   | Slam (the same as A)              | fire             |
+| A+B together       | the Undertow    | Slam (once)                       | —                |
 | Start (Enter, Esc) | pause           | pause                             | pause            |
 
 In STATIC TIDE, B drops ground bombs (bomblets, unlimited and
@@ -100,7 +104,10 @@ rate-limited) and pressing A and B together sets off the Undertow, its
 screen-clearing bomb (the user's decision on #231).
 
 UNDERFIELD (Cabinet 3) has no jump and no gun: there A sets a prop and B is
-the Jolt, its short-range tool (#136; for the user's call in #140).
+the Jolt, its short-range tool (#136; for the user's call in #140). The maze
+chase (#233) has one verb, Slam, on both buttons, so the five-second bar
+has as little to learn as possible ([cabinets/2-maze.md](cabinets/2-maze.md),
+Controls).
 
 ## Look and sound
 
@@ -124,8 +131,12 @@ name, shown wherever the game names the Cabinet (Stage Cards, Cabinet
 Transitions, the HUD, Practice, the Attract Mode demo and the Ending):
 
 1. **STATIC TIDE**, the side-scrolling shooter
-2. **HEADLONG**, the top-down driver (#206; the user picked the name). It
+2. The maze chase (#233), name to be picked from the proposals in
+   [cabinets/2-maze.md](cabinets/2-maze.md#marquee-name). It replaces
+   HEADLONG, the top-down driver (retired in
+   [cabinets/retired/2-driver.md](cabinets/retired/2-driver.md)), which had
    replaced UPDRAFT, the thrust-and-gravity flier (retired in
-   [cabinets/retired/2-thrust-flier.md](cabinets/retired/2-thrust-flier.md))
+   [cabinets/retired/2-thrust-flier.md](cabinets/retired/2-thrust-flier.md)).
+   HEADLONG still plays until #233 step 5 swaps it out.
 3. **UNDERFIELD**, the dig-and-trap tunneler
 4. **HIGHWIRE**, the vertical climber

@@ -1,7 +1,7 @@
 # Retired: Cabinet 2 as UPDRAFT (thrust-and-gravity flier)
 
 > **Retired by #206.** The user rejected UPDRAFT, and Cabinet 2 is now
-> HEADLONG, the top-down driver in [2-driver.md](../2-driver.md). This doc
+> HEADLONG, the top-down driver in [2-driver.md](2-driver.md), itself retired by #233 for the maze chase in [2-maze.md](../2-maze.md). This doc
 > stays as the record of the old design. Its code, Stage files, sprites,
 > sounds and music were removed in #206 (slice H); the names below are
 > history. The driver kept its palette, the low-fuel beep and the

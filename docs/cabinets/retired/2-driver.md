@@ -1,15 +1,23 @@
-# Cabinet 2: HEADLONG (top-down driver)
+# Retired: Cabinet 2 as HEADLONG (top-down driver)
+
+> **Retired by #233.** After the playtest on #223 the user wrote "i dont
+> know what we're supposed to be doing here. Rework with a new idea", and
+> picked a maze chase. Cabinet 2 is now the maze chase in
+> [2-maze.md](../2-maze.md). This doc stays as the record of the old design.
+> HEADLONG's code, Stage files, sprites and sounds stay on `main` until #233
+> step 5 removes them; until then the code comments that name
+> `docs/cabinets/2-driver.md` mean this file.
 
 The design that issue #206 builds. It replaced UPDRAFT, the thrust-and-gravity
-flier ([retired/2-thrust-flier.md](retired/2-thrust-flier.md)), which the user rejected as an
+flier ([2-thrust-flier.md](2-thrust-flier.md)), which the user rejected as an
 idea: "i dont like updraft". When asked what should replace it, they chose a
 **top-down chase/driving game**: a high-speed vehicle run seen from above.
 The Hero weaves through traffic, rams and dodges the Static, and grabs fuel
 and boosts. All speed, no gun-spam.
 
-Terms are from [GLOSSARY.md](../../GLOSSARY.md), and the settled design is in
-[DESIGN.md](../DESIGN.md). "As in Cabinet 1" means the
-[Cabinet 1](1-side-shooter.md) rule applies unchanged. The user can override
+Terms are from [GLOSSARY.md](../../../GLOSSARY.md), and the settled design is in
+[DESIGN.md](../../DESIGN.md). "As in Cabinet 1" means the
+[Cabinet 1](../1-side-shooter.md) rule applies unchanged. The user can override
 anything here by commenting on #206.
 
 **Marquee name.** HEADLONG, the user's pick (#206; see
