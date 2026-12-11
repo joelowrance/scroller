@@ -881,3 +881,27 @@ maze: (
   flash) and the next maze brings its own.
 - **The clear's Foam flash is a plate over each bulkhead**, shown on the
   flash's beats, since the autotiled sprites can't be tinted brighter.
+
+### Decisions in slice C (#233)
+
+- **A Slam's reach is the Hero's last cells.** The station keeps the cells
+  the Hero arrived in, and a Slam takes the nearest open door among the
+  last `reach_tiles + 1` of them, skipping the cell the Hero's centre is
+  nearest. A door the Hero still overlaps shuts the moment it is off it,
+  as a lockdown shutter does; the clang sounds at the press.
+- **With no pips left, a Slam is a dud:** it clicks as a Slam with nothing
+  in reach does.
+- **The lockdown clock runs while the maze runs:** from the first move,
+  not during the wait to respawn, and it carries on across a lost life.
+  An optional Stage key, `lockdown_first_seconds`, brings the first swap
+  forward (2-2's swap 4 s in); later swaps come every `lockdown_seconds`.
+- **The capsule is taken** when the Hero's centre is nearest its tile, and
+  its clock runs only while the maze runs.
+- **Earthing isn't capped at the fourth place.** A second Breaker keeps the
+  count, so a fifth earthing in one surge scores 1,500; the zap tops out at
+  its fourth pitch.
+- **The surge bar sits between the Node counter and the Slam pips**, and
+  is measured against the maze's surge length with Long surge.
+- **Grounding, earthing, the spark's run home and the Shield sending a
+  hunter home** need slice B's hunters, and land in slice C's second PR.
+  The Shield already absorbs a touch and is spent.

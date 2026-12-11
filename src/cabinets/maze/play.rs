@@ -6,7 +6,7 @@
 use bevy::prelude::*;
 
 use super::hunters::{Cue, HeroSeen, Pack};
-use super::station::{Phase, Station};
+use super::station::Station;
 use crate::audio::{PlaySfx, Sfx};
 use crate::kit::combat::hero_invincible;
 use crate::kit::{HeroStruck, StageRestarted};
@@ -28,7 +28,7 @@ pub fn hero_seen(station: &Station) -> HeroSeen {
 /// Whether the maze is running: the Hero has moved, isn't waiting to
 /// respawn, and the maze isn't clearing.
 pub fn maze_running(station: &Station) -> bool {
-    station.started && station.respawn.is_none() && station.phase == Phase::Play
+    station.is_running()
 }
 
 /// A new maze gets its own hunters.
