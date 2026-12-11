@@ -1,7 +1,8 @@
 //! The Wren: the Hero's ship in Cabinet 1.
 //!
-//! Moves in eight directions, fires volleys while A is held, and sets off the
-//! Undertow bomb with B. Its look comes from the `*_visual` functions, plain
+//! Moves in eight directions, fires volleys while A is held, drops bomblets
+//! while B is held (`bomblets.rs`), and sets off the Undertow bomb when A and
+//! B are pressed together. Its look comes from the `*_visual` functions, plain
 //! shapes for now, to be swapped for the sprites from #4.
 
 use std::collections::HashSet;
@@ -64,6 +65,45 @@ pub(super) struct Undertow {
 
 #[derive(Component)]
 pub(super) struct UndertowDot(usize);
+
+/// Seconds since A and since B last went down, to tell "A and B together"
+/// (the Undertow) from B pressed while A is held to fire (a bomblet).
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+pub(super) struct Chord {
+    since_a: f32,
+    since_b: f32,
+}
+
+impl Default for Chord {
+    fn default() -> Self {
+        Self {
+            since_a: f32::INFINITY,
+            since_b: f32::INFINITY,
+        }
+    }
+}
+
+impl Chord {
+    /// Moves the clocks on by `dt`, notes this frame's presses, and says
+    /// whether A and B just went down together: the second of the two
+    /// presses landed no more than `window` seconds after the first.
+    pub(super) fn update(&mut self, dt: f32, controls: &Controls, window: f32) -> bool {
+        self.since_a += dt;
+        self.since_b += dt;
+        let a = controls.just_pressed(Button::A);
+        let b = controls.just_pressed(Button::B);
+        if a {
+            self.since_a = 0.0;
+        }
+        if b {
+            self.since_b = 0.0;
+        }
+        (a || b)
+            && controls.held(Button::A)
+            && controls.held(Button::B)
+            && self.since_a.max(self.since_b) <= window
+    }
+}
 
 #[derive(Component)]
 pub(super) struct BombIcon(u32);
@@ -239,6 +279,8 @@ pub(super) fn spawn_wren(
         },
         HitStop(t.hero.hit_stop_seconds),
         Gun::default(),
+        Chord::default(),
+        super::bomblets::Bombsight::default(),
         entry,
         DespawnOnExit(Screen::Playing),
     ));
@@ -491,22 +533,26 @@ pub(super) fn after_restart(
     }
 }
 
+/// A and B pressed together set off the Undertow (#231).
+#[allow(clippy::type_complexity)]
 pub(super) fn bomb(
     mut commands: Commands,
+    time: Res<Time>,
     tuning: Res<Tuning>,
     controls: Res<Controls>,
     mut power: ResMut<PowerUps>,
-    mut wren: Single<(&Transform, &mut Invulnerable), (With<Wren>, Without<Entry>)>,
+    mut wren: Single<(&Transform, &mut Invulnerable, &mut Chord, Has<Entry>), With<Wren>>,
     rings: Query<(), With<Undertow>>,
     mut sfx: MessageWriter<PlaySfx>,
 ) {
     let t = &tuning.side_shooter;
-    if !controls.just_pressed(Button::B) || power.bombs == 0 || !rings.is_empty() {
+    let (transform, invulnerable, chord, entering) = &mut *wren;
+    let together = chord.update(time.delta_secs(), &controls, t.bomb.chord_window);
+    if !together || *entering || power.bombs == 0 || !rings.is_empty() {
         return;
     }
     power.bombs -= 1;
     sfx.write(PlaySfx(Sfx::Undertow));
-    let (transform, invulnerable) = &mut *wren;
     invulnerable.0 = invulnerable.0.max(t.bomb.invulnerable_seconds);
     let at = transform.translation.truncate();
     commands
@@ -636,6 +682,40 @@ mod tests {
 
     fn t() -> SideShooterTuning {
         SideShooterTuning::default()
+    }
+
+    fn controls(held: &[Button], previous: &[Button]) -> Controls {
+        let mut c = Controls::default();
+        c.script(previous);
+        c.script(held);
+        c
+    }
+
+    #[test]
+    fn a_and_b_count_as_together_only_within_the_chord_window() {
+        use Button::{A, B};
+        let window = t().bomb.chord_window;
+        // Both on the same frame.
+        let mut chord = Chord::default();
+        assert!(chord.update(0.016, &controls(&[A, B], &[]), window));
+        // B a few frames after A.
+        let mut chord = Chord::default();
+        assert!(!chord.update(0.016, &controls(&[A], &[]), window));
+        assert!(!chord.update(0.016, &controls(&[A], &[A]), window));
+        assert!(chord.update(0.016, &controls(&[A, B], &[A]), window));
+        // A a few frames after B.
+        let mut chord = Chord::default();
+        assert!(!chord.update(0.016, &controls(&[B], &[]), window));
+        assert!(chord.update(0.05, &controls(&[A, B], &[B]), window));
+        // Holding A to fire, then B a while later: a bomblet, not the Undertow.
+        let mut chord = Chord::default();
+        assert!(!chord.update(0.016, &controls(&[A], &[]), window));
+        for _ in 0..10 {
+            assert!(!chord.update(0.016, &controls(&[A], &[A]), window));
+        }
+        assert!(!chord.update(0.016, &controls(&[A, B], &[A]), window));
+        // Holding both does not set it off again.
+        assert!(!chord.update(0.016, &controls(&[A, B], &[A, B]), window));
     }
 
     #[test]

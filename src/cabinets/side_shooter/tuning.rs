@@ -19,6 +19,9 @@ pub struct SideShooterTuning {
     pub hero: HeroTuning,
     pub shot: ShotTuning,
     pub bomb: BombTuning,
+    pub bomblet: BombletTuning,
+    /// Seconds the controls hint shows at the start of each Stage.
+    pub hint_seconds: f32,
     pub power_up: PowerUpTuning,
     pub terrain: TerrainTuning,
     pub score: ScoreTuning,
@@ -34,6 +37,8 @@ impl Default for SideShooterTuning {
             hero: HeroTuning::default(),
             shot: ShotTuning::default(),
             bomb: BombTuning::default(),
+            bomblet: BombletTuning::default(),
+            hint_seconds: 4.0,
             power_up: PowerUpTuning::default(),
             terrain: TerrainTuning::default(),
             score: ScoreTuning::default(),
@@ -111,6 +116,41 @@ pub struct BombTuning {
     pub ring_speed: f32,
     pub damage: u32,
     pub invulnerable_seconds: f32,
+    /// A and B count as pressed together when the second press comes no
+    /// more than this many seconds after the first.
+    pub chord_window: f32,
+}
+
+/// The ground bombs dropped while B is held (#231).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(default)]
+pub struct BombletTuning {
+    /// Seconds between bomblets while B is held.
+    pub drop_interval: f32,
+    pub size: (f32, f32),
+    /// Where a bomblet leaves the Wren, from its centre.
+    pub drop_offset: (f32, f32),
+    /// Starting velocity, px/s; the Wren's own movement is not added.
+    pub launch: (f32, f32),
+    /// px/s².
+    pub gravity: f32,
+    pub damage: u32,
+    /// Every enemy within this distance of the impact takes the damage.
+    pub blast_radius: f32,
+}
+
+impl Default for BombletTuning {
+    fn default() -> Self {
+        Self {
+            drop_interval: 0.5,
+            size: (4.0, 4.0),
+            drop_offset: (0.0, -8.0),
+            launch: (50.0, 0.0),
+            gravity: 320.0,
+            damage: 10,
+            blast_radius: 10.0,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -177,6 +217,7 @@ impl Default for BombTuning {
             ring_speed: 420.0,
             damage: 12,
             invulnerable_seconds: 1.0,
+            chord_window: 0.1,
         }
     }
 }

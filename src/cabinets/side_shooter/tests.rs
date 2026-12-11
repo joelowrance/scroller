@@ -148,7 +148,7 @@ fn the_undertow_cancels_bullets_for_points_and_hurts_enemies_once() {
             Transform::from_translation((wren + Vec2::new(100.0, 0.0)).extend(0.0)),
         ))
         .id();
-    *app.world_mut().resource_mut::<Controls>() = Controls::pressing(&[Button::B]);
+    *app.world_mut().resource_mut::<Controls>() = Controls::pressing(&[Button::A, Button::B]);
     app.update();
     *app.world_mut().resource_mut::<Controls>() = Controls::default();
     assert_eq!(app.world().resource::<PowerUps>().bombs, 1);
@@ -218,7 +218,7 @@ fn the_undertow_is_a_ring_not_a_disc() {
     use crate::kit::{Layer, projectile};
 
     let mut app = app();
-    *app.world_mut().resource_mut::<Controls>() = Controls::pressing(&[Button::B]);
+    *app.world_mut().resource_mut::<Controls>() = Controls::pressing(&[Button::A, Button::B]);
     app.update();
     *app.world_mut().resource_mut::<Controls>() = Controls::default();
     app.update();
@@ -254,7 +254,7 @@ fn a_bombed_formation_drops_its_power_up() {
     request.params = ron::from_str(r#"{"size": 3, "drop": "D"}"#).unwrap();
     app.world_mut().write_message(request);
     app.update();
-    *app.world_mut().resource_mut::<Controls>() = Controls::pressing(&[Button::B]);
+    *app.world_mut().resource_mut::<Controls>() = Controls::pressing(&[Button::A, Button::B]);
     app.update();
     *app.world_mut().resource_mut::<Controls>() = Controls::default();
     for _ in 0..4 {
@@ -286,7 +286,7 @@ fn a_bombed_formation_pays_the_formation_bonus() {
     app.world_mut()
         .resource_mut::<Messages<ScoreGained>>()
         .clear();
-    *app.world_mut().resource_mut::<Controls>() = Controls::pressing(&[Button::B]);
+    *app.world_mut().resource_mut::<Controls>() = Controls::pressing(&[Button::A, Button::B]);
     let mut points = Vec::new();
     for frame in 0..5 {
         app.update();
@@ -340,7 +340,7 @@ fn the_wren_and_its_power_ups_make_their_sounds() {
     app.update();
     app.update();
     assert!(sounds(&mut app).contains(&Sfx::Lance));
-    *app.world_mut().resource_mut::<Controls>() = Controls::pressing(&[Button::B]);
+    *app.world_mut().resource_mut::<Controls>() = Controls::pressing(&[Button::A, Button::B]);
     app.update();
     assert!(sounds(&mut app).contains(&Sfx::Undertow));
     *app.world_mut().resource_mut::<Controls>() = Controls::default();
@@ -487,4 +487,41 @@ fn tapping_right_gains_ground_against_the_scroll_with_a_ghost_pad() {
             "ghost stick at {stuck:?}: the Wren gained {gained} px while the Stage scrolled {scrolled} px"
         );
     }
+}
+
+#[test]
+fn b_alone_drops_a_bomblet_that_sinks_an_enemy_below_and_keeps_the_undertow() {
+    use crate::input::Button;
+    use crate::kit::{Health, Hitbox, Layer, ScoreValue};
+
+    let mut app = app_at(Duration::from_millis(16));
+    let wren = wren_at(&mut app);
+    // A Barnacle-sized target where a bomblet from here lands.
+    let target = app
+        .world_mut()
+        .spawn((
+            Layer::Enemy,
+            Hitbox::new(10.0, 8.0),
+            Health(10),
+            ScoreValue(400),
+            Transform::from_translation((wren + Vec2::new(40.0, -100.0)).extend(0.0)),
+        ))
+        .id();
+    let bombs = app.world().resource::<PowerUps>().bombs;
+    *app.world_mut().resource_mut::<Controls>() = Controls::pressing(&[Button::B]);
+    app.update();
+    *app.world_mut().resource_mut::<Controls>() = Controls::default();
+    for _ in 0..90 {
+        app.update();
+    }
+    assert_eq!(
+        app.world().resource::<PowerUps>().bombs,
+        bombs,
+        "no Undertow"
+    );
+    assert!(app.world().get_entity(target).is_err(), "bombed");
+    let mut q = app
+        .world_mut()
+        .query_filtered::<(), With<bomblets::Bomblet>>();
+    assert_eq!(q.iter(app.world()).count(), 0, "the bomblet burst");
 }

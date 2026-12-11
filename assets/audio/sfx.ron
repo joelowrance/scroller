@@ -52,6 +52,18 @@
         (wave: Noise, freq: 9000, gate: 0.02,
          env: (decay: 0.02, sustain: 0.0, release: 0.005), volume: 0.06),
     ],
+    // A bomblet drops: a soft blip falling away.
+    Bomblet: [
+        (wave: Square(duty: 0.5), freq: 900, gate: 0.08, slide: -10,
+         env: (decay: 0.08, sustain: 0.0, release: 0.01), volume: 0.08),
+    ],
+    // A bomblet bursts: a short low thud, quieter than an enemy explosion.
+    BombletBurst: [
+        (wave: Triangle, freq: 110, gate: 0.12, slide: -12,
+         env: (decay: 0.12, sustain: 0.0, release: 0.02), volume: 0.30),
+        (wave: Noise, freq: 1200, gate: 0.1, slide: -12,
+         env: (decay: 0.1, sustain: 0.0, release: 0.02), volume: 0.18),
+    ],
     // The Undertow: a deep thump, then a whoosh sweeping up as the ring grows.
     Undertow: [
         (wave: Triangle, freq: 70, gate: 0.35, slide: 12,
