@@ -155,6 +155,11 @@ pub struct MazeSpec {
     /// Seconds between lockdown swaps, for a maze with lockdown shutters.
     #[serde(default)]
     pub lockdown_seconds: Option<f32>,
+    /// Seconds from the first move to the first lockdown swap, when it
+    /// comes sooner than `lockdown_seconds` (2-2 swaps 4 s in, in sight of
+    /// the start).
+    #[serde(default)]
+    pub lockdown_first_seconds: Option<f32>,
     pub surge_seconds: f32,
     #[serde(default = "one")]
     pub speed_factor: f32,
@@ -210,6 +215,8 @@ pub struct Maze {
     /// Warden's beat, empty when the maze has no Warden.
     pub beat: Vec<IVec2>,
     pub lockdown_seconds: Option<f32>,
+    /// Seconds to the first swap; `lockdown_seconds` when not given.
+    pub lockdown_first_seconds: Option<f32>,
     pub surge_seconds: f32,
     pub speed_factor: f32,
     pub capsule: char,
@@ -237,6 +244,7 @@ impl Maze {
             hunters: Vec::new(),
             beat: Vec::new(),
             lockdown_seconds: spec.lockdown_seconds,
+            lockdown_first_seconds: spec.lockdown_first_seconds,
             surge_seconds: spec.surge_seconds,
             speed_factor: spec.speed_factor,
             capsule: 'F',
@@ -618,6 +626,7 @@ pub mod tests {
             beats: BTreeMap::new(),
             ducts: Vec::new(),
             lockdown_seconds: None,
+            lockdown_first_seconds: None,
             surge_seconds: 6.0,
             speed_factor: 1.0,
             capsule: "F".into(),

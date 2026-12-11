@@ -9,6 +9,10 @@
 //! - `hunters.rs`: the hunters' rules as plain data (the [`Pack`]), and
 //!   the surge (slice C).
 //! - `play.rs`: the hunters in play: running, touching the Hero, going home.
+//! - `doors.rs`: the Hero's Slam, the doors' clocks and the lockdown cycle.
+//! - `surge.rs`: Breakers and the surge.
+//! - `power.rs`: the capsule and the F, L and S Power-ups.
+//! - `station_view.rs`: the capsule, the lockdown lamps and the surge bar.
 //! - `autopilot.rs`: plays for `?autopilot` and the tests (slice D grows it).
 //! - `view.rs`: drawing it all with slice F1's sprites.
 //!
@@ -35,16 +39,21 @@ use crate::run::Session;
 use crate::tuning::Tuning;
 
 pub mod autopilot;
+pub mod doors;
 pub mod grid;
 pub mod hunters;
 pub mod play;
+pub mod power;
 pub mod runner;
 pub mod station;
+pub mod station_view;
+pub mod surge;
 pub mod tuning;
 pub mod view;
 
 use grid::{Maze, StageSpec};
 use hunters::Pack;
+use power::PowerUps;
 use station::Station;
 
 /// This Cabinet's place in the Run.
@@ -108,6 +117,11 @@ fn spawn_stage(
     commands.insert_resource(Pack::new(station.maze(), 0));
     commands.insert_resource(station);
     commands.insert_resource(hunters::Surge::default());
+    commands.insert_resource(PowerUps::from_session(
+        &session.power_ups,
+        &tuning.maze.power_ups,
+    ));
+    commands.init_resource::<crate::audio::maze::SurgeCue>();
     commands.insert_resource(Misses::default());
     commands.insert_resource(crate::audio::maze::MazeMusic::default());
 }
@@ -158,6 +172,7 @@ fn end_stage(mut commands: Commands) {
     commands.remove_resource::<Station>();
     commands.remove_resource::<Pack>();
     commands.remove_resource::<hunters::Surge>();
+    commands.remove_resource::<PowerUps>();
     commands.remove_resource::<Misses>();
     commands.remove_resource::<DrivenScroll>();
     commands.remove_resource::<crate::audio::maze::MazeMusic>();
@@ -206,6 +221,40 @@ impl Plugin for MazePlugin {
                 .run_if(resource_exists::<Station>)
                 .run_if(resource_exists::<Pack>)
                 .run_if(stage_live),
+        )
+        .add_systems(
+            Update,
+            (
+                (
+                    doors::slam,
+                    surge::throw_breakers,
+                    doors::run_doors,
+                    power::run_capsule,
+                    surge::run_surge,
+                )
+                    .chain()
+                    .after(station::run_hero)
+                    .before(station::run_clear),
+                (surge::end_on_restart, power::shield_broke)
+                    .after(KitSet::Resolve)
+                    .before(KitSet::Effects),
+                (power::sync_shield, power::save_power_ups).after(KitSet::Effects),
+            )
+                .run_if(cabinet_is(CABINET))
+                .run_if(resource_exists::<Station>)
+                .run_if(resource_exists::<PowerUps>)
+                .run_if(stage_live),
+        )
+        .add_systems(
+            Update,
+            (station_view::rebuild_overlay, station_view::draw_overlay)
+                .chain()
+                .after(KitSet::Effects)
+                .run_if(cabinet_is(CABINET))
+                .run_if(resource_exists::<Station>)
+                .run_if(resource_exists::<PowerUps>)
+                .run_if(resource_exists::<hunters::Surge>)
+                .run_if(in_state(Screen::Playing)),
         )
         .add_systems(
             Update,
@@ -260,3 +309,5 @@ impl Plugin for MazePlugin {
 mod play_tests;
 #[cfg(test)]
 mod stage_files;
+#[cfg(test)]
+mod station_tests;

@@ -154,7 +154,9 @@ fn the_autopilot_clears_maze_1_1_and_the_stage() {
     tuning.invincible_hero = true;
     let mut app = build(tuning, 0, None);
     let nodes = station(&app).maze().nodes_total as u64;
+    let breakers = station(&app).maze().breakers.len() as u64;
     let seconds = run_until(&mut app, 120.0, |a| a.world().resource::<Log>().cleared > 0);
+    let thrown = breakers - station(&app).maze().breakers.len() as u64;
     let log = app.world().resource::<Log>();
     assert_eq!(log.cleared, 1, "no Stage clear in {seconds:.0} s");
     assert!(seconds > 15.0, "implausibly quick: {seconds:.1} s");
@@ -162,7 +164,7 @@ fn the_autopilot_clears_maze_1_1_and_the_stage() {
     let total: u64 = log.score.iter().sum();
     assert_eq!(
         total,
-        nodes * t.node + t.maze_clear + t.stage_clear + t.no_miss
+        nodes * t.node + thrown * t.breaker + t.maze_clear + t.stage_clear + t.no_miss
     );
     let clock = app.world().resource::<StageClock>();
     assert_eq!(clock.progress, 1.0);

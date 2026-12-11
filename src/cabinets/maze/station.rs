@@ -12,7 +12,9 @@
 use bevy::prelude::*;
 
 use super::autopilot;
+use super::doors::Lockdown;
 use super::grid::{Maze, TILE, cell_center};
+use super::power::{Capsule, PowerUps};
 use super::runner::{Moved, Runner};
 use super::tuning::MazeTuning;
 use crate::audio::{PlaySfx, Sfx, maze as sound};
@@ -56,11 +58,23 @@ pub struct Station {
     pub phase: Phase,
     /// Seconds until the Hero stands at the start again after a lost life.
     pub respawn: Option<f32>,
+    /// The cells the Hero arrived in lately, oldest first (a Slam's reach).
+    pub trail: Vec<IVec2>,
+    /// The cells the Hero arrived in this frame, for Breakers.
+    pub arrivals: Vec<IVec2>,
+    /// The maze's lockdown cycle.
+    pub lockdown: Lockdown,
+    /// The maze's Power-up capsule.
+    pub capsule: Capsule,
 }
+
+/// Cells of the Hero's trail kept for a Slam (more than its reach).
+const TRAIL_CELLS: usize = 8;
 
 impl Station {
     pub fn new(mazes: Vec<Maze>, t: &MazeTuning) -> Self {
         let runner = Runner::at(mazes[0].start);
+        let lockdown = Lockdown::new(&mazes[0]);
         Self {
             mazes,
             index: 0,
@@ -69,6 +83,25 @@ impl Station {
             slams_left: t.slam.slams_per_maze,
             phase: Phase::Play,
             respawn: None,
+            trail: Vec::new(),
+            arrivals: Vec::new(),
+            lockdown,
+            capsule: Capsule::Waiting,
+        }
+    }
+
+    /// The maze is running: the Hero has moved, isn't waiting to respawn,
+    /// and the maze isn't clearing.
+    pub fn is_running(&self) -> bool {
+        self.started && self.respawn.is_none() && self.phase == Phase::Play
+    }
+
+    /// Notes that the Hero arrived in `cell`.
+    fn arrived(&mut self, cell: IVec2) {
+        self.arrivals.push(cell);
+        self.trail.push(cell);
+        if self.trail.len() > TRAIL_CELLS {
+            self.trail.remove(0);
         }
     }
 
@@ -143,6 +176,7 @@ impl Station {
     fn back_to_start(&mut self) {
         self.runner = Runner::at(self.maze().start);
         self.started = false;
+        self.trail.clear();
     }
 
     /// The next maze begins: the Hero at its start, the Slams refilled.
@@ -150,6 +184,8 @@ impl Station {
         self.index += 1;
         self.back_to_start();
         self.slams_left = t.slam.slams_per_maze;
+        self.lockdown = Lockdown::new(self.maze());
+        self.capsule = Capsule::Waiting;
     }
 }
 
@@ -182,15 +218,18 @@ pub(super) fn run_hero(
     tuning: Res<Tuning>,
     controls: Res<Controls>,
     demo: Option<Res<crate::demo::Demo>>,
+    power: Option<Res<PowerUps>>,
     mut station: ResMut<Station>,
     mut hero: Single<&mut Transform, With<Hero>>,
     mut score: MessageWriter<ScoreGained>,
     mut sfx: MessageWriter<PlaySfx>,
 ) {
+    station.arrivals.clear();
     if station.phase != Phase::Play || station.respawn.is_some() {
         return;
     }
     let t = &tuning.maze;
+    let speed = power.map_or(t.hero.speed, |p| p.run_speed(t));
     let auto = demo.is_some() || (tuning.debug_keys && t.debug_autopilot);
     let wish = if auto {
         autopilot::wish(station.maze(), &station.runner)
@@ -214,11 +253,15 @@ pub(super) fn run_hero(
         maze,
         wish,
         time.delta_secs(),
-        t.hero.speed,
+        speed,
         &t.hero,
         t.duct.crawl_seconds,
     );
+    let mut arrived = Vec::new();
     for m in moved {
+        if let Moved::Arrived(cell) = m {
+            arrived.push(cell);
+        }
         match m {
             Moved::Arrived(cell) if maze.put_out(cell) => {
                 score.write(ScoreGained(t.score.node));
@@ -235,6 +278,13 @@ pub(super) fn run_hero(
     }
     let at = runner.position();
     let cleared = maze.is_cleared();
+    let crawling = runner.crawl.is_some();
+    if crawling {
+        station.trail.clear();
+    }
+    for cell in arrived {
+        station.arrived(cell);
+    }
     hero.translation.x = at.x;
     hero.translation.y = at.y;
     if cleared {
