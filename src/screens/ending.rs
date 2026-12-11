@@ -369,30 +369,49 @@ fn panel_scene(p: &mut ChildSpawnerCommands, sprites: &Sprites, cabinet: usize) 
                 },
             ));
         }
-        // The Kestrel on the night road between its rails, a Runabout
-        // ahead.
+        // The Hero in a corridor of Sinkhead in a surge (the bulkheads lit
+        // Ember), chasing a grounded Hob that flees down a side turning.
         1 => {
-            for y in [-12.0, 12.0] {
-                for x in [-12.0, 12.0] {
-                    put(p, sprites.sprite("c2_asphalt", 1), x, y, 0.1);
+            // Bulkhead masks (N=1, E=2, S=4, W=8) for walls that run on
+            // past the panel's edge: a row above the corridor, and two rows
+            // below it broken by the side turning at x = 12.
+            const SURGE_LIT: usize = 32;
+            for (i, x) in [-24.0, -12.0, 0.0, 12.0, 24.0].into_iter().enumerate() {
+                let turning = i == 3;
+                let below = match i {
+                    2 => [12, 13],
+                    4 => [6, 7],
+                    _ => [14, 15],
+                };
+                put(
+                    p,
+                    sprites.frame("c2_bulkhead", 1, SURGE_LIT + 11),
+                    x,
+                    18.0,
+                    0.1,
+                );
+                put(p, sprites.frame("c2_floor", 1, i % 2), x, 6.0, 0.1);
+                for (y, mask) in [(-6.0, below[0]), (-18.0, below[1])] {
+                    if turning {
+                        put(p, sprites.frame("c2_floor", 1, 0), x, y, 0.1);
+                    } else {
+                        put(
+                            p,
+                            sprites.frame("c2_bulkhead", 1, SURGE_LIT + mask),
+                            x,
+                            y,
+                            0.1,
+                        );
+                    }
                 }
-                put(p, sprites.sprite("c2_lane_dash", 1), 0.0, y, 0.2);
             }
-            for y in [-16.0, 0.0, 16.0] {
-                put(p, sprites.sprite("c2_rail", 1), -25.0, y, 0.2);
-                let mut right = sprites.sprite("c2_rail", 1);
-                right.flip_x = true;
-                put(p, right, 25.0, y, 0.2);
-            }
-            put(p, sprites.frame("c2_runabout", 1, 0), 12.0, 14.0, 0.3);
-            p.spawn((
-                sprites.frame("c2_kestrel", 1, 2),
-                Transform::from_xyz(-12.0, -10.0, 0.3),
-                Bob {
-                    from: Vec3::new(-12.0, -10.0, 0.3),
-                    phase: 1.3,
-                },
-            ));
+            put(p, sprites.frame("c2_node", 1, 0), 24.0, 6.0, 0.2);
+            put(p, sprites.frame("c2_node", 1, 0), 12.0, -18.0, 0.2);
+            // Hob grounded, turned to flee south; the Hero running east.
+            let mut hob = sprites.frame("c2_grounded", 1, 0);
+            hob.flip_y = true;
+            put(p, hob, 12.0, -6.0, 0.3);
+            put(p, sprites.frame("c2_hero", 1, 4), -8.0, 6.0, 0.3);
         }
         // The Hero underground, digging toward a core in the soil.
         2 => {

@@ -1,0 +1,20 @@
+# The Slam pip in the maze strip, 6x7, a little shutter: 0 full (Ember),
+# 1 spent (dark).
+# Drawn by scripts/art/c2_maze_actors.py.
+# Format: see README.md in this folder.
+
+.6666.
+666666
+622226
+666666
+622226
+666666
+.6666.
+
+.2222.
+222222
+211112
+222222
+211112
+222222
+.2222.
