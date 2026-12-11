@@ -192,6 +192,7 @@ new:
 | Move | run; the Hero keeps running until a wall, and turns at the next opening |
 | A (Space, Z) | **Slam**: shut the shutter just behind the Hero |
 | B (`;`, X) | Slam (the same as A) |
+| A+B together | one Slam (no combo here; in STATIC TIDE it is the Undertow) |
 | Start | pause |
 
 There is one verb besides running, and both buttons do it, so a player who
