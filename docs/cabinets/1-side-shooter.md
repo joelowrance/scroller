@@ -73,8 +73,14 @@ one of them, the rule wins.
   y ∈ [−120, +108] (origin at screen centre).
 - The Hero is clamped inside the play area with a margin
   (`side_shooter.hero.edge_margin: 4.0`) px.
-- The Cabinet draws the bomb count itself as small icons at the bottom-left of
+- The Cabinet draws the Undertow count itself as small icons at the bottom-left of
   the play area. This keeps the shared HUD untouched.
+- **Controls hint (#231).** For the first 4 s of each Stage
+  (`side_shooter.hint_seconds: 4.0`, counted from the Stage start, not after
+  a lost life) one line of small text sits at the bottom centre of the play
+  area: `A: FIRE   B: BOMB   A+B: UNDERTOW`. There is no other help screen,
+  so this is where a new player learns the buttons. It is grey text, never
+  Foam, so it can't be mistaken for anything that hurts.
 
 ## Palette
 
@@ -144,9 +150,50 @@ feel fair.
   40 shots are alive at once. If a volley *would* go over the cap, the whole volley is skipped,
   never part of it, so the pattern never looks broken.
 
-### B: the Undertow (bomb)
+### B: bomblets (hold to drop)
+
+Ground bombs, on their own button (the user's decision on #231). They are
+the Wren's answer to things on the floor: Barnacles, Casks, Spouts and
+Bellbuoys.
+
+- Holding B drops a bomblet every 0.5 s
+  (`side_shooter.bomblet.drop_interval: 0.5`). Like the gun, it keeps its
+  leftover time, so tapping is never faster than holding. The first one
+  drops the moment B is pressed if the interval has passed.
+- **Unlimited.** There is no count and no Power-up for bomblets.
+- A bomblet is a 4×4 Ember pellet with a Foam core
+  (`side_shooter.bomblet.size: (4.0, 4.0)`). It leaves the Wren's belly
+  (8 px below its centre, `side_shooter.bomblet.drop_offset: (0.0, -8.0)`)
+  moving forward at 50 px/s (`side_shooter.bomblet.launch: (50.0, 0.0)`)
+  and falls under 320 px/s² of gravity (`side_shooter.bomblet.gravity:
+  320.0`), so it arcs forward and down. Its path is the same every time
+  (it does not take the Wren's own movement), so a player learns where it
+  lands: dropped from the middle of the screen it hits the floor about 0.8 s
+  later and 40 px ahead.
+- It bursts on the first enemy or terrain it touches, and below the bottom
+  of the play area it is removed. An enemy it touches takes 10 damage
+  (`side_shooter.bomblet.damage: 10`), enough for a Barnacle, Spout, Cask or
+  Bellbuoy in one hit. The burst also deals that damage once to every other
+  enemy within 10 px of the impact (`side_shooter.bomblet.blast_radius:
+  10.0`), so a bomblet that lands just short of a ground piece still counts.
+  The burst is the kit's small explosion; it never hurts the Wren.
+- Bomblets hit flying enemies too, and a closed Clam blocks them like
+  any shot. Against the air they are a poor weapon (slow and falling away),
+  and that is fine.
+- Bomblets fall through enemy bullets; they don't cancel them.
+- Bomblets are locked during the fly-in, like the gun and the Undertow.
+
+### A+B: the Undertow (bomb)
 
 A ring of force bursts out from the Wren and sweeps the screen.
+
+- **Pressing A and B together** sets it off (the user's decision on #231;
+  it was on B alone before). "Together" means the second of the two
+  buttons goes down no more than 0.1 s after the first
+  (`side_shooter.bomb.chord_window: 0.1`). So a player who is holding A to
+  fire and then presses B gets a bomblet, not the Undertow; to set it off
+  they press both at once. The shot or bomblet that the first press of the
+  pair already made stays; the ring swallows everything near it anyway.
 
 - The ring grows from the Wren at 420 px/s
   (`side_shooter.bomb.ring_speed: 420.0`) until it reaches the screen edges.
@@ -165,7 +212,7 @@ A ring of force bursts out from the Wren and sweeps the screen.
   (`side_shooter.bomb.max: 4`). Bomb Power-ups add 1. After a lost life the
   count is topped back up to `starting` if it was below it. Bombs carry from
   Stage 1 to Stage 2 with the other Power-ups.
-- B does nothing while a ring is still on screen.
+- A+B does nothing while a ring is still on screen.
 
 ## Power-ups
 
@@ -204,7 +251,7 @@ A ring of force bursts out from the Wren and sweeps the screen.
 | **T** | Tail | A rear shot fires straight backward with every second volley (4/s). Pays off against Hooks and Stage 2 threats from behind. | 1 | `side_shooter.shot.tail_every: 2` |
 | **S** | Speed | +1 speed step (+20 px/s). | 2 steps (140 px/s) | `side_shooter.power_up.speed_max: 2` |
 | **W** | Ward | A shield that absorbs one hit from a bullet, an enemy or terrain. On absorbing a hit it flashes and gives 1.0 s of invulnerability. If the hit was terrain, it also pushes the Wren 8 px away from it. | 1 | `side_shooter.power_up.ward_invulnerable_seconds: 1.0`, `side_shooter.power_up.ward_push: 8.0` |
-| **B** | Bomb | +1 bomb. | 4 bombs | `side_shooter.bomb.max` |
+| **B** | Bomb | +1 Undertow. | 4 bombs | `side_shooter.bomb.max` |
 
 ### Gun levels
 
@@ -337,6 +384,8 @@ General fairness rules (from #11's checklist):
 | 8 | Clam | 2 | 16×14 | 14 | 800 | pair |
 | 9 | Mote | 2 | 4×4 | 1 | 50 | cloud of 10 |
 | 10 | Arc Gate | 2 | pylons 10×16 | 40 per pylon | 600 per pylon | single |
+| 11 | Cask | 2 | 12×8 | 3 | 150 | single |
+| 12 | Spout | 2 | 10×10 | 6 | 300 | single |
 
 HP and score keys: `<name>.hp`, `<name>.score`. Default Formation size:
 `<name>.formation_size` (1 when not listed).
@@ -457,7 +506,8 @@ barrel**, not straight at the Hero, at 110 px/s (`barnacle.shot_speed: 110.0`) e
 (`barnacle.fire_interval: 1.3`; 1.6 before #65). Because the barrel lags, a Hero who moves
 fast across its face makes it miss. **It never fires backward:** once the Hero has
 passed it, it falls silent. You can deal with a Barnacle by killing it or by
-getting past it.
+getting past it. A floor Barnacle takes one bomblet (#231); a ceiling one can
+only be shot.
 
 ### 8. Clam: the timing lock (Stage 2)
 
@@ -498,6 +548,30 @@ or ceiling. That's quick at high power and a long, risky job at gun 1, where
 timing the gap is the better choice. Each Arc Gate is a check on how strong
 the player is.
 
+### 11. Cask: the prize on the floor (Stage 2, #231)
+
+A squat ore cask on the floor terrain, scrolling with it. It does nothing:
+it is a target, worth 150 points (`cask.score: 150`), there to make a bomb
+run pay. HP 3 (`cask.hp: 3`), so one bomblet or three gun shots from a Wren
+flying low. Casks come in short rows on hilltops, where they are easy to
+see and a stick of bomblets clears the row. Rust hull, Foam outline, a
+Signal seal on its lid.
+
+### 12. Spout: the upward launcher (Stage 2, #231)
+
+A squat vent on the floor that throws slow shots straight up. When the Hero
+is ahead of it by no more than 96 px (`spout.trigger_range: 96.0`, measured
+along x, and only while the Hero is still to its left), it flashes for
+0.4 s (`spout.telegraph_seconds: 0.4`) and fires one shot upward at 60 px/s
+(`spout.shot_speed: 60.0`, 69 in Stage 2 after the 1.15 scale), then waits
+1.6 s (`spout.cooldown: 1.6`). The shot drifts left with the terrain, so it
+rises in a column over the Spout. That column is in the way of a Wren
+flying low, and a gun aimed level passes over a Spout on the floor, so the
+answer is a bomblet dropped before you get there. HP 6 (`spout.hp: 6`),
+300 points (`spout.score: 300`). The shared fairness rules hold: no shot in
+its first 0.5 s, none within 40 px of the Hero, none once the Hero has
+passed it. Rust hull, Foam outline, Signal throat.
+
 ## Stage 1: Low Tide
 
 - **Theme:** open sea at dusk. Far layer: a sky in dithered horizontal bands
@@ -508,6 +582,10 @@ the player is.
 - **Length:** about 116 s (1:56) at normal speed; 2:26 before #134, 2:52 before #97, 3:30 before #65.
 - **Restart Points:** 0:00, 0:32, 1:08.
 - **New ideas:** every enemy from 1 to 6 is introduced here, one at a time.
+- **Bomblets (#231)** work here too, with no ground to hit: they fall off the
+  bottom of the screen. The Bellbuoys on the wave line are the one ground
+  target, and one bomblet sinks a Bellbuoy, so the 0:24 Bellbuoy teach doubles
+  as the bomblet teach. The Stage file is unchanged.
 
 Pacing outline (times at normal speed; "→ X" means the Formation drops
 Power-up X):
@@ -555,7 +633,19 @@ or two drones.
     measured from the play-area edges. The corridor is
     never less than 72 px tall (`side_shooter.terrain.min_gap: 72.0`), checked
     against the 12×6 terrain hitbox. Where Hooks appear it is at least 120 px.
-  - New enemies: Barnacles on the terrain, Clams, Mote clouds, Arc Gates.
+  - New enemies: Barnacles on the terrain, Clams, Mote clouds, Arc Gates,
+    and the ground pieces Casks and Spouts (#231).
+  - **A floor all the way (#231).** From 0:02 to the run-out there is
+    always a floor, and it rolls: low hills 8–24 px high on 16–32 px ramps,
+    between y = −104 and −72 wherever the corridor is otherwise open. The
+    open halls keep their height by lifting or removing the ceiling, not by
+    dropping the floor. The floor is the bombing range: Barnacles, Casks and
+    Spouts stand on it.
+  - **Bomb runs (#231).** Two stretches where the ceiling comes down to
+    80–88 px above the floor, over a field of Spouts, Casks and a Barnacle.
+    The Wren has to fly low, a level gun passes over the ground pieces, and
+    the Spouts' columns are in the way, so dropping bomblets ahead is the
+    natural way through.
   - Gulls that fire, Hooks more often, bullets 15% faster.
   - Shorter breathers (about 4 s instead of 6 s).
 - **Scroll:** 32 px/s, dropping to 26 px/s in the narrow passages so the
@@ -567,9 +657,11 @@ or two drones.
 | Time | Beat | What happens |
 |---|---|---|
 | 0:00 | calm | Restart Point. Cliff mouth: terrain rises from the floor only. |
+| 0:02 | teach | **Bomblets** (#231): the floor rolls in with a row of three Casks on a hilltop, nothing shooting. |
 | 0:04 | teach | Floor Barnacles, one at a time (two). |
 | 0:11 | test | Ceiling appears. Barnacles above and below, plus a Skiff V → **T**. |
-| 0:23 | twist | Firing Gulls (Stage 2 variant) in an open hall, 2.5 s apart. |
+| 0:19 | teach | One Spout alone on a hill under the ceiling (#231). |
+| 0:23 | twist | Firing Gulls (Stage 2 variant) in an open hall, 2.5 s apart, a pair of Casks on the floor below them. |
 | 0:28 | teach | One Clam pair in open space. |
 | 0:29 | breathe | Wide chamber, gantries in the background. |
 | 0:30 | calm | **Restart Point.** |
@@ -579,9 +671,10 @@ or two drones.
 | 0:51 | test | Two Arc Gates 80 px apart with a Mote cloud → **G**. |
 | 0:57 | breathe | The corridor opens out. |
 | 1:03 | calm | **Restart Point.** |
+| 1:04 | test | **Bomb run 1** (#231): the ceiling drops to about 88 px over two Spouts, a Cask row and a floor Barnacle, then lifts again for the Hooks. |
 | 1:11 | twist | Hooks from behind in a 132 px corridor (the Tail pays off), a Skiff V ahead → **W**. |
-| 1:16 | set piece | **Ferry** in the great furnace hall, with Barnacles on the floor and a firing Gull snake → **D**. |
-| 1:29 | breathe | Short. Steam vents (scenery only). |
+| 1:16 | set piece | **Ferry** in the great furnace hall, with Barnacles and Casks on the floor and a firing Gull snake → **D**. |
+| 1:28 | test | **Bomb run 2** (#231), short: the ceiling drops to about 80 px over a Spout pair and Casks. It ends a second before the Restart Point, which stays in a quiet moment. Steam vents (scenery only) in the background. |
 | 1:34 | calm | **Restart Point.** |
 | 1:36 | test | The gauntlet: a 76 px corridor (the narrowest in the Stage) with an Arc Gate, Barnacles, then a Mote cloud → **B**. |
 | 1:50 | run-out | Scroll rises to 40 px/s. The ceiling lifts away and the terrain ramps up into a vertical shaft full of rising Motes (no collision, scenery). |
@@ -589,6 +682,14 @@ or two drones.
 
 #65 cut the second Clam beat (Clams high in an open hall) and shortened the
 breathers and the run-out.
+
+#231 adds the floor, the ground pieces and the two bomb runs without
+changing the Stage's length (1:56, #139), its scroll speeds, its Restart
+Points or its Power-ups. The bomb runs take the quiet corridor after the
+1:03 Restart Point and the 1:29 breather; the narrow corridor (0:39), the
+Arc Gates and the gauntlet keep their terrain, because their pylon heights
+and the 72 px minimum are already tuned. The times for the new beats are
+targets; the Stage file and its checks settle the exact positions.
 
 For a perfect player, the T, the second S and the fourth bomb are new in
 Stage 2. G and D are already at their maximum and become medals, and the W is
@@ -612,7 +713,9 @@ after a Restart Point counts normally.
 
 **Measured totals** (#11, remeasured for #65; the test
 `extra_lives_land_where_the_design_doc_says` recomputes them from the Stage
-files and tuning). A perfect Stage, bombed bullets left out:
+files and tuning). A perfect Stage, bombed bullets left out (Stage 2's row is from before
+#231; the Casks and Spouts add to it and the Stage slice remeasures it,
+keeping the extra lives where the next paragraph says):
 
 | | Enemies | Formation bonus | Clear + no miss | Core total | Every Power-up already maxed | Ferries left to launch every Skiff | Most |
 |---|---|---|---|---|---|---|---|
@@ -693,7 +796,8 @@ scrolling "great". So the scroll speeds are unchanged, and:
   with the lead an octave lower. In the last 20 s it should sound like
   climbing (rising sequences).
 - Effects to cover: Hero shot (a short, quiet tick, since it plays 10×/s),
-  lance shot, Undertow, each Power-up letter (a rising chirp, with a different
+  lance shot, bomblet drop (a soft falling blip) and bomblet burst (a short
+  low thud, quieter than an enemy explosion), Undertow, each Power-up letter (a rising chirp, with a different
   top note per type), maxed medal, enemy hit (spark), small and large
   explosions, Clam shell ping (shots bouncing off), Arc Gate hum, Hook warning,
   Ward break, lost life, and a "STAGE CLEAR" sting.
@@ -717,7 +821,11 @@ side_shooter: (
         lance_size: (12.0, 3.0), lance_damage: 2,
         tail_every: 2, drone_every: 2, max_on_screen: 96,
     ),
-    bomb: (starting: 2, max: 4, ring_speed: 420.0, damage: 12, invulnerable_seconds: 1.0),
+    bomb: (starting: 2, max: 4, ring_speed: 420.0, damage: 12, invulnerable_seconds: 1.0,
+           chord_window: 0.1),
+    bomblet: (drop_interval: 0.5, size: (4.0, 4.0), drop_offset: (0.0, -8.0),
+              launch: (50.0, 0.0), gravity: 320.0, damage: 10, blast_radius: 10.0),
+    hint_seconds: 4.0,
     power_up: (
         size: (10.0, 10.0), pickup_box: (14.0, 14.0), edge_inset: 16.0,
         drift_speed: 30.0, bob_amplitude: 3.0, bob_period: 1.2,
@@ -759,6 +867,9 @@ side_shooter: (
                turn_rate: 90.0, lifetime: 8.0),
         arc_gate: (hp: 40, score: 600, arc_width: 4.0, on_seconds: 1.2, off_seconds: 0.8,
                    telegraph_seconds: 0.3),
+        cask: (hp: 3, score: 150),
+        spout: (hp: 6, score: 300, trigger_range: 96.0, telegraph_seconds: 0.4,
+                shot_speed: 60.0, cooldown: 1.6),
     ),
     score: (formation_bonus_per_enemy: 100, maxed_power_up: 1000, bomb_cancel: 10,
             stage_clear: 3000, no_miss: 5000),
@@ -864,3 +975,44 @@ Decisions from the graphics pass. Gameplay, sizes and hitboxes are unchanged.
   3 s). Once it starts to sink it tips bow-up, up to 0.2 rad, so a Ferry that
   escapes visibly goes down. Below half HP it already shows its battered
   frames. Rotation is a look only: collision ignores it.
+
+## Ground bombs (#231)
+
+The user's playtest on #12 asked for Stage 2 to have bombs dropping onto the
+turrets below, in the manner of the old terrain-hugging shooters. The user
+then decided the buttons on #231: **A fires, B drops ground bombs (in both
+Stages), A+B together sets off the Undertow.** Decisions made from there:
+
+- **Bomblets are the name** (code and docs) for the ground bombs, so "bomb"
+  and the `side_shooter.bomb` keys keep meaning the Undertow, its count,
+  its icons and the **B** Power-up (+1 Undertow). That avoids renaming
+  saved state (`bombs` in the Save) for a button change.
+- **A chord window, not "B while A is held".** Holding A to fire is the
+  normal state, so treating any B press while A is down as the Undertow
+  would make bombing and firing at once impossible. Instead the two presses
+  must land within 0.1 s of each other, the usual meaning of "press both
+  buttons" in arcade games. The press is never delayed: whatever the first
+  button did in that 0.1 s stands.
+- **A fixed arc.** A bomblet doesn't inherit the Wren's movement, so where
+  it lands depends only on where it was dropped. A player can learn the
+  lead (about 40 px from the middle of the screen) and the autopilot can
+  compute it.
+- **Small, unlimited, rate-limited.** One every 0.5 s with 10 damage gives
+  20 damage a second against the ground, a little more than a gun-2
+  stream (13.3), but only downward. That's strong enough that bombing is the way to clear the floor
+  and weak enough that it never replaces the gun.
+- **Ground pieces keep their Stage-file height.** Like Barnacles today, a
+  Cask or Spout's `pos.y` is written in the Stage file at floor + half its
+  height, and the Stage tests check that it sits on the floor and that the
+  floor under it is flat while it is on screen. Nothing is snapped at run
+  time, so the Stage file stays the one place to read the layout.
+- **The floor rises, the halls stay.** The open halls (Gulls, the Clam, the
+  Motes, the Ferry) were open so those enemies had room. They keep that
+  room: the floor there is low (−104 to −96) and the ceiling stays away.
+- **Checks.** The Stage tests gain: every Cask and Spout sits on the floor,
+  the bomb runs keep the 72 px minimum, and a play-through by an autopilot
+  that holds A, flies the middle of the corridor and drops bomblets
+  wherever a ground piece is in its landing zone. It must clear both Stages,
+  never touch terrain, and destroy every Spout and Cask in the two bomb runs
+  with bomblets. The Attract demo's STATIC TIDE script drops bomblets and
+  sets off one Undertow, so the demo shows all three controls.
