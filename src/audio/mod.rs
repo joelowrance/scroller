@@ -73,6 +73,10 @@ sfx_list! {
     Lance,
     /// The Undertow bomb.
     Undertow,
+    /// A bomblet drops; up to twice a second while B is held.
+    Bomblet,
+    /// A bomblet bursts on an enemy or the ground.
+    BombletBurst,
     /// Power-up chirps: the same rise with a different top note each.
     PowerUpGun,
     PowerUpDrone,
@@ -785,8 +789,9 @@ mod tests {
     /// The sounds sent on a beat while something lasts, and the beat (from
     /// each sender: the side shooter's fire rate, the climber's steps and
     /// rungs, the Kestrel's `sound.rs`, the doc comments on [`Sfx`]).
-    const REPEATED: [(Sfx, f32); 16] = [
+    const REPEATED: [(Sfx, f32); 17] = [
         (Sfx::Shot, 0.1),
+        (Sfx::Bomblet, 0.5),
         (Sfx::LowFuel, 1.0),
         (Sfx::Footstep, 0.25),
         (Sfx::LadderRung, 1.0 / 6.0),

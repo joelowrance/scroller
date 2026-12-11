@@ -15,6 +15,7 @@ use crate::screens::hud::PowerUpReadout;
 use crate::sprites::Sprites;
 use crate::tuning::Tuning;
 
+pub mod bomblets;
 pub mod enemies;
 pub mod hero;
 pub mod palette;
@@ -44,6 +45,7 @@ fn spawn_stage(
     let power = PowerUps::from_session(&session.power_ups, t);
     commands.insert_resource(StageRun::new(stage_timeline(&tuning, &session)));
     hero::spawn_wren(&mut commands, &sprites, t, &power);
+    bomblets::spawn_hint(&mut commands, t);
     commands.insert_resource(power);
 }
 
@@ -132,12 +134,17 @@ impl Plugin for SideShooterPlugin {
                     hero::pose,
                     hero::fire,
                     hero::bomb,
+                    bomblets::drop_bomblets,
+                    bomblets::fall,
                     hero::sync_equipment,
                     power_ups::move_capsules,
                 )
                     .chain()
                     .after(spawn_requested)
                     .before(KitSet::Move),
+                bomblets::burst
+                    .after(KitSet::Collide)
+                    .before(KitSet::Resolve),
                 (
                     hero::grow_undertow,
                     power_ups::collect_capsules,

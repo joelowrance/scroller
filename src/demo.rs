@@ -20,20 +20,25 @@ use crate::run::{Mode, Session};
 use crate::screens::ShowScoresFirst;
 use crate::tuning::Tuning;
 
-use Button::{A, Down, Left, Right, Up};
+use Button::{A, B, Down, Left, Right, Up};
 
 /// One beat of a script: hold these buttons for this many seconds.
 type Step = (f32, &'static [Button]);
 
-/// Cabinet 1: hold fire, weave up and down the screen.
+/// Cabinet 1: hold fire and weave up and down the screen, dropping
+/// bomblets on the way down, and once a loop let go and press A and B
+/// together for the Undertow (#231).
 const SIDE_SHOOTER: &[Step] = &[
     (0.8, &[A]),
     (0.9, &[A, Up]),
     (0.5, &[A, Right]),
-    (1.3, &[A, Down]),
+    (1.3, &[A, B, Down]),
     (0.6, &[A, Left]),
     (0.9, &[A, Up]),
     (0.7, &[A]),
+    (0.2, &[]),
+    (0.3, &[A, B]),
+    (0.6, &[A]),
 ];
 
 /// Cabinets 2, 3 and 4 have no script: while a [`Demo`] is on, their Heroes
