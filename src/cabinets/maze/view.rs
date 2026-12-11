@@ -192,7 +192,7 @@ enum Mark {
     Grille(IVec2),
 }
 
-/// Draws one maze of Stage `stage` under a root, tile by tile.
+/// Draws one maze of Stage `stage` under a root.
 fn spawn_maze(commands: &mut Commands, sprites: &Sprites, maze: &Maze, index: usize, stage: usize) {
     let root = commands
         .spawn((
@@ -202,6 +202,19 @@ fn spawn_maze(commands: &mut Commands, sprites: &Sprites, maze: &Maze, index: us
             DespawnOnExit(Screen::Playing),
         ))
         .id();
+    draw_maze(commands, sprites, maze, stage, root);
+}
+
+/// Draws a maze of Stage `stage`, tile by tile, as children of `root`,
+/// where play puts them relative to it (the 1 → 2 Transition draws maze
+/// 1-1 this way too, so the two match).
+pub fn draw_maze(
+    commands: &mut Commands,
+    sprites: &Sprites,
+    maze: &Maze,
+    stage: usize,
+    root: Entity,
+) {
     let mut marks: Vec<(Entity, Mark)> = Vec::new();
     let mut part = |sprite: Sprite, at: Vec2, z: f32| -> Entity {
         commands
