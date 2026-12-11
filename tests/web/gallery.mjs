@@ -2,15 +2,19 @@
 // each enemy type, for review. Not part of the smoke test. Cabinet 1 is the
 // default; Cabinet 3 (UNDERFIELD) is reached by clearing the Stages before it
 // with the developer key C, as tests/web/stages.mjs does.
-// Usage: node gallery.mjs <base-url> <screenshot-dir> [cabinet 1|3]
+// Cabinet 2's maze chase (#233), while it is behind its switch, takes
+// GALLERY_QUERY=maze (plus `&autopilot` to run the Hero round it).
+// Usage: node gallery.mjs <base-url> <screenshot-dir> [cabinet 1|2|3]
 // Normally run through scripts/gallery-web.sh.
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const [base, out, cabinetArg = "1"] = process.argv.slice(2);
 const cabinet = Number(cabinetArg);
-if (!base || !out || ![1, 3].includes(cabinet)) {
-  console.error("usage: node gallery.mjs <base-url> <screenshot-dir> [cabinet 1|3]");
+const extra = process.env.GALLERY_QUERY ? `&${process.env.GALLERY_QUERY}` : "";
+const maze = extra.includes("maze");
+if (!base || !out || !([1, 3].includes(cabinet) || (cabinet === 2 && maze))) {
+  console.error("usage: node gallery.mjs <base-url> <screenshot-dir> [cabinet 1|3, or 2 with GALLERY_QUERY=maze]");
   process.exit(2);
 }
 await mkdir(out, { recursive: true });
@@ -19,7 +23,7 @@ await mkdir(out, { recursive: true });
 // clock. Cabinet 3 runs at normal speed and is timed by the game's own Stage
 // clock (`scroller.debug.stage`), since its moments are close together.
 const SCALE = cabinet === 1 ? 2 : 1;
-const url = `${base}?debug&gallery&invincible&time_scale=${SCALE}`;
+const url = `${base}?debug&gallery&invincible&time_scale=${SCALE}${extra}`;
 
 // When to look, in game seconds after the Stage starts (see
 // assets/stages/1-gallery.ron, which scrolls 30 px per second).
@@ -54,7 +58,19 @@ const moments3 = [
   [40.4, "stir-sleeper-waking"],
   [43.0, "sleeper-out"],
 ];
-const moments = cabinet === 1 ? moments1 : moments3;
+// Cabinet 2's maze (see assets/stages/maze-gallery.ron): every hunter is
+// released at the Hero's first move, made just after the first shot.
+const moments2 = [
+  [0.5, "waiting-for-the-first-move"],
+  [1.0, "in-the-doorway"],
+  [2.0, "out"],
+  [3.5, "skulk-rattle-or-out"],
+  [5.0, "warden-after-its-grace"],
+  [7.0, "latch-doors"],
+  [10.0, "chase"],
+  [14.0, "chase-later"],
+];
+const moments = { 1: moments1, 2: moments2, 3: moments3 }[cabinet];
 
 const errors = [];
 const browser = await chromium.launch({
@@ -119,6 +135,7 @@ if (cabinet === 1) {
     }
   }
   if (!(await startStage(cabinet, 0))) throw new Error(`could not start Stage ${cabinet}-1`);
+  let moved = cabinet !== 2;
   for (const [at, name] of moments) {
     for (;;) {
       const k = await clock();
@@ -126,6 +143,13 @@ if (cabinet === 1) {
       await wait(30);
     }
     await shot(at, name);
+    if (!moved) {
+      // The maze waits for the Hero's first move.
+      await page.keyboard.down("ArrowUp");
+      await wait(100);
+      await page.keyboard.up("ArrowUp");
+      moved = true;
+    }
   }
 }
 await browser.close();
