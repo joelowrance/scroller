@@ -24,13 +24,14 @@ files.
 > roots of the Spire, feeding the hatches, bringing the roof down on
 > whatever follows, and breaks out at the foot of the tower.
 
-- **Stage 1 starts underground, on the floor of the Sink's shaft.** HEADLONG's
-  2 → 3 Transition (#206) ends with the car crashing on the shaft floor and
-  the Hero sliding down the Sink's steep spoil wall after it
-  ([2-driver.md](2-driver.md), Premise). (UPDRAFT's, retired with it, had
-  the Hero parachute down the shaft to the same spot.) Either way, the top three
-  rows of Field 1-1 are that shaft floor, with the wreck burning on the
-  right: the Kestrel's. The Hero lands there and digs down.
+- **Stage 1 starts underground, on the floor of the Sink's shaft.** The maze
+  chase's 2 → 3 Transition (#233) ends with Sinkhead's lowest deck giving
+  way and the Hero sliding down the Sink's steep spoil wall to the shaft
+  floor ([2-maze.md](2-maze.md), Premise). The top three rows of Field 1-1
+  are that shaft floor, with the wreck burning on the right: the Wren's,
+  which went over the Sink's lip in 1 → 2. (HEADLONG's Transition, retired
+  in #233, crashed its car on the same spot; UPDRAFT's parachuted the Hero
+  down to it.) The Hero lands there and digs down.
 - **Stage 2 ends at the foot of the Spire.** The last Gate is in the top
   edge of the last Field. The Hero climbs out of it onto the surface at the
   tower's base, where the 3 → 4 Transition (walk to the wall, climb, pan up)
@@ -468,14 +469,17 @@ takes nothing shows the shared `fx_spark`.
 
 ## Transitions, Practice, Demo and Attract
 
-- **2 → 3:** the Hero is thrown from HEADLONG's car and slides down the
-  Sink's spoil wall to its shaft floor, and the wreck is the car's (#206;
-  UPDRAFT's Transition, retired with it, parachuted the Hero to the same
-  spot) ([2-driver.md](2-driver.md), Premise). The landing
+- **2 → 3:** the floor of the maze chase's last deck gives way, and the Hero
+  drops through and slides down the Sink's spoil wall to its shaft floor,
+  where the Wren lies burning (#233, [2-maze.md](2-maze.md), Premise).
+  Until #233 step 4 rebuilds it, HEADLONG's version plays: the Hero is
+  thrown from the car and the wreck is the car's
+  ([retired/2-driver.md](retired/2-driver.md), Premise). The landing
   is on Field 1-1's shaft floor (feet at y = 56, on the soil under its
   three `~` rows), with the wreck where Field 1-1 draws it, so Stage 1
-  opens without a cut. The Kestrel crashes onto that
-  spot during the drop, with the Field in view (#188). The caption reads "UNDERFIELD / CABINET 3
+  opens without a cut. The wreck is already there when the Hero drops in
+  (in HEADLONG's version the Kestrel crashed onto that spot during the
+  drop, with the Field in view, #188). The caption reads "UNDERFIELD / CABINET 3
   DIG-AND-TRAP TUNNELER".
 - **3 → 4:** opens with the Hero climbing out of a hole in the ground at
   the Spire's foot, then runs as now (walk to the wall, jump, pan up).
@@ -572,9 +576,9 @@ tunneler: (
   row doesn't fit a game with no jump and no gun. B stays the tool button;
   the mapping lives in one place, so a swap is one line.
 - **The handoff follows Cabinet 2.** #137 lands the Hero underground at the
-  bottom of the Sink, and the driver that replaces it (#206) lands the Hero
-  on the same shaft floor, so Field 1-1 opens there rather than on the
-  surface.
+  bottom of the Sink, and each Cabinet 2 since (the driver in #206, the maze
+  chase in #233) lands the Hero on the same shaft floor, so Field 1-1 opens
+  there rather than on the surface.
 - **Same palette, same music.** The Underfield's colours were already
   earth tones, and the tracks were written for this place; the switch-up is
   in the play, so the assets that still fit are kept.
