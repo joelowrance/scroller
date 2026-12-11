@@ -570,8 +570,10 @@ fn update(
                     sprite.color = Color::WHITE.with_alpha(1.0 - gone);
                     side == 0.0 && gone < 1.0
                 } else {
-                    sprite.color = Color::WHITE.with_alpha(tilt(t));
-                    side > 0.0 && tilt(t) > 0.0
+                    // Only once the Sink is mostly up, clear of the maze.
+                    let appear = smooth(((tilt(t) - 0.4) / 0.6).clamp(0.0, 1.0));
+                    sprite.color = Color::WHITE.with_alpha(appear);
+                    side > 0.0 && appear > 0.0
                 }
             }
         };
