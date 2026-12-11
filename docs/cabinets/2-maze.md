@@ -406,8 +406,8 @@ for 50 points, and starts a **surge**:
   veins flicker back to Volt.
 - **Touching a grounded hunter earths it.** It bursts (the kit's Blast), the
   game freezes for 0.1 s (`maze.surge.earth_freeze_seconds: 0.1`), and it
-  scores 300 × its place in this surge's count: 300, 600, 900, 1,200
-  (`maze.score.earth: 300`). It becomes a Volt spark that runs back to the
+  scores 300 × its place in this surge's count: 300, 600, 900, 1,200 and
+  on (`maze.score.earth: 300`). It becomes a Volt spark that runs back to the
   Coil along the shortest path at 150 px/s, forms again there after 2.0 s
   (`maze.surge.reform_seconds: 2.0`), and steps out un-grounded. An earthed
   Skulk goes back into the ducts instead.
@@ -577,7 +577,7 @@ screenshot by `scripts/gallery-web.sh 2`.
 |---|---|---|
 | Node | 10 | `maze.score.node: 10` |
 | Breaker | 50 | `breaker: 50` |
-| Earthing a grounded hunter | 300 × its place in the surge (300, 600, 900, 1,200) | `earth: 300` |
+| Earthing a grounded hunter | 300 × its place in the surge (300, 600, 900, 1,200, and on while Breakers chain) | `earth: 300` |
 | Maze clear | 2,000 | `maze_clear: 2000` |
 | Power-up taken at its max | 1,000 | `maxed_power_up: 1000` |
 | Stage clear | 3,000 | `stage_clear: 3000` |
@@ -589,7 +589,12 @@ on every surge. Stage 2 has more hunters per maze and comes to about 35,000
 at most (Nodes 4,000, Breakers 400, earthing 16,800, the bonuses 14,000),
 less in play because Skulk is often in the ducts when a surge starts. That
 keeps the third extra life (120,000) around the end of Cabinet 2 for a
-perfect player, as before. The balance test first **reports** the perfect
+perfect player, as before. Those figures earth each hunter once per
+Breaker. A re-formed hunter steps out un-grounded, so it can only be
+earthed again in the same surge if another Breaker grounds it again, and
+the count carries on: chaining a maze's Breakers (2–3 a maze) can push the
+places past four. Slice D's balance figure counts that chain, and the
+24,000–36,000 band is checked against it before it is enforced. The balance test first **reports** the perfect
 total of each Stage from the Stage files and tuning; the 24,000–36,000 band
 becomes a hard check once the Stages are tuned.
 
@@ -902,9 +907,39 @@ maze: (
   its fourth pitch.
 - **The surge bar sits between the Node counter and the Slam pips**, and
   is measured against the maze's surge length with Long surge.
-- **Grounding, earthing, the spark's run home and the Shield sending a
-  hunter home** need slice B's hunters, and land in slice C's second PR.
-  The Shield already absorbs a touch and is spent.
+- **A Slam before the first move clicks** (the dull click of a Slam with
+  nothing in reach), so a player who tries A first hears it register.
+  It doesn't click during the respawn wait or the clear.
+
+### Decisions in slice C, part 2 (#233)
+
+- **Grounding is a flag on the hunter**, alongside what it is doing, so
+  Skulk keeps its hunt clock and Warden its beat. A Breaker grounds every
+  hunter out in the maze (not in the Coil, its doorway or the ducts) and
+  turns it round; a hunter that steps out later in the surge isn't
+  grounded until another Breaker. Warden stops flaring, charging or
+  reeling and walks. The surge's end turns the grounded ones round again.
+- **Grounded hunters keep none of their own rules:** they only flee, at
+  `grounded_speed`, so Warden doesn't charge, Hob doesn't track and Latch
+  shuts no doors. Fleeing takes the open way (never straight back unless it
+  must) whose next cell is furthest from the Hero by path, ties up, left,
+  down, right.
+- **The spark runs into the Coil** by the shortest way (`Mover::Spark`),
+  re-forms on the first Coil tile it reaches for `reform_seconds`, then
+  stands in the doorway for `door_seconds` (with the door's buzz) before it
+  steps out, like a released hunter. Warden then walks back to its beat.
+- **An earthed Skulk drops straight into the ducts** where it was touched,
+  and surfaces again after `surface_seconds`.
+- **The Shield sends home the hunter touching the Hero** as if earthed, for
+  no score and no zap; the kit makes the Hero blink.
+- **Earthing works on an invincible Hero and in the demo**, since it is the
+  Hero scoring, not being hit.
+- **The look.** Grounded hunters are drawn from `c2_grounded`, turned the
+  way they flee, with the Volt flicker frame on alternate beats in the
+  surge's last `warn_seconds`. Earthed ones are `c2_earth_spark`, also
+  while they re-form in the Coil. The bulkheads swap to the surge-lit set
+  for the surge. A shutter's lamp blinks Ember before a lockdown swap and
+  for the last 0.5 s of a Slammed or Latch-shut door.
 
 ### Decisions in slice G1 (#233)
 

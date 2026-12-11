@@ -10,7 +10,7 @@ use bevy::prelude::*;
 
 use super::CABINET;
 use super::grid::{self, COLS, DOWN, LEFT, Maze, RIGHT, ROWS, TILE, Tile, UP, cell_center};
-use super::hunters::{Doing, HunterMode, Pack};
+use super::hunters::{Doing, Hunter, HunterMode, Pack, Surge};
 use super::station::{Phase, Station};
 use crate::flow::Screen;
 use crate::font::{Align, PixelText, text_at};
@@ -35,6 +35,11 @@ const SLAM_PIP_GAP: f32 = 8.0;
 const STEP_SECONDS: f32 = 0.15;
 /// Seconds of Skulk's climb out of its grille (its three frames).
 const CLIMB_SECONDS: f32 = 0.3;
+/// A shutter's lamp blinks Ember for this long before a Slammed (or
+/// Latch's) door opens (doc: "blinks Ember for its last 0.5 s").
+const DOOR_BLINK_SECONDS: f32 = 0.5;
+/// The surge-lit bulkheads' set in `c2_bulkhead`.
+const SURGE_SET: usize = 2;
 
 fn color(role: u8) -> Color {
     PALETTES[CABINET].color(role)
@@ -70,6 +75,19 @@ fn shown(on: bool) -> Visibility {
 /// The drawn maze, by its index in the Stage.
 #[derive(Component)]
 pub struct MazeRoot(pub usize);
+
+/// A bulkhead, its set (Stage 1 or 2) and its mask of bulkhead neighbours;
+/// it shows the surge-lit set during a surge.
+#[derive(Component)]
+pub struct BulkheadView {
+    pub set: usize,
+    pub mask: usize,
+}
+
+/// The sprite sheet a hunter is drawn from now: its own, grounded, or the
+/// earth spark.
+#[derive(Component)]
+pub struct HunterSheet(pub &'static str);
 
 /// A bulkhead's Foam plate, shown on the beats of a clear's flash.
 #[derive(Component)]
@@ -186,6 +204,7 @@ pub fn bulkhead_mask(maze: &Maze, cell: IVec2) -> usize {
 /// What a drawn part is, for the systems that update it.
 enum Mark {
     Flash,
+    Bulkhead(usize, usize),
     Node(IVec2),
     Breaker(IVec2),
     Shutter(IVec2, usize),
@@ -229,11 +248,9 @@ pub fn draw_maze(
         let floor = set * 2 + ((cell.x * 7 + cell.y * 3) % 2) as usize;
         match maze.tile(cell) {
             Tile::Wall => {
-                part(
-                    frame("c2_bulkhead", set * 16 + bulkhead_mask(maze, cell)),
-                    c,
-                    0.0,
-                );
+                let mask = bulkhead_mask(maze, cell);
+                let wall = part(frame("c2_bulkhead", set * 16 + mask), c, 0.0);
+                marks.push((wall, Mark::Bulkhead(set, mask)));
                 let plate = Sprite::from_color(color(BRIGHT), Vec2::splat(TILE));
                 marks.push((part(plate, c, 0.05), Mark::Flash));
             }
@@ -275,6 +292,7 @@ pub fn draw_maze(
         let mut e = commands.entity(e);
         match mark {
             Mark::Flash => e.insert((FlashPlate, Visibility::Hidden)),
+            Mark::Bulkhead(set, mask) => e.insert(BulkheadView { set, mask }),
             Mark::Node(at) => e.insert(NodeView(at)),
             Mark::Breaker(at) => e.insert(BreakerView(at)),
             Mark::Shutter(at, base) => e.insert(ShutterView { at, base }),
@@ -314,11 +332,52 @@ pub(super) fn rebuild(
         let at = h.position();
         commands.spawn((
             HunterView(i),
+            HunterSheet(sheet(h.kind)),
             sprites.frame(sheet(h.kind), CABINET, 0),
             Transform::from_xyz(at.x, at.y, HUNTER_Z),
             Visibility::Hidden,
             DespawnOnExit(Screen::Playing),
         ));
+    }
+}
+
+/// How a hunter looks in the surge: the sheet, frame and turn. Grounded,
+/// it walks in `c2_grounded` (frames face north, so it is turned the way
+/// it flees), its Volt veins flickering back for the surge's last
+/// seconds; earthed, it is the spark, running home or re-forming in the
+/// Coil. Otherwise its own sheet, unturned (the walk has its facings).
+fn surge_look(h: &Hunter, beat: usize, ending: bool) -> (&'static str, usize, Quat) {
+    match h.mode() {
+        HunterMode::Grounded => {
+            let base = match h.kind {
+                grid::HunterKind::Hob => 0,
+                grid::HunterKind::Warden => 3,
+                grid::HunterKind::Latch => 6,
+                grid::HunterKind::Skulk => 9,
+            };
+            let step = if ending && beat.is_multiple_of(2) {
+                2
+            } else {
+                beat % 2
+            };
+            let f = h.facing();
+            let angle = Vec2::new(f.x as f32, -f.y as f32).to_angle() - std::f32::consts::FRAC_PI_2;
+            ("c2_grounded", base + step, Quat::from_rotation_z(angle))
+        }
+        HunterMode::Earthed => ("c2_earth_spark", beat % 3, Quat::IDENTITY),
+        _ => (sheet(h.kind), 0, Quat::IDENTITY),
+    }
+}
+
+/// The bulkheads glow Ember while a surge runs (their surge-lit set).
+pub(super) fn light_bulkheads(
+    surge: Option<Res<Surge>>,
+    mut walls: Query<(&BulkheadView, &mut Sprite)>,
+) {
+    let on = surge.is_some_and(|s| s.is_on());
+    for (wall, mut sprite) in &mut walls {
+        let set = if on { SURGE_SET } else { wall.set };
+        set_frame(&mut sprite, set * 16 + wall.mask);
     }
 }
 
@@ -364,9 +423,22 @@ pub(super) fn sync_maze(
             usize::from(!maze.breakers.contains(&breaker.0)),
         );
     }
+    // Lamps blink Ember before a lockdown swap, and before a timed door
+    // opens.
+    let blink = beat.is_multiple_of(2);
+    let warning = station.lockdown.warning(tuning.maze.lockdown.warn_seconds);
     for (view, mut sprite) in &mut shutters {
-        let shut = maze.shutter(view.at).is_some_and(|s| s.shut);
-        set_frame(&mut sprite, view.base + if shut { 3 } else { 0 });
+        let Some(s) = maze.shutter(view.at) else {
+            continue;
+        };
+        let lamp = blink
+            && if s.lockdown.is_some() {
+                warning
+            } else {
+                s.open_in.is_some_and(|left| left <= DOOR_BLINK_SECONDS)
+            };
+        let frame = view.base + if lamp { 4 } else { 0 } + if s.shut { 3 } else { 0 };
+        set_frame(&mut sprite, frame);
     }
     for (grille, mut sprite) in &mut grilles {
         let rattling = pack
@@ -411,23 +483,45 @@ pub(super) fn draw_hero(
 /// The hunters where the pack has them, in the frame for what they're
 /// doing; hidden in the ducts and as the maze clears. In a maze's last
 /// Nodes they flicker.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn draw_hunters(
     time: Res<Time>,
     tuning: Res<Tuning>,
+    sprites: Res<Sprites>,
     station: Res<Station>,
     pack: Res<Pack>,
-    mut views: Query<(&HunterView, &mut Sprite, &mut Transform, &mut Visibility)>,
+    surge: Option<Res<Surge>>,
+    mut views: Query<(
+        &HunterView,
+        &mut HunterSheet,
+        &mut Sprite,
+        &mut Transform,
+        &mut Visibility,
+    )>,
 ) {
     let beat = (time.elapsed_secs() / STEP_SECONDS) as usize;
     let late = station.maze().nodes_left <= tuning.maze.hunters.last_nodes;
     let t = &tuning.maze;
-    for (view, mut sprite, mut transform, mut vis) in &mut views {
+    let ending = surge.is_some_and(|s| s.ending(t.surge.warn_seconds));
+    for (view, mut drawn, mut sprite, mut transform, mut vis) in &mut views {
         let Some(h) = pack.hunters.get(view.0) else {
             continue;
         };
         let at = h.position();
         transform.translation.x = at.x;
         transform.translation.y = at.y;
+        let (name, frame, turn) = surge_look(h, beat, ending);
+        if drawn.0 != name {
+            drawn.0 = name;
+            *sprite = sprites.frame(name, CABINET, frame);
+        }
+        transform.rotation = turn;
+        if name != sheet(h.kind) {
+            set_frame(&mut sprite, frame);
+            let visible = station.phase == Phase::Play;
+            vis.set_if_neq(shown(visible));
+            continue;
+        }
         let facing = facing_index(h.facing());
         let walk = facing * 2 + beat % 2;
         let frame = match h.doing {

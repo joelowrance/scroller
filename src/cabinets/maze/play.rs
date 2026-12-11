@@ -5,11 +5,13 @@
 
 use bevy::prelude::*;
 
-use super::hunters::{Cue, HeroSeen, Pack};
+use super::hunters::{Cue, HeroSeen, HunterMode, Pack, Surge};
 use super::station::Station;
+use crate::audio::maze::earth_zap;
 use crate::audio::{PlaySfx, Sfx};
+use crate::cabinets::ScoreGained;
 use crate::kit::combat::hero_invincible;
-use crate::kit::{HeroStruck, StageRestarted};
+use crate::kit::{Blast, BlastSize, HeroStruck, ImpactFreeze, StageRestarted};
 use crate::tuning::Tuning;
 
 /// Where the Hero is, for the hunters: the cell its centre is nearest, and
@@ -66,6 +68,41 @@ pub(super) fn run_hunters(
     // A door Latch shut while the Hero stood in it shuts as it steps off.
     for _ in late {
         sfx.write(PlaySfx(Sfx::LatchClank));
+    }
+}
+
+/// The Hero touching a grounded hunter earths it: a burst, a moment's
+/// freeze, and 300 × its place in this surge's count. It runs home as a
+/// spark (Skulk drops into the ducts). Unlike a hunter's touch, this works
+/// on an invincible Hero and in a demo.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn earth_hunters(
+    tuning: Res<Tuning>,
+    station: Res<Station>,
+    mut pack: ResMut<Pack>,
+    mut surge: ResMut<Surge>,
+    mut freeze: ResMut<ImpactFreeze>,
+    mut score: MessageWriter<ScoreGained>,
+    mut blast: MessageWriter<Blast>,
+    mut sfx: MessageWriter<PlaySfx>,
+) {
+    if !maze_running(&station) || station.runner.crawl.is_some() || pack.maze_index != station.index
+    {
+        return;
+    }
+    let t = &tuning.maze;
+    let hero = station.runner.position();
+    while let Some(i) = pack.touching_in(HunterMode::Grounded, hero, t) {
+        let at = pack.hunters[i].position();
+        pack.earth(i, t);
+        let (place, points) = surge.earth(t.score.earth);
+        score.write(ScoreGained(points));
+        sfx.write(PlaySfx(earth_zap(place)));
+        blast.write(Blast {
+            at,
+            size: BlastSize::Small,
+        });
+        freeze.0 = freeze.0.max(t.surge.earth_freeze_seconds);
     }
 }
 

@@ -34,7 +34,8 @@ pub fn cell_center(cell: IVec2) -> Vec2 {
     )
 }
 
-/// The cell a world point is in.
+/// The cell a world point is in. (Only its test uses it so far.)
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn cell_at(p: Vec2) -> IVec2 {
     IVec2::new(
         ((p.x - ORIGIN.x) / TILE).floor() as i32,
