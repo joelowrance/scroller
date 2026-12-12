@@ -1,30 +1,33 @@
 // Cabinet 2, Stage 2: The Sumps (docs/cabinets/2-maze.md, "Stage 2").
-// A placeholder until slice D of #233: one maze with a shutter, a lockdown
-// pair, flaps and a duct (grille 1, left, to grille 2, top right, both on
-// stubs so the Hero only crawls when it means to), so every tile and the
-// Stage 2 hunters are on screen. Tiles as in maze-1.ron.
+// Rusted tanks under the station: ducts (2-1), the lockdown cycle (2-2),
+// then everything at once (2-3). src/cabinets/maze/stage_checks.rs holds
+// them to the doc. Tiles as in maze-1.ron.
 (
     mazes: [
         (
+            // The start is next to duct 1's `from` grille, and its `to` grille (2)
+            // is in plain view on the bottom corridor, so the first crawl is a short,
+            // visible one. Duct 3 to 4 runs under the middle tank. Skulk uses all
+            // four grilles. Warden walks the top-left loop.
             name: "SETTLING TANKS",
             grid: [
                 "##########################",
-                "###o......######.......2##",
-                "###.#####.#CCCC#.#####.###",
-                "###.#####.#CCCC#.#####.###",
-                "###.#####.###=##.#####.###",
-                "###.#####.### ##.#####.###",
-                "###...>.....o......<...###",
-                "#########.##.###.#########",
-                "#########a##.###b#########",
-                "#########.##D###.#########",
-                "#########.##.###.#########",
-                "##1o...................###",
-                "###.#####.##.###.#####.###",
-                "###.#####.##.###.#####.###",
-                "###.#####.##.###.#####.###",
-                "###.#####.##.###.#####.###",
-                "###.......##S###......P###",
+                "#.....##############....o#",
+                "#.###.####CCCCCC####.###.#",
+                "#.###.####CCCCCC####.###.#",
+                "#.###.######=#######.###.#",
+                "#........................#",
+                "#.#####.####3#####.#####.#",
+                "#.#####.##########.#####.#",
+                "#.#####.##########.#####.#",
+                "#.#####.####4#####.#####.#",
+                "#........................#",
+                "#.####.#####.######.####.#",
+                "#.####.#####.######.####.#",
+                "#.####.#####S1#####.####.#",
+                "#.####.############.####.#",
+                "#.####.############.####.#",
+                "#o....2.....P...........o#",
                 "##########################",
             ],
             hunters: [
@@ -34,16 +37,101 @@
             ],
             beats: {
                 "warden": [
-                    (3, 1), (3, 2), (3, 3), (3, 4), (3, 5), (3, 6), (4, 6), (5, 6),
-                    (6, 6), (7, 6), (8, 6), (9, 6), (9, 5), (9, 4), (9, 3), (9, 2),
-                    (9, 1), (8, 1), (7, 1), (6, 1), (5, 1), (4, 1),
+                    (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (5, 2), (5, 3), (5, 4),
+                    (5, 5), (4, 5), (3, 5), (2, 5), (1, 5), (1, 4), (1, 3), (1, 2),
                 ],
             },
-            ducts: [(from: 1, to: 2)],
-            lockdown_seconds: Some(9.0),
+            ducts: [(from: 1, to: 2), (from: 3, to: 4)],
             surge_seconds: 5.0,
             speed_factor: 1.05,
             capsule: "S",
+        ),
+        (
+            // Lockdown pairs: a and b beside the start (the first swap comes 4 s
+            // after the first move, in sight of it, before any hunter is out) and
+            // either side of the Coil. Latch's doors are on row 4, by its Coil door.
+            // Warden walks the top-right loop.
+            name: "BULKHEADS",
+            grid: [
+                "##########################",
+                "###################......#",
+                "###################.####.#",
+                "###################.####.#",
+                "#o......D........D.......#",
+                "#.####.#####=######.####.#",
+                "#.####a###CCCCCC###b####.#",
+                "#.####.###CCCCCC###.####.#",
+                "#.####.############.####.#",
+                "#.####.############.####.#",
+                "#........................#",
+                "#.########.#.##.########.#",
+                "#.########a#.##b########.#",
+                "#..........#S##..........#",
+                "#.########.####.########.#",
+                "#.########.####.########.#",
+                "#o..........P...........o#",
+                "##########################",
+            ],
+            hunters: [
+                (kind: "hob", release_seconds: 3.0),
+                (kind: "warden"),
+                (kind: "latch", release_seconds: 6.0),
+            ],
+            beats: {
+                "warden": [
+                    (19, 1), (20, 1), (21, 1), (22, 1), (23, 1), (24, 1), (24, 2), (24, 3),
+                    (24, 4), (23, 4), (22, 4), (21, 4), (20, 4), (19, 4), (19, 3), (19, 2),
+                ],
+            },
+            lockdown_seconds: Some(9.0),
+            lockdown_first_seconds: Some(4.0),
+            surge_seconds: 5.0,
+            speed_factor: 1.1,
+            capsule: "L",
+        ),
+        (
+            // Everything combined: flaps into row 4, a lockdown pair on the long
+            // verticals, Latch's doors on the bottom corridor, duct 1 to 2 across
+            // the bottom and 3 to 4 beside the start, all four hunters, and only
+            // two Breakers. Warden walks the top-right loop.
+            name: "SUMP FLOOR",
+            grid: [
+                "##########################",
+                "####################.....#",
+                "####################.###.#",
+                "####################.###.#",
+                "#o..>.......P.....##.....#",
+                "#.###.##.###.####.##.###.#",
+                "#.###.##.###=####.##.###.#",
+                "#.....##.#CCCCCC#.##.....#",
+                "#.###.##.########.##.###.#",
+                "#.###.##a########b##.###.#",
+                "#.###.##.########.##.###.#",
+                "#........................#",
+                "#.####.###3#.##4###.####.#",
+                "#.####.#####.######.####.#",
+                "#.####.#####S######.####.#",
+                "#.#1##.############.##2#.#",
+                "#.......D........D......o#",
+                "##########################",
+            ],
+            hunters: [
+                (kind: "hob", release_seconds: 2.0),
+                (kind: "warden"),
+                (kind: "latch", release_seconds: 5.0),
+                (kind: "skulk", release_seconds: 6.0),
+            ],
+            beats: {
+                "warden": [
+                    (20, 1), (21, 1), (22, 1), (23, 1), (24, 1), (24, 2), (24, 3), (24, 4),
+                    (23, 4), (22, 4), (21, 4), (20, 4), (20, 3), (20, 2),
+                ],
+            },
+            ducts: [(from: 1, to: 2), (from: 3, to: 4)],
+            lockdown_seconds: Some(9.0),
+            surge_seconds: 5.0,
+            speed_factor: 1.1,
+            capsule: "F",
         ),
     ],
 )

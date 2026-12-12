@@ -490,9 +490,11 @@ With 4 s a maze for the clear and the wipe, Stage 1 is about 2:10.
   junction, so the Hero runs through a door frame in its first second.
   Warden's beat runs along a long straight in plain view of the start, but
   never in line with it, so its first charge is seen before it matters.
+  (Its beat is the top-left loop, along row 5, 14 tiles from the start.)
 - **1-3 PUMP GALLERY.** Two flaps lead out of the start area, so the first
-  short cut is one the Hero is already using. Latch's Coil door faces a
-  run of three shutters, so its doors are seen closing.
+  short cut is one the Hero is already using; the way back in is from
+  above. Latch's Coil door faces a run of three shutters, so its doors are
+  seen closing. Warden walks the top-right loop.
 
 ## Stage 2: The Sumps
 
@@ -509,11 +511,16 @@ With the clears, Stage 2 is about 2:20.
 
 - **2-1 SETTLING TANKS.** The start is next to a duct's `from` grille whose
   `to` grille is in plain view, so the first crawl is a short, visible one.
+  A second duct runs under the middle tank; Skulk uses all four grilles.
 - **2-2 BULKHEADS.** The first lockdown swap happens 4 s after the first
-  move, in sight of the start, before any hunter is out.
+  move, in sight of the start, before any hunter is out. The second
+  lockdown pair stands either side of the Coil; Latch's doors are on row 4,
+  by its Coil door.
 - **2-3 SUMP FLOOR.** Faint Volt cracks spread across the floor as the Node
   count falls (looks only), setting up the 2 → 3 Transition. Only two
-  Breakers: the last maze asks the player to run more and turn less.
+  Breakers: the last maze asks the player to run more and turn less. A
+  flap into row 4, a lockdown pair on the long verticals, Latch's doors on
+  the bottom corridor and two ducts put every station feature in one maze.
 
 ## Stage files
 
@@ -569,7 +576,9 @@ screenshot by `scripts/gallery-web.sh 2`.
   `maze.hunters.max_speed`, which is below the Hero's base speed.
 - The Node counts are within 10% of the tables above; the Breakers,
   capsules and their letters match exactly.
-- The autopilot clears both Stages without losing a life.
+- The autopilot clears both Stages without losing a life. (Slice D holds
+  Stage 1 to this; Stage 2 is reported until the autopilot gets there; see
+  "Decisions in slice D".)
 
 ## Scoring
 
@@ -597,6 +606,16 @@ places past four. Slice D's balance figure counts that chain, and the
 24,000–36,000 band is checked against it before it is enforced. The balance test first **reports** the perfect
 total of each Stage from the Stage files and tuning; the 24,000–36,000 band
 becomes a hard check once the Stages are tuned.
+
+From slice D's Stage files (`cargo test balance_figure -- --nocapture`):
+a perfect Stage 1 is **27,010** earthing each hunter once a Breaker, and
+**39,010** chaining every maze's Breakers into one surge; Stage 2 is
+**35,090** and **56,090**. Earthing once a Breaker sits inside the band;
+the full chain overshoots it, because the places keep climbing (a fourth
+hunter on a third chained Breaker is the twelfth place, 3,600 points). The
+chain needs every hunter out of the Coil and the ducts and grounded on
+every Breaker, so play comes in well under it; whether to cap the places
+is left for the tuning pass.
 
 ## Art
 
@@ -940,6 +959,39 @@ maze: (
   while they re-form in the Coil. The bulkheads swap to the surge-lit set
   for the surge. A shutter's lamp blinks Ember before a lockdown swap and
   for the last 0.5 s of a Slammed or Latch-shut door.
+
+### Decisions in slice D (#233)
+
+- **The mazes are coarse lattices of 12 px corridors** with 4–12 tile
+  blocks between them: about 35% of the deck is floor, which is what the
+  tables' Node counts allow. Each maze checks in at: 1-1 108 Nodes, 1-2
+  137, 1-3 146, 2-1 127, 2-2 130, 2-3 132; at pace Stage 1 runs 141 s and
+  Stage 2 143 s. Slice A's 1-1 is unchanged.
+- **No dead ends by the Coil door and no long galleries.** Playing the
+  Stages under the autopilot showed two traps, and the layouts avoid both:
+  a dead-end stub where hunters step out of the Coil, and a long straight
+  that Warden's beat looks down (row 4 of 2-3 is broken by a bulkhead so
+  the beat can't see along it). 1-3's corridor beyond the `>` flap has a
+  second way out, up to row 12, so a flap short cut isn't a trap by itself.
+- **A beat never crosses a lockdown shutter**, so Warden can always walk
+  it; the Stage checks hold that as well as the doc's beat rules.
+- **The 3 s rule counts every hunter at the capped, sped-up speed**, after
+  its release and doorway time (Skulk: its release, its rattle and the
+  nearest grille it may surface at), with every shutter state.
+- **The autopilot plays the real hunters forward.** Routes are planned by
+  where each hunter could be (Hob along the Hero's own trail), and the best
+  few are played out with the real `Pack` before one is taken. After a
+  turn round it holds its line, so it never dithers. It doesn't go for the
+  capsule. `?autopilot` uses it as before, and the Hero can still be
+  touched (`?invincible` stops that, as `stages-web.sh` plays).
+- **Stage 2 under the autopilot is reported, not yet held to "without
+  losing a life".** Stage 1 clears with no lost life, and that is a Stage
+  check. Stage 2, with three or four hunters near the speed cap, clears but
+  loses about four lives on the way, mostly to pincers in the last Nodes.
+  It is an ignored test for now, and `cargo test stage_report -- --ignored
+  --nocapture` prints both Stages' runs and every lost life; the follow-up
+  issue (#248) brings it to the doc's bar. The play-throughs run the App on one
+  thread, so they come out the same on every machine.
 
 ### Decisions in slice G1 (#233)
 

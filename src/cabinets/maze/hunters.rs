@@ -254,7 +254,8 @@ impl Pack {
         *self = Self::new(maze, self.maze_index);
     }
 
-    fn scent_at(&self, cell: IVec2) -> Option<f32> {
+    /// When the Hero was last in `cell`, on the pack's clock (Hob's trail).
+    pub fn scent_at(&self, cell: IVec2) -> Option<f32> {
         if in_bounds(cell) {
             self.scent[(cell.y * super::grid::COLS + cell.x) as usize]
         } else {

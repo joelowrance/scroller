@@ -13,7 +13,8 @@
 //! - `surge.rs`: Breakers and the surge.
 //! - `power.rs`: the capsule and the F, L and S Power-ups.
 //! - `station_view.rs`: the capsule, the lockdown lamps and the surge bar.
-//! - `autopilot.rs`: plays for `?autopilot` and the tests (slice D grows it).
+//! - `autopilot.rs`: plays for `?autopilot`, the Stage checks and the demo.
+//! - `stage_checks.rs` (tests): the six mazes held to the doc.
 //! - `view.rs`: drawing it all with slice F1's sprites.
 //!
 //! **Behind a switch until ready.** Cabinet 2 plays the maze chase when
@@ -325,8 +326,8 @@ impl Plugin for MazePlugin {
 }
 
 #[cfg(test)]
-mod play_tests;
+pub(crate) mod play_tests;
 #[cfg(test)]
-mod stage_files;
+mod stage_checks;
 #[cfg(test)]
 mod station_tests;
