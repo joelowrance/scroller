@@ -206,7 +206,7 @@
         power_ups: (fleet_step: 4.0, fleet_max_steps: 2, long_surge_step: 1.5,
                     long_surge_max_steps: 2, shield_blink_seconds: 1.0),
         clear: (flash_seconds: 1.2, wipe_seconds: 0.8),
-        stage: (reference_efficiency: 0.8, per_maze_seconds: 4.0,
+        stage: (reference_efficiency: (0.8, 0.6), per_maze_seconds: 4.0,
                 min_seconds: 120.0, max_seconds: 150.0),
         score: (node: 10, breaker: 50, earth: 300, maze_clear: 2000,
                 maxed_power_up: 1000, stage_clear: 3000, no_miss: 5000),

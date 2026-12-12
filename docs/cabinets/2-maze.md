@@ -503,11 +503,13 @@ with Clay rust, dimmer light, and a surge that is a second shorter.
 
 | Maze | Name | Hunters (release s) | New | Nodes | Breakers | Capsule | Speed factor | Est. time |
 |---|---|---|---|---|---|---|---|---|
-| 2-1 | SETTLING TANKS | Hob (3), Warden (beat), Skulk (ducts, 5) | ducts; Skulk | ~125 | 3 | S | 1.05 | 0:40 |
-| 2-2 | BULKHEADS | Hob (3), Warden (beat), Latch (6) | the lockdown cycle | ~135 | 3 | L | 1.1 | 0:43 |
-| 2-3 | SUMP FLOOR | all four (Hob 2, Latch 5, Skulk 6) | everything combined | ~140 | 2 | F | 1.1 | 0:46 |
+| 2-1 | SETTLING TANKS | Hob (3), Warden (beat), Skulk (ducts, 5) | ducts; Skulk | ~105 | 3 | S | 1.05 | 0:44 |
+| 2-2 | BULKHEADS | Hob (3), Warden (beat), Latch (6) | the lockdown cycle | ~90 | 3 | L | 1.1 | 0:44 |
+| 2-3 | SUMP FLOOR | all four (Hob 2, Latch 5, Skulk 6) | everything combined | ~115 | 2 | F | 1.1 | 0:50 |
 
-With the clears, Stage 2 is about 2:20.
+With the clears, Stage 2 is about 2:17. Its mazes carry fewer Nodes than
+Stage 1's: with three or four sped-up hunters, each Node costs more running
+round them (see "Decisions in #248").
 
 - **2-1 SETTLING TANKS.** The start is next to a duct's `from` grille whose
   `to` grille is in plain view, so the first crawl is a short, visible one.
@@ -563,7 +565,8 @@ screenshot by `scripts/gallery-web.sh 2`.
   grilles that exist.
 - **Length.** A greedy tour from the start, always to the nearest Node by
   path, at the Hero's speed, divided by `maze.stage.reference_efficiency`
-  (0.8, for detours round hunters), plus 4 s per maze
+  (0.8 for Stage 1 and 0.6 for Stage 2, for detours round hunters), plus
+  4 s per maze
   (`maze.stage.per_maze_seconds`), gives each Stage
   between 120 and 150 s (`maze.stage.min_seconds`, `max_seconds`).
 - No hunter can reach the start in under 3 s of the first move: by path
@@ -804,7 +807,7 @@ maze: (
     power_ups: (fleet_step: 4.0, fleet_max_steps: 2, long_surge_step: 1.5,
                 long_surge_max_steps: 2, shield_blink_seconds: 1.0),
     clear: (flash_seconds: 1.2, wipe_seconds: 0.8),
-    stage: (reference_efficiency: 0.8, per_maze_seconds: 4.0,
+    stage: (reference_efficiency: (0.8, 0.6), per_maze_seconds: 4.0,
             min_seconds: 120.0, max_seconds: 150.0),
     score: (node: 10, breaker: 50, earth: 300, maze_clear: 2000,
             maxed_power_up: 1000, stage_clear: 3000, no_miss: 5000),
@@ -967,7 +970,7 @@ maze: (
   blocks between them: about 35% of the deck is floor, which is what the
   tables' Node counts allow. Each maze checks in at: 1-1 108 Nodes, 1-2
   137, 1-3 146, 2-1 127, 2-2 130, 2-3 132; at pace Stage 1 runs 141 s and
-  Stage 2 143 s. Slice A's 1-1 is unchanged.
+  Stage 2 143 s. (#248 later trimmed Stage 2; see "Decisions in #248".) Slice A's 1-1 is unchanged.
 - **No dead ends by the Coil door and no long galleries.** Playing the
   Stages under the autopilot showed two traps, and the layouts avoid both:
   a dead-end stub where hunters step out of the Coil, and a long straight
@@ -1017,6 +1020,41 @@ maze: (
   are offered after the others, for the play-out to accept or turn down.
 - **What it costs:** a frame of Stage 2 averages about 1.4 ms in a native
   test build, and 7 ms at worst; the demo's maze 1-1 stays under 3 ms.
+- **Stage 2 is trimmed to its 2–2.5 minutes.** With the autopilot losing
+  no lives, Stage 1 clears in 123–163 s at frame rates from 30 to 60 Hz,
+  but Stage 2 took 169–197 s, against 143 s at pace. The pace's 0.8
+  efficiency held for Stage 1 (it measured 0.8–1.0) but not for Stage 2,
+  where three and four sped-up hunters cut it to about 0.6 in every maze.
+  So the efficiency is per Stage now, (0.8, 0.6), which predicts the old
+  Stage 2 at 187 s, as measured; and Stage 2 is trimmed, as DESIGN.md says
+  (tighten, never speed up), by leaving whole corridors bare: 2-1's
+  top-right loop, the left column under Warden's loop, row 10's middle and
+  the column down to row 16 at x19; 2-2's top-right loop, the column
+  under it at x24, row 10's right end and the outer lanes of the bottom
+  corridor; 2-3's top-right loop,
+  the stub above the Coil door, the column at x19 below row 11, and short
+  runs at (5,5)–(5,6) and (1,8)–(1,10). Every corridor is still there to
+  run round hunters by; the features each maze teaches keep their Nodes
+  (2-1's crawl onto the bottom corridor and Warden's loop, 2-2's lockdown
+  columns and Latch's row 4, 2-3's flap, lockdown columns and bottom
+  doors). Tours went from 165 / 174 / 185 tiles to 120 / 119 / 137, and
+  Nodes from 127 / 130 / 132 to 103 / 91 / 113, so Stage 2 runs 137 s at
+  pace. Several bare corridors were where the last Nodes used to hold the
+  Hero up longest (on Warden's beats and in its lines, by the Coil door).
+- **What the autopilot takes now:** Stage 2 clears in 145–186 s at 30–60
+  Hz (median about 160 s, against about 186 s before), still with no life
+  lost. It plays safe, and the time it spends round hunters didn't shrink
+  with the tours (about 25–30 s a maze), so it runs about 10 s over the
+  2.5 minutes where the pace says 137 s. Taking more Nodes away buys less
+  each time (2-3's x8 column was tried bare and came out no faster), so
+  Stage 2 stops here; a player who spends Breakers to clear ground goes
+  faster than the autopilot does.
+- **The browser check's times are not the pace.** `stages.mjs` plays at
+  `time_scale=8`, and a frame is capped at 0.25 game seconds, so in a slow
+  headless browser the autopilot steers about four times a game second and
+  overruns turnings. Replayed headlessly with 0.25 s frames, the same
+  Stages take what the browser reports. Cabinet 2's clear times stay
+  unchecked there, as before.
 
 ### Decisions in slice G3 (#233)
 

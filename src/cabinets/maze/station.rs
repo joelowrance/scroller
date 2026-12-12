@@ -168,12 +168,14 @@ impl Station {
 
     /// Seconds the Stage takes at pace: each maze's greedy tour at the
     /// Hero's speed, over the reference efficiency, plus the clears.
-    pub fn pace_seconds(mazes: &[Maze], t: &MazeTuning) -> f32 {
+    pub fn pace_seconds(mazes: &[Maze], stage: usize, t: &MazeTuning) -> f32 {
+        let (first, later) = t.stage.reference_efficiency;
+        let efficiency = if stage == 0 { first } else { later };
         mazes
             .iter()
             .map(|m| {
                 let tiles = m.greedy_tour_tiles().unwrap_or(m.nodes_total) as f32;
-                tiles * TILE / t.hero.speed / t.stage.reference_efficiency
+                tiles * TILE / t.hero.speed / efficiency
                     + t.stage.per_maze_seconds
             })
             .sum()
@@ -478,7 +480,7 @@ mod tests {
         let t = MazeTuning::default();
         let maze = Maze::parse(&spec(&["#", "#S....P#", "#=#", "#C#"])).unwrap();
         // 4 tiles of 12 px at 60 px/s is 0.8 s; over 0.8 is 1 s; plus 4 s.
-        let pace = Station::pace_seconds(&[maze], &t);
+        let pace = Station::pace_seconds(&[maze], 0, &t);
         assert!((pace - 5.0).abs() < 1e-4, "{pace}");
     }
 

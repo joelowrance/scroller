@@ -144,8 +144,10 @@ tuning_struct!(ClearTuning {
 });
 
 tuning_struct!(StageTuning {
-    /// The greedy tour's share of a real run (detours round hunters).
-    reference_efficiency: f32 = 0.8,
+    /// The greedy tour's share of a real run (detours round hunters), for
+    /// Stage 1 and Stage 2: Stage 2's three and four sped-up hunters cost
+    /// more detours.
+    reference_efficiency: (f32, f32) = (0.8, 0.6),
     /// Seconds added for each maze: its clear and the first moments.
     per_maze_seconds: f32 = 4.0,
     min_seconds: f32 = 120.0,
