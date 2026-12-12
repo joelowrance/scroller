@@ -43,9 +43,10 @@ const SIDE_SHOOTER: &[Step] = &[
 
 /// Cabinets 2, 3 and 4 have no script: while a [`Demo`] is on, their Heroes
 /// use the Cabinet's own autopilot (the route their Stage tests clear
-/// unattended), because driving through traffic or a Hero on foot needs the
-/// road or the terrain to be read. HEADLONG's autopilot drives whenever a
-/// [`Demo`] is on.
+/// unattended), because driving through traffic, running a maze round its
+/// hunters or a Hero on foot needs the road, the maze or the terrain to be
+/// read. HEADLONG's autopilot drives whenever a [`Demo`] is on, and so
+/// does GROUND FAULT's (it plays maze 1-1, where the Stage starts).
 const SCRIPTS: [Option<&[Step]>; CABINET_COUNT] = [Some(SIDE_SHOOTER), None, None, None];
 
 /// The Cabinet the next demo shows; each Attract Mode round takes the next.
@@ -127,14 +128,39 @@ const MARQUEE_Y: f32 = 48.0;
 /// The "DEMO" line hugs the bottom-right corner: the bottom-left and the
 /// middle hold Cabinet readouts (HEADLONG's fuel gauge and Boost pips).
 const LABEL_AT: Vec2 = Vec2::new(HALF_W - 4.0, -HALF_H + 8.0);
+/// The maze chase fills the screen and keeps its strip along the bottom, so
+/// there the line sits just under the HUD, over the maze's top row, which
+/// is always bulkhead.
+const MAZE_LABEL_AT: Vec2 = Vec2::new(HALF_W - 4.0, HALF_H - 18.0);
+
+/// Where the "DEMO" line goes for `cabinet`.
+fn label_at(cabinet: usize, tuning: &Tuning) -> Vec2 {
+    if cabinet == crate::cabinets::maze::CABINET && tuning.maze.enabled {
+        MAZE_LABEL_AT
+    } else {
+        LABEL_AT
+    }
+}
 
 /// The demo Cabinet's marquee, lit at the start of the demo.
 #[derive(Component)]
 struct DemoMarquee;
 
+/// The demo's marquee: the Cabinet's, or GROUND FAULT for Cabinet 2 while
+/// the maze chase plays behind its switch (#233 slice H moves it into
+/// `CABINETS`).
+fn marquee_name(cabinet: usize, tuning: &Tuning) -> &'static str {
+    if cabinet == crate::cabinets::maze::CABINET && tuning.maze.enabled {
+        crate::cabinets::maze::MARQUEE
+    } else {
+        CABINETS[cabinet].marquee
+    }
+}
+
 fn label(
     mut commands: Commands,
     session: Res<Session>,
+    tuning: Res<Tuning>,
     mut images: ResMut<Assets<Image>>,
     mut layouts: ResMut<Assets<TextureAtlasLayout>>,
 ) {
@@ -142,7 +168,7 @@ fn label(
     commands.spawn((
         DemoMarquee,
         marquee::bundle(
-            info.marquee,
+            marquee_name(session.cabinet, &tuning),
             info.accent,
             marquee::BIG,
             &mut images,
@@ -151,11 +177,12 @@ fn label(
         Transform::from_xyz(0.0, MARQUEE_Y, 20.0),
         DespawnOnExit(Screen::Playing),
     ));
+    let at = label_at(session.cabinet, &tuning);
     commands.spawn((
         text_at(
             PixelText::new("DEMO  PRESS ANY BUTTON", Color::WHITE).aligned(Align::Right),
-            LABEL_AT.x,
-            LABEL_AT.y,
+            at.x,
+            at.y,
             1,
         ),
         Blink::every(0.6),
@@ -207,6 +234,20 @@ fn session_is_demo(session: Option<Res<Session>>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_maze_chase_demo_shows_its_own_marquee_while_behind_its_switch() {
+        let mut t = Tuning::default();
+        assert_eq!(marquee_name(1, &t), CABINETS[1].marquee);
+        t.maze.enabled = true;
+        assert_eq!(marquee_name(1, &t), "GROUND FAULT");
+        assert_eq!(marquee_name(0, &t), CABINETS[0].marquee);
+        // Its "DEMO" line keeps off the maze strip along the bottom.
+        let strip_top =
+            crate::cabinets::maze::grid::ORIGIN.y - 18.0 * crate::cabinets::maze::grid::TILE;
+        assert!(label_at(1, &t).y > strip_top + 12.0);
+        assert_eq!(label_at(0, &t), LABEL_AT);
+    }
 
     #[test]
     fn script_plays_in_order_and_loops() {

@@ -54,6 +54,12 @@ pub(super) fn build(tuning: Tuning, stage: usize, mazes: Option<Vec<Maze>>) -> A
     let mut session = Session::new_run(&tuning);
     session.cabinet = CABINET;
     session.stage = stage;
+    build_session(tuning, session, mazes)
+}
+
+/// The App on this Cabinet's Stage for `session` (a Run, Practice or a
+/// demo).
+fn build_session(tuning: Tuning, session: Session, mazes: Option<Vec<Maze>>) -> App {
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, StatesPlugin))
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(
@@ -355,4 +361,73 @@ fn an_invincible_hero_and_a_demo_are_never_caught() {
     press(&mut app, &[]);
     run_until(&mut app, 6.0, |_| false);
     assert_eq!(app.world().resource::<Log>().lives_lost, 0);
+}
+
+/// Attract Mode's demo of this Cabinet, as `demo::start` sets it up: no
+/// debug keys, the autopilot on because a [`crate::demo::Demo`] is, and
+/// the maze chase switched on (it is behind its switch until slice H).
+fn demo_app() -> App {
+    let mut tuning = Tuning::default();
+    tuning.maze.enabled = true;
+    let session = Session::new_demo(CABINET, &tuning);
+    let mut app = build_session(tuning, session, None);
+    app.insert_resource(crate::demo::Demo::default());
+    app
+}
+
+#[test]
+fn the_demo_plays_maze_1_1_for_20_seconds_untouched_through_its_first_breaker() {
+    use super::hunters::{HunterMode, Pack};
+    let mut app = demo_app();
+    assert_eq!(station(&app).maze().name, "INTAKE");
+    let breakers = station(&app).maze().breakers.len();
+    let t = Tuning::default().maze;
+    let mut touched = 0;
+    let mut out = false;
+    let mut seconds = 0.0;
+    while seconds < 20.0 {
+        app.update();
+        seconds += DT;
+        let s = station(&app);
+        let pack = app.world().resource::<Pack>();
+        out |= pack.hunters.iter().any(|h| h.mode() == HunterMode::Out);
+        // A demo's Hero can't lose a life, so count the touches that would
+        // have cost one.
+        if s.runner.crawl.is_none() && pack.touching(s.runner.position(), &t).is_some() {
+            touched += 1;
+        }
+    }
+    let s = station(&app);
+    assert_eq!(s.index, 0, "still maze 1-1");
+    assert!(out, "Hob came out of the Coil");
+    assert_eq!(touched, 0, "a hunter touched the Hero on {touched} frames");
+    assert!(
+        s.maze().breakers.len() < breakers,
+        "the first Breaker was thrown"
+    );
+    assert!(
+        s.maze().nodes_out() >= 40,
+        "{} Nodes out",
+        s.maze().nodes_out()
+    );
+    assert_eq!(app.world().resource::<Log>().lives_lost, 0);
+}
+
+#[test]
+fn practice_starts_maze_1_1_with_fresh_lives_and_no_power_ups() {
+    use super::power::PowerUps;
+    let mut tuning = tuning(true, false);
+    tuning.debug_keys = false;
+    let app = build_session(
+        tuning.clone(),
+        Session::new_practice(CABINET, &tuning),
+        None,
+    );
+    assert_eq!(station(&app).index, 0);
+    assert_eq!(station(&app).maze().name, "INTAKE");
+    assert!(!station(&app).started, "it waits for the first press");
+    let s = app.world().resource::<Session>();
+    assert_eq!(s.lives, tuning.starting_lives);
+    assert_eq!(s.stage, 0);
+    assert_eq!(*app.world().resource::<PowerUps>(), PowerUps::default());
 }
