@@ -2,9 +2,9 @@
 //! "Sound and music"). Who sends each sound is in that doc's "Who sends
 //! what"; this file holds what the senders need, free of Bevy where it can be:
 //!
-//! - [`MazeMusic`]: while the maze's Stage runs, Cabinet 2 plays `Pumphall`
-//!   and `Sumps` instead of HEADLONG's tracks, and `SumpsRun` once
-//!   [`run_out`] says so.
+//! - [`MazeMusic`]: while the maze's Stage runs, it tells the Stage music
+//!   (`stage_music.rs`) when the Sumps switch to `SumpsRun`, as
+//!   [`run_out`] says.
 //! - [`SurgeCue`]: the surge loop over the ducked Stage track, faster for
 //!   the surge's last seconds ([`SurgeCue::of`]).
 //! - [`node_click`] and [`earth_zap`]: the stepped sounds.
@@ -23,24 +23,11 @@ use super::{Sfx, Song};
 pub const RUN_OUT_NODES: u32 = 30;
 
 /// Inserted by the maze chase when its Stage starts and removed when it
-/// ends. While it exists, Cabinet 2's Stage music is the maze's
-/// ([`maze_song`]); `run_out` is the second Stage's run-out ([`run_out`]).
-///
-/// It lets the maze and HEADLONG share Cabinet 2 until #233 slice H removes
-/// HEADLONG, which folds `maze_song` into the table in `stage_music.rs` and
-/// keeps only the run-out flag.
+/// ends. `run_out` is the second Stage's run-out ([`run_out`]): Cabinet 2
+/// has no scroll, so it decides `SumpsRun` instead of the scroll left.
 #[derive(Resource, Default, Clone, Copy, PartialEq, Eq, Debug)]
 pub struct MazeMusic {
     pub run_out: bool,
-}
-
-/// The maze's Stage track: `stage` is 0 for the Pumphall, 1 for the Sumps.
-pub fn maze_song(stage: usize, run_out: bool) -> Song {
-    match stage {
-        0 => Song::Pumphall,
-        _ if run_out => Song::SumpsRun,
-        _ => Song::Sumps,
-    }
 }
 
 /// Whether the Sumps' run-out plays: Stage 2's last maze (`maze` counts from
@@ -122,14 +109,6 @@ pub fn earth_zap(place: u32) -> Sfx {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_maze_stages_have_their_tracks_and_the_sumps_run_out() {
-        assert_eq!(maze_song(0, false), Song::Pumphall);
-        assert_eq!(maze_song(0, true), Song::Pumphall);
-        assert_eq!(maze_song(1, false), Song::Sumps);
-        assert_eq!(maze_song(1, true), Song::SumpsRun);
-    }
 
     #[test]
     fn the_run_out_is_the_last_maze_of_stage_two_at_thirty_nodes() {

@@ -164,7 +164,6 @@ fn the_tile_size_in_tuning_is_the_grids() {
     assert_eq!(MazeTuning::default().tile, TILE);
     let file = crate::tuning::Tuning::parse(include_str!("../../../assets/tuning.ron")).unwrap();
     assert_eq!(file.maze.tile, TILE);
-    assert!(!file.maze.enabled, "HEADLONG stays Cabinet 2 until slice H");
 }
 
 /// The maze with every door open and lockdown group `shut` shut (or every
@@ -530,12 +529,12 @@ fn single_threaded(app: &mut bevy::app::App) {
 }
 
 /// Plays Stage `s` under the autopilot in the headless App, as
-/// `?maze&autopilot` plays it, with lives to spare so a lost life is
+/// `?autopilot` plays it, with lives to spare so a lost life is
 /// counted rather than ending the Run.
 pub fn play_stage(s: usize, limit: f32) -> Played {
     use super::hunters::Pack;
     use super::play_tests::{DT, Log, build, station, tuning};
-    let mut app = build(tuning(true, true), s, None);
+    let mut app = build(tuning(true), s, None);
     single_threaded(&mut app);
     app.world_mut().resource_mut::<crate::run::Session>().lives = 99;
     let mut played = Played::default();
@@ -706,7 +705,7 @@ fn autopilot_trace() {
     use super::hunters::Pack;
     use super::play_tests::{Log, build, station, tuning};
     let stage_n: usize = std::env::var("STAGE").map_or(1, |v| v.parse().unwrap());
-    let mut app = build(tuning(true, true), stage_n, None);
+    let mut app = build(tuning(true), stage_n, None);
     single_threaded(&mut app);
     app.world_mut().resource_mut::<crate::run::Session>().lives = 99;
     let mut lost = 0;

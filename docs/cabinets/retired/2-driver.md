@@ -4,9 +4,8 @@
 > know what we're supposed to be doing here. Rework with a new idea", and
 > picked a maze chase. Cabinet 2 is now the maze chase in
 > [2-maze.md](../2-maze.md). This doc stays as the record of the old design.
-> HEADLONG's code, Stage files, sprites and sounds stay on `main` until #233
-> step 5 removes them; until then the code comments that name
-> `docs/cabinets/2-driver.md` mean this file.
+> #233 slice H removed HEADLONG's code, Stage files, sprites and sounds;
+> they are in the git history before it.
 
 The design that issue #206 builds. It replaced UPDRAFT, the thrust-and-gravity
 flier ([2-thrust-flier.md](2-thrust-flier.md)), which the user rejected as an

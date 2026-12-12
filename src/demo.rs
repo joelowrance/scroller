@@ -43,10 +43,9 @@ const SIDE_SHOOTER: &[Step] = &[
 
 /// Cabinets 2, 3 and 4 have no script: while a [`Demo`] is on, their Heroes
 /// use the Cabinet's own autopilot (the route their Stage tests clear
-/// unattended), because driving through traffic, running a maze round its
-/// hunters or a Hero on foot needs the road, the maze or the terrain to be
-/// read. HEADLONG's autopilot drives whenever a [`Demo`] is on, and so
-/// does GROUND FAULT's (it plays maze 1-1, where the Stage starts).
+/// unattended), because running a maze round its hunters or a Hero on foot
+/// needs the maze or the terrain to be read. GROUND FAULT's autopilot runs
+/// whenever a [`Demo`] is on (it plays maze 1-1, where the Stage starts).
 const SCRIPTS: [Option<&[Step]>; CABINET_COUNT] = [Some(SIDE_SHOOTER), None, None, None];
 
 /// The Cabinet the next demo shows; each Attract Mode round takes the next.
@@ -125,8 +124,8 @@ fn drive(
 const MARQUEE_SECONDS: f32 = 2.5;
 /// Where it hangs: in the upper middle of the play area.
 const MARQUEE_Y: f32 = 48.0;
-/// The "DEMO" line hugs the bottom-right corner: the bottom-left and the
-/// middle hold Cabinet readouts (HEADLONG's fuel gauge and Boost pips).
+/// The "DEMO" line hugs the bottom-right corner, clear of the Cabinet
+/// readouts along the bottom-left and the middle.
 const LABEL_AT: Vec2 = Vec2::new(HALF_W - 4.0, -HALF_H + 8.0);
 /// The maze chase fills the screen and keeps its strip along the bottom, so
 /// there the line sits just under the HUD, over the maze's top row, which
@@ -134,8 +133,8 @@ const LABEL_AT: Vec2 = Vec2::new(HALF_W - 4.0, -HALF_H + 8.0);
 const MAZE_LABEL_AT: Vec2 = Vec2::new(HALF_W - 4.0, HALF_H - 18.0);
 
 /// Where the "DEMO" line goes for `cabinet`.
-fn label_at(cabinet: usize, tuning: &Tuning) -> Vec2 {
-    if cabinet == crate::cabinets::maze::CABINET && tuning.maze.enabled {
+fn label_at(cabinet: usize) -> Vec2 {
+    if cabinet == crate::cabinets::maze::CABINET {
         MAZE_LABEL_AT
     } else {
         LABEL_AT
@@ -146,21 +145,9 @@ fn label_at(cabinet: usize, tuning: &Tuning) -> Vec2 {
 #[derive(Component)]
 struct DemoMarquee;
 
-/// The demo's marquee: the Cabinet's, or GROUND FAULT for Cabinet 2 while
-/// the maze chase plays behind its switch (#233 slice H moves it into
-/// `CABINETS`).
-fn marquee_name(cabinet: usize, tuning: &Tuning) -> &'static str {
-    if cabinet == crate::cabinets::maze::CABINET && tuning.maze.enabled {
-        crate::cabinets::maze::MARQUEE
-    } else {
-        CABINETS[cabinet].marquee
-    }
-}
-
 fn label(
     mut commands: Commands,
     session: Res<Session>,
-    tuning: Res<Tuning>,
     mut images: ResMut<Assets<Image>>,
     mut layouts: ResMut<Assets<TextureAtlasLayout>>,
 ) {
@@ -168,7 +155,7 @@ fn label(
     commands.spawn((
         DemoMarquee,
         marquee::bundle(
-            marquee_name(session.cabinet, &tuning),
+            info.marquee,
             info.accent,
             marquee::BIG,
             &mut images,
@@ -177,7 +164,7 @@ fn label(
         Transform::from_xyz(0.0, MARQUEE_Y, 20.0),
         DespawnOnExit(Screen::Playing),
     ));
-    let at = label_at(session.cabinet, &tuning);
+    let at = label_at(session.cabinet);
     commands.spawn((
         text_at(
             PixelText::new("DEMO  PRESS ANY BUTTON", Color::WHITE).aligned(Align::Right),
@@ -236,17 +223,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_maze_chase_demo_shows_its_own_marquee_while_behind_its_switch() {
-        let mut t = Tuning::default();
-        assert_eq!(marquee_name(1, &t), CABINETS[1].marquee);
-        t.maze.enabled = true;
-        assert_eq!(marquee_name(1, &t), "GROUND FAULT");
-        assert_eq!(marquee_name(0, &t), CABINETS[0].marquee);
-        // Its "DEMO" line keeps off the maze strip along the bottom.
+    fn the_maze_chase_demo_line_keeps_off_its_strip() {
+        // The maze's "DEMO" line keeps off the maze strip along the bottom.
         let strip_top =
             crate::cabinets::maze::grid::ORIGIN.y - 18.0 * crate::cabinets::maze::grid::TILE;
-        assert!(label_at(1, &t).y > strip_top + 12.0);
-        assert_eq!(label_at(0, &t), LABEL_AT);
+        assert!(label_at(1).y > strip_top + 12.0);
+        assert_eq!(label_at(0), LABEL_AT);
     }
 
     #[test]

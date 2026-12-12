@@ -2,10 +2,12 @@
 //!
 //! Each of the three is its own unique sequence:
 //!
-//! - 1 → 2, the Wren climbs out of the shaft, the view tilts to overhead and
-//!   the Hero takes the Kestrel: [`salt`].
-//! - 2 → 3, a Root flips the Kestrel over the Sink's lip, the view tilts back
-//!   to side-on and the Hero slides down after it: [`flip`].
+//! - 1 → 2, the Wren climbs out of the shaft, the view tilts to overhead,
+//!   a Static bolt brings the Wren down at Sinkhead's hatch and the Hero is
+//!   thrown clear into the station: [`sinkhead`].
+//! - 2 → 3, the station shorts out, the floor gives way, the view tilts back
+//!   to side-on and the Hero slides down the spoil wall beside the burning
+//!   Wren: [`shortout`], dropping into [`sink`].
 //! - 3 → 4, the Hero reaches the tower and climbs; the view pans up: [`climb`].
 
 use bevy::prelude::*;
@@ -14,11 +16,10 @@ use crate::cabinets::CABINETS;
 use crate::run::Session;
 
 mod climb;
-mod flip;
 mod fx;
-mod salt;
 mod shaft;
 mod shortout;
+mod sink;
 mod sinkhead;
 
 /// Whether the Transition starting now is the 1 → 2 one.
@@ -114,9 +115,7 @@ impl Plugin for TransitionPlugin {
         app.add_plugins((
             climb::ClimbPlugin,
             shaft::ShaftPlugin,
-            salt::SaltPlugin,
             sinkhead::SinkheadPlugin,
-            flip::FlipPlugin,
             shortout::ShortoutPlugin,
         ))
         .init_resource::<fx::Trauma>()
@@ -149,8 +148,8 @@ mod tests {
 
     #[test]
     fn captions_name_the_cabinets_by_marquee_and_fit_the_canvas() {
-        assert_eq!(subtitle(1), "CABINET 2  TOP-DOWN DRIVER");
-        assert_eq!(CABINETS[1].marquee, "HEADLONG");
+        assert_eq!(subtitle(1), "CABINET 2  MAZE CHASE");
+        assert_eq!(CABINETS[1].marquee, "GROUND FAULT");
         let width = |text: &str, scale: u32| text.len() as u32 * crate::font::CELL_W * scale;
         for (i, info) in CABINETS.iter().enumerate() {
             assert!(width(info.marquee, 2) <= crate::display::WIDTH);
@@ -164,17 +163,7 @@ mod tests {
 
     /// A Transition into Cabinet `to`, run until it hands over.
     fn run_transition(to: usize) -> App {
-        run_transition_with(to, Tuning::default())
-    }
-
-    /// The same, with the maze chase as Cabinet 2 (`?maze`).
-    fn run_maze_transition(to: usize) -> App {
-        let mut tuning = Tuning::default();
-        tuning.maze.enabled = true;
-        run_transition_with(to, tuning)
-    }
-
-    fn run_transition_with(to: usize, tuning: Tuning) -> App {
+        let tuning = Tuning::default();
         let mut session = Session::new_run(&tuning);
         session.cabinet = to;
         let mut app = App::new();
@@ -187,7 +176,6 @@ mod tests {
             .insert_resource(Backdrop(Color::BLACK))
             .init_resource::<TransitionMusic>()
             .init_resource::<WrenLastSeen>()
-            .init_resource::<crate::cabinets::driver::KestrelLastSeen>()
             .add_message::<PlaySfx>()
             .init_resource::<crate::sprites::Sprites>()
             .init_resource::<Assets<Image>>()
@@ -206,32 +194,8 @@ mod tests {
     }
 
     #[test]
-    fn one_to_two_lands_the_wren_then_shows_cabinet_2s_stage_card() {
-        let mut app = run_transition(1);
-        assert_eq!(
-            app.world().resource::<TransitionMusic>().0,
-            Some(Song::BankUp)
-        );
-        let mut frames = 0;
-        while screen(&app) == Screen::CabinetTransition {
-            app.update();
-            frames += 1;
-            assert!(frames < 85, "still in the Transition after 8.5 s");
-        }
-        assert!(frames >= 74, "about 7.5 seconds, took {frames} frames");
-        assert_eq!(screen(&app), Screen::StageCard);
-        assert_eq!(
-            *app.world().resource::<CardReason>(),
-            CardReason::AfterTransition
-        );
-        assert_eq!(app.world().resource::<Backdrop>().0, CABINETS[1].backdrop);
-        let mut sprites = app.world_mut().query::<&Sprite>();
-        assert_eq!(sprites.iter(app.world()).count(), 0, "all cleaned up");
-    }
-
-    #[test]
     fn one_to_two_into_the_maze_drops_the_hero_into_sinkhead_then_shows_the_stage_card() {
-        let mut app = run_maze_transition(1);
+        let mut app = run_transition(1);
         assert_eq!(
             app.world().resource::<TransitionMusic>().0,
             Some(Song::BankUp)
@@ -254,57 +218,11 @@ mod tests {
     }
 
     #[test]
-    fn two_to_three_flips_the_kestrel_then_shows_cabinet_3s_stage_card() {
+    fn two_to_three_out_of_the_maze_shorts_the_station_then_shows_cabinet_3s_stage_card() {
         let mut app = run_transition(2);
         assert_eq!(
             app.world().resource::<TransitionMusic>().0,
             Some(Song::BailOut)
-        );
-        assert!(
-            app.world()
-                .get_resource::<crate::cabinets::driver::road::Road>()
-                .is_some(),
-            "the road is drawn by play's own code"
-        );
-        let mut frames = 0;
-        while screen(&app) == Screen::CabinetTransition {
-            app.update();
-            frames += 1;
-            assert!(frames < 75, "still in the Transition after 7.5 s");
-        }
-        assert!(frames >= 64, "about 6.5 seconds, took {frames} frames");
-        assert_eq!(screen(&app), Screen::StageCard);
-        assert_eq!(
-            *app.world().resource::<CardReason>(),
-            CardReason::AfterTransition
-        );
-        assert_eq!(app.world().resource::<Backdrop>().0, CABINETS[2].backdrop);
-        let mut sprites = app.world_mut().query::<&Sprite>();
-        assert_eq!(sprites.iter(app.world()).count(), 0, "all cleaned up");
-        let world = app.world();
-        assert!(
-            world
-                .get_resource::<crate::cabinets::driver::road::Road>()
-                .is_none()
-                && world
-                    .get_resource::<crate::cabinets::driver::RoadCamera>()
-                    .is_none(),
-            "the road's resources are gone"
-        );
-    }
-
-    #[test]
-    fn two_to_three_out_of_the_maze_shorts_the_station_then_shows_cabinet_3s_stage_card() {
-        let mut app = run_maze_transition(2);
-        assert_eq!(
-            app.world().resource::<TransitionMusic>().0,
-            Some(Song::BailOut)
-        );
-        assert!(
-            app.world()
-                .get_resource::<crate::cabinets::driver::road::Road>()
-                .is_none(),
-            "no road in the maze's Transition"
         );
         let mut frames = 0;
         while screen(&app) == Screen::CabinetTransition {

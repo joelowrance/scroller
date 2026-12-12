@@ -5,7 +5,7 @@
 #
 #   scripts/gallery-web.sh                 build dist/, serve it, screenshot
 #   scripts/gallery-web.sh 2               the same for Cabinet 2's gallery
-#   GALLERY_QUERY=maze scripts/gallery-web.sh 2   the maze chase's (#233)
+#   GALLERY_QUERY=autopilot scripts/gallery-web.sh 2   with the Hero running
 #   scripts/gallery-web.sh 3               the same for Cabinet 3's gallery
 #   SMOKE_SKIP_BUILD=1 scripts/gallery-web.sh   use the existing dist/
 #
@@ -14,11 +14,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 cabinet=${1:-1}
 case "$cabinet" in
-  1 | 3) script=gallery.mjs ;;
-  2) case "${GALLERY_QUERY:-}" in
-       *maze*) script=gallery.mjs ;;
-       *) script=gallery2.mjs ;;
-     esac ;;
+  1 | 2 | 3) script=gallery.mjs ;;
   *) echo "usage: scripts/gallery-web.sh [1|2|3]" >&2; exit 2 ;;
 esac
 

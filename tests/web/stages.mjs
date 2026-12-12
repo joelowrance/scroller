@@ -9,8 +9,7 @@
 // that can't keep up with the time scale doesn't fail the test.
 //
 // Usage: node stages.mjs <base-url> <screenshot-dir> <cabinet 1-4>
-// STAGES_QUERY adds to the URL's query, e.g. STAGES_QUERY=maze plays
-// Cabinet 2 as the maze chase while it is behind its switch (#233).
+// STAGES_QUERY adds to the URL's query, e.g. STAGES_QUERY=gallery.
 // Run by scripts/smoke-web.sh (every Cabinet with Stages) and
 // scripts/stages-web.sh (one Cabinet).
 import { mkdir } from "node:fs/promises";
@@ -30,7 +29,7 @@ const MAX_STAGE_SECONDS = 150;
 // One long frame (up to 2 game seconds at 8x) may overshoot the end.
 const SECONDS_SLACK = 3;
 // Score a Stage clear must have reached, where a Cabinet pays a clear bonus.
-// Cabinet 2 has no scroll (the Wren flies its cavern) and Cabinet 3's
+// Cabinet 2 has no scroll (its progress is Nodes put out) and Cabinet 3's
 // progress is Fields and cores done, with the autopilot digging past no
 // enemies, so their autopilot pace says nothing about the designed time:
 // their clear times are not checked.

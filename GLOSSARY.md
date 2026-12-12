@@ -14,7 +14,7 @@ The game's name, shown on the title logo, the window and the web page.
 _Avoid_: Scroller (that's the repository and crate)
 
 **Marquee name**:
-The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, GROUND FAULT (the maze chase, Cabinet 2 from #233; until it swaps in, HEADLONG, the top-down driver it replaces, still plays), UNDERFIELD and HIGHWIRE. The game shows it wherever it names a Cabinet.
+The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, GROUND FAULT (the maze chase, which replaced HEADLONG, the top-down driver, in #233), UNDERFIELD and HIGHWIRE. The game shows it wherever it names a Cabinet.
 _Avoid_: Title, working name
 
 **Stage**:
@@ -92,22 +92,6 @@ _Avoid_: Player (that's the human), protagonist, character
 **Restart Point**:
 A place within a Stage where the Hero reappears after losing a life (but not the last one).
 _Avoid_: Checkpoint, respawn
-
-**Relay**:
-A gantry over the road in HEADLONG, the top-down driver being retired in #233; driving under one makes it the Restart Point. The entry goes when HEADLONG's code does.
-_Avoid_: Checkpoint, gate
-
-**Shave**:
-Passing a car or a Static hazard at speed with only a hair's gap in HEADLONG (retiring in #233); it scores, builds a chain and charges Boost.
-_Avoid_: Near miss, close call
-
-**Boost**:
-HEADLONG's only attack (retiring in #233): spending a cell makes the car Charged, a second of extra speed in which it smashes the Static it touches.
-_Avoid_: Nitro, turbo, weapon
-
-**Traffic**:
-The neutral cars on HEADLONG's road (retiring in #233), slower than the Hero's car; never part of the Static.
-_Avoid_: Civilians, NPCs
 
 **Run**:
 One playthrough of the Cabinets, starting from the first.

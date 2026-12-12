@@ -17,10 +17,6 @@
 //! - `stage_checks.rs` (tests): the six mazes held to the doc.
 //! - `view.rs`: drawing it all with slice F1's sprites.
 //!
-//! **Behind a switch until ready.** Cabinet 2 plays the maze chase when
-//! `maze.enabled` is set or the URL has `?maze`; otherwise HEADLONG plays
-//! as before. #233 slice H removes HEADLONG and the switch.
-//!
 //! **The kit.** Lives, hit-stop, the Shield and the restart are the kit's:
 //! a hunter's touch will be a [`HeroStruck`](crate::kit::HeroStruck). The
 //! kit's timeline is the Stage's Nodes (see `station.rs`).
@@ -55,11 +51,6 @@ use station::Station;
 /// This Cabinet's place in the Run.
 pub const CABINET: usize = 1;
 
-/// The marquee name and genre, shown by the Transitions while `CABINETS`
-/// still names HEADLONG (slice H moves them there).
-pub const MARQUEE: &str = "GROUND FAULT";
-pub const GENRE: &str = "MAZE CHASE";
-
 /// The Stage files: the Pumphall and the Sumps.
 pub const STAGES: [&str; 2] = [
     include_str!("../../../assets/stages/maze-1.ron"),
@@ -69,16 +60,6 @@ pub const STAGES: [&str; 2] = [
 /// The debug gallery: one maze with one of each hunter and every kind of
 /// door, played instead of the Stage with `?debug&gallery`.
 pub const GALLERY: &str = include_str!("../../../assets/stages/maze-gallery.ron");
-
-/// Run condition: Cabinet 2 is the maze chase, not HEADLONG.
-pub fn maze_on(tuning: Res<Tuning>) -> bool {
-    tuning.maze.enabled
-}
-
-/// Run condition: Cabinet 2 is still HEADLONG.
-pub fn headlong_on(tuning: Res<Tuning>) -> bool {
-    !tuning.maze.enabled
-}
 
 /// A Stage's mazes.
 pub fn stage(index: usize) -> Vec<Maze> {
@@ -201,7 +182,7 @@ impl Plugin for MazePlugin {
         );
         app.add_systems(
             OnEnter(Screen::Playing),
-            spawn_stage.run_if(cabinet_is(CABINET)).run_if(maze_on),
+            spawn_stage.run_if(cabinet_is(CABINET)),
         )
         .add_systems(
             Update,

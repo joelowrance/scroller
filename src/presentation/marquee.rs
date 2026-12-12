@@ -35,7 +35,7 @@ const POWER_ON: [bool; 10] = [
 const FLICKER_SECONDS: f32 = 0.05;
 
 /// Pixels between the title's row of small marquees.
-pub const TITLE_ROW_GAP: usize = 4;
+pub const TITLE_ROW_GAP: usize = 3;
 
 /// How big a marquee is drawn.
 #[derive(Clone, Copy, Debug)]
@@ -65,7 +65,7 @@ pub const SMALL: Style = Style {
     text_scale: 1,
     bulb: 1,
     spacing: 4,
-    pad_x: 3,
+    pad_x: 2,
     pad_y: 3,
 };
 
@@ -503,13 +503,13 @@ mod tests {
     #[test]
     fn the_name_is_lit_and_outlined_on_the_panel() {
         let style = BIG;
-        let (w, h) = size("HEADLONG", style);
-        let px = pixels(w, h, Some("HEADLONG"), style, CABINETS[1].accent, Some(0));
+        let (w, h) = size("HIGHWIRE", style);
+        let px = pixels(w, h, Some("HIGHWIRE"), style, CABINETS[3].accent, Some(0));
         let at = |x: usize, y: usize| &px[(y * w + x) * 4..][..4];
         // Every pixel is opaque: the marquee covers whatever is behind it.
         assert!(px.chunks(4).all(|p| p[3] == 255));
         // The top of the "H" (first letter, first row) is near-white.
-        let (tw, th) = text_size("HEADLONG", 2);
+        let (tw, th) = text_size("HIGHWIRE", 2);
         let (tx, ty) = ((w - tw) / 2, (h - th) / 2);
         assert!(at(tx, ty)[..3].iter().all(|c| *c > 220), "{:?}", at(tx, ty));
         // Just above it is the dark outline.
