@@ -152,7 +152,8 @@ pub(super) fn slam(
     mut station: ResMut<Station>,
     mut sfx: MessageWriter<PlaySfx>,
 ) {
-    if !(controls.just_pressed(Button::A) || controls.just_pressed(Button::B)) {
+    let auto = std::mem::take(&mut station.auto_slam);
+    if !(controls.just_pressed(Button::A) || controls.just_pressed(Button::B) || auto) {
         return;
     }
     // Before the first move (or while the Hero waits to respawn, or the

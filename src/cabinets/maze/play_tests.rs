@@ -17,14 +17,14 @@ use crate::input::{Button, Controls};
 use crate::kit::{Hero, HeroStruck, KitPlugin, StageClock};
 use crate::sprites::Sprites;
 
-const DT: f32 = 1.0 / 60.0;
+pub(super) const DT: f32 = 1.0 / 60.0;
 
 #[derive(Resource, Default)]
-struct Log {
-    lives_lost: usize,
-    cleared: usize,
-    score: Vec<u64>,
-    sfx: Vec<crate::audio::Sfx>,
+pub(super) struct Log {
+    pub lives_lost: usize,
+    pub cleared: usize,
+    pub score: Vec<u64>,
+    pub sfx: Vec<crate::audio::Sfx>,
 }
 
 fn collect(
@@ -40,7 +40,7 @@ fn collect(
     log.score.extend(score.read().map(|s| s.0));
 }
 
-fn tuning(maze: bool, autopilot: bool) -> Tuning {
+pub(super) fn tuning(maze: bool, autopilot: bool) -> Tuning {
     let mut t = Tuning {
         debug_keys: true,
         ..Tuning::default()
@@ -50,7 +50,7 @@ fn tuning(maze: bool, autopilot: bool) -> Tuning {
     t
 }
 
-fn build(tuning: Tuning, stage: usize, mazes: Option<Vec<Maze>>) -> App {
+pub(super) fn build(tuning: Tuning, stage: usize, mazes: Option<Vec<Maze>>) -> App {
     let mut session = Session::new_run(&tuning);
     session.cabinet = CABINET;
     session.stage = stage;
@@ -94,7 +94,7 @@ fn run_until(app: &mut App, limit: f32, done: impl Fn(&App) -> bool) -> f32 {
     t
 }
 
-fn station(app: &App) -> &Station {
+pub(super) fn station(app: &App) -> &Station {
     app.world().resource::<Station>()
 }
 
@@ -148,11 +148,12 @@ fn nothing_moves_until_the_first_press_then_the_hero_keeps_running() {
 
 #[test]
 fn the_autopilot_clears_maze_1_1_and_the_stage() {
-    // Invincible, as `stages-web.sh` plays it: slice A's autopilot doesn't
-    // dodge (slice D's does).
+    // Invincible, as `stages-web.sh` plays it: this checks the Stage's flow
+    // and its score, not the dodging (the Stage checks hold that).
     let mut tuning = tuning(true, true);
     tuning.invincible_hero = true;
-    let mut app = build(tuning, 0, None);
+    // Maze 1-1 as a Stage of its own.
+    let mut app = build(tuning, 0, Some(vec![stage(0)[0].clone()]));
     let nodes = station(&app).maze().nodes_total as u64;
     let breakers = station(&app).maze().breakers.len() as u64;
     let seconds = run_until(&mut app, 120.0, |a| a.world().resource::<Log>().cleared > 0);
@@ -262,7 +263,7 @@ fn nodes_click_up_the_scale_the_clear_sounds_and_the_maze_has_its_music() {
     use crate::audio::maze::MazeMusic;
     let app = build(tuning(false, false), 0, None);
     assert!(app.world().get_resource::<MazeMusic>().is_none());
-    let mut app = build(tuning(true, true), 0, None);
+    let mut app = build(tuning(true, true), 0, Some(vec![stage(0)[0].clone()]));
     assert!(app.world().get_resource::<MazeMusic>().is_some());
     run_until(&mut app, 120.0, |a| a.world().resource::<Log>().cleared > 0);
     let sfx = &app.world().resource::<Log>().sfx;
@@ -283,7 +284,8 @@ fn nodes_click_up_the_scale_the_clear_sounds_and_the_maze_has_its_music() {
 #[test]
 fn the_sumps_run_out_starts_in_the_last_mazes_last_nodes() {
     use crate::audio::maze::{MazeMusic, RUN_OUT_NODES};
-    let mut app = build(tuning(true, true), 1, None);
+    // Maze 2-3, the Sumps' last, as a Stage of its own.
+    let mut app = build(tuning(true, true), 1, Some(vec![stage(1)[2].clone()]));
     let total = station(&app).maze().nodes_total;
     assert!(total > RUN_OUT_NODES);
     app.update();

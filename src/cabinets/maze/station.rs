@@ -14,6 +14,7 @@ use bevy::prelude::*;
 use super::autopilot;
 use super::doors::Lockdown;
 use super::grid::{Maze, TILE, cell_center};
+use super::hunters::{Pack, Surge};
 use super::power::{Capsule, PowerUps};
 use super::runner::{Moved, Runner};
 use super::tuning::MazeTuning;
@@ -66,6 +67,10 @@ pub struct Station {
     pub lockdown: Lockdown,
     /// The maze's Power-up capsule.
     pub capsule: Capsule,
+    /// The autopilot wants a Slam this frame (`doors::slam` takes it).
+    pub auto_slam: bool,
+    /// The cell the autopilot last turned round for.
+    pub auto_turned: Option<IVec2>,
 }
 
 /// Cells of the Hero's trail kept for a Slam (more than its reach).
@@ -87,6 +92,8 @@ impl Station {
             arrivals: Vec::new(),
             lockdown,
             capsule: Capsule::Waiting,
+            auto_slam: false,
+            auto_turned: None,
         }
     }
 
@@ -219,6 +226,8 @@ pub(super) fn run_hero(
     controls: Res<Controls>,
     demo: Option<Res<crate::demo::Demo>>,
     power: Option<Res<PowerUps>>,
+    pack: Option<Res<Pack>>,
+    surge: Option<Res<Surge>>,
     mut station: ResMut<Station>,
     mut hero: Single<&mut Transform, With<Hero>>,
     mut score: MessageWriter<ScoreGained>,
@@ -232,7 +241,24 @@ pub(super) fn run_hero(
     let speed = power.map_or(t.hero.speed, |p| p.run_speed(t));
     let auto = demo.is_some() || (tuning.debug_keys && t.debug_autopilot);
     let wish = if auto {
-        autopilot::wish(station.maze(), &station.runner)
+        let pack = pack.filter(|p| p.maze_index == station.index);
+        let plan = autopilot::plan(&autopilot::View {
+            maze: station.maze(),
+            runner: &station.runner,
+            pack: pack.as_deref(),
+            surge_left: surge.map_or(0.0, |s| s.left),
+            lockdown: &station.lockdown,
+            trail: &station.trail,
+            slams_left: station.slams_left,
+            committed: station.auto_turned,
+            hero_speed: speed,
+            t,
+        });
+        station.auto_slam = plan.slam;
+        if plan.turned_to.is_some() {
+            station.auto_turned = plan.turned_to;
+        }
+        plan.wish
     } else {
         wish_from(controls.direction())
     };
