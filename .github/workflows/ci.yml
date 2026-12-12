@@ -85,7 +85,9 @@ jobs:
     name: smoke
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The maze chase's autopilot takes ~4.5 min for Cabinet 2's Stages
+    # (#248); the whole job ran ~15.2 min when GROUND FAULT became Cabinet 2.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
