@@ -993,6 +993,23 @@ maze: (
   issue (#248) brings it to the doc's bar. The play-throughs run the App on one
   thread, so they come out the same on every machine.
 
+### Decisions in slice G3 (#233)
+
+- **The demo is the Stage's own start.** Attract Mode's Cabinet 2 demo
+  starts Stage 1, so it plays maze 1-1 from the start under the autopilot
+  (`run_hero` hands the Hero to it whenever a `Demo` is on). A demo's Hero
+  is never touched, so the test checks there was nothing to touch: over
+  20 s no hunter out in the maze overlaps the Hero, Hob comes out, and the
+  first Breaker is thrown. On screen it lasts `attract_demo_seconds` (10 s).
+- **The demo names GROUND FAULT** on its marquee while the maze chase is
+  behind its switch, as the Transitions do; the HUD's "DEMO HEADLONG"
+  comes from `CABINETS` and changes with slice H.
+- **The "DEMO  PRESS ANY BUTTON" line sits under the HUD** for the maze
+  chase, over the maze's top row of bulkheads, instead of the bottom-right
+  corner, where it would cover the strip's Node counter and Slam pips.
+- **Practice needed no change:** a Practice Session starts at Stage 1 with
+  fresh lives and no Power-ups, so it opens on maze 1-1 (a test holds it).
+
 ### Decisions in slice G1 (#233)
 
 - **A file of its own until slice H.** GROUND FAULT's 1 → 2 is
