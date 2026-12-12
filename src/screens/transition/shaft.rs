@@ -1,14 +1,12 @@
-//! The opening that both 1 → 2 Transitions share (HEADLONG's in [`salt`],
-//! GROUND FAULT's in [`sinkhead`]): the Wren eases from where Stage 1-2
+//! The opening of the 1 → 2 Transition ([`sinkhead`]): the Wren eases from where Stage 1-2
 //! left it to the cruise spot, the shaft's walls close in, it pitches its
 //! nose up and the scene turns 90°, so the Wren climbs the shaft; then it
 //! bursts out of the shaft's mouth and the walls fall away. Also the Static
-//! bolt that clips the Wren over the plain in both.
+//! bolt that clips the Wren over the plain.
 //!
-//! The shaft keeps its own clock, [`Opening`], started by whichever
-//! Transition spawns it; both tick from the same frame time, so they agree.
+//! The shaft keeps its own clock, [`Opening`], started by the Transition
+//! that spawns it; both tick from the same frame time, so they agree.
 //!
-//! [`salt`]: super::salt
 //! [`sinkhead`]: super::sinkhead
 
 use std::f32::consts::{FRAC_PI_2, PI};

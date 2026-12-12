@@ -1,9 +1,9 @@
 // Plays a Cabinet's debug enemy gallery in headless Chromium and screenshots
 // each enemy type, for review. Not part of the smoke test. Cabinet 1 is the
-// default; Cabinet 3 (UNDERFIELD) is reached by clearing the Stages before it
-// with the developer key C, as tests/web/stages.mjs does.
-// Cabinet 2's maze chase (#233), while it is behind its switch, takes
-// GALLERY_QUERY=maze (plus `&autopilot` to run the Hero round it).
+// default; Cabinets 2 (GROUND FAULT) and 3 (UNDERFIELD) are reached by
+// clearing the Stages before them with the developer key C, as
+// tests/web/stages.mjs does. GALLERY_QUERY=autopilot runs Cabinet 2's Hero
+// round its maze.
 // Usage: node gallery.mjs <base-url> <screenshot-dir> [cabinet 1|2|3]
 // Normally run through scripts/gallery-web.sh.
 import { mkdir } from "node:fs/promises";
@@ -12,9 +12,8 @@ import { chromium } from "playwright";
 const [base, out, cabinetArg = "1"] = process.argv.slice(2);
 const cabinet = Number(cabinetArg);
 const extra = process.env.GALLERY_QUERY ? `&${process.env.GALLERY_QUERY}` : "";
-const maze = extra.includes("maze");
-if (!base || !out || !([1, 3].includes(cabinet) || (cabinet === 2 && maze))) {
-  console.error("usage: node gallery.mjs <base-url> <screenshot-dir> [cabinet 1|3, or 2 with GALLERY_QUERY=maze]");
+if (!base || !out || ![1, 2, 3].includes(cabinet)) {
+  console.error("usage: node gallery.mjs <base-url> <screenshot-dir> [cabinet 1|2|3]");
   process.exit(2);
 }
 await mkdir(out, { recursive: true });

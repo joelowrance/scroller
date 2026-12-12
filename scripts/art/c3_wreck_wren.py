@@ -10,8 +10,9 @@ canopy crushed into the spoil, its belly fin standing up, its tail and
 engine cocked up on the left where `c3_flame` burns (18 px left of and 9 px
 above the sprite's centre) and its nose ploughed into a heap on the right.
 
-It takes the size and place of `c3_wreck_kestrel`, which it replaces once
-HEADLONG goes (#233 slice H), so `tunneler/view.rs` draws it at that spot.
+It takes the size and place of the retired `c3_wreck_kestrel` (HEADLONG's
+wreck, removed in #233 slice H), so `tunneler/view.rs` draws it at that
+spot.
 
 A background sprite: Umber, Bark, Ochre and Iron only (roles 1, 2, 3, 8).
 The paint has burnt off to the Iron shell; Ochre is the fire's light.

@@ -24,9 +24,6 @@ macro_rules! tuning_struct {
 }
 
 tuning_struct!(MazeTuning {
-    /// Cabinet 2 plays the maze chase instead of HEADLONG. `?maze` on the
-    /// web URL sets it too. #233 slice H makes it the only Cabinet 2.
-    enabled: bool = false,
     /// Debug (needs `debug_keys`): the Hero plays by itself. `?autopilot` on
     /// the web URL sets it too.
     debug_autopilot: bool = false,

@@ -1,10 +1,8 @@
 //! The 1 → 2 Cabinet Transition into GROUND FAULT, the maze chase
-//! (`docs/cabinets/2-maze.md`, "1 → 2 (rewritten)"). It plays while the
-//! maze chase is Cabinet 2 (`?maze`); until #233 slice H, HEADLONG's plays
-//! otherwise ([`salt`](super::salt)). 8 seconds; the spans are the
-//! constants below:
+//! (`docs/cabinets/2-maze.md`, "1 → 2 (rewritten)"). 8 seconds; the spans
+//! are the constants below:
 //!
-//! - The shaft ([`shaft`](super::shaft)), as HEADLONG's opened: the Wren
+//! - The shaft ([`shaft`](super::shaft)): the Wren
 //!   climbs the shaft and bursts out of its mouth. STATIC TIDE's lit
 //!   marquee over "CLEAR!" ([`CAPTION_1`]).
 //! - [`TILT`]: the camera tilts down from side-on to overhead. The plain
@@ -43,7 +41,7 @@ use super::fx::{self, Debris, Look, Piece, Trauma};
 use super::shaft::{
     self, BOLT_LINKS, BURST, CAPTION_1, TILT, bolt_link, ease_out, place_link, smooth, tilt,
 };
-use super::{CLEARED, Span, marquee, noise};
+use super::{CLEARED, Span, marquee, noise, subtitle};
 use crate::audio::{PlaySfx, Sfx, Song, TransitionMusic};
 use crate::cabinets::CABINETS;
 use crate::cabinets::maze::grid::cell_center;
@@ -533,7 +531,7 @@ fn spawn(
     caption(CLEARED, one::SPARK, 10.0, 2, CAPTION_1);
     // Under the station, clear of the roof as it opens.
     caption(
-        &format!("CABINET {}  {}", CABINET + 1, maze::GENRE),
+        &subtitle(CABINET),
         CABINETS[CABINET].accent,
         -84.0,
         1,
@@ -541,7 +539,7 @@ fn spawn(
     );
     commands.spawn((
         crate::presentation::marquee::bundle(
-            maze::MARQUEE,
+            CABINETS[CABINET].marquee,
             CABINETS[CABINET].accent,
             crate::presentation::marquee::BIG,
             &mut images,
@@ -774,7 +772,7 @@ impl Plugin for SinkheadPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             OnEnter(Screen::CabinetTransition),
-            spawn.run_if(super::into_cabinet_2).run_if(maze::maze_on),
+            spawn.run_if(super::into_cabinet_2),
         )
         .add_systems(
             Update,

@@ -8,17 +8,13 @@
 //! Cabinet 3's tunneler has no scroll either: its second Stage rises when
 //! the last Field's Gate opens, cued by [`RunOutCue`].
 //!
-//! Cabinet 2's driver scrolls as fast as the Kestrel drives: its Stage clock
-//! follows the Kestrel's distance, so The Spire Road switches to `SpireRun`
-//! for the last 20 s of road at the reference speed, toward the Sink.
-//!
-//! Cabinet 2's maze chase has no scroll: while its [`MazeMusic`] exists it
-//! decides Cabinet 2's song instead (`audio/maze.rs`), Stage 2's run-out
-//! keyed by the Nodes left in the last maze.
+//! Cabinet 2's maze chase has no scroll either: its [`MazeMusic`] says when
+//! the Sumps switch to `SumpsRun`, keyed by the Nodes left in the last maze
+//! (`audio/maze.rs`).
 
 use bevy::prelude::*;
 
-use super::maze::{MazeMusic, maze_song};
+use super::maze::MazeMusic;
 use super::{RunOutCue, Song, StageMusic};
 use crate::flow::Screen;
 use crate::kit::StageRun;
@@ -39,9 +35,9 @@ pub fn stage_song(cabinet: usize, stage: usize, seconds_left: f32) -> Option<Son
         (0, 0) => Song::LowTide,
         (0, _) if run_out => Song::FoundryClimb,
         (0, _) => Song::Foundry,
-        (1, 0) => Song::Salt,
-        (1, _) if run_out => Song::SpireRun,
-        (1, _) => Song::SpireRoad,
+        (1, 0) => Song::Pumphall,
+        (1, _) if run_out => Song::SumpsRun,
+        (1, _) => Song::Sumps,
         (2, 0) => Song::Wreckfall,
         (2, _) if run_out => Song::RootsClimb,
         (2, _) => Song::Roots,
@@ -80,14 +76,15 @@ fn choose_stage_music(
     maze: Option<Res<MazeMusic>>,
     mut music: ResMut<StageMusic>,
 ) {
-    if let Some(maze) = maze.filter(|_| session.cabinet == 1) {
-        let song = maze_song(session.stage, maze.run_out);
-        music.set_if_neq(StageMusic(Some(song)));
-        return;
-    }
-    let left = match cue {
-        Some(cue) if cue.0 => 0.0,
-        Some(_) => f32::INFINITY,
+    // The Cabinets with no scroll to end say when the run-out starts.
+    let run_out = match (session.cabinet, cue) {
+        (1, _) => Some(maze.is_some_and(|m| m.run_out)),
+        (_, Some(cue)) => Some(cue.0),
+        _ => None,
+    };
+    let left = match run_out {
+        Some(true) => 0.0,
+        Some(false) => f32::INFINITY,
         None => run.map_or(f32::INFINITY, |r| seconds_left(&r)),
     };
     music.set_if_neq(StageMusic(stage_song(session.cabinet, session.stage, left)));
@@ -116,11 +113,9 @@ mod tests {
         assert_eq!(stage_song(0, 0, 5.0), Some(Song::LowTide));
         assert_eq!(stage_song(0, 1, 60.0), Some(Song::Foundry));
         assert_eq!(stage_song(0, 1, 19.9), Some(Song::FoundryClimb));
-        assert_eq!(stage_song(1, 0, 5.0), Some(Song::Salt));
-        assert_eq!(stage_song(1, 0, 200.0), Some(Song::Salt));
-        assert_eq!(stage_song(1, 1, 60.0), Some(Song::SpireRoad));
-        assert_eq!(stage_song(1, 1, 20.0), Some(Song::SpireRoad));
-        assert_eq!(stage_song(1, 1, 19.9), Some(Song::SpireRun));
+        assert_eq!(stage_song(1, 0, 0.0), Some(Song::Pumphall));
+        assert_eq!(stage_song(1, 1, 60.0), Some(Song::Sumps));
+        assert_eq!(stage_song(1, 1, 0.0), Some(Song::SumpsRun));
         assert_eq!(stage_song(2, 0, 5.0), Some(Song::Wreckfall));
         assert_eq!(stage_song(2, 1, 60.0), Some(Song::Roots));
         // The Strider Standoff holds the scroll at exactly 20 s left: the
@@ -148,13 +143,13 @@ mod tests {
     }
 
     #[test]
-    fn the_maze_chase_plays_its_own_tracks_while_it_runs_cabinet_two() {
+    fn the_maze_chase_runs_out_on_its_cue_not_the_scroll() {
         let mut app = App::new();
         app.init_resource::<StageMusic>()
             .add_systems(Update, choose_stage_music);
         app.insert_resource(session(1, 0));
-        // HEADLONG, with no maze cue and no scroll yet.
-        assert_eq!(chosen(&mut app), Some(Song::Salt));
+        // Before the Stage inserts its cue, with no scroll yet.
+        assert_eq!(chosen(&mut app), Some(Song::Pumphall));
         app.insert_resource(MazeMusic::default());
         assert_eq!(chosen(&mut app), Some(Song::Pumphall));
         app.insert_resource(session(1, 1));

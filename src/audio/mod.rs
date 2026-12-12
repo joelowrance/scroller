@@ -107,10 +107,9 @@ sfx_list! {
     HookWarning,
     /// The crash that ends Cabinet 2 and starts the 2 → 3 Transition.
     FinalHit,
-    // Cabinet 2: the sounds the driver kept from the retired thrust flier
-    // (docs/cabinets/retired/2-thrust-flier.md). Its own follow further down.
-    /// The tank is low; send about once a second while it is.
-    LowFuel,
+    // Cabinet 2: the sounds kept from the retired thrust flier
+    // (docs/cabinets/retired/2-thrust-flier.md). The maze chase's own follow
+    // further down.
     PowerUpShield,
     /// The Shield takes a crash.
     ShieldBreak,
@@ -222,57 +221,6 @@ sfx_list! {
     WinchDrop,
     /// The Winch reels in.
     WinchReel,
-    // Cabinet 2, the driver (docs/cabinets/2-driver.md). The crash (LifeLost,
-    // ExplosionLarge), the Shield (PowerUpShield, ShieldBreak), the low-fuel
-    // beep (LowFuel), the Arc's hum (ArcHum), a maxed Power-up (Medal) and
-    // FinalHit reuse the sounds above.
-    /// The engine, one pitch step per speed band from crawl (1) to top
-    /// speed (6); send one about every 0.1 s, picked by speed.
-    Motor1,
-    Motor2,
-    Motor3,
-    Motor4,
-    Motor5,
-    Motor6,
-    /// The engine while Charged, roaring; send it instead of a Motor step.
-    MotorRoar,
-    /// A hard steer at top speed.
-    TyreChirp,
-    /// A bump into a car from behind.
-    Bump,
-    /// A rail scrape; send about every 0.15 s while the Kestrel touches one.
-    RailScrape,
-    /// A cone knocked flying.
-    ConeKnock,
-    /// A Shave's whoosh, rising with the chain (×1 to ×4).
-    Shave1,
-    Shave2,
-    Shave3,
-    Shave4,
-    /// B spends a cell and Charges the Kestrel.
-    BoostIgnite,
-    /// A Boost cell fills.
-    CellCharged,
-    /// A fuel can taken.
-    FuelCan,
-    PowerUpGrip,
-    PowerUpCell,
-    /// A Hound's chevron warning.
-    HoundPing,
-    /// A Hound's 0.5 s crackle before it lunges sideways.
-    HoundLunge,
-    /// A Sower drops a Spark.
-    SowerDrop,
-    /// An Arc's beam strikes across the road (ArcHum is its flicker).
-    ArcZap,
-    /// A Root's 0.8 s glowing cracks before it breaks the road.
-    RootRumble,
-    /// A Root breaks the road (also the start of the 2 → 3 Transition).
-    RootBurst,
-    /// A Charged Kestrel smashes a Snarl.
-    SnarlSmash,
-    /// Passing under a Relay: its lamp turns steady.
-    RelayChime,
     // Cabinet 2, the maze chase (docs/cabinets/2-maze.md, "Sound and
     // music"; who sends each one is in its "Who sends what"). The Fleet and
     // Shield chirps (PowerUpSpeed, PowerUpShield), the Shield (ShieldBreak),
@@ -367,12 +315,6 @@ pub enum Song {
     CrownRise,
     /// The Ending, under the summit and the score tally.
     Daybreak,
-    /// Cabinet 2's driver, Stage 1 (The Salt).
-    Salt,
-    /// Cabinet 2's driver, Stage 2 (The Spire Road).
-    SpireRoad,
-    /// Cabinet 2's driver, Stage 2's run-out toward the Sink.
-    SpireRun,
     /// Cabinet 2's maze chase, Stage 1 (the Pumphall).
     Pumphall,
     /// Cabinet 2's maze chase, Stage 2 (the Sumps).
@@ -386,7 +328,7 @@ pub enum Song {
 }
 
 impl Song {
-    pub const ALL: [Song; 23] = [
+    pub const ALL: [Song; 20] = [
         Song::Title,
         Song::LowTide,
         Song::Foundry,
@@ -402,9 +344,6 @@ impl Song {
         Song::Crown,
         Song::CrownRise,
         Song::Daybreak,
-        Song::Salt,
-        Song::SpireRoad,
-        Song::SpireRun,
         Song::Pumphall,
         Song::Sumps,
         Song::SumpsRun,
@@ -816,10 +755,6 @@ mod tests {
         assert_eq!(defs[&Song::CrownRise].bpm, 144.0);
         // The Ending (#28): slower, after CrownRise's held chord.
         assert_eq!(defs[&Song::Daybreak].bpm, 116.0);
-        // docs/cabinets/2-driver.md: about 140 and 150 BPM.
-        assert_eq!(defs[&Song::Salt].bpm, 140.0);
-        assert_eq!(defs[&Song::SpireRoad].bpm, 150.0);
-        assert_eq!(defs[&Song::SpireRun].bpm, 150.0);
         // docs/cabinets/2-maze.md: about 132 and 126 BPM.
         assert_eq!(defs[&Song::Pumphall].bpm, 132.0);
         assert_eq!(defs[&Song::Sumps].bpm, 126.0);
@@ -904,7 +839,7 @@ mod tests {
         (peak, rms)
     }
 
-    /// A sound held on a beat for seconds on end (the engine, refuelling)
+    /// A sound held on a beat for seconds on end (gunfire, footsteps, Nodes)
     /// sits under the music, so it doesn't tire the ear or bury the tune:
     /// at least 2 dB under the quietest Stage track (#197).
     #[test]
@@ -917,8 +852,6 @@ mod tests {
             Song::Roots,
             Song::Footings,
             Song::Crown,
-            Song::Salt,
-            Song::SpireRoad,
             Song::Pumphall,
             Song::Sumps,
         ]
@@ -936,25 +869,16 @@ mod tests {
 
     /// The sounds sent on a beat while something lasts, and the beat (from
     /// each sender: the side shooter's fire rate, the climber's steps and
-    /// rungs, the Kestrel's `sound.rs`, the doc comments on [`Sfx`]).
-    const REPEATED: [(Sfx, f32); 27] = [
+    /// rungs, the doc comments on [`Sfx`]).
+    const REPEATED: [(Sfx, f32); 18] = [
         (Sfx::Shot, 0.1),
         (Sfx::Bomblet, 0.5),
-        (Sfx::LowFuel, 1.0),
         (Sfx::Footstep, 0.25),
         (Sfx::LadderRung, 1.0 / 6.0),
         (Sfx::DigSoil, 0.25),
         (Sfx::SeamRipple, 0.6),
         (Sfx::CanopyFlutter, 0.5),
         (Sfx::SweeperHum, 1.0),
-        (Sfx::Motor1, 0.1),
-        (Sfx::Motor2, 0.1),
-        (Sfx::Motor3, 0.1),
-        (Sfx::Motor4, 0.1),
-        (Sfx::Motor5, 0.1),
-        (Sfx::Motor6, 0.1),
-        (Sfx::MotorRoar, 0.1),
-        (Sfx::RailScrape, 0.15),
         // A Node every tile at Fleet's top speed: 12 px at 68 px/s.
         (Sfx::NodeClick1, 12.0 / 68.0),
         (Sfx::NodeClick2, 12.0 / 68.0),

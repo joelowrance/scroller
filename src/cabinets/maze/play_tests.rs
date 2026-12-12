@@ -40,12 +40,11 @@ fn collect(
     log.score.extend(score.read().map(|s| s.0));
 }
 
-pub(super) fn tuning(maze: bool, autopilot: bool) -> Tuning {
+pub(super) fn tuning(autopilot: bool) -> Tuning {
     let mut t = Tuning {
         debug_keys: true,
         ..Tuning::default()
     };
-    t.maze.enabled = maze;
     t.maze.debug_autopilot = autopilot;
     t
 }
@@ -114,23 +113,14 @@ fn press(app: &mut App, buttons: &[Button]) {
 }
 
 #[test]
-fn headlong_plays_unless_the_maze_is_switched_on() {
-    let app = build(tuning(false, false), 0, None);
-    assert!(app.world().get_resource::<Station>().is_none());
-    let app = build(tuning(true, false), 0, None);
-    let s = station(&app);
-    assert_eq!(s.maze().name, "INTAKE");
-    assert!(
-        app.world()
-            .get_resource::<crate::cabinets::driver::road::Road>()
-            .is_none(),
-        "HEADLONG's road isn't built"
-    );
+fn cabinet_2_is_the_maze_chase() {
+    let app = build(tuning(false), 0, None);
+    assert_eq!(station(&app).maze().name, "INTAKE");
 }
 
 #[test]
 fn nothing_moves_until_the_first_press_then_the_hero_keeps_running() {
-    let mut app = build(tuning(true, false), 0, None);
+    let mut app = build(tuning(false), 0, None);
     let start = super::grid::cell_center(station(&app).maze().start);
     run_until(&mut app, 2.0, |_| false);
     assert_eq!(hero_at(&mut app), start);
@@ -156,7 +146,7 @@ fn nothing_moves_until_the_first_press_then_the_hero_keeps_running() {
 fn the_autopilot_clears_maze_1_1_and_the_stage() {
     // Invincible, as `stages-web.sh` plays it: this checks the Stage's flow
     // and its score, not the dodging (the Stage checks hold that).
-    let mut tuning = tuning(true, true);
+    let mut tuning = tuning(true);
     tuning.invincible_hero = true;
     // Maze 1-1 as a Stage of its own.
     let mut app = build(tuning, 0, Some(vec![stage(0)[0].clone()]));
@@ -181,7 +171,7 @@ fn the_autopilot_clears_maze_1_1_and_the_stage() {
 #[test]
 fn a_clear_flashes_wipes_to_the_next_maze_and_the_last_clears_the_stage() {
     let mazes = vec![corridor("#S..P#"), corridor("#S...P#")];
-    let mut app = build(tuning(true, true), 0, Some(mazes));
+    let mut app = build(tuning(true), 0, Some(mazes));
     run_until(&mut app, 5.0, |a| {
         matches!(station(a).phase, Phase::Flash { .. })
     });
@@ -204,7 +194,7 @@ fn a_clear_flashes_wipes_to_the_next_maze_and_the_last_clears_the_stage() {
 #[test]
 fn a_lost_life_puts_the_hero_back_at_the_start_and_keeps_the_nodes_out() {
     let maze = Maze::parse(&spec(&["#", "#S.........P#", "#=#", "#C#"])).unwrap();
-    let mut tuning = tuning(true, true);
+    let mut tuning = tuning(true);
     tuning.maze.hero.hit_stop_seconds = 0.0;
     let mut app = build(tuning, 0, Some(vec![maze]));
     run_until(&mut app, 0.7, |_| false);
@@ -238,7 +228,7 @@ fn a_lost_life_puts_the_hero_back_at_the_start_and_keeps_the_nodes_out() {
 #[test]
 fn the_bulkheads_flash_foam_when_a_maze_clears() {
     let mazes = vec![corridor("#S..P#"), corridor("#S...P#")];
-    let mut app = build(tuning(true, true), 0, Some(mazes));
+    let mut app = build(tuning(true), 0, Some(mazes));
     app.update();
     let lit = |app: &mut App| {
         let mut q = app
@@ -267,9 +257,7 @@ fn the_bulkheads_flash_foam_when_a_maze_clears() {
 fn nodes_click_up_the_scale_the_clear_sounds_and_the_maze_has_its_music() {
     use crate::audio::Sfx;
     use crate::audio::maze::MazeMusic;
-    let app = build(tuning(false, false), 0, None);
-    assert!(app.world().get_resource::<MazeMusic>().is_none());
-    let mut app = build(tuning(true, true), 0, Some(vec![stage(0)[0].clone()]));
+    let mut app = build(tuning(true), 0, Some(vec![stage(0)[0].clone()]));
     assert!(app.world().get_resource::<MazeMusic>().is_some());
     run_until(&mut app, 120.0, |a| a.world().resource::<Log>().cleared > 0);
     let sfx = &app.world().resource::<Log>().sfx;
@@ -291,7 +279,7 @@ fn nodes_click_up_the_scale_the_clear_sounds_and_the_maze_has_its_music() {
 fn the_sumps_run_out_starts_in_the_last_mazes_last_nodes() {
     use crate::audio::maze::{MazeMusic, RUN_OUT_NODES};
     // Maze 2-3, the Sumps' last, as a Stage of its own.
-    let mut app = build(tuning(true, true), 1, Some(vec![stage(1)[2].clone()]));
+    let mut app = build(tuning(true), 1, Some(vec![stage(1)[2].clone()]));
     let total = station(&app).maze().nodes_total;
     assert!(total > RUN_OUT_NODES);
     app.update();
@@ -317,7 +305,7 @@ fn ambush() -> Maze {
 #[test]
 fn hunters_wait_for_the_first_move_then_a_touch_costs_a_life_and_sends_them_home() {
     use super::hunters::{Doing, Pack};
-    let mut tuning = tuning(true, false);
+    let mut tuning = tuning(false);
     tuning.maze.hero.hit_stop_seconds = 0.0;
     let mut app = build(tuning, 0, Some(vec![ambush()]));
     run_until(&mut app, 3.0, |_| false);
@@ -353,7 +341,7 @@ fn hunters_wait_for_the_first_move_then_a_touch_costs_a_life_and_sends_them_home
 
 #[test]
 fn an_invincible_hero_and_a_demo_are_never_caught() {
-    let mut tuning = tuning(true, false);
+    let mut tuning = tuning(false);
     tuning.invincible_hero = true;
     let mut app = build(tuning, 0, Some(vec![ambush()]));
     press(&mut app, &[Button::Right]);
@@ -364,11 +352,9 @@ fn an_invincible_hero_and_a_demo_are_never_caught() {
 }
 
 /// Attract Mode's demo of this Cabinet, as `demo::start` sets it up: no
-/// debug keys, the autopilot on because a [`crate::demo::Demo`] is, and
-/// the maze chase switched on (it is behind its switch until slice H).
+/// debug keys, and the autopilot on because a [`crate::demo::Demo`] is.
 fn demo_app() -> App {
-    let mut tuning = Tuning::default();
-    tuning.maze.enabled = true;
+    let tuning = Tuning::default();
     let session = Session::new_demo(CABINET, &tuning);
     let mut app = build_session(tuning, session, None);
     app.insert_resource(crate::demo::Demo::default());
@@ -416,7 +402,7 @@ fn the_demo_plays_maze_1_1_for_20_seconds_untouched_through_its_first_breaker() 
 #[test]
 fn practice_starts_maze_1_1_with_fresh_lives_and_no_power_ups() {
     use super::power::PowerUps;
-    let mut tuning = tuning(true, false);
+    let mut tuning = tuning(false);
     tuning.debug_keys = false;
     let app = build_session(
         tuning.clone(),

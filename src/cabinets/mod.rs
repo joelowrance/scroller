@@ -13,7 +13,6 @@ use crate::run::Session;
 use crate::sprites::palette::{ACCENT, BACKDROP, PALETTES};
 
 pub mod climber;
-pub mod driver;
 pub mod maze;
 pub mod on_foot;
 mod placeholder;
@@ -50,8 +49,8 @@ pub const CABINETS: [CabinetInfo; CABINET_COUNT] = [
         accent: PALETTES[0].color(ACCENT),
     },
     CabinetInfo {
-        marquee: "HEADLONG",
-        genre: "TOP-DOWN DRIVER",
+        marquee: "GROUND FAULT",
+        genre: "MAZE CHASE",
         scroll: Scroll::Upward,
         backdrop: PALETTES[1].color(BACKDROP),
         accent: PALETTES[1].color(ACCENT),
@@ -100,7 +99,6 @@ impl Plugin for CabinetsPlugin {
             .add_plugins((
                 placeholder::PlaceholderCabinetPlugin,
                 side_shooter::SideShooterPlugin,
-                driver::DriverPlugin,
                 maze::MazePlugin,
                 tunneler::TunnelerPlugin,
                 climber::ClimberPlugin,

@@ -1,8 +1,7 @@
 //! The 2 → 3 Cabinet Transition out of GROUND FAULT, the maze chase
-//! (`docs/cabinets/2-maze.md`, "2 → 3 (rewritten)"). It plays while the
-//! maze chase is Cabinet 2 (`?maze`); until #233 slice H, HEADLONG's plays
-//! otherwise ([`flip`](super::flip)). 6.5 seconds; the overhead half is
-//! the constants below, and the side-on half is [`flip`]'s:
+//! (`docs/cabinets/2-maze.md`, "2 → 3 (rewritten)"). 6.5 seconds; the
+//! overhead half is the constants below, and the side-on half is
+//! [`sink`]'s:
 //!
 //! - [`FLASH`]: maze 2-3 as play left it, every Node out. The station shorts
 //!   out ([`Sfx::ShortOut`]): the bulkheads flash Foam, then the lights die
@@ -26,18 +25,18 @@
 //! under it.
 //!
 //! **Two views.** The maze is play's own ([`draw_maze`]), folded toward the
-//! bottom of the screen by the tilt. The side-on Sink is [`flip`]'s: Field
+//! bottom of the screen by the tilt. The side-on Sink is [`sink`]'s: Field
 //! 1-1 as play draws it, with the spoil walls above it, standing up from
 //! the bottom by the tilt and rising by the drop.
 
 use bevy::prelude::*;
 
-use super::flip::{
+use super::fx::{self, Debris, Trauma};
+use super::sink::{
     self, CAPTION_2, DEBRIS_G, DIGGER_H, DROP, DROP_BY, FLOOR_Y, HERO_ON_LIP_X, LAND, LIP_Y,
     SECONDS, SLIDE_DUST_EVERY, Sink, TILT, backdrop_at, down_the_wall, dropped, side_y, stand_sink,
     tilt,
 };
-use super::fx::{self, Debris, Trauma};
 use super::{CLEARED, Span, marquee, noise, subtitle};
 use crate::audio::{PlaySfx, Sfx, Song, TransitionMusic};
 use crate::cabinets::CABINETS;
@@ -146,7 +145,7 @@ pub(super) fn hero(t: f32, from: Vec2, land: Vec2) -> (Vec2, f32, f32, f32) {
         return (at, 1.0, 0.0, 1.0);
     }
     // Overhead, folding with the maze; shrinking as it drops through.
-    let at = Vec2::new(from.x, flip::fold_y(from.y, open(t)));
+    let at = Vec2::new(from.x, sink::fold_y(from.y, open(t)));
     (at, 1.0 - 0.7 * smooth(GIVE.at(t)), 0.0, 0.0)
 }
 
@@ -273,7 +272,7 @@ fn spawn(
 
     // The Sink side-on, the Wren already burning on its floor, the broken
     // Sump hanging over the left lip.
-    let floor = flip::spawn_sink(&mut commands, &sprites, &tuning, &field);
+    let floor = sink::spawn_sink(&mut commands, &sprites, &tuning, &field);
     let mut block = |x0: f32, x1: f32, y0: f32, y1: f32, color: Color, z: f32| {
         commands.spawn((
             Sprite::from_color(color, Vec2::new(x1 - x0, y1 - y0)),
@@ -448,7 +447,7 @@ fn spawn(
     commands
         .spawn((
             crate::presentation::marquee::bundle(
-                maze::MARQUEE,
+                CABINETS[maze::CABINET].marquee,
                 CABINETS[maze::CABINET].accent,
                 crate::presentation::marquee::BIG,
                 &mut images,
@@ -518,7 +517,7 @@ fn update(
     }
     let open = open(t);
     for mut transform in &mut fold {
-        transform.translation.y = flip::fold_y(0.0, open).round();
+        transform.translation.y = sink::fold_y(0.0, open).round();
         transform.scale.y = open;
     }
     for mut transform in &mut sink {
@@ -603,7 +602,7 @@ impl Plugin for ShortoutPlugin {
     fn build(&self, app: &mut App) {
         app.add_systems(
             OnEnter(Screen::CabinetTransition),
-            spawn.run_if(super::into_cabinet_3).run_if(maze::maze_on),
+            spawn.run_if(super::into_cabinet_3),
         )
         .add_systems(
             Update,
@@ -682,13 +681,5 @@ mod tests {
         assert_eq!(open(TILT.0), 1.0);
         assert_eq!(open(TILT.1), 0.0);
         assert_eq!(side_y(0.0, SECONDS), 0.0, "where play draws the Field");
-    }
-
-    #[test]
-    fn field_1_1_has_the_wren_on_its_floor_with_the_maze_chase() {
-        let mut tuning = Tuning::default();
-        assert_eq!(field_view::wreck_sprite(&tuning), "c3_wreck_kestrel");
-        tuning.maze.enabled = true;
-        assert_eq!(field_view::wreck_sprite(&tuning), "c3_wreck_wren");
     }
 }

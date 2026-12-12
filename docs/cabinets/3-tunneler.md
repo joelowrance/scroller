@@ -472,9 +472,9 @@ takes nothing shows the shared `fx_spark`.
 - **2 → 3:** the floor of the maze chase's last deck gives way, and the Hero
   drops through and slides down the Sink's spoil wall to its shaft floor,
   where the Wren lies burning (#233, [2-maze.md](2-maze.md), Premise).
-  Until #233 step 4 rebuilds it, HEADLONG's version plays: the Hero is
-  thrown from the car and the wreck is the car's
-  ([retired/2-driver.md](retired/2-driver.md), Premise). The landing
+  (HEADLONG's version, retired in #233, threw the Hero from the car, and
+  the wreck was the car's: [retired/2-driver.md](retired/2-driver.md),
+  Premise.) The landing
   is on Field 1-1's shaft floor (feet at y = 56, on the soil under its
   three `~` rows), with the wreck where Field 1-1 draws it, so Stage 1
   opens without a cut. The wreck is already there when the Hero drops in

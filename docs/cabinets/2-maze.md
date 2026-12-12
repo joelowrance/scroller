@@ -109,8 +109,8 @@ on the Sink's shaft floor beside a burning wreck; the wreck is now the Wren.
 ### 1 → 2 (rewritten)
 
 Cabinet 1 ends at the mouth of the vertical shaft. The opening is kept from
-HEADLONG's Transition (`src/screens/transition/salt.rs`), so the camera work
-can be reused:
+HEADLONG's Transition (now `src/screens/transition/shaft.rs`), so the camera
+work can be reused:
 
 1. The Wren banks up the shaft, still side-on, and bursts out of the top.
 2. As it levels out over the plain, the camera tilts 90° from side-on to
@@ -700,7 +700,7 @@ one `PlaySfx(Sfx::…)` message, sent once, on the frame the thing happens.
 
 | Sound | Sent by | When |
 |---|---|---|
-| `MazeMusic` (resource) | A | inserted when a maze Stage starts, removed when it ends; Cabinet 2 then plays `Pumphall` or `Sumps` instead of HEADLONG's tracks |
+| `MazeMusic` (resource) | A | inserted when a maze Stage starts, removed when it ends; Cabinet 2 plays `Pumphall` or `Sumps` |
 | `MazeMusic.run_out` | A | set every frame from `maze::run_out(stage, maze, mazes, nodes_left)`: `SumpsRun` for maze 2-3's last 30 Nodes |
 | `NodeClick1`–`10` | A | a Node goes out: `maze::node_click(out, total)`, with `out` counting this Node |
 | `MazeClear` | A | the last Node goes out, with the first Foam flash |
@@ -750,10 +750,11 @@ Cabinets do.
   the autopilot are unit-tested without Bevy. It is its own module, not
   UNDERFIELD's `Field`: the two grids have different rules (no digging here,
   doors and flaps there), and sharing would couple two Cabinets for little.
-- **Behind a switch until ready.** Cabinet 2 runs the maze chase when
-  `maze.enabled` is true or the URL has `?maze`; otherwise HEADLONG plays as
-  now. #233 step 5 flips the default, removes HEADLONG, and sets the marquee
-  name and the genre string "MAZE CHASE" in `CABINETS`.
+- **Behind a switch until ready.** Until slice H, Cabinet 2 ran the maze
+  chase only when `maze.enabled` was true or the URL had `?maze`, and
+  HEADLONG played otherwise. Slice H made it the only Cabinet 2, removed
+  HEADLONG, and set the marquee name and the genre string "MAZE CHASE" in
+  `CABINETS`. `?maze` is now ignored, like any unknown key.
 - The kit pieces used: the HUD (and its `PowerUpReadout`), the capsule,
   `burst`, `HitStop`, `ImpactFreeze`, the Stage Card, `StageClock`
   (`progress` = Nodes out ÷ the Stage's Nodes), `StageCleared`, `LifeLost`
@@ -1055,3 +1056,33 @@ maze: (
 - **Sounds:** `ShortOut` on the first frame (as the doc's table says),
   `Rumble` as the cracks run, `CaveIn` as the floor gives, then flip's
   slide scrape and landing; the `BailOut` sting runs under it.
+
+### Decisions in slice H (#233)
+
+- **The maze chase is Cabinet 2.** `CABINETS[1]` names GROUND FAULT and
+  "MAZE CHASE", so the Transitions, Stage Cards, HUD, demo and Ending read
+  the name from there like every other Cabinet; `maze::MARQUEE`,
+  `maze::GENRE`, `maze_on`, `headlong_on` and `maze.enabled` are gone.
+  `?maze` is ignored (old links still work), not an error.
+  The Attract demo's marquee and "DEMO" line (slice G3) now key off the
+  Cabinet alone.
+- **The title row is a pixel tighter.** GROUND FAULT is four letters
+  longer than HEADLONG, so the four small marquees no longer fit across
+  the title (and the results screen); each small marquee's side padding
+  and the gap between them lose 1 px.
+- **HEADLONG is deleted:** `src/cabinets/driver/`, `road-*.ron`, its
+  `driver:` tuning, the `c2_road_*` art scripts and the 40 sprites only they
+  drew, `c3_wreck_kestrel`, HEADLONG's sounds (the engine, Shaves, Boost,
+  the Static's cues, `LowFuel`) and songs (`Salt`, `SpireRoad`,
+  `SpireRun`), its two Transitions (`salt.rs` and the road half of
+  `flip.rs`), and the kit's `Ramming`, which only the Charged Kestrel used.
+  Kept: the shaft opening (`shaft.rs`), `FinalHit` (the Ending uses it),
+  `ArcHum` (STATIC TIDE's Arc Gates) and `c2_mote` (Cabinets 1 and 4).
+- **The side-on Sink is its own file.** What the short-out kept of
+  `flip.rs` (the Sink standing up, the spoil walls, the Hero's slide and
+  landing) is now `src/screens/transition/sink.rs`, since nothing flips
+  any more. The road bed along each lip stays, as Cabinet 2's ground.
+- **The music table holds Cabinet 2.** `stage_song` lists `Pumphall`,
+  `Sumps` and `SumpsRun` like the other Cabinets; `MazeMusic` only says when
+  the run-out starts, the way UNDERFIELD's `RunOutCue` does, and Cabinet 2
+  never falls back to the scroll.
