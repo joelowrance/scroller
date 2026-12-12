@@ -504,6 +504,10 @@ pub struct Played {
     pub losses: Vec<String>,
     /// Seconds spent in each maze, flash and wipe included.
     pub mazes: Vec<f32>,
+    /// The slowest frame and all frames together, in milliseconds (this
+    /// machine's, in a test build).
+    pub worst_ms: f32,
+    pub total_ms: f32,
 }
 
 /// Runs the App's frame schedules on one thread, so systems with no order
@@ -558,7 +562,11 @@ pub fn play_stage(s: usize, limit: f32) -> Played {
                 near.join("; ")
             )
         };
+        let clock = std::time::Instant::now();
         app.update();
+        let ms = clock.elapsed().as_secs_f32() * 1000.0;
+        played.worst_ms = played.worst_ms.max(ms);
+        played.total_ms += ms;
         played.seconds += DT;
         since += DT;
         let log = app.world().resource::<Log>();
@@ -593,11 +601,7 @@ fn the_autopilot_clears_stage_1_without_losing_a_life() {
     );
 }
 
-/// Stage 2 under the autopilot, reported and not yet held to the doc's
-/// "without losing a life" (see "Decisions in slice D", and #248):
-/// `cargo test stage_report -- --ignored --nocapture` prints it.
 #[test]
-#[ignore]
 fn the_autopilot_clears_stage_2_without_losing_a_life() {
     let p = play_stage(1, 600.0);
     assert!(p.cleared, "not cleared in {:.0} s", p.seconds);
@@ -679,14 +683,16 @@ fn stage_report() {
         );
         let p = play_stage(s, 600.0);
         println!(
-            "  autopilot: cleared {} in {:.1} s {:?}, {} lives lost",
+            "  autopilot: cleared {} in {:.1} s {:?}, {} lives lost; frames {:.2} ms on average, {:.1} ms at worst",
             p.cleared,
             p.seconds,
             p.mazes
                 .iter()
                 .map(|m| format!("{m:.1}"))
                 .collect::<Vec<_>>(),
-            p.losses.len()
+            p.losses.len(),
+            p.total_ms / (p.seconds / super::play_tests::DT),
+            p.worst_ms
         );
         for l in &p.losses {
             println!("    {l}");
@@ -715,8 +721,13 @@ fn autopilot_trace() {
         app.update();
         let st = station(&app);
         let p = app.world().resource::<Pack>();
+        let few: Vec<IVec2> = if st.maze().nodes_left <= 5 {
+            super::grid::cells().filter(|&c| st.maze().has_node(c)).collect()
+        } else {
+            Vec::new()
+        };
         ring.push_back(format!(
-            "{f} m{} left {} hero {} -> {:?} {:.2} head {} | {:?}",
+            "{f} m{} left {} {few:?} hero {} -> {:?} {:.2} head {} | {:?}",
             st.index,
             st.maze().nodes_left,
             st.runner.cell,

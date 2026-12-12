@@ -576,9 +576,7 @@ screenshot by `scripts/gallery-web.sh 2`.
   `maze.hunters.max_speed`, which is below the Hero's base speed.
 - The Node counts are within 10% of the tables above; the Breakers,
   capsules and their letters match exactly.
-- The autopilot clears both Stages without losing a life. (Slice D holds
-  Stage 1 to this; Stage 2 is reported until the autopilot gets there; see
-  "Decisions in slice D".)
+- The autopilot clears both Stages without losing a life.
 
 ## Scoring
 
@@ -730,8 +728,10 @@ one `PlaySfx(Sfx::…)` message, sent once, on the frame the thing happens.
   first Breaker. On screen it lasts `attract_demo_seconds`, as every other
   Cabinet's demo does. A test runs it for the full 20 s without a lost life.
 - **Autopilot:** it routes to the nearest Node by a path whose tile costs
-  rise within 4 tiles of a hunter (and along a Warden's line). It heads for
-  a Breaker when a hunter is within 5 tiles and the Breaker is nearer than
+  rise near a hunter (and on a Warden's line). Before it takes a route it
+  plays the real hunters forward along it, and then checks that some way on
+  from there keeps the Hero clear for a few seconds more. It heads for a
+  Breaker when a hunter is within 5 tiles and the Breaker is nearer than
   the hunter, and chases grounded hunters within 6 tiles while the surge has
   2 s or more left. It Slams when a hunter follows within 3 tiles through a
   shutter. `?autopilot` and `scripts/stages-web.sh` use it too.
@@ -985,14 +985,38 @@ maze: (
   turn round it holds its line, so it never dithers. It doesn't go for the
   capsule. `?autopilot` uses it as before, and the Hero can still be
   touched (`?invincible` stops that, as `stages-web.sh` plays).
-- **Stage 2 under the autopilot is reported, not yet held to "without
-  losing a life".** Stage 1 clears with no lost life, and that is a Stage
-  check. Stage 2, with three or four hunters near the speed cap, clears but
-  loses about four lives on the way, mostly to pincers in the last Nodes.
-  It is an ignored test for now, and `cargo test stage_report -- --ignored
-  --nocapture` prints both Stages' runs and every lost life; the follow-up
-  issue (#248) brings it to the doc's bar. The play-throughs run the App on one
-  thread, so they come out the same on every machine.
+- **Stage 2 under the autopilot was reported, not yet held to "without
+  losing a life"**, until #248 (below) brought it there. `cargo test
+  stage_report -- --ignored --nocapture` prints both Stages' runs and every
+  lost life. The play-throughs run the App on one thread, so they come out
+  the same on every machine.
+
+### Decisions in #248 (the autopilot through Stage 2)
+
+- **The play-out looks past the route.** The real hunters, doors and
+  lockdown are played along the route for 1.2 s as before. From there, a
+  search tries every way on at each junction, playing the hunters as it
+  goes, and the route stands only if one of those ways stays clear until
+  8 s from now (or reaches a Breaker). Slice D's losses were all traps
+  sprung 2–4 s after the Hero committed: a loop that Hob follows into
+  while Skulk surfaces at its far end, and the like.
+- **With no route clear, it runs the way that lasts longest** by that same
+  search, from where the Hero is, rather than the goal that lasted
+  longest. A turn round taken just past a centre (within the corner grace)
+  presses the new way directly, so the Hero turns there instead of running
+  back past the corner.
+- **Warden walking its beat is where its beat takes it.** It never chases,
+  so its danger is the beat's cells at the times it reaches them, not every
+  cell it could walk to. Running along a Warden's line is a cost, not a
+  ban, and the play-out (which runs Warden's sight, flare and charge)
+  decides. That opened the Nodes on and under the beats, which the Hero
+  used to circle the maze for a minute or more before taking.
+- **Nodes the careful search won't vouch for are still tried.** When no
+  Node passes the search's 3 s and way-out rules (a dead end, a column
+  behind a lockdown shutter), the nearest two it can merely reach first
+  are offered after the others, for the play-out to accept or turn down.
+- **What it costs:** a frame of Stage 2 averages about 1.4 ms in a native
+  test build, and 7 ms at worst; the demo's maze 1-1 stays under 3 ms.
 
 ### Decisions in slice G3 (#233)
 
