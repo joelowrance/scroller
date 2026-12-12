@@ -79,21 +79,21 @@ const TABLES: [[Row; 3]; 2] = {
             Row {
                 name: "SETTLING TANKS",
                 hunters: &[(Hob, 3.0), (Warden, 0.0), (Skulk, 5.0)],
-                nodes: 125,
+                nodes: 105,
                 breakers: 3,
                 capsule: 'S',
             },
             Row {
                 name: "BULKHEADS",
                 hunters: &[(Hob, 3.0), (Warden, 0.0), (Latch, 6.0)],
-                nodes: 135,
+                nodes: 90,
                 breakers: 3,
                 capsule: 'L',
             },
             Row {
                 name: "SUMP FLOOR",
                 hunters: &[(Hob, 2.0), (Warden, 0.0), (Latch, 5.0), (Skulk, 6.0)],
-                nodes: 140,
+                nodes: 115,
                 breakers: 2,
                 capsule: 'F',
             },
@@ -354,7 +354,7 @@ fn the_speed_cap_holds_in_every_maze() {
 fn each_stage_runs_two_to_two_and_a_half_minutes_at_pace() {
     let t = MazeTuning::default();
     for s in 0..2 {
-        let pace = Station::pace_seconds(&stage(s), &t);
+        let pace = Station::pace_seconds(&stage(s), s, &t);
         assert!(
             (t.stage.min_seconds..=t.stage.max_seconds).contains(&pace),
             "Stage {}: {pace:.1} s",
@@ -663,7 +663,8 @@ fn stage_report() {
     let t = MazeTuning::default();
     for (name, maze) in stage_mazes() {
         let tour = maze.greedy_tour_tiles().unwrap();
-        let pace = Station::pace_seconds(std::slice::from_ref(&maze), &t);
+        let s = usize::from(!name.starts_with('1'));
+        let pace = Station::pace_seconds(std::slice::from_ref(&maze), s, &t);
         let soonest: Vec<String> = maze
             .hunters
             .iter()
@@ -679,7 +680,7 @@ fn stage_report() {
         println!(
             "Stage {}: {:.1} s at pace",
             s + 1,
-            Station::pace_seconds(&stage(s), &t)
+            Station::pace_seconds(&stage(s), s, &t)
         );
         let p = play_stage(s, 600.0);
         println!(

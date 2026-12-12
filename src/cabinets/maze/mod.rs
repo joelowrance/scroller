@@ -121,12 +121,13 @@ fn spawn_stage(
 /// after the kit has started the clock for the new Stage.
 fn clock_counts_pace(
     tuning: Res<Tuning>,
+    session: Res<Session>,
     stage: Res<StageRun>,
     station: Res<Station>,
     mut clock: ResMut<crate::kit::StageClock>,
 ) {
     if stage.is_added() {
-        clock.designed = Station::pace_seconds(&station.mazes, &tuning.maze);
+        clock.designed = Station::pace_seconds(&station.mazes, session.stage, &tuning.maze);
     }
 }
 
