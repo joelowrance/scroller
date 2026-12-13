@@ -44,6 +44,10 @@ pub struct Session {
     /// before this was recorded loads as zeros.
     #[serde(default)]
     pub cabinet_scores: [u64; CABINET_COUNT],
+    /// A Run started from the `?cabinet=N` URL key: it plays like a Run but,
+    /// like Practice, never writes the Save, Progress or the High Score Table.
+    #[serde(default)]
+    pub unranked: bool,
 }
 
 /// What happens after the current Stage is cleared.
@@ -81,6 +85,21 @@ impl Session {
         Self::fresh(Mode::Practice, cabinet, tuning)
     }
 
+    /// A Run that starts at `cabinet` and `stage` (both 0-based), for the
+    /// `?cabinet=N&stage=M` URL keys. It counts for nothing (`unranked`).
+    pub fn new_unranked_run(cabinet: usize, stage: usize, tuning: &Tuning) -> Self {
+        Self {
+            stage,
+            unranked: true,
+            ..Self::fresh(Mode::Run, cabinet, tuning)
+        }
+    }
+
+    /// Whether this session may write the Save, Progress and High Scores.
+    pub fn ranked(&self) -> bool {
+        self.mode == Mode::Run && !self.unranked
+    }
+
     fn fresh(mode: Mode, cabinet: usize, tuning: &Tuning) -> Self {
         Self {
             mode,
@@ -95,6 +114,7 @@ impl Session {
             next_extra_life: tuning.first_extra_life,
             power_ups: serde_json::Value::Null,
             cabinet_scores: [0; CABINET_COUNT],
+            unranked: false,
         }
     }
 
@@ -215,6 +235,17 @@ mod tests {
         assert_eq!(s.power_ups, serde_json::json!({"spread": true}));
         s.clear_stage();
         assert_eq!(s.power_ups, serde_json::Value::Null);
+    }
+
+    #[test]
+    fn an_unranked_run_starts_where_asked_and_counts_for_nothing() {
+        let t = Tuning::default();
+        let s = Session::new_unranked_run(2, 1, &t);
+        assert_eq!((s.mode, s.cabinet, s.stage, s.score), (Mode::Run, 2, 1, 0));
+        assert_eq!(s.lives, t.starting_lives);
+        assert!(!s.ranked());
+        assert!(Session::new_run(&t).ranked());
+        assert!(!Session::new_practice(2, &t).ranked());
     }
 
     #[test]

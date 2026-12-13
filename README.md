@@ -67,6 +67,17 @@ can also add `invincible`, `autopilot`, `gallery` and `time_scale=N`.
 release build too. Debug mode also writes
 `scroller.debug.stage` to `localStorage`, which the browser Stage test reads.
 
+### Starting at a Cabinet
+
+In the browser, `?cabinet=N` (1–4) skips the title and starts a fresh Run
+at Cabinet N, Stage 1, with the normal starting lives and a score of 0. For
+example, `http://joelowrance.com/scroller/?cabinet=2`. Add `stage=2` to start
+at the Cabinet's second Stage. It works with or without `?debug`, and
+combines with `debug&invincible`. Such a Run counts for nothing: like
+Practice, it never writes the Save, marks Cabinets cleared or enters the
+High Score Table, and an existing Save is left alone. Invalid values are
+ignored.
+
 ## Tuning
 
 Every gameplay number lives in [`assets/tuning.ron`](assets/tuning.ron).
