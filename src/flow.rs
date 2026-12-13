@@ -109,10 +109,26 @@ pub fn start_practice(
     next.set(Screen::StageCard);
 }
 
+/// `?cabinet=N` in the URL: the first time the title opens, skip it and start
+/// an unranked Run at that Cabinet (and `?stage=M`), leaving any Save alone.
+fn start_from_url(
+    mut commands: Commands,
+    mut tuning: ResMut<Tuning>,
+    mut next: ResMut<NextState<Screen>>,
+) {
+    let Some(cabinet) = tuning.start_cabinet.take() else {
+        return;
+    };
+    let session = Session::new_unranked_run(cabinet, tuning.start_stage, &tuning);
+    commands.insert_resource(session);
+    commands.insert_resource(CardReason::NewRun);
+    next.set(Screen::StageCard);
+}
+
 /// The Stage has started: from here on, quitting forfeits the Run.
 fn begin_stage(session: Res<Session>, mut paused: ResMut<Paused>) {
     paused.0 = false;
-    if session.mode == Mode::Run {
+    if session.ranked() {
         storage::remove(SAVE_KEY);
     }
 }
@@ -215,12 +231,10 @@ fn on_stage_cleared(
     }
     let cabinet = session.cabinet;
     let advance = session.clear_stage();
-    if !matches!(advance, Advance::NextStage) {
+    if !matches!(advance, Advance::NextStage) && !session.unranked {
         progress.mark_cleared(cabinet);
     }
-    if session.mode == Mode::Run
-        && matches!(advance, Advance::NextStage | Advance::NextCabinet { .. })
-    {
+    if session.ranked() && matches!(advance, Advance::NextStage | Advance::NextCabinet { .. }) {
         storage::store(SAVE_KEY, &*session);
     }
     match advance {
@@ -249,6 +263,7 @@ impl Plugin for FlowPlugin {
             .init_state::<Screen>()
             .init_resource::<Paused>()
             .add_message::<ClearNow>()
+            .add_systems(OnEnter(Screen::Title), start_from_url)
             .add_systems(OnEnter(Screen::Playing), begin_stage)
             .add_systems(OnExit(Screen::Playing), end_stage)
             .add_systems(

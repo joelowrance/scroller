@@ -275,7 +275,7 @@ pub(super) fn after_result(
         Mode::Practice => Screen::PracticeSelect,
         // Never reached (a demo ends itself), but harmless if it were.
         Mode::Demo => Screen::Title,
-        Mode::Run if scores.qualifies(session.score) => Screen::NameEntry,
+        Mode::Run if session.ranked() && scores.qualifies(session.score) => Screen::NameEntry,
         Mode::Run => {
             commands.insert_resource(ShowScoresFirst);
             Screen::Title
@@ -534,6 +534,28 @@ impl Plugin for ResultsPlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unranked_run_never_enters_the_high_score_table() {
+        let tuning = crate::tuning::Tuning::default();
+        let scores = HighScoreTable::default();
+        let mut world = World::new();
+        let mut queue = bevy::ecs::world::CommandQueue::default();
+        let mut commands = Commands::new(&mut queue, &world);
+        let mut run = Session::new_run(&tuning);
+        run.score = 999_999;
+        assert_eq!(
+            after_result(&mut commands, &run, &scores),
+            Screen::NameEntry
+        );
+        let mut unranked = Session::new_unranked_run(1, 0, &tuning);
+        unranked.score = 999_999;
+        assert_eq!(
+            after_result(&mut commands, &unranked, &scores),
+            Screen::Title
+        );
+        queue.apply(&mut world);
+    }
 
     #[test]
     fn a_dropping_letter_starts_above_and_lands_on_its_place() {

@@ -119,7 +119,7 @@ fn spawn(
         CardReason::AfterTransition => "GET READY!",
         CardReason::Practice => "PRACTICE",
     };
-    let can_quit = session.mode == Mode::Run && save_exists();
+    let can_quit = session.ranked() && save_exists();
     let saved_line = if *reason == CardReason::StageCleared && can_quit {
         "PROGRESS SAVED"
     } else {
@@ -279,7 +279,7 @@ fn slide_in(time: Res<Time<Real>>, mut slides: Query<(&mut SlideIn, &mut Transfo
 fn update(controls: Res<Controls>, session: Res<Session>, mut next: ResMut<NextState<Screen>>) {
     if controls.just_pressed(Button::A) || controls.just_pressed(Button::Start) {
         next.set(Screen::Playing);
-    } else if controls.just_pressed(Button::B) && session.mode == Mode::Run && save_exists() {
+    } else if controls.just_pressed(Button::B) && session.ranked() && save_exists() {
         // The Save stays on disk; Continue on the title picks it up.
         next.set(Screen::Title);
     }

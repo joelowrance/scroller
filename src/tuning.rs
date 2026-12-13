@@ -7,11 +7,13 @@
 use bevy::prelude::*;
 use serde::Deserialize;
 
+use crate::cabinets::CABINET_COUNT;
 use crate::cabinets::climber::tuning::ClimberTuning;
 use crate::cabinets::maze::tuning::MazeTuning;
 use crate::cabinets::side_shooter::tuning::SideShooterTuning;
 use crate::cabinets::tunneler::tuning::TunnelerTuning;
 use crate::presentation::PresentationTuning;
+use crate::run::STAGES_PER_CABINET;
 
 const EMBEDDED: &str = include_str!("../assets/tuning.ron");
 
@@ -38,6 +40,13 @@ pub struct Tuning {
     pub debug_keys: bool,
     /// Debug aid (needs `debug_keys`): nothing can hit the Hero.
     pub invincible_hero: bool,
+    /// `?cabinet=N` (1-based in the URL, 0-based here): skip the title and
+    /// start an unranked Run at that Cabinet. Taken once by the flow.
+    #[serde(skip)]
+    pub start_cabinet: Option<usize>,
+    /// `?stage=M` (1-based in the URL): the Stage that Run starts at.
+    #[serde(skip)]
+    pub start_stage: usize,
     /// Debug aid (needs `debug_keys`): game speed multiplier during a Stage.
     pub time_scale: f32,
     /// Debug aid (needs `debug_keys`): game speed multiplier during a Cabinet
@@ -223,6 +232,8 @@ impl Default for Tuning {
             ending_life_bonus: 10_000,
             debug_keys: false,
             invincible_hero: false,
+            start_cabinet: None,
+            start_stage: 0,
             time_scale: 1.0,
             transition_time_scale: 1.0,
             kit: KitTuning::default(),
@@ -310,6 +321,16 @@ impl Tuning {
                     self.tunneler.debug_autopilot = on;
                     self.climber.debug_autopilot = on;
                     self.maze.debug_autopilot = on;
+                }
+                "cabinet" => {
+                    if let Ok(n @ 1..=CABINET_COUNT) = value.parse::<usize>() {
+                        self.start_cabinet = Some(n - 1);
+                    }
+                }
+                "stage" => {
+                    if let Ok(n @ 1..=STAGES_PER_CABINET) = value.parse::<usize>() {
+                        self.start_stage = n - 1;
+                    }
                 }
                 "time_scale" => {
                     if let Ok(scale) = value.parse() {
@@ -451,5 +472,21 @@ mod tests {
         t.apply_query("invincible=0&time_scale=oops");
         assert!(!t.invincible_hero);
         assert_eq!(t.time_scale, 8.0);
+    }
+
+    #[test]
+    fn url_query_picks_the_starting_cabinet_and_stage() {
+        let mut t = Tuning::default();
+        assert_eq!(t.start_cabinet, None);
+        for n in 1..=4 {
+            t.apply_query(&format!("?cabinet={n}"));
+            assert_eq!(t.start_cabinet, Some(n - 1));
+        }
+        t.apply_query("cabinet=2&stage=2&invincible");
+        assert_eq!((t.start_cabinet, t.start_stage), (Some(1), 1));
+        // Invalid values are ignored.
+        let mut t = Tuning::default();
+        t.apply_query("cabinet=0&cabinet=5&cabinet=x&cabinet&stage=3&stage=0");
+        assert_eq!((t.start_cabinet, t.start_stage), (None, 0));
     }
 }
