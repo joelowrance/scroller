@@ -34,28 +34,32 @@ A speck of the Static on a maze's floor; the Hero puts it out by running over it
 _Avoid_: Dot, pellet, pickup
 
 **Hunter**:
-One of the Static's machines that chase the Hero through a maze (Hob, Warden, Latch, Skulk); touching one costs a life unless it is grounded.
+One of the Static's machines that chase the Hero through a maze (Hob, Skulk, Warden, and the Mites); touching one costs a life, and the Arc kills it.
 _Avoid_: Ghost, enemy (in Cabinet 2), monster
 
+**Mite**:
+The smallest hunter: fast, fragile, and sent out in swarms by a Pressure step; a killed Mite doesn't come back.
+_Avoid_: Minion, swarmer, bug
+
 **Coil**:
-The room in a maze where the hunters start and where earthed hunters re-form; the Hero can't enter it.
+The room in a maze where the hunters start and where killed hunters re-form; the Hero can't enter it.
 _Avoid_: Pen, house, base
 
-**Breaker**:
-A lever box on a maze's floor; running over it starts a surge, in which the hunters are grounded (they slow and flee) and touching one earths it for points.
-_Avoid_: Power pellet, power-up (that's the capsule), energizer
+**Arc**:
+The maze chase's one verb (A or B): an instant bolt down the corridor the player is pressing toward, which kills every hunter in its range, then recharges for about a second.
+_Avoid_: Shot, laser, zap (as the verb's name)
+
+**Pressure**:
+How bad the station has got in the current maze: it steps up (ALARM, LOCKDOWN, MELTDOWN) as a quarter, a half and three quarters of the maze's Nodes go out, speeding the hunters up, sending more out and closing the station in.
+_Avoid_: Level, wave, difficulty
+
+**Chain**:
+The maze chase's score multiplier (×1 to ×8): Nodes and kills keep it going and climbing, and a moment without either drops it to ×1.
+_Avoid_: Combo, streak, multiplier (as its name)
 
 **Shutter**:
-A door in a maze corridor; it shuts when the Hero Slams it (A or B), behind Latch, or on the station's lockdown cycle, and a shut one is a wall.
+A door frame in a maze corridor that seals for good at a Pressure step (Stage 1); a sealed one is a wall. In Stage 2 the floor falls instead.
 _Avoid_: Gate (that's UNDERFIELD's), hatch
-
-**Slam**:
-The maze chase's one verb (A or B): it shuts the nearest Shutter the Hero has just run through, for a few seconds; three per maze.
-_Avoid_: Close, lock, door button
-
-**Surge**:
-The few seconds after the Hero throws a Breaker, in which the hunters are grounded: slowed, fleeing, and earthed for points by a touch.
-_Avoid_: Power mode, frightened mode, power-up
 
 **Field**:
 One screen-sized dig area of an UNDERFIELD Stage; a Stage is three Fields, played in order.
