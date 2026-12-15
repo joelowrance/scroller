@@ -94,9 +94,9 @@ controls in version 1.
 | Input              | STATIC TIDE     | GROUND FAULT (maze chase)         | On-foot Cabinets |
 |--------------------|-----------------|-----------------------------------|------------------|
 | Move (WASD/arrows) | move            | run (keeps running to a wall)     | move / climb     |
-| A (Space, Z)       | fire            | Slam (shut the shutter behind)    | jump             |
-| B (`;`, X)         | drop bomblets   | Slam (the same as A)              | fire             |
-| A+B together       | the Undertow    | Slam (once)                       | —                |
+| A (Space, Z)       | fire            | the Arc (bolt down the corridor)  | jump             |
+| B (`;`, X)         | drop bomblets   | the Arc (the same as A)           | fire             |
+| A+B together       | the Undertow    | the Arc (once)                    | —                |
 | Start (Enter, Esc) | pause           | pause                             | pause            |
 
 In STATIC TIDE, B drops ground bombs (bomblets, unlimited and
@@ -105,8 +105,9 @@ screen-clearing bomb (the user's decision on #231).
 
 UNDERFIELD (Cabinet 3) has no jump and no gun: there A sets a prop and B is
 the Jolt, its short-range tool (#136; for the user's call in #140). The maze
-chase (#233) has one verb, Slam, on both buttons, so the five-second bar
-has as little to learn as possible ([cabinets/2-maze.md](cabinets/2-maze.md),
+chase has one verb, the Arc, on both buttons, so the five-second bar has
+as little to learn as possible; it replaced #233's Slam when the user asked
+for a way to fight back in #257 ([cabinets/2-maze.md](cabinets/2-maze.md),
 Controls).
 
 ## Look and sound

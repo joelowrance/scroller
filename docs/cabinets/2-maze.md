@@ -1,93 +1,145 @@
 # Cabinet 2: GROUND FAULT, the maze chase
 
-The design that issue #233 builds. It replaces HEADLONG, the top-down driver
-([retired/2-driver.md](retired/2-driver.md)). After the playtest on #223 the
-user wrote "i dont know what we're supposed to be doing here. Rework with a
-new idea", and picked a **maze chase**: clear a maze while hunters chase
-you, with a power item that turns the tables for a few seconds.
+The design that issue #233 built and #257 reworks. GROUND FAULT replaced
+HEADLONG, the top-down driver ([retired/2-driver.md](retired/2-driver.md)),
+when the user asked for a **maze chase**. The first build's gameplay is kept
+as a record in [retired/2-maze-233.md](retired/2-maze-233.md).
 
 Terms are from [GLOSSARY.md](../../GLOSSARY.md), and the settled design is in
 [DESIGN.md](../DESIGN.md). "As in Cabinet 1" means the
 [Cabinet 1](1-side-shooter.md) rule applies unchanged. The user can override
-anything here by commenting on #233.
+anything here by commenting on #257.
 
-**Marquee name.** **GROUND FAULT**, picked by the PM on #233 from the three
-proposals in [Marquee name](#marquee-name). This doc also calls it "the maze
-chase", and code and tuning use the genre name `maze`, as the other
-Cabinets use theirs.
+**Marquee name.** **GROUND FAULT**. This doc also calls it "the maze chase",
+and code and tuning use the genre name `maze`, as the other Cabinets use
+theirs.
 
 **Where things live.**
 
-- Keys starting `maze.` go in `assets/tuning.ron`. The proposed section is
-  at the end of this doc.
+- Keys starting `maze.` go in `assets/tuning.ron`. The new section is at the
+  end of this doc.
 - The code goes in `src/cabinets/maze/`.
 - The mazes go in `assets/stages/maze-1.ron` and `maze-2.ron`, three to a
   Stage, plus `maze-gallery.ron`.
 - Sprite sizes are given here so the sprite files can match them. The sizes
   live in the sprite files, not in tuning.
 
+## What changes in #257, and why
+
+The playtest of 2026-12-14: "I don't like GROUND FAULT. The premise is fine,
+but the gameplay is ass." What was worst: **boring, no tension**. It's just
+walking corridors picking up dots, and the Breakers and the surge don't make
+it exciting. The direction the user picked is a mix of **speed and
+escalation** and **fighting back**.
+
+Playing the build (`?cabinet=2&debug&invincible`, and the autopilot) shows
+why it is flat:
+
+- **It's slow.** The Hero runs 5 tiles a second, so crossing the screen
+  takes 5 s, and every hunter is held below the Hero's speed on purpose.
+  Nothing can catch a Hero who keeps running, so there is little to fear.
+- **It never gets worse.** Maze 1-1 has one Hob for its whole 40 s. The
+  only escalation is a 10% speed-up for the last 20 Nodes, which the speed
+  cap mostly swallows.
+- **The Hero can't act.** The only verb, Slam, shuts a door behind you
+  three times a maze; the Breaker turns the tables for 6 s, two or three
+  times a maze. For the other 30-odd seconds the player only steers.
+- **Too many quiet systems.** Flaps, ducts, the lockdown cycle and Latch's
+  doors each need explaining, and each changes the maze a little and
+  slowly. None of them is loud.
+- **Long empty walks.** After a maze's first half, the Hero crosses bare
+  corridors to reach the last Nodes, which is the walking the user hated.
+
+So #257 changes the gameplay, and keeps the premise, the story, the
+Transitions, the Coil, the palette, most of the art and the Cabinet's place
+in the Run:
+
+| Was | Now | Why |
+|---|---|---|
+| Hero 60 px/s; hunters capped at 54 | **Hero 96 px/s**; hunters start at 75% of it and climb to match it | Speed is the excitement; the cap took the fear away |
+| One speed-up, for the last 20 Nodes | **Pressure:** three loud steps, at a quarter, a half and three quarters of the Nodes. Each one speeds the hunters up, sends more out, and closes the station in | Escalation the player can see and hear, every 8–10 s |
+| Slam (3 a maze) and Breakers (2–3 a maze) | **The Arc** on A and B: a bolt down the corridor that kills every hunter in it, on a 1.2 s recharge | The player is always choosing between running and turning to fight |
+| Earthing only in a surge | **Kills all the time**, each with a freeze, sparks and a score pop-up; a killed hunter re-forms in the Coil and comes back | Fighting is frequent and satisfying, and the maze never empties |
+| Score is flat | **The Chain:** keep putting Nodes out and killing, and a multiplier climbs to ×8; stop, and it drops | Rewards speed and aggression, punishes walking bare corridors |
+| Flaps, ducts, lockdown, Latch | **Cut.** Shutters stay only as seals that close for good | Fewer systems, each one loud |
+| Hob follows a trail; Skulk rides ducts | Hob chases; Skulk cuts ahead; Warden still charges; new **Mites** swarm, fast and fragile | Rules that read in one look and that the Arc answers |
+| Mazes 30–46 s of coarse loops | 35–40 s mazes of short loops, with Nodes on nearly every floor tile | Frantic, and no long walk to the last Nodes |
+| — | **Blackout** (Stage 2's last step): the lights fail | Tension for the end, where it fits the story; the first thing cut if it fights the speed |
+
+Each Stage stays three mazes and 2–2.5 minutes, as DESIGN.md says. The
+five-second rule from #233 still applies.
+
 ## The one-line pitch
 
-**Put out every Node in the station before the Static's hunters catch you.
-Throw a Breaker and, for a few seconds, they run from you.**
+**Tear through the station putting out its Nodes while the Static's hunters
+pour after you. Turn and fire the Arc to blast them, and keep the Chain
+going: every Node you take makes the station worse.**
 
 ## The five-second test
 
-The issue's bar is that a player knows what to do within 5 seconds without
-reading anything. The first maze is built to pass it:
+The first maze is built so a player knows what to do within 5 seconds
+without reading anything:
 
 1. The Hero stands at the bottom of the maze, facing a straight corridor
    lined with Nodes. Nothing moves until the first press.
-2. The first press runs the Hero up the corridor. Each Node it passes
-   goes out with a click, and the big counter in the strip under the maze
-   ticks down: **NODES 100, 99, 98**. Clearing them is the goal, and the
-   goal is on screen.
-3. A hunter sits visibly in its Coil at the top of the maze, and steps out
-   3 s after the first press. It is Volt, the colour that kills in every
-   Cabinet, so the player runs from it.
-4. A Breaker glows beside the first corridor. Running over it lights the
-   station up, the hunter turns grey and flees, and touching it scores. One
-   use teaches the turn of the tables.
-
-Nothing in that list needs a button but Move. The A/B verb (Slam) only
-appears in the second maze, once shutters do.
+2. The first press sends the Hero darting up the corridor. Each Node it
+   passes goes out with a click, the counter under the maze ticks down
+   (**NODES 124, 123, 122**), and the Chain beside it lights up: **×1**,
+   then **×2**. The goal and the reward are on screen.
+3. Hob steps out of the Coil at the top 1.5 s after the first press and
+   comes after the Hero, so within a couple of seconds it is in the
+   corridor behind it, in line. It is Volt, the colour that kills in every
+   Cabinet.
+4. A player who presses A or B, the only other thing to press, throws a
+   crackling Arc down the corridor (the way they are pressing, so back at
+   Hob). Hob bursts into sparks, the game freezes for a beat, and its score
+   pops up where it died. A player who runs instead
+   gets away: the Hero is faster, for now.
+5. A quarter of the Nodes in, a klaxon sounds, the maze flashes Ember and
+   **ALARM** fills the screen for a second: more hunters come out, faster.
+   The player sees that taking Nodes makes things worse, and that the
+   answer is to go faster.
 
 ## Why it's fun (the rules behind every number)
 
-1. **The Hero outruns any walking hunter, but not two.** No hunter ever
-   walks faster than 54 px/s, 90% of the Hero's base 60, whatever the
-   speed-ups (see [the cap](#the-speed-cap)). Warden's charge is the one
-   exception, and it only goes in a straight line, so turning a corner
-   beats it. Danger comes from being cut off, doubling back or running into
-   a dead end, so the skill is routing, not reflexes.
-2. **Each hunter has one rule the player can read.** Hob follows your
-   trail. Warden charges down straight lines. Latch shuts doors behind
-   itself. Skulk comes out of the ducts. Each is introduced alone, and each
-   rule can be beaten once it's understood.
-3. **The Breaker turns the tables, briefly.** A few seconds of chasing the
-   chasers is the payoff for luring them close first. Using a Breaker early
-   to escape is safe; using it late, with the hunters bunched, scores big.
-4. **The station changes the maze.** Shutters close (by the Hero's Slam,
-   behind Latch, or on the station's lockdown cycle), flaps only open one
-   way, and ducts carry the Hero (and Skulk) across the maze. This is the
-   twist on the genre, and it fits the story: the Hero is in a sealed
-   station whose doors still work.
-5. **Everything is announced.** A hunter leaving the Coil steps into its
-   doorway first. Warden's eye flares before it charges. A grille rattles
-   before Skulk climbs out. Lockdown shutters blink before they swap. The
-   surge's last 1.5 s flicker the hunters back to Volt.
-6. **Teach, test, twist,** as in Cabinet 1: each maze adds one idea, and the
-   last maze of each Stage combines them.
-7. **A lost life dents.** Nodes the Hero put out stay out. The Hero goes back
-   to the maze's start, and the hunters go back to the Coil.
+1. **You start fast and the station catches up.** At the start of a maze
+   the Hero outruns every hunter. By MELTDOWN, the last Pressure step,
+   nothing that chases is slower than the Hero, and the Mites are faster.
+   Running stops being enough, so the player has to fight.
+2. **The Arc is always nearly ready.** It recharges in 1.2 s, so the
+   choice between running and turning to fire comes up every few seconds.
+   It fires in a straight line, so lining a hunter up is the skill: lure
+   them into a corridor, turn, fire.
+3. **Killing is frequent and loud.** Every kill freezes the game for a
+   beat, throws sparks and pops its score. A killed hunter re-forms in the
+   Coil and comes back, so there is always another to kill.
+4. **Taking Nodes makes it worse.** Pressure is counted in Nodes, not time.
+   Each step is announced with a klaxon, a flash and a word on screen, and
+   it changes three things at once: hunters speed up, more come out, and
+   the station closes in. The end of every maze is the tensest part.
+5. **The Chain pays for speed.** Nodes taken in a stream and kills keep
+   the multiplier climbing; a second without either drops it to ×1. Bare
+   corridors and dithering cost points.
+6. **Each hunter has one rule the player can read,** and the Arc answers
+   each one: Hob comes at you (shoot it in the corridor behind you), Skulk
+   comes round to cut you off (shoot ahead), Warden charges down straight
+   lines (a charging Warden is a sitting target), and Mites come in fast,
+   wobbly swarms (one Arc down a corridor of them is a big Chain).
+7. **Everything is announced.** A hunter leaving the Coil steps into its
+   doorway first. Warden's eye flares before it charges. A Pressure step's
+   klaxon and banner come a second before its seals shut or its floor
+   falls, and the tiles that will go blink first.
+8. **A lost life dents.** Nodes put out stay out, and so does the
+   Pressure. The Hero goes back to the maze's start and the hunters to the
+   Coil, and the Chain drops to ×1.
 
 **What it isn't.** The genre's conventions are a maze of dots to clear, a
-pen the hunters leave, hunters that chase, and a power item that makes them
-flee. Some features belong to specific maze games and are left out on
-purpose: a mouth that eats, a wraparound tunnel at the sides, bonus fruit,
-four hunters on a shared scatter-and-chase timer, painting the floor, and
-any existing maze's layout. Our hunters each have their own rule, the
-station's doors are the twist, and the mazes are our own station decks.
+pen the hunters leave, and hunters that chase. Some features belong to
+specific maze games and are left out on purpose: a mouth that eats, a
+wraparound tunnel at the sides, bonus fruit, a power item that makes the
+hunters flee, four hunters on a shared scatter-and-chase timer, and any
+existing maze's layout. Ours has a Hero who shoots back down corridors, a
+station that gets worse as you clear it, and its own decks.
 
 ## Premise
 
@@ -103,104 +155,84 @@ station's doors are the twist, and the mazes are our own station decks.
 > tanks that hang over the Sink. When the last Node goes out, Sinkhead shorts
 > out, and the Sump floor gives way into the Sink.
 
+The Hero salvaged the Wren's arc cell on the way out of the crash and wired
+it to a hand lance: that is the Arc. Every Node the Hero puts out tells the
+station something is wrong, and the station fights back harder.
+
 The Hero is on foot from here to the end of the Run. Cabinet 3 still starts
-on the Sink's shaft floor beside a burning wreck; the wreck is now the Wren.
+on the Sink's shaft floor beside the Wren's burning wreck.
 
-### 1 → 2 (rewritten)
+### 1 → 2 and 2 → 3
 
-Cabinet 1 ends at the mouth of the vertical shaft. The opening is kept from
-HEADLONG's Transition (now `src/screens/transition/shaft.rs`), so the camera
-work can be reused:
-
-1. The Wren banks up the shaft, still side-on, and bursts out of the top.
-2. As it levels out over the plain, the camera tilts 90° from side-on to
-   overhead.
-3. A Static bolt clips its wing. It belly-lands and skids across the plain
-   toward the Sink's lip, where Sinkhead's roof stands, throwing sparks.
-4. At the lip the Hero tumbles out and rolls to a stop by the station's
-   hatch. The Wren slides on over the edge and drops out of sight; a glow
-   and smoke rise from below.
-5. The Hero gets up and runs to the hatch, which opens. The palette
-   recolours and the marquee shows.
-6. The roof plates slide away from the overhead view, revealing maze 1-1
-   below, and the Transition ends on Stage 1's first frame, with the Hero
-   standing at the maze's start.
-
-The tilt and the recolour stay; the vehicle swap goes. The Hero runs as the
-maze's Hero sprite (`c2_hero`), seen from above.
-
-### 2 → 3 (rewritten)
-
-Stage 2 ends when the last Node of maze 2-3, the Sump floor, goes out.
-
-1. The station shorts out: the walls flash, the lights die, and Volt
-   cracks run across the floor from the Coil to the Hero.
-2. The floor gives way under the Hero, and the camera tilts back from
-   overhead to side-on, which mirrors 1 → 2. The broken Sump hangs over
-   the Sink.
-3. The Hero drops through, slides down the Sink's spoil wall and lands on
-   foot on the shaft floor, beside the Wren, burning on its back.
-
-The landing spot and the wreck's spot are UNDERFIELD's Field 1-1, as now, so
-Cabinet 3 opens without a cut. The wreck sprite becomes the Wren's
-(`c3_wreck_wren`, replacing `c3_wreck_kestrel`), and the Kestrel no longer
-appears anywhere.
+Unchanged by #257. Both Transitions are as #233 built them
+(`src/screens/transition/sinkhead.rs` and `shortout.rs`; the design is in
+[retired/2-maze-233.md](retired/2-maze-233.md#1--2-rewritten)). In short:
+the Wren comes up the shaft, the camera tilts overhead, the Wren is clipped
+and skids to Sinkhead's lip, the Hero is thrown clear at the hatch, and the
+roof slides away onto maze 1-1. At the end, the last Node of 2-3 goes out,
+the station shorts out, Volt cracks run from the Coil to the Hero, the
+floor gives way, and the Hero slides down into the Sink beside the Wren.
+Stage 2's collapsing floor now sets that up all through the Stage.
 
 ## Screen
 
 - The screen is 320×240. The shared HUD strip takes the top 12 px, as in
   every Cabinet.
 - **The maze is 26 × 18 tiles of 12 px**: x ∈ [−156, 156], y ∈ [−108, 108].
-  The whole maze is on screen at once and the camera never moves, so the
-  player can see every Node, hunter and Breaker.
-- **The maze strip** is the 12 px band under it (y ∈ [−120, −108]):
-  - the maze's number and name at the left ("1-2 VALVE DECK");
-  - the Node counter in the middle, in Foam, the brightest thing in the
-    strip ("NODES 087"; the name beside it is Steel). Under 20 it turns
-    Volt and pulses. It isn't drawn larger: the font is 7 px tall, so
-    doubled it wouldn't fit the 12 px strip;
-  - the Slam pips at the right (Ember, dark when spent), then the surge bar
-    while a surge runs (an Ember bar emptying over its length).
-- The shared HUD strip shows the score, the Stage, the Power-ups (F, L and
-  S) and lives, as everywhere.
+  The whole maze is on screen and the camera never moves (it only shakes).
+- **The maze strip** is the 12 px band under it (y ∈ [−120, −108]), left to
+  right:
+  - the maze's number and name ("1-2 VALVE DECK");
+  - the Node counter in Foam ("NODES 087"); under 20 it turns Volt and
+    pulses;
+  - the **Pressure lamps**: three Ember lamps, lit one per step reached;
+  - the **Chain**: "×4" in Ember, with a short bar under it that drains
+    over the Chain's window and refills on every Node or kill. At ×1 it is
+    Steel and has no bar;
+  - the **Arc pip** at the right: Ember when ready, Steel and filling while
+    it recharges.
+- **Pop-ups** in the maze: a kill's score floats up from where it died in
+  Foam (Ember from ×4 up) for 0.6 s. Nodes don't pop; the counter and Chain
+  carry them.
+- **The Pressure banner:** ALARM, LOCKDOWN or MELTDOWN across the middle of
+  the maze in the large font, Ember on a Dusk band, for 1.0 s. Play doesn't
+  stop under it.
 
 ## Palette
 
-Cabinet 2 keeps its palette (`PALETTES[1]`), as HEADLONG did, so the
-Transitions' recolour step and the shared art keep working. The roles are
-new:
+Cabinet 2 keeps its palette (`PALETTES[1]`). The roles:
 
 | # | Name | Hex | Used for |
 |---|---|---|---|
-| 1 | Dusk | `#140019` | the floor, the backdrop, shadows |
+| 1 | Dusk | `#140019` | the floor, the backdrop, shadows, the dark in a Blackout |
 | 2 | Plum | `#3A1F4F` | the bulkheads (walls), shading |
-| 3 | Steel | `#5A6E8C` | the bulkheads' lit edges and rivets, shutters, grilles, flaps, grounded hunters |
+| 3 | Steel | `#5A6E8C` | the bulkheads' lit edges and rivets, seals, the Arc pip recharging |
 | 4 | Orchid | `#FF66CC` | the Hero's visor and trim, Power-up rims, the Coil's door |
-| 5 | Foam | `#F4F4F0` | the Hero's suit, hunters' eyes and outline, text |
-| 6 | Ember | `#FFB43C` | Breakers, the surge (lit edges glow Ember), Slam pips, lockdown warning lights |
-| 7 | Volt | `#C8FF3C` | **the Static only**: Nodes, hunters, the cracks of 2 → 3 |
-| 8 | Clay | `#8C5A3C` | rust and grime on the Sumps' bulkheads (Stage 2), the flaps' arrows |
+| 5 | Foam | `#F4F4F0` | the Hero's suit, the Arc's core, hunters' eyes and outline, text |
+| 6 | Ember | `#FFB43C` | **the Hero's power and the station's alarm:** the Arc's edges, the Chain, the Arc pip, Pressure lamps, the banner, blinking seal and collapse warnings |
+| 7 | Volt | `#C8FF3C` | **the Static only**: Nodes, hunters, Mites, kill sparks, the cracks of 2 → 3 |
+| 8 | Clay | `#8C5A3C` | rust and grime on the Sumps' bulkheads, the collapsing floor's broken edges (Stage 2) |
 
-- **Anything Volt is the Static.** A Volt speck is a Node to put out; a Volt
-  shape that moves is a hunter, and touching it costs a life. A hunter
-  turned Steel is grounded, and touching it scores.
-- **Ember is power:** the Breakers, the surge, and the doors' warning
-  lights.
+- **Anything Volt is the Static.** A Volt speck is a Node; a Volt shape that
+  moves is a hunter, and touching it costs a life.
+- **Ember is what the Hero has and what the station warns with:** the Arc,
+  the Chain, and the lamps that blink before a step closes something.
 
 ## Controls
 
 | Input | The maze chase |
 |---|---|
 | Move | run; the Hero keeps running until a wall, and turns at the next opening |
-| A (Space, Z) | **Slam**: shut the shutter just behind the Hero |
-| B (`;`, X) | Slam (the same as A) |
-| A+B together | one Slam (no combo here; in STATIC TIDE it is the Undertow) |
+| A (Space, Z) | **Arc**: fire down the corridor |
+| B (`;`, X) | Arc (the same as A) |
+| A+B together | one Arc |
 | Start | pause |
 
-There is one verb besides running, and both buttons do it, so a player who
-presses anything finds it. A separate B verb was considered and dropped: the
-five-second bar wants as little to learn as possible, and the maze's twist
-is in the station, not in the Hero's kit.
+One verb besides running, on both buttons, as before: a player who presses
+anything finds it, and the five-second bar has nothing else to learn. A
+second verb (a short blast round the Hero) was considered and left out: the
+Arc's straight line is what makes the player line hunters up, and a blast
+would make standing still safe.
 
 ## The Hero on foot
 
@@ -209,20 +241,53 @@ with an Orchid visor, facing the way it runs.
 
 | Property | Value | Key |
 |---|---|---|
-| Run speed | 60 px/s (5 tiles a second) | `maze.hero.speed: 60.0` |
+| Run speed | 96 px/s (8 tiles a second) | `maze.hero.speed: 96.0` |
 | Turn buffer | a perpendicular press is held 0.25 s and taken at the next tile centre where that way is open | `turn_buffer_seconds: 0.25` |
-| Corner grace | a turn pressed up to 3 px past a tile centre snaps back and turns | `corner_grace: 3.0` |
+| Corner grace | a turn pressed up to 4 px past a tile centre snaps back and turns | `corner_grace: 4.0` |
 | Hitbox | 6×6, centred | `hitbox: (6.0, 6.0)` |
 | Hit-stop on losing a life | 0.15 s | `hit_stop_seconds: 0.15` |
-| Respawn | at the maze's start, 1.0 s after the hit | `respawn_delay_seconds: 1.0` |
+| Respawn | at the maze's start, 0.6 s after the hit | `respawn_delay_seconds: 0.6` |
 
-- **Movement is on the grid.** The Hero runs along tile centres, one axis at
-  a time. It keeps running in the last direction pressed until a wall, a
-  closed shutter or a flap against it stops it. Reversing is instant.
-- **Before the first press of each maze, and after a respawn,** the Hero
-  stands still at the start, the hunters' release clocks don't run, and
-  Warden stands still on its beat. Nothing moves until the first press.
+- **Movement is on the grid,** as before: the Hero runs along tile centres,
+  one axis at a time, keeps running the last way pressed until a wall or a
+  seal stops it, and reverses instantly. At 8 tiles a second the turn
+  buffer covers two tiles, so a turn pressed a little early is still taken.
+- **Before the first press of each maze, and after a respawn,** nothing
+  moves until the first press.
 - A Node is put out when the Hero's centre reaches its tile's centre.
+
+## The Arc
+
+The Hero's one weapon: a bolt from the Hero's lance straight down the
+corridor.
+
+- **Press A or B** and the Arc fires at once along **the way the player is
+  pressing**, or, with no direction held, the way the Hero faces. So a
+  player running away presses back and A together and fires behind, and a
+  player at a junction can fire down the side corridor without turning.
+  If the pressed way is a wall right there, it fires the way the Hero
+  faces.
+- **It is instant.** The Arc runs from the Hero's tile along open floor up
+  to **8 tiles** (`maze.arc.range_tiles: 8`), stopping at a bulkhead, a
+  seal, a hole or the Coil's door. Every hunter whose hitbox it crosses is
+  killed. It goes through every hunter in its line, so a corridor full of
+  Mites dies to one shot.
+- **The bolt shows for 0.12 s** (`bolt_seconds: 0.12`): a jagged Foam core
+  with Ember edges, tile by tile, ending in a spark where it stopped. In a
+  Blackout it lights its corridor for 0.3 s (`blackout_light_seconds:
+  0.3`).
+- **It recharges in 1.2 s** (`recharge_seconds: 1.2`), shown by the Arc pip.
+  A press while it recharges does nothing but a dry click, and costs
+  nothing. There is no ammunition.
+- **It can't be fired** before the first press of a maze, during the
+  respawn wait or during the clear. A press before the first move clicks,
+  so a player who tries A first hears it register, as before.
+- **Warden caught mid-charge is a counter:** it scores triple (see
+  Scoring) and has its own bigger burst.
+
+Why a line and not a blast: the maze is corridors, and a line makes the
+player choose where to stand and when to turn. The range is two thirds of
+the maze's short side, so a hunter has to be close and lined up.
 
 ## The maze
 
@@ -236,293 +301,301 @@ A maze is a 26 × 18 grid of characters in the Stage file:
 | `.` | Node | floor with a Node on it |
 | ` ` | floor | bare floor |
 | `S` | start | bare floor; where the Hero starts and respawns (the Restart Point) |
-| `o` | Breaker | floor with a Breaker on it |
 | `P` | capsule spot | bare floor; where the maze's Power-up capsule appears |
 | `C` | Coil | the hunters' room; hunters only |
 | `=` | Coil door | the Coil's doorway; hunters only, and only on the way out |
-| `D` | shutter | floor in a door frame; the Hero can Slam it shut |
-| `a` `b` | lockdown shutter | a shutter on the station's lockdown cycle (group a or b) |
-| `^` `v` `<` `>` | flap | floor that can only be entered moving the way the arrow points |
-| `1`–`9` | grille | a duct's end (see [Ducts](#ducts)) |
+| `1` `2` `3` | closing tile | bare floor that the station closes for good at Pressure step 1, 2 or 3 |
 
-A Node sits on every `.`; shutters, flaps, grilles, the start and the
-capsule spot carry none. The count of `.` tiles is the maze's Node count.
+Cut since #233: `o` (Breaker), `D` (shutter), `a` `b` (lockdown),
+`^` `v` `<` `>` (flaps), and the grille digits (ducts). The digits now mean
+closing tiles.
 
-### Shutters and Slam
+A Node sits on every `.`. Closing tiles, the start and the capsule spot carry
+none. The count of `.` tiles is the maze's Node count.
 
-A shutter is a door frame on a corridor tile: Steel posts either side and a
-Steel leaf that drops across the corridor. A closed shutter is a wall to
-the Hero and to hunters.
+**Layout rules** (held by the Stage checks): corridors are one tile wide;
+loops are short, 2–5 tiles a side, so a junction comes up every few tiles;
+Nodes are on nearly every floor tile, so there are no long bare walks; and
+there are a few longer straights (6–10 tiles) where hunters can be lined up
+for the Arc. No dead ends, and no dead-end stubs by the Coil door.
 
-- **Slam (A or B)** shuts the nearest open shutter the Hero passed through
-  within its last 3 tiles of travel (`maze.slam.reach_tiles: 3`). It stays
-  shut for 4.0 s (`shut_seconds: 4.0`), blinks Ember for its last 0.5 s and
-  opens.
-- The Hero has 3 Slams per maze (`slams_per_maze: 3`), shown as pips. They
-  refill at each new maze, not on a lost life.
-- A Slam with no shutter in reach does nothing and costs nothing: a dull
-  click and no pip spent. A Slam can't shut lockdown shutters.
-- A hunter on the shutter's tile when it shuts is pushed back to the tile it
-  came from, and chooses again.
-- A Slam never shuts the shutter the Hero is standing on; it takes the next
-  one back within reach, or does nothing.
+### Closing in
 
-Slam is how the Hero breaks a chase: run through a door, Slam it, and the
-hunter behind must go round.
+At each Pressure step, that step's closing tiles close for good: the station
+shrinks round the Hero as the maze goes on.
 
-### Lockdown
-
-From maze 2-2, some shutters are on the station's **lockdown cycle**. At any
-moment one group (`a` or `b`) is shut and the other open. Every 9.0 s
-(`maze.lockdown.period_seconds: 9.0`, per maze in the Stage file) they swap.
-For 1.0 s before a swap (`warn_seconds: 1.0`), every lockdown shutter's lamp
-blinks Ember and a klaxon sounds. **A shutter never closes on the Hero:**
-if the Hero is on its tile at the swap, that shutter waits and shuts the
-moment the Hero leaves the tile. A hunter on a closing shutter's tile is
-pushed back to the tile it came from. Hunters route with the shutters as
-they are. The same rule holds for a shutter Latch shuts behind it.
-
-### Flaps
-
-A flap is a one-way grate (Steel, with a Clay arrow): it can only be entered
-moving the way its arrow points, by the Hero and hunters alike. Flaps make
-short cuts that can't be used to come back, and they let a Hero shake off a
-hunter that would have to go the long way round. From maze 1-3.
-
-### Ducts
-
-From Stage 2, a maze can have **ducts**: pairs of floor grilles listed in the
-Stage file as `ducts: [(from: 1, to: 2)]`.
-
-- For the Hero a duct is one-way: running into the `from` grille, the Hero
-  drops in, crawls for 0.6 s unseen and unhurt (`maze.duct.crawl_seconds:
-  0.6`), and steps out of the `to` grille in its open direction.
-- Skulk uses every grille, both ways. No other hunter uses ducts.
+- **Stage 1, the Pumphall: seals.** A closing tile is a door frame (the old
+  shutter art). At the step it blinks Ember for 1.0 s (`maze.closing.
+  warn_seconds: 1.0`), then its leaf slams down with a clang, and it is a
+  wall for the rest of the maze.
+- **Stage 2, the Sumps: the floor falls.** A closing tile is a cracked
+  grating. It blinks Ember and Clay for 1.0 s, then falls into the Sink
+  with a crunch and leaves a hole, which is a wall to everyone.
+- **The station never closes on the Hero:** if the Hero is on the tile when
+  it would close, it waits and closes the moment the Hero leaves.
+- **A hunter on a seal's tile when it shuts** is pushed back to the tile it
+  came from. **A hunter on a falling tile falls** into the Sink and dies:
+  it scores as a kill and adds to the Chain, so luring hunters onto
+  blinking floor is a trick worth learning.
+- A closed tile stays closed after a lost life. A new maze starts open.
 
 ## The Coil and the hunters
 
-The **Coil** is the hunters' room, an Orchid-doored cell somewhere in each
-maze. Hunters start in it and step out on their own release clocks (seconds
-after the Hero's first move, from the Stage file). Warden is the exception:
-it starts on the first tile of its beat (see Warden below), and Skulk starts
-in the ducts. Before stepping out, a
-hunter stands in the doorway for 0.5 s (`maze.hunters.door_seconds`). The
-Hero can't enter the Coil.
+The **Coil** is the hunters' room, an Orchid-doored cell in each maze.
+Hunters start in it and step out on release clocks (seconds after the
+Hero's first move, from the Stage file), and the hunters each Pressure step
+adds step out from it too. Warden is the exception: it starts on the first
+tile of its beat. Before stepping out, a hunter stands in the doorway for
+0.3 s (`maze.hunters.door_seconds: 0.3`). Hunters released together leave
+one by one, 0.3 s apart. The Hero can't enter the Coil.
 
 Hunters are the Static's machines: low, round-backed crawlers, Volt veins
-over a Dusk body, a 1 px Foam outline and Foam eyes, 12×12. Each has its own
-shape so they can be told apart without colour.
+over a Dusk body, a 1 px Foam outline and Foam eyes, 12×12 (Mites 8×8).
+Each has its own shape so they can be told apart without colour.
 
 **Rules every hunter keeps:**
 
 - It moves along tile centres and chooses a direction at each centre.
-- It never reverses, except at a dead end, when a shutter shuts in its face,
-  or when a surge starts or ends.
-- Closed shutters are walls, flaps only go one way, and the Coil door only
-  lets it out.
-- "Shortest path" means through the maze as it is now (shutters included),
-  with ties broken up, left, down, right.
-- When a maze is down to its last 20 Nodes (`maze.hunters.last_nodes: 20`),
-  every hunter moves 10% faster (`last_nodes_factor: 1.1`) and its outline
-  flickers. The end of a maze is always the tensest part.
-- The Stage file scales every hunter's speed per maze (`speed_factor`).
+- It never reverses, except at a dead end or when a seal shuts in its face.
+- Seals and holes are walls, and the Coil door only lets it out.
+- "Shortest path" means through the maze as it is now, with ties broken
+  up, left, down, right.
+- Its speed is its base speed × the current Pressure step's factor (see
+  [Pressure](#pressure)), capped at the Hero's base speed, 96 px/s
+  (`maze.hunters.max_speed: 96.0`), for every hunter but Mites and
+  Warden's charge.
 
-### The speed cap
+**Killed** (by the Arc, or by falling), a hunter bursts into Volt sparks
+and becomes a spark (`c2_earth_spark`) that runs back into the Coil along
+the shortest path at 240 px/s (`maze.hunters.spark_speed: 240.0`). It
+forms again there after 2.0 s (`reform_seconds: 2.0`), stands in the
+doorway, and steps out at the current Pressure's speed. A killed Mite
+doesn't come back; its step's Mites are spent.
 
-A hunter's walking speed is its base speed × the maze's `speed_factor` ×
-the last-20-Nodes factor, **capped at 54 px/s** (`maze.hunters.max_speed:
-54.0`), 90% of the Hero's base speed. So in Stage 2's last mazes, Hob's
-50 × 1.1 × 1.1 = 60.5 is held at 54, and the Hero still pulls away in a
-straight corridor. Only Warden's charge (96 px/s) and the earth spark's
-run home go faster, and neither turns to follow the Hero. The speed-ups
-still matter: they close the gap between the hunters, so the end of a maze
-has less room to breathe. A test holds the cap below the Hero's base speed,
-and the Stage checks assert that every hunter's walking speed in every
-maze, with every speed-up, comes out at or under it.
-
-| Hunter | Its rule | Speed | First seen |
+| Hunter | Its rule | Speed at step 0 | First seen |
 |---|---|---|---|
-| **Hob** | follows the Hero's trail | 50 px/s | 1-1 |
-| **Warden** | patrols a beat and charges down straight lines | 45, charging 96 | 1-2 |
-| **Latch** | chases slowly and shuts every shutter it passes | 46 | 1-3 |
-| **Skulk** | rides the ducts and comes up near the Hero | 50 | 2-1 |
+| **Hob** | chases the Hero by the shortest path | 72 px/s | 1-1 |
+| **Skulk** | heads for the tile 4 ahead of the Hero, to cut it off | 72 | 1-2 |
+| **Warden** | patrols a beat, and charges down straight lines | 60, charging 180 | 1-3 |
+| **Mite** | swarms: fast, wobbly, and only from a Pressure step | 84 | 1-1 (ALARM) |
 
-**Hob: the tracker.** Every tile the Hero enters is marked with the time.
-At each tile centre, Hob takes the open neighbour with the newest mark, if
-that mark is under 8 s old (`hob.scent_seconds: 8.0`). Otherwise it takes the
-step that shortens its path to the Hero. So while the trail is fresh, Hob
-follows the exact route the Hero ran, detours and all; when the Hero gets
-well ahead, Hob cuts across. Running in a circle brings Hob round behind
-you; doubling back runs into it.
+**Hob: the chaser.** At each tile centre it takes the step that shortens
+its path to the Hero. It's the hunter that is always behind you, which is
+why the Arc fires backwards. (Its trail-following from #233 is cut: at
+these speeds following the exact route reads the same as chasing, and it
+let a Hero circle forever.)
 
-**Warden: the charger.** It walks its **beat**, a loop of tiles from the
-Stage file, at 45 px/s. When the Hero is in a straight, clear line from it
-along a row or column, within 10 tiles (`warden.sight_tiles: 10`), it stops,
-its eye flares Foam for 0.4 s (`warden.warn_seconds: 0.4`), and it charges
-along that line at 96 px/s (`warden.charge_speed: 96.0`) until it hits a wall
-or a closed shutter. It never turns while charging. It stands dazed for 0.6 s
-(`warden.daze_seconds: 0.6`), then walks back to its beat by the shortest
-path, and can charge again on the way. Turning a corner beats it; lingering
-in its line doesn't.
+**Skulk: the cutter.** At each tile centre it takes the step that shortens
+its path to the tile 4 ahead of the Hero along the Hero's heading (the
+furthest open tile short of that, if a wall comes first;
+`maze.skulk.lead_tiles: 4`). Within 3 tiles of the Hero (`close_tiles: 3`)
+it chases the Hero itself. So it comes round the block to meet you, and
+you see it in front of you, where the Arc is already pointing. (Its ducts
+are cut with the ducts.)
 
-- **At the start of a maze and after a lost life,** Warden stands on the
-  first tile of its beat until the Hero's first move. Then it walks, but it
-  doesn't charge for its first 3.0 s (`warden.start_grace_seconds: 3.0`),
-  the same 3 s the Stage checks give every hunter.
-- **Its beat never sees the start.** The Stage checks assert that no tile of
-  a Warden's beat has a clear straight line to the start within
-  `sight_tiles`, and that the beat is at least 3 s of walking from the start
-  by path. So Warden can't reach the start in the first 3 s even when the
-  grace ends.
-- **Earthed,** its spark runs to the Coil like any hunter's; it forms again
-  there and walks back to its beat by the shortest path.
+**Warden: the charger.** As in #233, at its new speeds: it walks its
+**beat**, a loop of tiles from the Stage file, at 60 px/s. When the Hero is
+in a straight, clear line from it within 10 tiles (`warden.sight_tiles:
+10`), it stops, its eye flares Foam for 0.4 s (`warden.warn_seconds: 0.4`),
+and it charges along that line at 180 px/s (`warden.charge_speed: 180.0`)
+until it hits a wall or a seal. It never turns while charging. It stands
+dazed for 0.6 s (`warden.daze_seconds: 0.6`), then walks back to its beat
+and can charge again on the way. Turning a corner beats it; so does firing
+down its line during the flare or the charge, for triple points. Before the
+Hero's first move and for 2.0 s after it (`warden.start_grace_seconds:
+2.0`) it doesn't charge, and its beat never sees the start (see the Stage
+checks).
 
-**Latch: the door shutter.** It chases by the shortest path at 46 px/s,
-the slowest hunter. Every shutter it walks through (not lockdown shutters)
-shuts behind it for 4.0 s (`latch.shut_seconds: 4.0`), so it leaves a trail
-of closed doors that cut off the Hero's routes. Its threat is the maze it
-leaves behind it, not its speed.
+**Mite: the swarm.** Small (8×8, hitbox 4×4) and fast: 84 px/s at step 0,
+so faster than the Hero from LOCKDOWN on. Mites only come out at Pressure
+steps, in groups of 2–4. At each tile centre a Mite takes the step that
+shortens its path to the Hero, except that 30% of the time
+(`maze.mite.wobble: 0.3`) it takes the second-best open way instead, from
+the Stage's seeded random stream. So a swarm spreads through the maze and
+comes at the Hero from several sides, loosely. Mites go through each other
+and through other hunters. They are the Arc's best targets.
 
-**Skulk: the duct rider** (Stage 2). It starts in the ducts, unseen, and
-can't hurt or be hurt there. Every 7.0 s (`skulk.surface_seconds: 7.0`) it
-chooses the grille nearest the Hero by path, but at least 4 tiles away
-(`skulk.min_tiles: 4`). That grille rattles Volt for 1.0 s
-(`skulk.warn_seconds: 1.0`), then Skulk climbs out and chases by the
-shortest path at 50 px/s for 6.0 s (`skulk.hunt_seconds: 6.0`). Then it heads
-to the nearest grille and drops back in. Maze 2-1 releases it from the ducts
-instead of the Coil.
+Why these four: each answers to the Arc in a different direction (behind,
+ahead, down a line, everywhere), and each reads in one look. Latch (doors
+behind it) and the old Skulk (ducts) needed the doors and ducts that #257
+cuts.
 
-## Breakers (the turn of the tables)
+## Pressure
 
-A **Breaker** is an Ember lever box on the floor. Running over it throws it,
-for 50 points, and starts a **surge**:
+Each maze runs through four Pressure steps, counted in Nodes put out:
 
-- The station lights up: the bulkheads' lit edges glow Ember.
-- Every hunter out of the Coil and out of the ducts is **grounded** for the
-  surge's length: its Volt veins go Steel, it reverses at once, slows to
-  30 px/s (`maze.surge.grounded_speed: 30.0`), and at each tile centre takes
-  the step that lengthens its path from the Hero. Warden doesn't charge.
-- For its last 1.5 s (`maze.surge.warn_seconds: 1.5`) the grounded hunters'
-  veins flicker back to Volt.
-- **Touching a grounded hunter earths it.** It bursts (the kit's Blast), the
-  game freezes for 0.1 s (`maze.surge.earth_freeze_seconds: 0.1`), and it
-  scores 300 × its place in this surge's count: 300, 600, 900, 1,200 and
-  on (`maze.score.earth: 300`). It becomes a Volt spark that runs back to the
-  Coil along the shortest path at 150 px/s, forms again there after 2.0 s
-  (`maze.surge.reform_seconds: 2.0`), and steps out un-grounded. An earthed
-  Skulk goes back into the ducts instead.
-- A second Breaker during a surge restarts its clock; the count carries on.
-- A surge lasts 6.0 s in Stage 1 and 5.0 s in Stage 2 (`surge_seconds` in
-  each maze's Stage file entry), plus the Long surge Power-up.
-- Losing a life ends the surge.
+| Step | Starts at | Banner | Speed factor | What happens |
+|---|---|---|---|---|
+| 0 | the first move | — | 1.0 | the maze's opening hunters come out |
+| 1 | 25% of the maze's Nodes out | **ALARM** | 1.1 | the step's hunters come out; its closing tiles close |
+| 2 | 50% | **LOCKDOWN** | 1.2 | the same, more |
+| 3 | 75% | **MELTDOWN** | 1.33 | the same, and in Stage 2 the lights fail (see [Blackout](#blackout)) |
 
-Each maze has 2–3 Breakers. They don't come back after a lost life.
+Keys: `maze.pressure.thresholds: [0.25, 0.5, 0.75]`, `speed_factors: [1.0,
+1.1, 1.2, 1.33]`, `banner_seconds: 1.0`.
+
+- **A step is announced and then happens:** the klaxon and banner, a short
+  Ember flash over the bulkheads and a 3 px shake for 0.25 s, all at once.
+  The speed-up is at once. The step's hunters start their doorway wait at
+  once. Its closing tiles blink for `closing.warn_seconds` and then close.
+- **What each step adds is in the Stage file** per maze: which hunters come
+  out (Hob, Skulk or Mites) and which closing tiles it uses (`1`, `2`,
+  `3`). At step 3 every chaser is at the Hero's speed (Hob and Skulk 72 ×
+  1.33 = 96) and Mites are at 112 px/s.
+- **The Pressure stays after a lost life,** since it is counted in Nodes
+  out. The hunters that come back after a respawn are the opening hunters
+  plus every step's so far, less the Mites already killed, released 0.3 s
+  apart from the first move.
+- **The music climbs with it:** see [Sound and music](#sound-and-music).
+
+Why Nodes and not time: the player controls it. Going faster brings the
+steps sooner, and the Chain pays for going faster, so the pressure is the
+price of points, not a clock.
+
+### Blackout
+
+Stage 2's MELTDOWN, in mazes 2-2 and 2-3, kills the lights as well: the
+station is dying.
+
+- Everything further than 5 tiles from the Hero (`maze.blackout.
+  radius_tiles: 5`) goes to Dusk with a soft 1-tile edge. The bulkheads
+  near the edge show only their lit Steel rims.
+- **Still visible everywhere:** Nodes (as faint Volt specks), hunters' Foam
+  eyes, Warden's flare, Mites' eyes, kill sparks and the Arc, which lights
+  its whole corridor for 0.3 s. So the player can always see what's coming,
+  but not the shape of the maze far off.
+- A lost life during a Blackout keeps it.
+
+The Blackout is the first thing to cut or soften if it fights the speed:
+the light radius is a tuning number, and the implementation keeps it behind
+a per-maze Stage file flag (`blackout: true`).
+
+## The Chain
+
+A score multiplier that rewards keeping moving and killing.
+
+- **It starts at ×1.** Every Node put out and every kill refreshes the
+  Chain's window, 1.2 s (`maze.chain.window_seconds: 1.2`). If the window
+  runs out, the Chain drops straight to ×1 with a falling buzz.
+- **It climbs** one step for every 12 Nodes taken in an unbroken Chain
+  (`nodes_per_step: 12`) and one step for every kill (`kill_steps: 1`), up
+  to ×8 (`max: 8`).
+- **Everything scored while it runs is multiplied:** Nodes, kills and the
+  capsule. The maze, Stage and no-miss bonuses aren't.
+- **Losing a life ends it.** So does clearing the maze; the next maze starts
+  at ×1.
+- At 8 tiles a second the window covers about 10 tiles of bare floor, so
+  crossing a cleared corridor or two keeps a Chain alive, but going back
+  over the maze doesn't.
+
+Why: the Chain turns "go faster" into the scoring rule, and it ties the two
+halves together: Nodes feed it, kills feed it, and a kill buys the time to
+cross bare floor.
 
 ## Power-ups
 
 The shared kit capsule (10×10, Orchid rim, Foam letter). Each maze has one:
-it appears on the maze's `P` tile once half the maze's Nodes are out, stays
-10.0 s (`maze.capsule.seconds: 10.0`), and blinks for its last 2.0 s. The
-Hero takes it by running over it. Power-ups carry from Stage 1 to Stage 2 in
-the Save and clear at the Cabinet Transition, as DESIGN.md says.
+it appears on the maze's `P` tile at the ALARM step, stays 8.0 s
+(`maze.capsule.seconds: 8.0`), and blinks for its last 2.0 s. The Hero
+takes it by running over it. Power-ups carry from Stage 1 to Stage 2 in the
+Save and clear at the Cabinet Transition, as DESIGN.md says. The letters
+stay F, L and S, so the HUD and the Save keep their shape:
 
 | Letter | Power-up | Effect | Max |
 |---|---|---|---|
-| F | Fleet | run speed +4 px/s | 2 (68 px/s) |
-| L | Long surge | surge +1.5 s | 2 (+3.0 s) |
-| S | Shield | absorbs the next touch by a hunter: the hunter is sent back to the Coil (or the ducts) as if earthed, for no score, and the Hero blinks for 1.0 s | 1 at a time |
+| F | Fast charge | Arc recharge −0.25 s | 2 (0.7 s) |
+| L | Long arc | Arc range +2 tiles | 2 (12 tiles) |
+| S | Shield | absorbs the next touch by a hunter: the hunter dies (no score) and the Hero blinks for 1.0 s | 1 at a time |
 
-Keys: `maze.power_ups.fleet_step: 4.0`, `fleet_max_steps: 2`,
-`long_surge_step: 1.5`, `long_surge_max_steps: 2`, `shield_blink_seconds:
-1.0`. A Power-up taken when it is already at its max scores 1,000.
+Keys: `maze.power_ups.fast_charge_step: 0.25`, `fast_charge_max_steps: 2`,
+`long_arc_step: 2`, `long_arc_max_steps: 2`, `shield_blink_seconds: 1.0`.
+A Power-up taken when it is already at its max scores 1,000 (multiplied
+by the Chain).
 
-Stage 1 places them in the order F, S, L; Stage 2 in the order S, L, F.
+Fleet (run speed) and Long surge are cut: the Hero is already fast, and
+there is no surge. Stage 1 places them in the order F, S, L; Stage 2 in
+the order S, L, F.
 
 ## Losing a life and clearing a maze
 
-**Losing a life** (touching a hunter that isn't grounded):
+**Losing a life** (touching a hunter):
 
-1. Hit-stop, then the Hero bursts.
-2. Every hunter goes back where it started: Hob and Latch to the Coil,
-   Warden to the first tile of its beat, Skulk to the ducts. Any surge
-   ends. Shutters open; the lockdown cycle carries on.
-3. After 1.0 s the Hero stands at the maze's start and blinks for
+1. Hit-stop, then the Hero bursts, and the Chain drops to ×1.
+2. Every hunter goes back where it started: Hob, Skulk and the step
+   hunters to the Coil, Warden to the first tile of its beat. Killed Mites
+   stay killed.
+3. After 0.6 s the Hero stands at the maze's start and blinks for
    `kit.invulnerable_seconds`. Nothing moves until the Hero's first move;
-   then the release clocks and Warden's grace start again.
-4. Nodes put out stay out. Breakers thrown stay thrown. Slams spent stay
-   spent. A capsule on the floor stays.
+   then the hunters come out again, 0.3 s apart, and Warden's grace starts
+   again.
+4. Nodes put out stay out. The Pressure step, its closed tiles and a
+   Blackout stay. A capsule on the floor stays. The Arc is ready.
 
 The last life lost is Game Over, as in Cabinet 1. The maze's start is its
-only Restart Point, so no Restart Point is more than one maze back.
+only Restart Point.
 
 **Clearing a maze** (the last Node goes out):
 
 1. The hunters freeze and fizzle out. The bulkheads flash Foam three times
-   over 1.2 s (`maze.clear.flash_seconds: 1.2`), and the clear bonus scores.
-2. The view wipes down to the next deck over 0.8 s (`maze.clear.wipe_seconds:
-   0.8`), the next maze's number and name show in the strip, and the Hero
-   stands at its start.
+   over 1.0 s (`maze.clear.flash_seconds: 1.0`), and the clear bonus scores.
+2. The view wipes down to the next deck over 0.6 s (`maze.clear.
+   wipe_seconds: 0.6`), the next maze's number and name show in the strip,
+   and the Hero stands at its start.
 3. The third maze's clear is the Stage clear (`StageCleared`). Stage 1's
    leads to the Stage Card; Stage 2's leads into the 2 → 3 Transition.
 
 ## Stage 1: The Pumphall
 
-The upper decks: lit, clean Steel-edged bulkheads. Each maze adds one idea.
+The upper decks: lit, clean, Steel-edged bulkheads. Closing tiles are
+seals. Each maze adds one hunter.
 
-| Maze | Name | Hunters (release s) | New | Nodes | Breakers | Capsule | Speed factor | Est. time |
+| Maze | Name | Opening hunters (release s) | ALARM | LOCKDOWN | MELTDOWN | New | Nodes | Est. time |
 |---|---|---|---|---|---|---|---|---|
-| 1-1 | INTAKE | Hob (3) | the goal, running, a Breaker | ~100 | 2 | F | 1.0 | 0:32 |
-| 1-2 | VALVE DECK | Hob (3), Warden (beat; moves at the first press, charges from 3 s) | shutters and Slam; Warden | ~130 | 3 | S | 1.0 | 0:40 |
-| 1-3 | PUMP GALLERY | Hob (3), Warden (beat), Latch (8) | flaps; Latch | ~150 | 3 | L | 1.05 | 0:46 |
+| 1-1 | INTAKE | Hob (1.5) | 2 Mites | Hob | 3 Mites, seals | the Arc, the Chain, Pressure, Mites | ~130 | 0:36 |
+| 1-2 | VALVE DECK | Hob (1.5), Skulk (4) | 3 Mites, seals | Hob | 3 Mites, seals | Skulk; seals at every step | ~140 | 0:38 |
+| 1-3 | PUMP GALLERY | Hob (1.5), Skulk (3), Warden (beat) | 3 Mites, seals | Skulk, seals | 4 Mites, seals | Warden | ~150 | 0:40 |
 
-With 4 s a maze for the clear and the wipe, Stage 1 is about 2:10.
+With about 3 s a maze for the clear and the wipe, Stage 1 is about 2:05.
 
-**How each maze teaches by layout:**
-
-- **1-1 INTAKE.** The start is at the bottom middle, facing a straight run of
-  Nodes up to a cross corridor. The Coil is at the top middle with Hob
-  visible inside. The first Breaker lies on the route itself: on the cross
-  corridor at the top of the first run, one turn from the Coil's door, so a
-  Hero who follows the Nodes runs over it just as Hob comes out (the Stages
-  slice times Hob's release to the run). The second is in the far corner. Loops are short (3–5 tiles a
-  side), so turning comes up at once. No shutters, flaps or ducts.
-- **1-2 VALVE DECK.** The first shutter is between the start and the first
-  junction, so the Hero runs through a door frame in its first second.
-  Warden's beat runs along a long straight in plain view of the start, but
-  never in line with it, so its first charge is seen before it matters.
-  (Its beat is the top-left loop, along row 5, 14 tiles from the start.)
-- **1-3 PUMP GALLERY.** Two flaps lead out of the start area, so the first
-  short cut is one the Hero is already using; the way back in is from
-  above. Latch's Coil door faces a run of three shutters, so its doors are
-  seen closing. Warden walks the top-right loop.
+- **1-1 INTAKE.** The start is at the bottom middle, facing a straight run
+  of Nodes up to a cross corridor; the Coil is at the top middle. The Hero
+  reaches the cross corridor before Hob is out, and the loops either side
+  are long straights, so Hob is soon behind the Hero in a line: the first
+  Arc has a target. Its MELTDOWN seals cut the two outer loops off from the
+  middle, so the last Nodes are fought for in a smaller maze.
+- **1-2 VALVE DECK.** Skulk comes out 4 s in, on the far side, so it is
+  seen coming round to meet the Hero. Its seals close the long way round,
+  so routes get shorter and more crowded.
+- **1-3 PUMP GALLERY.** Warden's beat runs along a long straight in plain
+  view of the start, but never in line with it, so its first charge is seen
+  before it matters, and the straight is where the player learns to shoot
+  it head on.
 
 ## Stage 2: The Sumps
 
 The tanks under the station, hanging over the Sink: Plum bulkheads streaked
-with Clay rust, dimmer light, and a surge that is a second shorter.
+with Clay rust, dimmer light. Closing tiles are floor that falls. The
+mazes open harder.
 
-| Maze | Name | Hunters (release s) | New | Nodes | Breakers | Capsule | Speed factor | Est. time |
+| Maze | Name | Opening hunters (release s) | ALARM | LOCKDOWN | MELTDOWN | New | Nodes | Est. time |
 |---|---|---|---|---|---|---|---|---|
-| 2-1 | SETTLING TANKS | Hob (3), Warden (beat), Skulk (ducts, 5) | ducts; Skulk | ~105 | 3 | S | 1.05 | 0:44 |
-| 2-2 | BULKHEADS | Hob (3), Warden (beat), Latch (6) | the lockdown cycle | ~90 | 3 | L | 1.1 | 0:44 |
-| 2-3 | SUMP FLOOR | all four (Hob 2, Latch 5, Skulk 6) | everything combined | ~115 | 2 | F | 1.1 | 0:50 |
+| 2-1 | SETTLING TANKS | Hob (1.5), Skulk (3), Warden (beat) | 3 Mites, floor | Hob, floor | 4 Mites, floor | the floor falls; hunters fall with it | ~140 | 0:38 |
+| 2-2 | BULKHEADS | Hob (1.5), Skulk (2.5), 2 Mites (4) | Warden's beat wakes, floor | 3 Mites, floor | Skulk, 3 Mites, floor, Blackout | the Blackout | ~140 | 0:40 |
+| 2-3 | SUMP FLOOR | Hob (1.5), Skulk (2.5), Warden (beat), 2 Mites (4) | 3 Mites, floor | Hob, Skulk, floor | 5 Mites, floor, Blackout | everything | ~150 | 0:42 |
 
-With the clears, Stage 2 is about 2:17. Its mazes carry fewer Nodes than
-Stage 1's: with three or four sped-up hunters, each Node costs more running
-round them (see "Decisions in #248").
+"Warden's beat wakes" means 2-2's Warden stands still on its beat, eye
+dark, until ALARM. With the clears, Stage 2 is about 2:10.
 
-- **2-1 SETTLING TANKS.** The start is next to a duct's `from` grille whose
-  `to` grille is in plain view, so the first crawl is a short, visible one.
-  A second duct runs under the middle tank; Skulk uses all four grilles.
-- **2-2 BULKHEADS.** The first lockdown swap happens 4 s after the first
-  move, in sight of the start, before any hunter is out. The second
-  lockdown pair stands either side of the Coil; Latch's doors are on row 4,
-  by its Coil door.
-- **2-3 SUMP FLOOR.** Faint Volt cracks spread across the floor as the Node
-  count falls (looks only), setting up the 2 → 3 Transition. Only two
-  Breakers: the last maze asks the player to run more and turn less. A
-  flap into row 4, a lockdown pair on the long verticals, Latch's doors on
-  the bottom corridor and two ducts put every station feature in one maze.
+- **2-1 SETTLING TANKS.** Its ALARM floor falls along a corridor the
+  opening hunters use, so a hunter is likely to fall in the first time the
+  player sees it, which teaches the trick.
+- **2-2 BULKHEADS.** Opens with Mites, so the swarm is there from the
+  start. Its MELTDOWN Blackout comes with the floor falling, so the maze
+  goes dark as it shrinks.
+- **2-3 SUMP FLOOR.** Faint Volt cracks spread across the floor as the
+  Node count falls (looks only), setting up the 2 → 3 Transition. Every
+  step drops floor, and the last Nodes are fought for in the dark on what
+  is left of the Sump.
 
 ## Stage files
 
@@ -537,614 +610,346 @@ round them (see "Decisions in #248").
                 "##########################",
                 // ... 18 rows of 26 characters
             ],
-            hunters: [(kind: "hob", release_seconds: 3.0)],
-            beats: {},                         // Warden: a loop of (col, row)
-            ducts: [],                         // [(from: 1, to: 2)]
-            lockdown_seconds: None,            // Some(9.0) from 2-2
-            surge_seconds: 6.0,
-            speed_factor: 1.0,
+            // Opening hunters: kind and release seconds after the first move.
+            hunters: [(kind: "hob", release_seconds: 1.5)],
+            // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN.
+            steps: [
+                (hunters: [(kind: "mite", count: 2)]),
+                (hunters: [(kind: "hob", count: 1)]),
+                (hunters: [(kind: "mite", count: 3)]),
+            ],
+            beats: {},                // Warden: {"warden": [(col, row), ...]}
+            warden_wakes_at: None,    // Some(1): stands still until that step
+            blackout: false,          // Stage 2's last two mazes
             capsule: "F",
         ),
     ],
 )
 ```
 
-`maze-gallery.ron` is one maze with one of each hunter released at once, a
-shutter, a lockdown pair, a flap and a duct, shown with `?debug&gallery` and
-screenshot by `scripts/gallery-web.sh 2`.
+The closing tiles are the grid's `1`, `2` and `3`, so the step a tile closes
+at is where it is drawn. Stage 1's close as seals and Stage 2's as falling
+floor; the Stage, not the file, picks the look. `speed_factor`,
+`surge_seconds`, `ducts` and `lockdown_seconds` are gone.
+
+`maze-gallery.ron` is one maze with one of each hunter released at once and
+a closing tile of each step, shown with `?debug&gallery` and screenshot by
+`scripts/gallery-web.sh 2`. Its Pressure steps can be forced with the
+developer keys (see Building it).
 
 **Stage tests** (`maze/stage_checks.rs`) hold the Stages to this doc:
 
 - Every grid is 26 × 18, walled all round, with one start, one capsule spot,
   one Coil with a door, and only the characters in [Tiles](#tiles).
-- **Nothing is cut off.** With every shutter open, and again with each
-  lockdown group shut, every Node, Breaker and the capsule spot can be
-  reached from the start, and the start can be reached from every floor
-  tile (so no flap traps the Hero).
-- Every Warden beat is a closed loop of floor tiles; every duct pairs two
-  grilles that exist.
+- **Nothing is cut off, at any step.** With the closing tiles of steps up
+  to k closed, for k = 0 to 3, every Node, the capsule spot and the start
+  can be reached from every floor tile that is still open. No closing tile
+  carries a Node, and none is the start, the capsule spot or next to the
+  Coil door.
+- **No dead ends,** and no corridor wider than one tile; loops are 2–5
+  tiles a side except the beats and the lined-up straights; at most 10% of
+  the open floor is bare (the start, the capsule spot and closing tiles
+  aside).
+- Every Warden beat is a closed loop of floor tiles that crosses no
+  closing tile.
 - **Length.** A greedy tour from the start, always to the nearest Node by
   path, at the Hero's speed, divided by `maze.stage.reference_efficiency`
-  (0.8 for Stage 1 and 0.6 for Stage 2, for detours round hunters), plus
-  4 s per maze
-  (`maze.stage.per_maze_seconds`), gives each Stage
-  between 120 and 150 s (`maze.stage.min_seconds`, `max_seconds`).
-- No hunter can reach the start in under 3 s of the first move: by path
-  from its Coil door (after its release clock) or from its beat at its
-  capped speed.
-- **Warden never sees the start:** no tile of a beat has a clear straight
-  line to the start within `warden.sight_tiles`.
-- **The speed cap holds:** every hunter's walking speed, with the maze's
-  `speed_factor` and the last-20-Nodes factor, is at or under
-  `maze.hunters.max_speed`, which is below the Hero's base speed.
-- The Node counts are within 10% of the tables above; the Breakers,
-  capsules and their letters match exactly.
+  (per Stage, for fighting and dodging), plus `per_maze_seconds` per maze,
+  gives each Stage between 120 and 150 s (`min_seconds`, `max_seconds`),
+  and each maze between 30 and 45 s (`maze_min_seconds`,
+  `maze_max_seconds`).
+- **The start is safe.** No hunter can reach the start in under 2 s of the
+  first move (`maze.stage.safe_start_seconds: 2.0`): by path from its Coil
+  door, after its release and doorway time, at its step-0 speed, or from
+  its beat. Warden never sees the start: no tile of a beat has a clear
+  straight line to the start within `sight_tiles`.
+- **The ramp holds:** at step 0 every hunter but Mites is slower than the
+  Hero; at step 3, Hob and Skulk are at the Hero's speed, and Mites are
+  faster. (A unit test checks the speed factors and the cap against these
+  words.)
+- **Every maze has a line:** a straight of 6 or more tiles where the Arc
+  can reach that the opening hunters walk through.
+- The Node counts are within 10% of the tables above; the capsules, the
+  hunters per step and the Blackout flags match exactly.
 - The autopilot clears both Stages without losing a life.
 
 ## Scoring
 
+Every score but the bonuses is multiplied by the Chain at the moment it
+scores.
+
 | Event | Points | Key |
 |---|---|---|
 | Node | 10 | `maze.score.node: 10` |
-| Breaker | 50 | `breaker: 50` |
-| Earthing a grounded hunter | 300 × its place in the surge (300, 600, 900, 1,200, and on while Breakers chain) | `earth: 300` |
-| Maze clear | 2,000 | `maze_clear: 2000` |
+| Hob, Skulk or Warden killed | 50 | `kill: 50` |
+| Mite killed | 20 | `mite: 20` |
+| Warden killed while flaring or charging | 150 (triple) | `counter: 150` |
+| A hunter falls (Stage 2) | as killed by the Arc | — |
 | Power-up taken at its max | 1,000 | `maxed_power_up: 1000` |
-| Stage clear | 3,000 | `stage_clear: 3000` |
-| No-miss bonus (the Stage without losing a life) | 5,000 | `no_miss: 5000` |
+| Maze clear (not multiplied) | 2,000 | `maze_clear: 2000` |
+| Stage clear (not multiplied) | 3,000 | `stage_clear: 3000` |
+| No-miss bonus (the Stage without losing a life; not multiplied) | 5,000 | `no_miss: 5000` |
 
-A perfect Stage 1 is about 27,000: Nodes 3,800, Breakers 400, the clears
-6,000 and 3,000, no-miss 5,000, and about 8,700 from earthing every hunter
-on every surge. Stage 2 has more hunters per maze and comes to about 35,000
-at most (Nodes 4,000, Breakers 400, earthing 16,800, the bonuses 14,000),
-less in play because Skulk is often in the ducts when a surge starts. That
-keeps the third extra life (120,000) around the end of Cabinet 2 for a
-perfect player, as before. Those figures earth each hunter once per
-Breaker. A re-formed hunter steps out un-grounded, so it can only be
-earthed again in the same surge if another Breaker grounds it again, and
-the count carries on: chaining a maze's Breakers (2–3 a maze) can push the
-places past four. Slice D's balance figure counts that chain, and the
-24,000–36,000 band is checked against it before it is enforced. The balance test first **reports** the perfect
-total of each Stage from the Stage files and tuning; the 24,000–36,000 band
-becomes a hard check once the Stages are tuned.
-
-From slice D's Stage files (`cargo test balance_figure -- --nocapture`):
-a perfect Stage 1 is **27,010** earthing each hunter once a Breaker, and
-**39,010** chaining every maze's Breakers into one surge; Stage 2 is
-**35,090** and **56,090**. Earthing once a Breaker sits inside the band;
-the full chain overshoots it, because the places keep climbing (a fourth
-hunter on a third chained Breaker is the twelfth place, 3,600 points). The
-chain needs every hunter out of the Coil and the ducts and grounded on
-every Breaker, so play comes in well under it; whether to cap the places
-is left for the tuning pass.
+**About what a Stage pays.** A good Stage is about 400 Nodes at an average
+of ×4 (16,000), about 60 kills at about 30 points × ×5 (9,000) and the
+bonuses (14,000): 35,000–40,000. That is a little over #233's 27,000 and
+35,000, which keeps the extra lives (20,000, then every 50,000) coming at
+about the same places in the Run. The balance test **reports** each
+Stage's figure from the Stage files and tuning, played by the autopilot; a
+25,000–45,000 band becomes a hard check after the tuning pass (#257 step 3).
 
 ## Art
 
 The sprites are generated by `scripts/art/c2_maze_*.py`, seeded, with sheet
-entries in `PALETTES[1]`. A test (`maze_sprites_keep_their_sizes_and_palette_rules`)
-holds them to the sizes below and the palette rules: Volt only on the Static
-(Nodes, hunters, cracks), Ember only on power (Breakers, surge, Slam and
-lockdown lamps), Clay only on the Sumps' rust and the flaps' arrows.
+entries in `PALETTES[1]`. `maze_sprites_keep_their_sizes_and_palette_rules`
+holds them to the sizes below and the palette rules: Volt only on the
+Static (Nodes, hunters, Mites, sparks, cracks), Ember only on the Hero's
+power and the station's warnings, Clay only on the Sumps' rust and broken
+floor.
+
+**Kept from #233:** `c2_hero` (the crawl frame is unused), `c2_hob`,
+`c2_warden`, `c2_skulk` (the climbing frames are unused), `c2_earth_spark`
+(the killed hunter running home), `c2_node`, `c2_bulkhead` (the surge-lit
+set becomes the Pressure flash), `c2_floor`, `c2_coil`, `c2_crack`,
+`c2_shutter` (as the seal: open, closing ×2, shut; lamp off/Ember),
+`c2_sinkhead`, `c3_wreck_wren`.
+
+**New:**
 
 | Sprite | Size | Frames |
 |---|---|---|
-| `c2_hero` | 12×12 | 4 facings × (stand, run A, run B); 1 hit; 1 crawl into a grille |
-| `c2_hob` | 12×12 | 4 facings × 2 walk; a snout down to the floor (it follows a trail) |
-| `c2_warden` | 12×12 | 4 facings × 2 walk; 1 eye flare; 4 facings charging; 1 dazed |
-| `c2_latch` | 12×12 | 4 facings × 2 walk; a hooked arm that it pulls doors with |
-| `c2_skulk` | 12×12 | 4 facings × 2 walk; 3 climbing out of a grille |
-| `c2_grounded` | 12×12 | per hunter: 2 walk grounded (Steel veins), 1 flicker (Volt veins) |
-| `c2_earth_spark` | 6×6 | 3, the earthed hunter running home |
-| `c2_node` | 4×4 on a 12×12 tile | 2 glow; 3 going out |
-| `c2_breaker` | 10×10 | 0 armed (lamp pulsing), 1 thrown |
-| `c2_bulkhead` | 12×12 | autotiled by neighbours (16 masks), Stage 1 and Stage 2 (rusted) sets, plus a surge-lit set |
-| `c2_floor` | 12×12 | 2 variants a Stage (deck plate, Sump grating) |
-| `c2_shutter` | 12×12 | open, closing ×2, shut; across and along; lamp off/Ember |
-| `c2_flap` | 12×12 | per arrow; 2 swinging |
-| `c2_grille` | 12×12 | 0 still, 1–2 rattling |
-| `c2_coil` | 12×12 | the floor, the door (Orchid), 2 hum |
-| `c2_crack` | 12×12 | 4 spreading (2-3 and 2 → 3) |
-| `c2_strip_pips` | 6×7 | the Slam pip: full, spent |
-| `c2_sinkhead` | 96×64 | the station's roof from above, for 1 → 2: shut, plates sliding ×2, open |
-| `c3_wreck_wren` | 64×26 | the Wren on its back on the shaft floor, 2 frames, replacing `c3_wreck_kestrel` |
+| `c2_hero` (added frames) | 12×12 | 4 facings × 1 firing (the lance thrust out) |
+| `c2_mite` | 8×8 | 4 facings × 2 skitter; a small, many-legged speck, Volt with Foam eyes |
+| `c2_arc` | 12×12 | the bolt: across, along, the muzzle at the Hero, the end spark; 2 jitter frames each |
+| `c2_kill_spark` | 6×6 | 4, the burst of Volt sparks thrown out by a kill (6–10 per kill) |
+| `c2_fall` | 12×12 | Stage 2's closing floor: cracked (warn ×2, Ember and Clay), falling ×2, the hole |
+| `c2_strip_arc` | 7×7 | the Arc pip: ready (Ember), recharging ×3 (Steel filling) |
+| `c2_strip_lamp` | 5×7 | the Pressure lamp: off, lit |
 
-Each sprite file's header gives its frame order. Calls made while drawing
-them (slice F1):
+**Cut:** `c2_latch`, `c2_grounded`, `c2_breaker`, `c2_flap`, `c2_grille`,
+`c2_strip_pips`, deleted with the code that drew them.
 
-- Facings run N, E, S, W everywhere, the same order as the bulkhead masks'
-  bits. Movers are drawn facing north and turned for the rest.
-- A grounded hunter's outline turns Steel as well as its veins, with only
-  its eyes left Foam, so it reads as harmless at a glance. Its frames face
-  north; the engine turns them to the way it flees.
-- A grille rattling as Skulk comes up flecks Volt (it is the Static
-  coming), but the Coil hums in Steel and Plum: the room is not the Static
-  itself. Sinkhead's roof uses no Volt or Clay, and is a background sprite.
-- The bulkheads aren't marked background because the surge-lit set glows
-  Ember. The floors are.
-- `maze_sprites_keep_their_sizes_and_palette_rules` lives in
-  `src/sprites/maze_art_tests.rs` until `src/cabinets/maze/` exists.
+The banner, the Chain and the pop-ups use the shared fonts. The Blackout is
+drawn as a Dusk mask with a round hole at the Hero, with Nodes, eyes,
+sparks and the Arc drawn over it.
 
-Power-ups use the shared `capsule`, and earthing, losing a life and the
-2 → 3 floor use the shared `burst`. The Ending's Cabinet 2 vignette
-([ending.md](../ending.md)) becomes the Hero in a maze corridor with a
-grounded hunter fleeing.
+The Ending's Cabinet 2 vignette ([ending.md](../ending.md)) becomes the Hero
+firing the Arc down a maze corridor into a hunter.
 
 ## Sound and music
 
-- **Stage 1 (`Pumphall`):** about 132 BPM, a brisk square-wave lead over a
-  pumping bassline, bright and busy.
-- **Stage 2 (`Sumps`):** about 126 BPM, minor, with dripping noise hits;
-  `SumpsRun`, its thicker run-out, plays once maze 2-3 is down to its last
-  30 Nodes (the run-out rule of every Cabinet's second Stage, keyed by Nodes
-  here because a maze has no fixed end time).
-- **The surge** ducks the Stage track and plays a short Ember loop that
-  speeds up for its last 1.5 s.
+- **Stage 1 (`Pumphall`):** faster, about 150 BPM, a driving square-wave
+  lead over a pumping bassline.
+- **Stage 2 (`Sumps`):** about 144 BPM, minor, with dripping noise hits.
+- **The music climbs with the Pressure.** Each step raises the Stage
+  track's tempo by 6% (`maze.pressure.tempo_step: 0.06`), and MELTDOWN
+  switches to the Stage's run-out song (`PumphallRun`, new, and
+  `SumpsRun`), in every maze. A new maze starts back at the base tempo. If
+  the sequencer can't change a song's tempo mid-play, the slice adds that
+  (a tempo factor on the playing song) rather than writing more songs.
 - **Effects:**
   - The Hero: Node click (its pitch climbs one step for every tenth of the
-    maze cleared, so the sound itself says how close the end is), Slam
-    clang, the dull click of a Slam with nothing in reach, duct crawl.
-  - Hunters: the Coil door's buzz, Warden's flare and charge whine, Latch's
-    door clank, Skulk's grille rattle.
-  - The station: lockdown klaxon, shutter thud, Breaker throw.
-  - Earthing: a zap that rises with its place in the surge.
-  - The rest: capsule appears, Power-up chirps (the kit's), Shield break,
-    life lost, maze clear jingle, the Stage clear sting, and the short-out
-    that opens 2 → 3.
-- Repeated sounds (the Node click above all) obey
+    maze cleared), the Arc's crack (bright noise and a falling square), the
+    dry click of an Arc still recharging, the Arc's ready blip (quiet).
+  - Kills: a burst whose pitch rises with the Chain (`Kill1`–`8`, ×1 to
+    ×8), a heavier one for a Warden counter, a lighter tick for a Mite.
+  - The Chain: a rising chime on each step up, a falling buzz when it
+    breaks from ×3 or more.
+  - Pressure: the klaxon and a stinger per step (three, rising); a seal's
+    clang; the floor's crunch and fall; a hunter falling (a fading
+    whine); the Blackout's power-down.
+  - Hunters: the Coil door's buzz, Warden's flare and charge whine, the
+    Mites' skitter as a group comes out.
+  - The rest: capsule appears, Power-up chirps, Shield break, life lost,
+    maze clear jingle, the Stage clear sting, the short-out that opens
+    2 → 3.
+- **Cut:** `SlamClang`, `SlamDud`, `DuctCrawl`, `LatchClank`,
+  `GrilleRattle`, `ShutterThud`, `BreakerThrow`, the `SurgeCue` loop and
+  `Earth1`–`4` (the kill bursts replace them). The lockdown `Klaxon` stays
+  as the Pressure klaxon.
+- Repeated sounds (the Node click and the Arc above all) obey
   `repeated_sounds_sit_under_the_music`.
 
-### Who sends what
+## Juice
 
-The sounds and songs live in `assets/audio/sfx.ron` and `music.ron`; the
-cues and the stepped sounds' pickers in `src/audio/maze.rs`. Each sound is
-one `PlaySfx(Sfx::…)` message, sent once, on the frame the thing happens.
+The feel pass (#257 step 3) tunes these; the slices that add each event put
+in the first version of its juice, so nothing lands silent or still.
 
-| Sound | Sent by | When |
-|---|---|---|
-| `MazeMusic` (resource) | A | inserted when a maze Stage starts, removed when it ends; Cabinet 2 plays `Pumphall` or `Sumps` |
-| `MazeMusic.run_out` | A | set every frame from `maze::run_out(stage, maze, mazes, nodes_left)`: `SumpsRun` for maze 2-3's last 30 Nodes |
-| `NodeClick1`–`10` | A | a Node goes out: `maze::node_click(out, total)`, with `out` counting this Node |
-| `MazeClear` | A | the last Node goes out, with the first Foam flash |
-| `SlamClang` | C | a Slam shuts a shutter |
-| `SlamDud` | C | a Slam with no shutter in reach |
-| `DuctCrawl` | A | the Hero drops into a `from` grille |
-| `CoilBuzz` | B | a hunter steps into the Coil door for its 0.5 s |
-| `WardenFlare` | B | Warden stops and its eye flares (the 0.4 s warning) |
-| `WardenCharge` | B | Warden starts its charge |
-| `LatchClank` | B | a shutter shuts behind Latch |
-| `GrilleRattle` | B | Skulk's grille starts its 1.0 s rattle |
-| `Klaxon` | C | the lockdown warning starts, 1.0 s before a swap |
-| `ShutterThud` | C | a lockdown shutter shuts (at the swap, or late when the Hero steps off it); not a Slam or Latch, which have their own |
-| `BreakerThrow` | C | the Hero throws a Breaker (also a second one mid-surge) |
-| `SurgeCue` (resource) | C | set every frame to `SurgeCue::of(seconds_left, maze.surge.warn_seconds)`: the loop, then the faster loop for the last 1.5 s; the Stage track ducks under it. The audio plugin clears it when the Stage ends; a lost life ends the surge, so it goes `Off` too |
-| `Earth1`–`4` | C | a grounded hunter is earthed: `maze::earth_zap(place)`, the same place that scores 300 × place |
-| `CapsuleAppear` | C | the capsule appears on `P` |
-| `PowerUpSpeed`, `PowerUpSurge`, `PowerUpShield` | C | F, L and S taken; `Medal` instead when it is already at its max |
-| `ShieldBreak` | C | the Shield absorbs a touch |
-| `LifeLost` | nobody | the audio plugin plays it on the kit's `LifeLost` message |
-| Stage clear sting | nobody | the Stage Card after Stage 1 plays `StageClear` already; the 2 → 3 Transition keeps its `BailOut` sting under the short-out |
-| `ShortOut` | G2 | the 2 → 3 Transition's first frame, as the station shorts out |
+| Event | Freeze | Shake | Other |
+|---|---|---|---|
+| Arc fired | — | — | the bolt; a 1-frame Foam flash on the Hero |
+| Kill | 0.04 s (`maze.juice.kill_freeze: 0.04`) | 1 px, 0.1 s | 6–10 Volt sparks, the score pop-up |
+| Two or more kills in one Arc | 0.08 s | 2 px, 0.15 s | the pop-ups stack, "×2 KILL" in Ember |
+| Warden counter | 0.1 s | 3 px, 0.2 s | a bigger burst |
+| Pressure step | — | 3 px, 0.25 s | the banner, an Ember flash over the bulkheads |
+| A seal slams / the floor falls | — | 1 px, 0.1 s | dust (Steel) or falling grating (Clay) |
+| Chain step up | — | — | the Chain's digit pops bigger for 0.15 s |
+| Life lost | 0.15 s (as now) | 4 px, 0.3 s | the kit's burst |
+
+The shake moves the camera only and never more than 4 px; the
+presentation's crisp-pixel scaling stays.
 
 ## Attract Mode demo and Practice
 
-- **Demo:** the autopilot plays maze 1-1 from the start for 20 s, through its
-  first Breaker. On screen it lasts `attract_demo_seconds`, as every other
-  Cabinet's demo does. A test runs it for the full 20 s without a lost life.
+- **Demo:** the autopilot plays maze 1-1 from the start for 20 s. A test
+  runs it for 20 s without a lost life, and checks that it fires the Arc
+  and kills at least once and reaches ALARM.
 - **Autopilot:** it routes to the nearest Node by a path whose tile costs
-  rise near a hunter (and on a Warden's line). Before it takes a route it
-  plays the real hunters forward along it, and then checks that some way on
-  from there keeps the Hero clear for a few seconds more. It heads for a
-  Breaker when a hunter is within 5 tiles and the Breaker is nearer than
-  the hunter, and chases grounded hunters within 6 tiles while the surge has
-  2 s or more left. It Slams when a hunter follows within 3 tiles through a
-  shutter. `?autopilot` and `scripts/stages-web.sh` use it too.
+  rise near a hunter, and plays the real hunters forward along a route
+  before taking it, as in #248. New for #257: it **fires** whenever the
+  Arc is ready and a hunter is in its range along any open way from the
+  Hero's tile (Warden only while flaring or charging, or within 4 tiles),
+  and it treats a hunter it can shoot as a smaller cost than one it can't.
+  It doesn't go for the capsule. `?autopilot`, the demo and
+  `scripts/stages-web.sh` use it.
 - **Practice:** unchanged. Practice starts maze 1-1 with fresh lives and no
   Power-ups.
 
 ## Saved state
 
-Fleet, Long surge and the Shield, written when Stage 1 clears, as the other
-Cabinets do.
+Fast charge, Long arc and the Shield, written when Stage 1 clears, in the
+three counts the Save already keeps for Cabinet 2 (F, L, S).
 
 ## Building it
 
-- The grid is plain data (`Maze`: tiles, Nodes, shutter states and a step
-  function), so movement, the hunters' choices, the surge, the checks and
-  the autopilot are unit-tested without Bevy. It is its own module, not
-  UNDERFIELD's `Field`: the two grids have different rules (no digging here,
-  doors and flaps there), and sharing would couple two Cabinets for little.
-- **Behind a switch until ready.** Until slice H, Cabinet 2 ran the maze
-  chase only when `maze.enabled` was true or the URL had `?maze`, and
-  HEADLONG played otherwise. Slice H made it the only Cabinet 2, removed
-  HEADLONG, and set the marquee name and the genre string "MAZE CHASE" in
-  `CABINETS`. `?maze` is now ignored, like any unknown key.
+- The grid, the hunters, Pressure, the Chain and the Arc are plain data
+  with a step function, so they are unit-tested without Bevy, as in #233.
+- **The kit's timeline is the Stage's Nodes**, as in #233: one unit per
+  Node, with each maze's start a Restart Point.
+- **Developer keys** (with `debug_keys`): `1`/`2`/`3` force that Pressure
+  step in the current maze, for screenshots and the gallery.
+- **Screenshots for the issue:** `stages-web.sh 2` takes one at each
+  Pressure step of each maze (the banner showing), and one with the Arc's
+  bolt on screen, so the PRs can show the ramp and the fight-back tool.
 - The kit pieces used: the HUD (and its `PowerUpReadout`), the capsule,
-  `burst`, `HitStop`, `ImpactFreeze`, the Stage Card, `StageClock`
-  (`progress` = Nodes out ÷ the Stage's Nodes), `StageCleared`, `LifeLost`
-  and `ScoreGained`. There is no scroll; like UNDERFIELD, the maze ignores
-  the kit's timeline.
-
-## Marquee name
-
-**GROUND FAULT**, the PM's pick on #233 (2026-12-11); the user can override
-it there. The three proposals were:
-
-- **GROUND FAULT** (recommended): the electrical fault that trips a
-  breaker, which is the Cabinet's one trick: the Hero throws a Breaker and
-  grounds the Static. Two words, like STATIC TIDE.
-- **SINKHEAD**: the station's name. It's about place, like UNDERFIELD, and
-  says where the Run has got to: the head of the Sink.
-- **LOCKOUT**: the sealed station, its shutters and its lockdown, and the
-  Hero shutting the hunters out. One hard word, like HIGHWIRE.
+  `burst`, `HitStop`, `ImpactFreeze`, the Stage Card, `StageClock`,
+  `StageCleared`, `LifeLost` and `ScoreGained`. The camera shake is
+  UNDERFIELD's; if it lives in the tunneler, the slice that first needs it
+  here moves it to the kit.
 
 ## The `tuning.ron` section
 
-In `assets/tuning.ron` since #233 slice A.
+Replaces #233's section. Values are first guesses for the slices to tune.
 
 ```ron
 maze: (
-    enabled: false,
     debug_autopilot: false,
     enemy_gallery: false,
     tile: 12.0,
-    hero: (speed: 60.0, turn_buffer_seconds: 0.25, corner_grace: 3.0,
+    hero: (speed: 96.0, turn_buffer_seconds: 0.25, corner_grace: 4.0,
            hitbox: (6.0, 6.0), hit_stop_seconds: 0.15,
-           respawn_delay_seconds: 1.0),
-    slam: (reach_tiles: 3, shut_seconds: 4.0, slams_per_maze: 3),
-    lockdown: (warn_seconds: 1.0),
-    duct: (crawl_seconds: 0.6),
-    hunters: (door_seconds: 0.5, hitbox: (6.0, 6.0), last_nodes: 20,
-              last_nodes_factor: 1.1, max_speed: 54.0),
-    hob: (speed: 50.0, scent_seconds: 8.0),
-    warden: (speed: 45.0, charge_speed: 96.0, sight_tiles: 10,
-             warn_seconds: 0.4, daze_seconds: 0.6, start_grace_seconds: 3.0),
-    latch: (speed: 46.0, shut_seconds: 4.0),
-    skulk: (speed: 50.0, surface_seconds: 7.0, min_tiles: 4,
-            warn_seconds: 1.0, hunt_seconds: 6.0),
-    surge: (grounded_speed: 30.0, warn_seconds: 1.5, earth_freeze_seconds: 0.1,
-            spark_speed: 150.0, reform_seconds: 2.0),
-    capsule: (seconds: 10.0, blink_seconds: 2.0),
-    power_ups: (fleet_step: 4.0, fleet_max_steps: 2, long_surge_step: 1.5,
-                long_surge_max_steps: 2, shield_blink_seconds: 1.0),
-    clear: (flash_seconds: 1.2, wipe_seconds: 0.8),
-    stage: (reference_efficiency: (0.8, 0.6), per_maze_seconds: 4.0,
-            min_seconds: 120.0, max_seconds: 150.0),
-    score: (node: 10, breaker: 50, earth: 300, maze_clear: 2000,
-            maxed_power_up: 1000, stage_clear: 3000, no_miss: 5000),
+           respawn_delay_seconds: 0.6),
+    arc: (range_tiles: 8, recharge_seconds: 1.2, bolt_seconds: 0.12,
+          blackout_light_seconds: 0.3),
+    hunters: (door_seconds: 0.3, hitbox: (6.0, 6.0), max_speed: 96.0,
+              spark_speed: 240.0, reform_seconds: 2.0),
+    hob: (speed: 72.0),
+    skulk: (speed: 72.0, lead_tiles: 4, close_tiles: 3),
+    warden: (speed: 60.0, charge_speed: 180.0, sight_tiles: 10,
+             warn_seconds: 0.4, daze_seconds: 0.6, start_grace_seconds: 2.0),
+    mite: (speed: 84.0, hitbox: (4.0, 4.0), wobble: 0.3),
+    pressure: (thresholds: [0.25, 0.5, 0.75], speed_factors: [1.0, 1.1, 1.2, 1.33],
+               banner_seconds: 1.0, tempo_step: 0.06),
+    closing: (warn_seconds: 1.0),
+    blackout: (radius_tiles: 5),
+    chain: (window_seconds: 1.2, nodes_per_step: 12, kill_steps: 1, max: 8),
+    juice: (kill_freeze: 0.04, multi_kill_freeze: 0.08, counter_freeze: 0.1,
+            pop_up_seconds: 0.6),
+    capsule: (seconds: 8.0, blink_seconds: 2.0),
+    power_ups: (fast_charge_step: 0.25, fast_charge_max_steps: 2,
+                long_arc_step: 2, long_arc_max_steps: 2,
+                shield_blink_seconds: 1.0),
+    clear: (flash_seconds: 1.0, wipe_seconds: 0.6),
+    stage: (reference_efficiency: (0.6, 0.55), per_maze_seconds: 3.0,
+            min_seconds: 120.0, max_seconds: 150.0,
+            maze_min_seconds: 30.0, maze_max_seconds: 45.0,
+            safe_start_seconds: 2.0),
+    score: (node: 10, kill: 50, mite: 20, counter: 150, maxed_power_up: 1000,
+            maze_clear: 2000, stage_clear: 3000, no_miss: 5000),
 )
 ```
 
-## Decisions and reasons
+Cut keys: `slam`, `lockdown`, `duct`, `latch`, `surge`, `hob.scent_seconds`,
+`skulk`'s duct timings, `hunters.last_nodes` and `last_nodes_factor`,
+`power_ups.fleet_*` and `long_surge_*`.
 
-- **A sealed station, cleared deck by deck.** The issue's suggested twist
-  fits the story: the swarm that Cabinet 1 chased up the shaft has settled
-  somewhere, and the Hero puts it out. Sinkhead sits on the Sink's lip, so
-  the way out of its lowest deck is the way into Cabinet 3.
-- **The Hero loses the Wren at the lip, and the Wren is Cabinet 3's wreck.**
-  The 1 → 2 crash is kept, but there is no car to swap into: the Hero goes
-  on foot from Cabinet 2, and the Wren's fall into the Sink pays off when
-  the Hero lands beside it in Field 1-1. Where Cabinet 3 starts doesn't
-  move; only the wreck sprite changes.
-- **Three mazes a Stage, each one screen.** One screen keeps every Node,
-  hunter and Breaker in view, which the five-second bar needs. Three mazes
-  of 30–46 s fill the 2–2.5 minute Stage with a fresh layout every 40 s
-  or so, so no maze outstays its welcome.
-- **The Hero keeps running.** It is the genre's feel, and it's what makes it
-  different from UNDERFIELD next door, where the Hero stops, digs and plans.
-  Here the player routes on the move.
-- **Hunters wait for the first press.** A player who stops to look at the
-  screen isn't punished for it, which is the point of the five-second bar.
-- **Each hunter has its own rule, and no shared timer.** The genre's best-
-  known hunters share a scatter-and-chase rhythm with personalities on top;
-  ours each follow one readable rule of their own (trail, line of sight,
-  doors, ducts), which keeps the Cabinet original and teachable one hunter
-  at a time.
-- **Doors are the twist; cave-ins aren't.** Cave-ins are UNDERFIELD's verb.
-  Shutters, lockdown, flaps and ducts change the maze without stepping on
-  Cabinet 3, and they make the station feel like a station.
-- **One verb, on both buttons.** Slam turns the doors into the Hero's tool
-  without a second thing to learn. B doing the same as A means no button
-  press is wasted.
-- **A Slam with nothing in reach costs nothing.** Wasting a limited resource
-  on a mistimed press would punish players for experimenting with the only
-  button.
-- **Nodes stay out after a lost life.** A lost life costs time and position,
-  not progress, as UNDERFIELD keeps its tunnels.
-- **No wraparound tunnel.** Ducts do its job (a way across the maze) in a
-  form that is ours, one-way, and tied to Skulk.
-- **Last-20-Nodes speed-up.** Clearing the last few Nodes is where a maze
-  could drag; hunters speeding up makes it the climax instead.
-- **Same palette.** As with HEADLONG: the Transitions' recolour step and the
-  shared art keep working, and Dusk and Plum suit a dark station.
+## Decisions and reasons (#257)
 
-### Decisions in slice A (#233)
+- **Speed first.** The Hero goes from 5 to 8 tiles a second. 8 is about as
+  fast as a 12 px grid stays readable on a 320×240 screen (a tile every
+  0.125 s, several frames per tile at 60 Hz), and the turn buffer keeps
+  cornering forgiving at that speed.
+- **Hunters catch up rather than start fast.** Starting slower than the
+  Hero keeps the five-second test fair and the first 10 s readable; the
+  Pressure steps make the danger something the player causes and watches
+  arrive.
+- **The Arc, not a trap or a door.** A trap or a door slam asks the player
+  to plan ahead; an Arc asks them to turn and act, which is the "running
+  versus turning to fight" the issue wants. It's a line, not a blast, so
+  aiming is routing. Unlimited, on a short recharge, so it's used all the
+  time and never hoarded.
+- **Fire where you press.** Letting the held direction aim the Arc means
+  firing behind is one move, not a turn and a wait, which at 8 tiles a
+  second would be too late.
+- **Breakers and the surge are cut.** The Arc does their job (turning on
+  the hunters) all the time instead of for 6 s a few times a maze, which
+  was the part the user called not exciting.
+- **Slam, lockdown, flaps, ducts and Latch are cut.** Each was a quiet,
+  slow change to the maze that needed explaining. Closing tiles keep the
+  idea that the station changes, but one-way (it only gets smaller), loud
+  (klaxon, banner, blink, clang) and tied to the Pressure.
+- **Mites are the swarm.** Speed and more hunters need something fast and
+  numerous that dies easily, or the screen would fill with hunters the
+  player can only run from. Mites are faster than the Hero but die to any
+  Arc and don't come back, so a swarm is a threat and then a payoff.
+- **Pressure counted in Nodes.** A clock would punish care, and the player
+  couldn't do anything about it. Counting Nodes makes the tension the price
+  of progress, and the Chain makes going fast worth that price.
+- **The Pressure stays after a lost life.** Undoing it would make dying a
+  relief valve, and the steps would replay their banners. Hunters go back
+  to the Coil, so the respawn still gives breathing room.
+- **Blackout only at Stage 2's MELTDOWN, and behind a flag.** Darkness
+  adds tension but hides the routes the speed needs; at the very end of
+  the darker Sumps' mazes it fits the station dying and the 2 → 3 short
+  out, with everything dangerous still lit. The flag makes it cheap to cut.
+- **Three mazes a Stage, 35–42 s each.** The issue asks for 30–40 s mazes
+  and DESIGN.md for 2–2.5 minute Stages: three mazes of about 38 s plus
+  short clears is about 2:05–2:10. The clear and wipe are shortened (1.0 s
+  and 0.6 s) so the pace never drops for long.
+- **Power-up letters kept.** Keeping F, L and S, now about the Arc, keeps
+  the HUD readout and the Save's shape unchanged.
+- **DESIGN.md's controls row and the glossary change with this doc.** The
+  user asked for the fight-back tool in #257, so the Controls table names
+  the Arc, and the glossary gains Arc, Chain, Pressure and Mite and drops
+  Breaker, Slam and Surge.
 
-- **The kit's timeline is the Stage's Nodes.** One unit per Node, with each
-  maze's start a Restart Point where its Nodes begin, so the Stage clock's
-  progress is Nodes out ÷ the Stage's Nodes, as "Building it" says, and the
-  kit rewinds a lost life to the current maze's start. The mark waits half a
-  Node short of the next maze until the flash (and wipe) are over, so the
-  Stage clears when the last maze's flash ends, not on its last Node.
-- **The wipe swaps the maze half way.** A Dusk curtain drops over the maze
-  for the first half of `wipe_seconds` and lifts off the next one in the
-  second, so the swap is never seen.
-- **Out of a duct, the Hero keeps its heading** if that way is open, else
-  takes the grille's first open side. So a crawl reads as one run that
-  went under the floor.
-- **A shutter shutting ahead of the Hero mid-step** sends it back to the
-  centre it left, and it stops there, as at any closed shutter.
-- **Lockdown group a starts shut and b open**; slice C runs the cycle.
-- **Warden's beat is keyed by kind** in the Stage file: `beats:
-  {"warden": [(col, row), ...]}`.
-- **After a lost life the Hero is hidden for `respawn_delay_seconds`**, then
-  stands at the start and blinks for `kit.invulnerable_seconds`, waiting for
-  the first move.
-- **Slice A draws flat colour blocks** in the palette roles above until F1's
-  sprites land, and hunters only stand where they start (slice B moves
-  them).
+## Still true from #233
 
+The first build's decisions that #257 doesn't touch, in short (the full
+text is in [retired/2-maze-233.md](retired/2-maze-233.md)):
 
-### Decisions in slice B (#233)
-
-- **The hunters are plain data in one `Pack`** (`maze/hunters.rs`), as
-  UNDERFIELD's enemies are: the kit's own contacts would despawn them on a
-  lost life, and the rules want testing without Bevy. A touch is the
-  hunters' hitbox overlapping the Hero's (both 6 × 6), sent to the kit as
-  a `HeroStruck`. As in the kit, an invincible Hero (`?invincible`) and a
-  demo's Hero are never touched, and nor is a Hero crawling through a duct.
-- **Released, a hunter is in the Coil's doorway at once** and stands there
-  for `door_seconds`. Hunters released together share the doorway.
-- **Skulk first surfaces at its release time**, then `surface_seconds`
-  after each time it drops back in. With no grille far enough from the
-  Hero, it waits another `surface_seconds`.
-- **With no way to the Hero at all** (doors shut round it), a hunter takes
-  any open way on rather than stand, still never straight back unless it
-  must.
-- **Warden walks back to the nearest tile of its beat**, then round it. Its
-  next beat tile may be behind it after a charge; the beat wins over the
-  no-reversing rule.
-- **A door Latch shuts while the Hero stands in it** shuts (with Latch's
-  clank) the moment the Hero steps off, as lockdown shutters do.
-- **The hunters vanish as a maze clears** (they "fizzle out" during the
-  flash) and the next maze brings its own.
-- **The clear's Foam flash is a plate over each bulkhead**, shown on the
-  flash's beats, since the autotiled sprites can't be tinted brighter.
-
-### Decisions in slice C (#233)
-
-- **A Slam's reach is the Hero's last cells.** The station keeps the cells
-  the Hero arrived in, and a Slam takes the nearest open door among the
-  last `reach_tiles + 1` of them, skipping the cell the Hero's centre is
-  nearest. A door the Hero still overlaps shuts the moment it is off it,
-  as a lockdown shutter does; the clang sounds at the press.
-- **With no pips left, a Slam is a dud:** it clicks as a Slam with nothing
-  in reach does.
-- **The lockdown clock runs while the maze runs:** from the first move,
-  not during the wait to respawn, and it carries on across a lost life.
-  An optional Stage key, `lockdown_first_seconds`, brings the first swap
-  forward (2-2's swap 4 s in); later swaps come every `lockdown_seconds`.
-- **The capsule is taken** when the Hero's centre is nearest its tile, and
-  its clock runs only while the maze runs.
-- **Earthing isn't capped at the fourth place.** A second Breaker keeps the
-  count, so a fifth earthing in one surge scores 1,500; the zap tops out at
-  its fourth pitch.
-- **The surge bar sits between the Node counter and the Slam pips**, and
-  is measured against the maze's surge length with Long surge.
-- **A Slam before the first move clicks** (the dull click of a Slam with
-  nothing in reach), so a player who tries A first hears it register.
-  It doesn't click during the respawn wait or the clear.
-
-### Decisions in slice C, part 2 (#233)
-
-- **Grounding is a flag on the hunter**, alongside what it is doing, so
-  Skulk keeps its hunt clock and Warden its beat. A Breaker grounds every
-  hunter out in the maze (not in the Coil, its doorway or the ducts) and
-  turns it round; a hunter that steps out later in the surge isn't
-  grounded until another Breaker. Warden stops flaring, charging or
-  reeling and walks. The surge's end turns the grounded ones round again.
-- **Grounded hunters keep none of their own rules:** they only flee, at
-  `grounded_speed`, so Warden doesn't charge, Hob doesn't track and Latch
-  shuts no doors. Fleeing takes the open way (never straight back unless it
-  must) whose next cell is furthest from the Hero by path, ties up, left,
-  down, right.
-- **The spark runs into the Coil** by the shortest way (`Mover::Spark`),
-  re-forms on the first Coil tile it reaches for `reform_seconds`, then
-  stands in the doorway for `door_seconds` (with the door's buzz) before it
-  steps out, like a released hunter. Warden then walks back to its beat.
-- **An earthed Skulk drops straight into the ducts** where it was touched,
-  and surfaces again after `surface_seconds`.
-- **The Shield sends home the hunter touching the Hero** as if earthed, for
-  no score and no zap; the kit makes the Hero blink.
-- **Earthing works on an invincible Hero and in the demo**, since it is the
-  Hero scoring, not being hit.
-- **The look.** Grounded hunters are drawn from `c2_grounded`, turned the
-  way they flee, with the Volt flicker frame on alternate beats in the
-  surge's last `warn_seconds`. Earthed ones are `c2_earth_spark`, also
-  while they re-form in the Coil. The bulkheads swap to the surge-lit set
-  for the surge. A shutter's lamp blinks Ember before a lockdown swap and
-  for the last 0.5 s of a Slammed or Latch-shut door.
-
-### Decisions in slice D (#233)
-
-- **The mazes are coarse lattices of 12 px corridors** with 4–12 tile
-  blocks between them: about 35% of the deck is floor, which is what the
-  tables' Node counts allow. Each maze checks in at: 1-1 108 Nodes, 1-2
-  137, 1-3 146, 2-1 127, 2-2 130, 2-3 132; at pace Stage 1 runs 141 s and
-  Stage 2 143 s. (#248 later trimmed Stage 2; see "Decisions in #248".) Slice A's 1-1 is unchanged.
-- **No dead ends by the Coil door and no long galleries.** Playing the
-  Stages under the autopilot showed two traps, and the layouts avoid both:
-  a dead-end stub where hunters step out of the Coil, and a long straight
-  that Warden's beat looks down (row 4 of 2-3 is broken by a bulkhead so
-  the beat can't see along it). 1-3's corridor beyond the `>` flap has a
-  second way out, up to row 12, so a flap short cut isn't a trap by itself.
-- **A beat never crosses a lockdown shutter**, so Warden can always walk
-  it; the Stage checks hold that as well as the doc's beat rules.
-- **The 3 s rule counts every hunter at the capped, sped-up speed**, after
-  its release and doorway time (Skulk: its release, its rattle and the
-  nearest grille it may surface at), with every shutter state.
-- **The autopilot plays the real hunters forward.** Routes are planned by
-  where each hunter could be (Hob along the Hero's own trail), and the best
-  few are played out with the real `Pack` before one is taken. After a
-  turn round it holds its line, so it never dithers. It doesn't go for the
-  capsule. `?autopilot` uses it as before, and the Hero can still be
-  touched (`?invincible` stops that, as `stages-web.sh` plays).
-- **Stage 2 under the autopilot was reported, not yet held to "without
-  losing a life"**, until #248 (below) brought it there. `cargo test
-  stage_report -- --ignored --nocapture` prints both Stages' runs and every
-  lost life. The play-throughs run the App on one thread, so they come out
-  the same on every machine.
-
-### Decisions in #248 (the autopilot through Stage 2)
-
-- **The play-out looks past the route.** The real hunters, doors and
-  lockdown are played along the route for 1.2 s as before. From there, a
-  search tries every way on at each junction, playing the hunters as it
-  goes, and the route stands only if one of those ways stays clear until
-  8 s from now (or reaches a Breaker). Slice D's losses were all traps
-  sprung 2–4 s after the Hero committed: a loop that Hob follows into
-  while Skulk surfaces at its far end, and the like.
-- **With no route clear, it runs the way that lasts longest** by that same
-  search, from where the Hero is, rather than the goal that lasted
-  longest. A turn round taken just past a centre (within the corner grace)
-  presses the new way directly, so the Hero turns there instead of running
-  back past the corner.
-- **Warden walking its beat is where its beat takes it.** It never chases,
-  so its danger is the beat's cells at the times it reaches them, not every
-  cell it could walk to. Running along a Warden's line is a cost, not a
-  ban, and the play-out (which runs Warden's sight, flare and charge)
-  decides. That opened the Nodes on and under the beats, which the Hero
-  used to circle the maze for a minute or more before taking.
-- **Nodes the careful search won't vouch for are still tried.** When no
-  Node passes the search's 3 s and way-out rules (a dead end, a column
-  behind a lockdown shutter), the nearest two it can merely reach first
-  are offered after the others, for the play-out to accept or turn down.
-- **What it costs:** a frame of Stage 2 averages about 1.4 ms in a native
-  test build, and 7 ms at worst; the demo's maze 1-1 stays under 3 ms.
-- **Stage 2 is trimmed to its 2–2.5 minutes.** With the autopilot losing
-  no lives, Stage 1 clears in 123–163 s at frame rates from 30 to 60 Hz,
-  but Stage 2 took 169–197 s, against 143 s at pace. The pace's 0.8
-  efficiency held for Stage 1 (it measured 0.8–1.0) but not for Stage 2,
-  where three and four sped-up hunters cut it to about 0.6 in every maze.
-  So the efficiency is per Stage now, (0.8, 0.6), which predicts the old
-  Stage 2 at 187 s, as measured; and Stage 2 is trimmed, as DESIGN.md says
-  (tighten, never speed up), by leaving whole corridors bare: 2-1's
-  top-right loop, the left column under Warden's loop, row 10's middle and
-  the column down to row 16 at x19; 2-2's top-right loop, the column
-  under it at x24, row 10's right end and the outer lanes of the bottom
-  corridor; 2-3's top-right loop,
-  the stub above the Coil door, the column at x19 below row 11, and short
-  runs at (5,5)–(5,6) and (1,8)–(1,10). Every corridor is still there to
-  run round hunters by; the features each maze teaches keep their Nodes
-  (2-1's crawl onto the bottom corridor and Warden's loop, 2-2's lockdown
-  columns and Latch's row 4, 2-3's flap, lockdown columns and bottom
-  doors). Tours went from 165 / 174 / 185 tiles to 120 / 119 / 137, and
-  Nodes from 127 / 130 / 132 to 103 / 91 / 113, so Stage 2 runs 137 s at
-  pace. Several bare corridors were where the last Nodes used to hold the
-  Hero up longest (on Warden's beats and in its lines, by the Coil door).
-- **What the autopilot takes now:** Stage 2 clears in 145–186 s at 30–60
-  Hz (median about 160 s, against about 186 s before), still with no life
-  lost. It plays safe, and the time it spends round hunters didn't shrink
-  with the tours (about 25–30 s a maze), so it runs about 10 s over the
-  2.5 minutes where the pace says 137 s. Taking more Nodes away buys less
-  each time (2-3's x8 column was tried bare and came out no faster), so
-  Stage 2 stops here; a player who spends Breakers to clear ground goes
-  faster than the autopilot does.
-- **The browser check's times are not the pace.** `stages.mjs` plays at
-  `time_scale=8`, and a frame is capped at 0.25 game seconds, so in a slow
-  headless browser the autopilot steers about four times a game second and
-  overruns turnings. Replayed headlessly with 0.25 s frames, the same
-  Stages take what the browser reports. Cabinet 2's clear times stay
-  unchecked there, as before.
-
-### Decisions in slice G3 (#233)
-
-- **The demo is the Stage's own start.** Attract Mode's Cabinet 2 demo
-  starts Stage 1, so it plays maze 1-1 from the start under the autopilot
-  (`run_hero` hands the Hero to it whenever a `Demo` is on). A demo's Hero
-  is never touched, so the test checks there was nothing to touch: over
-  20 s no hunter out in the maze overlaps the Hero, Hob comes out, and the
-  first Breaker is thrown. On screen it lasts `attract_demo_seconds` (10 s).
-- **The demo names GROUND FAULT** on its marquee while the maze chase is
-  behind its switch, as the Transitions do; the HUD's "DEMO HEADLONG"
-  comes from `CABINETS` and changes with slice H.
-- **The "DEMO  PRESS ANY BUTTON" line sits under the HUD** for the maze
-  chase, over the maze's top row of bulkheads, instead of the bottom-right
-  corner, where it would cover the strip's Node counter and Slam pips.
-- **Practice needed no change:** a Practice Session starts at Stage 1 with
-  fresh lives and no Power-ups, so it opens on maze 1-1 (a test holds it).
-
-### Decisions in slice G1 (#233)
-
-- **A file of its own until slice H.** GROUND FAULT's 1 → 2 is
-  `src/screens/transition/sinkhead.rs`, played only with `?maze`; HEADLONG's
-  stays in `salt.rs` until H deletes it. The shaft opening and the bolt
-  they share moved into `shaft.rs`, so neither copy duplicates it.
-- **The zoom lands on play's frame.** Maze 1-1 is drawn inside Sinkhead's
-  roof by play's own `view::draw_maze`, at a quarter size, and the view
-  scales up 4× round the station, so the last frame is the maze exactly
-  where play draws it. Everything else fades over the last 0.6 s.
-- **The captions sit under the station** (y −56 and −84), so they never
-  cover the roof opening. They name GROUND FAULT / MAZE CHASE from
-  `maze::MARQUEE` and `maze::GENRE` while `CABINETS` still names HEADLONG.
-- **Sounds that outlive HEADLONG.** The bolt is `Lance`, the skid scrape
-  `DigRubble`, and the crash below `ExplosionLarge`, not the driver's
-  `ArcZap` or `RailScrape`, which slice H removes. 8 s in all, against
-  HEADLONG's 7.5.
-
-### Decisions in slice G2 (#233)
-
-- **The side-on half is shared.** GROUND FAULT's 2 → 3 is
-  `src/screens/transition/shortout.rs`, played only with `?maze`. Its
-  side-on Sink (Field 1-1, the spoil walls, the Hero's slide and landing)
-  is `flip.rs`'s, through `spawn_sink`, `stand_sink` and `down_the_wall`,
-  on the same tilt, drop and landing times, so slice H deletes only
-  flip's road half.
-- **It starts where play left the Hero.** `maze::HeroLastSeen` records
-  the Hero's spot each frame of a maze Stage; the cracks run from the
-  Coil's door to that tile by the maze's corridors (the hunters' shortest
-  path), and the floor gives way there. With no Stage played (a debug
-  jump or a test) it starts from maze 2-3's start.
-- **The flash is the clear's own Foam plates** (`FlashPlate`), then a Dusk
-  veil for the lights dying, so the short-out reads as the maze clear
-  going wrong.
-- **The Wren is already burning on the shaft floor** when the Sink stands
-  up: it went over the lip in 1 → 2, so there is no crash here. Field 1-1
-  draws `c3_wreck_wren` whenever the maze chase is Cabinet 2
-  (`tunneler::view::wreck_sprite`), and `c3_wreck_kestrel` until slice H
-  otherwise.
-- **The broken Sump** is a slab hanging over the left lip, side-on, with
-  the hole the Hero fell through; the Hero drops out of it onto the lip as
-  the camera tilts, then slides as in `flip`.
-- **Sounds:** `ShortOut` on the first frame (as the doc's table says),
-  `Rumble` as the cracks run, `CaveIn` as the floor gives, then flip's
-  slide scrape and landing; the `BailOut` sting runs under it.
-
-### Decisions in slice H (#233)
-
-- **The maze chase is Cabinet 2.** `CABINETS[1]` names GROUND FAULT and
-  "MAZE CHASE", so the Transitions, Stage Cards, HUD, demo and Ending read
-  the name from there like every other Cabinet; `maze::MARQUEE`,
-  `maze::GENRE`, `maze_on`, `headlong_on` and `maze.enabled` are gone.
-  `?maze` is ignored (old links still work), not an error.
-  The Attract demo's marquee and "DEMO" line (slice G3) now key off the
-  Cabinet alone.
-- **The title row is a pixel tighter.** GROUND FAULT is four letters
-  longer than HEADLONG, so the four small marquees no longer fit across
-  the title (and the results screen); each small marquee's side padding
-  and the gap between them lose 1 px.
-- **HEADLONG is deleted:** `src/cabinets/driver/`, `road-*.ron`, its
-  `driver:` tuning, the `c2_road_*` art scripts and the 40 sprites only they
-  drew, `c3_wreck_kestrel`, HEADLONG's sounds (the engine, Shaves, Boost,
-  the Static's cues, `LowFuel`) and songs (`Salt`, `SpireRoad`,
-  `SpireRun`), its two Transitions (`salt.rs` and the road half of
-  `flip.rs`), and the kit's `Ramming`, which only the Charged Kestrel used.
-  Kept: the shaft opening (`shaft.rs`), `FinalHit` (the Ending uses it),
-  `ArcHum` (STATIC TIDE's Arc Gates) and `c2_mote` (Cabinets 1 and 4).
-- **The side-on Sink is its own file.** What the short-out kept of
-  `flip.rs` (the Sink standing up, the spoil walls, the Hero's slide and
-  landing) is now `src/screens/transition/sink.rs`, since nothing flips
-  any more. The road bed along each lip stays, as Cabinet 2's ground.
-- **The music table holds Cabinet 2.** `stage_song` lists `Pumphall`,
-  `Sumps` and `SumpsRun` like the other Cabinets; `MazeMusic` only says when
-  the run-out starts, the way UNDERFIELD's `RunOutCue` does, and Cabinet 2
-  never falls back to the scroll.
+- **A sealed station, cleared deck by deck,** and the Hero loses the Wren
+  at the lip, where Cabinet 3 finds it.
+- **One screen a maze,** so every Node and hunter is in view.
+- **The Hero keeps running,** unlike UNDERFIELD next door, where the Hero
+  stops, digs and plans.
+- **Hunters wait for the first press,** so a player who stops to look isn't
+  punished.
+- **Each hunter has its own rule, and no shared timer.**
+- **Nodes stay out after a lost life.**
+- **No wraparound tunnel.**
+- **The hunters are plain data in one `Pack`** (`maze/hunters.rs`); a touch
+  is the hunters' hitbox overlapping the Hero's, sent to the kit as a
+  `HeroStruck`. An invincible Hero (`?invincible`) and a demo's Hero are
+  never touched; a demo's Hero still fires and kills.
+- **With no way to the Hero at all,** a hunter takes any open way on rather
+  than stand.
+- **The wipe swaps the maze half way,** behind a Dusk curtain.
+- **The clear's Foam flash is a plate over each bulkhead** (`FlashPlate`).
+- **The autopilot plays the real hunters forward** and looks past the
+  route for a way that stays clear (#248); play-throughs run the App on one
+  thread, so they come out the same on every machine.
+- **The browser check's times are not the pace:** `stages.mjs` plays at
+  `time_scale=8`, so Cabinet 2's clear times stay unchecked there.
+- **The Transitions** (slices G1 and G2), **the demo** (G3) and **the
+  marquee and HEADLONG's removal** (H) stand as built.
