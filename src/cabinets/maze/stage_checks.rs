@@ -432,14 +432,13 @@ fn the_autopilot_clears_stage_2_without_losing_a_life() {
 }
 
 /// A perfect Stage's score from the Stage files and tuning ("Scoring"):
-/// every Node and clear, and the Stage clear and no-miss bonuses. Slice A
-/// leaves nothing else to score; the Arc's kills and the Chain come with
-/// slices B and D.
+/// every Node, each maze's taken in one unbroken Chain, every clear, and
+/// the Stage clear and no-miss bonuses. The Arc's kills come with slice B.
 pub fn perfect_score(s: usize, t: &MazeTuning) -> u64 {
     let sc = &t.score;
     let mut score = sc.stage_clear + sc.no_miss;
     for maze in stage(s) {
-        score += u64::from(maze.nodes_total) * sc.node + sc.maze_clear;
+        score += super::chain::unbroken_nodes_points(maze.nodes_total, t) + sc.maze_clear;
     }
     score
 }

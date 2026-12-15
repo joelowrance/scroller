@@ -400,3 +400,32 @@ fn a_lost_life_leaves_the_arc_ready() {
     assert!(arc(&app).is_ready());
     assert!(arc(&app).bolt.is_none());
 }
+
+#[test]
+fn a_kill_scores_at_the_chain_and_steps_it_up() {
+    let mut app = build(line_maze("hob"), PowerUps::default());
+    start_running(&mut app);
+    let t = Tuning::default().maze;
+    let mut c = super::chain::Chain::default();
+    c.on_kill(&t.chain);
+    c.on_kill(&t.chain);
+    app.insert_resource(c);
+    let at = station(&app).runner.cell;
+    place_hob(&mut app, at + IVec2::new(6, 0));
+    press(&mut app, &[Button::A]);
+    assert_eq!(pack(&app).hunters[0].mode(), HunterMode::Killed);
+    assert!(
+        log(&app).score.contains(&(t.score.kill * 3)),
+        "{:?}",
+        log(&app).score
+    );
+    assert!(
+        log(&app).sfx.contains(&Sfx::Kill3),
+        "the burst rises with the Chain"
+    );
+    assert!(log(&app).sfx.contains(&Sfx::ChainUp));
+    assert_eq!(
+        app.world().resource::<super::chain::Chain>().multiplier(),
+        4
+    );
+}

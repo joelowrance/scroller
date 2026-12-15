@@ -168,6 +168,7 @@ pub(super) fn run_capsule(
     tuning: Res<Tuning>,
     mut station: ResMut<Station>,
     mut power: ResMut<PowerUps>,
+    chain: Res<super::chain::Chain>,
     mut score: MessageWriter<ScoreGained>,
     mut sfx: MessageWriter<PlaySfx>,
 ) {
@@ -195,7 +196,7 @@ pub(super) fn run_capsule(
                 sfx.write(PlaySfx(chirp(letter)));
             }
             Collected::Maxed => {
-                score.write(ScoreGained(t.score.maxed_power_up));
+                score.write(ScoreGained(chain.points(t.score.maxed_power_up)));
                 sfx.write(PlaySfx(Sfx::Medal));
             }
         },

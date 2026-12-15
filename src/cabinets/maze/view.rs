@@ -9,6 +9,7 @@
 use bevy::prelude::*;
 
 use super::CABINET;
+use super::chain::Chain;
 use super::grid::{self, COLS, DOWN, LEFT, Maze, RIGHT, ROWS, TILE, Tile, UP, cell_center};
 use super::hunters::{Doing, HunterMode, Pack};
 use super::station::{Phase, Station};
@@ -17,7 +18,7 @@ use crate::font::{Align, PixelText, text_at};
 use crate::kit::{Hero, HitStop, Hitbox, Invulnerable, Layer, Shield};
 use crate::run::Session;
 use crate::sprites::Sprites;
-use crate::sprites::palette::{BACKDROP, BRIGHT, DANGER, FILL, PALETTES};
+use crate::sprites::palette::{BACKDROP, BRIGHT, DANGER, FILL, PALETTES, WARM};
 use crate::tuning::Tuning;
 
 /// The maze strip's centre line, under the maze.
@@ -35,6 +36,15 @@ const STEP_SECONDS: f32 = 0.15;
 /// Under this many Nodes left the strip's counter turns Volt and pulses
 /// (doc: "Screen").
 const NEAR_END_NODES: u32 = 20;
+/// The Chain's place in the strip: right of the Node counter, left of the
+/// Arc pip (doc: "Screen").
+const CHAIN_X: f32 = 112.0;
+/// The Chain's bar, under its digits at the strip's bottom edge.
+const CHAIN_BAR_Y: f32 = -119.5;
+const CHAIN_BAR_WIDTH: f32 = 14.0;
+/// The Chain's digits pop to double size this long on a step up (doc:
+/// "Juice").
+const CHAIN_POP_SECONDS: f32 = 0.15;
 
 fn color(role: u8) -> Color {
     PALETTES[CABINET].color(role)
@@ -98,6 +108,17 @@ pub struct StripName;
 #[derive(Component)]
 pub struct StripNodes;
 
+/// The Chain's multiplier in the strip, and how long it stays popped.
+#[derive(Component, Default)]
+pub struct StripChain {
+    shown: u32,
+    pop: f32,
+}
+
+/// The Chain's draining bar.
+#[derive(Component)]
+pub struct StripChainBar;
+
 #[derive(Component)]
 pub struct Curtain;
 
@@ -142,6 +163,18 @@ pub fn spawn_view(commands: &mut Commands, sprites: &Sprites, station: &Station,
     commands.spawn((
         StripNodes,
         text_at(PixelText::new("", color(BRIGHT)), 0.0, STRIP_Y, 1),
+        DespawnOnExit(Screen::Playing),
+    ));
+    commands.spawn((
+        StripChain::default(),
+        text_at(PixelText::new("", color(FILL)), CHAIN_X, STRIP_Y, 1),
+        DespawnOnExit(Screen::Playing),
+    ));
+    commands.spawn((
+        StripChainBar,
+        Sprite::from_color(color(WARM), Vec2::new(CHAIN_BAR_WIDTH, 1.0)),
+        Transform::from_xyz(CHAIN_X, CHAIN_BAR_Y, 10.0),
+        Visibility::Hidden,
         DespawnOnExit(Screen::Playing),
     ));
     commands.spawn((
@@ -421,6 +454,43 @@ pub(super) fn draw_strip(
     if nodes.color != want {
         nodes.color = want;
     }
+}
+
+/// The Chain in the strip: "X4" in Ember with its draining bar, or Steel
+/// with no bar at ×1; the digits pop bigger as it steps up.
+pub(super) fn draw_chain(
+    time: Res<Time>,
+    tuning: Res<Tuning>,
+    chain: Res<Chain>,
+    mut text: Single<(&mut PixelText, &mut StripChain, &mut Transform), Without<StripChainBar>>,
+    mut bar: Single<(&mut Sprite, &mut Transform, &mut Visibility), With<StripChainBar>>,
+) {
+    let (text, state, transform) = &mut *text;
+    let m = chain.multiplier();
+    if m > state.shown {
+        state.pop = CHAIN_POP_SECONDS;
+    }
+    state.shown = m;
+    state.pop = (state.pop - time.delta_secs()).max(0.0);
+    let label = format!("X{m}");
+    if text.text != label {
+        text.text = label;
+    }
+    let want = color(if m > 1 { WARM } else { FILL });
+    if text.color != want {
+        text.color = want;
+    }
+    let scale = if state.pop > 0.0 { 2.0 } else { 1.0 };
+    if transform.scale.x != scale {
+        transform.scale = Vec3::splat(scale);
+    }
+    let (sprite, bar_at, visibility) = &mut *bar;
+    let left = chain.window_left(&tuning.maze.chain);
+    let width = (CHAIN_BAR_WIDTH * left).round();
+    visibility.set_if_neq(shown(m > 1 && width > 0.0));
+    sprite.custom_size = Some(Vec2::new(width, 1.0));
+    // Drains toward its left end.
+    bar_at.translation.x = CHAIN_X - (CHAIN_BAR_WIDTH - width) / 2.0;
 }
 
 /// The wipe to the next deck: a curtain drops over the maze, and lifts off
