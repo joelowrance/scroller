@@ -89,6 +89,15 @@ enum Sound {
 }
 
 impl SongDef {
+    /// The same song played `tempo` times as fast (1.06 is 6% faster): only
+    /// the rows get shorter, so the pitch stays.
+    pub fn at_tempo(&self, tempo: f32) -> SongDef {
+        SongDef {
+            bpm: self.bpm * tempo,
+            ..self.clone()
+        }
+    }
+
     pub fn samples_per_row(&self) -> usize {
         let seconds = 60.0 / (self.bpm * self.rows_per_beat as f32);
         (seconds * synth::SAMPLE_RATE as f32).round() as usize
@@ -255,6 +264,39 @@ mod tests {
         assert_eq!(
             len,
             14 * 2756 + synth::samples_for(2.0 * 2756.0 / 22050.0 + 0.2)
+        );
+    }
+
+    #[test]
+    fn a_faster_tempo_shortens_the_rows_and_keeps_the_pitch() {
+        let s = song(true);
+        let fast = s.at_tempo(1.25);
+        assert_eq!(fast.bpm, 150.0);
+        assert_eq!(fast.samples_per_row(), 2205);
+        assert_eq!(fast.render().unwrap().len(), 16 * 2205);
+        // A held C4 alone still crosses zero at C4's rate: count upward
+        // crossings over its first 0.25 s at both tempos.
+        let lead: SongDef = ron::from_str(
+            r#"(bpm: 120, rows_per_beat: 4,
+                channels: [(instrument: (wave: Square(duty: 0.5)))],
+                patterns: { "a": ["C4 - - - - - - -"] }, order: ["a"])"#,
+        )
+        .unwrap();
+        let crossings = |samples: &[f32]| {
+            samples[..5512]
+                .windows(2)
+                .filter(|w| w[0] <= 0.0 && w[1] > 0.0)
+                .count()
+        };
+        let slow = lead.render().unwrap();
+        let quick = lead.at_tempo(1.25).render().unwrap();
+        // Within one crossing (where the 0.25 s cut falls in the cycle).
+        assert!(crossings(&slow).abs_diff(crossings(&quick)) <= 1);
+        // About 0.25 s of C4 (261.6 Hz).
+        assert!(
+            (64..=66).contains(&crossings(&slow)),
+            "{}",
+            crossings(&slow)
         );
     }
 

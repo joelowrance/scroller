@@ -9,6 +9,10 @@
 //! [`Master::set_duck`]'s level, sliding there over [`DUCK_SLIDE_SECONDS`]
 //! so the change never clicks.
 //!
+//! A playing music voice can be **re-tempoed** ([`Output::retempo`]): the
+//! bus swaps in the same song rendered at another tempo, at the same place in
+//! the song, crossfading over [`CROSSFADE_SECONDS`] so the swap never clicks.
+//!
 //! The device is opened lazily by [`Output::open`], which the plugin calls only
 //! after the player's first input: browsers refuse to start audio before a
 //! user gesture and log an autoplay warning if the game tries.
@@ -29,6 +33,9 @@ const LIMIT_KNEE: f32 = 0.8;
 
 /// How long the duck takes to slide all the way down or back up, s.
 pub const DUCK_SLIDE_SECONDS: f32 = 0.12;
+
+/// How long a re-tempo crossfades the old buffer into the new one, s.
+pub const CROSSFADE_SECONDS: f32 = 0.02;
 
 /// Controls shared with the bus, read once per sample.
 pub struct Master {
@@ -88,6 +95,11 @@ impl StopHandle {
     fn stopped(&self) -> bool {
         self.0.load(Ordering::Relaxed)
     }
+
+    /// Whether two handles stop the same voice.
+    fn same(&self, other: &StopHandle) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
 }
 
 /// How a buffer is played.
@@ -101,12 +113,38 @@ pub struct Play {
     pub ducks: bool,
 }
 
+/// The buffer a re-tempo swapped out, fading under the new one.
+struct Fade {
+    samples: Arc<[f32]>,
+    pos: usize,
+    /// Samples of the crossfade left.
+    left: usize,
+}
+
 /// One buffer playing once or on a loop.
 struct Voice {
     samples: Arc<[f32]>,
     pos: usize,
     play: Play,
     stop: StopHandle,
+    fade: Option<Fade>,
+}
+
+/// The sample at `pos`, wrapping a looping buffer; `None` past a one-shot's end.
+fn sample_at(samples: &[f32], pos: &mut usize, looping: bool) -> Option<f32> {
+    if *pos >= samples.len() {
+        if !looping || samples.is_empty() {
+            return None;
+        }
+        *pos = 0;
+    }
+    let sample = samples[*pos];
+    *pos += 1;
+    Some(sample)
+}
+
+fn crossfade_samples() -> usize {
+    (CROSSFADE_SECONDS * SAMPLE_RATE as f32) as usize
 }
 
 impl Voice {
@@ -118,16 +156,42 @@ impl Voice {
         if self.play.pausable && paused {
             return Some(0.0);
         }
-        if self.pos >= self.samples.len() {
-            if !self.play.looping || self.samples.is_empty() {
-                return None;
+        let looping = self.play.looping;
+        let mut sample = sample_at(&self.samples, &mut self.pos, looping)?;
+        if let Some(fade) = &mut self.fade {
+            let old = sample_at(&fade.samples, &mut fade.pos, looping).unwrap_or(0.0);
+            let t = fade.left as f32 / crossfade_samples().max(1) as f32;
+            sample = sample * (1.0 - t) + old * t;
+            fade.left -= 1;
+            if fade.left == 0 {
+                self.fade = None;
             }
-            self.pos = 0;
         }
-        let sample = self.samples[self.pos] * self.play.gain;
-        self.pos += 1;
-        Some(sample)
+        Some(sample * self.play.gain)
     }
+
+    /// Swaps in the same song at another tempo, at the same place in it:
+    /// the position is scaled by the ratio of the two lengths, so a song
+    /// a whole number of rows long lands on the same row.
+    fn retempo(&mut self, samples: Arc<[f32]>) {
+        let (old, new) = (self.samples.len() as u64, samples.len() as u64);
+        let pos = (self.pos as u64 * new).checked_div(old).unwrap_or(0) as usize;
+        let old = std::mem::replace(&mut self.samples, samples);
+        let left = crossfade_samples();
+        self.fade = (left > 0).then_some(Fade {
+            samples: old,
+            pos: self.pos,
+            left,
+        });
+        self.pos = pos;
+    }
+}
+
+/// What the game sends the bus.
+enum Command {
+    Play(Voice),
+    /// Re-tempo the voice this handle stops ([`Voice::retempo`]).
+    Retempo(StopHandle, Arc<[f32]>),
 }
 
 /// Rounds off peaks above [`LIMIT_KNEE`] so the output never passes ±1.
@@ -142,7 +206,7 @@ fn limit(x: f32) -> f32 {
 
 /// Mixes every voice into one endless mono stream.
 struct Bus {
-    incoming: Receiver<Voice>,
+    incoming: Receiver<Command>,
     voices: Vec<Voice>,
     master: Arc<Master>,
     /// The ducked voices' level now, sliding toward [`Master::duck`].
@@ -163,7 +227,16 @@ impl Iterator for Bus {
     type Item = rodio::Sample;
 
     fn next(&mut self) -> Option<Self::Item> {
-        self.voices.extend(self.incoming.try_iter());
+        for command in self.incoming.try_iter() {
+            match command {
+                Command::Play(voice) => self.voices.push(voice),
+                Command::Retempo(stop, samples) => {
+                    if let Some(voice) = self.voices.iter_mut().find(|v| v.stop.same(&stop)) {
+                        voice.retempo(samples);
+                    }
+                }
+            }
+        }
         let paused = self.master.paused();
         self.duck = slide_duck(self.duck, self.master.duck());
         let duck = self.duck;
@@ -204,7 +277,7 @@ enum Device {
     Closed,
     Open {
         _sink: MixerDeviceSink,
-        bus: Sender<Voice>,
+        bus: Sender<Command>,
     },
     /// No device (e.g. a headless machine): play nothing, quietly. This is
     /// not retried, so a device plugged in later needs a restart.
@@ -259,8 +332,18 @@ impl Output {
             pos: 0,
             play,
             stop: stop.clone(),
+            fade: None,
         };
-        bus.send(voice).ok().map(|_| stop)
+        bus.send(Command::Play(voice)).ok().map(|_| stop)
+    }
+
+    /// Swaps the voice `stop` belongs to for `samples` (the same song at
+    /// another tempo) at the same place in the song. Does nothing if that
+    /// voice has ended or there is no device.
+    pub fn retempo(&self, stop: &StopHandle, samples: &Arc<[f32]>) {
+        if let Device::Open { bus, .. } = &self.device {
+            let _ = bus.send(Command::Retempo(stop.clone(), samples.clone()));
+        }
     }
 }
 
@@ -282,6 +365,7 @@ mod tests {
             pos: 0,
             play,
             stop: stop.clone(),
+            fade: None,
         };
         (v, stop)
     }
@@ -333,8 +417,8 @@ mod tests {
             master,
             duck: 1.0,
         };
-        tx.send(voice(&[0.2, 0.2], ONCE).0).unwrap();
-        tx.send(voice(&[0.4], ONCE).0).unwrap();
+        tx.send(Command::Play(voice(&[0.2, 0.2], ONCE).0)).unwrap();
+        tx.send(Command::Play(voice(&[0.4], ONCE).0)).unwrap();
         assert!((bus.next().unwrap() - 0.3).abs() < 1e-6);
         assert!((bus.next().unwrap() - 0.1).abs() < 1e-6);
         assert_eq!(bus.voices.len(), 1);
@@ -361,8 +445,8 @@ mod tests {
             ducks: true,
             ..held
         };
-        tx.send(voice(&[0.5], track).0).unwrap();
-        tx.send(voice(&[0.25], held).0).unwrap();
+        tx.send(Command::Play(voice(&[0.5], track).0)).unwrap();
+        tx.send(Command::Play(voice(&[0.25], held).0)).unwrap();
         assert!((bus.next().unwrap() - 0.75).abs() < 1e-6);
 
         master.set_duck(0.4);
@@ -380,6 +464,69 @@ mod tests {
             bus.next();
         }
         assert!((bus.next().unwrap() - 0.75).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_retempo_keeps_the_place_in_the_song_and_crossfades() {
+        let looping = Play {
+            looping: true,
+            ..ONCE
+        };
+        // Half way through a 1000-sample loop of 1.0s.
+        let (mut v, _) = voice(&[1.0; 1000], looping);
+        v.pos = 500;
+        // The same song faster: 800 samples of -1.0, so the mix is visible.
+        v.retempo(vec![-1.0; 800].into());
+        assert_eq!(v.pos, 400);
+        let fade = crossfade_samples();
+        // It starts on the old buffer and slides to the new one, no jump.
+        let first = v.next(false).unwrap();
+        assert!(first > 0.99, "{first}");
+        let mut last = first;
+        for _ in 1..fade {
+            let s = v.next(false).unwrap();
+            assert!(s <= last && last - s < 0.01, "{last} -> {s}");
+            last = s;
+        }
+        assert_eq!(v.next(false), Some(-1.0));
+        assert!(v.fade.is_none());
+        // It carried on through the new buffer, wrapping at its end.
+        assert_eq!(v.pos, (400 + fade + 1) % 800);
+    }
+
+    #[test]
+    fn the_bus_retempos_only_the_voice_asked_for() {
+        let master = Arc::new(Master::default());
+        master.set_gain(1.0);
+        let (tx, incoming) = channel();
+        let mut bus = Bus {
+            incoming,
+            voices: Vec::new(),
+            master,
+            duck: 1.0,
+        };
+        let looping = Play {
+            looping: true,
+            ..ONCE
+        };
+        let (song, stop) = voice(&[0.25; 100], looping);
+        tx.send(Command::Play(song)).unwrap();
+        tx.send(Command::Play(voice(&[0.125; 100], looping).0))
+            .unwrap();
+        bus.next();
+        tx.send(Command::Retempo(stop, vec![0.5; 50].into()))
+            .unwrap();
+        for _ in 0..crossfade_samples() + 1 {
+            bus.next();
+        }
+        assert!((bus.next().unwrap() - 0.625).abs() < 1e-6);
+        // A handle whose voice has ended changes nothing.
+        tx.send(Command::Retempo(
+            StopHandle::default(),
+            vec![0.0; 10].into(),
+        ))
+        .unwrap();
+        assert!((bus.next().unwrap() - 0.625).abs() < 1e-6);
     }
 
     #[test]

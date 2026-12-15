@@ -10,6 +10,9 @@
 //!   playing, the song is [`StageMusic`], chosen from the table in
 //!   `stage_music.rs` (one entry per Cabinet and Stage); it is cleared when
 //!   the Stage ends.
+//! - A Cabinet can speed the Stage song up with [`MusicTempo`] (the maze's
+//!   Pressure does): the playing song is swapped for itself rendered at the
+//!   new tempo, at the same place, so the pitch stays.
 //! - A Cabinet Transition can set [`TransitionMusic`] the same way; without
 //!   it, the Transition opens with the Stage-clear sting.
 //! - Lost lives and extra lives make their sounds here, for every Cabinet.
@@ -274,6 +277,51 @@ sfx_list! {
     MazeClear,
     /// The station shorts out: the 2 → 3 Transition's first sound.
     ShortOut,
+    // Cabinet 2's rework (#257; docs/cabinets/2-maze.md, "Sound and music").
+    // The Pressure klaxon is `Klaxon` above.
+    /// The Arc fires; at most every 0.7 s (Fast charge at its max).
+    ArcCrack,
+    /// The Arc pressed while it is still recharging.
+    ArcDry,
+    /// The Arc is charged again (quiet).
+    ArcReady,
+    /// A hunter killed: the burst rises with the Chain, `Kill1` at ×1 to
+    /// `Kill8` at ×8 (see `maze::kill_burst`).
+    Kill1,
+    Kill2,
+    Kill3,
+    Kill4,
+    Kill5,
+    Kill6,
+    Kill7,
+    Kill8,
+    /// A Warden counter: a heavier kill.
+    WardenCounter,
+    /// A Mite killed: a lighter tick.
+    MiteKill,
+    /// A group of Mites comes out.
+    MiteSkitter,
+    /// The Chain steps up.
+    ChainUp,
+    /// The Chain breaks from ×3 or more.
+    ChainBreak,
+    /// The Pressure steps' stingers, over the klaxon (see
+    /// `maze::pressure_stinger`).
+    StingerAlarm,
+    StingerLockdown,
+    StingerMeltdown,
+    /// A seal shuts (Stage 1's closing tiles).
+    SealClang,
+    /// The floor gives way (Stage 2's closing tiles).
+    FloorFall,
+    /// A hunter falls through the floor.
+    HunterFall,
+    /// The Blackout: the lights fail.
+    PowerDown,
+    /// Fast charge's chirp (F).
+    PowerUpCharge,
+    /// Long arc's chirp (L).
+    PowerUpReach,
 }
 
 impl Sfx {
@@ -317,9 +365,11 @@ pub enum Song {
     Daybreak,
     /// Cabinet 2's maze chase, Stage 1 (the Pumphall).
     Pumphall,
+    /// The Pumphall's run-out: a maze's MELTDOWN.
+    PumphallRun,
     /// Cabinet 2's maze chase, Stage 2 (the Sumps).
     Sumps,
-    /// The Sumps' run-out: maze 2-3's last 30 Nodes.
+    /// The Sumps' run-out: a maze's MELTDOWN.
     SumpsRun,
     /// The surge's Ember loop, over the ducked Stage track.
     Surge,
@@ -328,7 +378,7 @@ pub enum Song {
 }
 
 impl Song {
-    pub const ALL: [Song; 20] = [
+    pub const ALL: [Song; 21] = [
         Song::Title,
         Song::LowTide,
         Song::Foundry,
@@ -345,6 +395,7 @@ impl Song {
         Song::CrownRise,
         Song::Daybreak,
         Song::Pumphall,
+        Song::PumphallRun,
         Song::Sumps,
         Song::SumpsRun,
         Song::Surge,
@@ -368,6 +419,28 @@ pub struct RunOutCue(pub bool);
 #[derive(Resource, Default, Clone, Copy, PartialEq, Eq, Debug)]
 pub struct StageMusic(pub Option<Song>);
 
+/// How fast the Stage song plays, as a share of its written tempo (1.06 is
+/// 6% faster). A Cabinet sets it during a Stage; it goes back to 1.0 when the
+/// Stage ends, and other screens always play at 1.0.
+///
+/// A change while the song plays swaps in the song rendered at the new
+/// tempo, at the same place in it ([`output::Output::retempo`]). Each tempo
+/// is rendered the first time it is asked for and kept, so a Cabinet should
+/// [`AudioBank::prepare`] the tempos it will use when its Stage starts.
+#[derive(Resource, Clone, Copy, PartialEq, Debug)]
+pub struct MusicTempo(pub f32);
+
+impl Default for MusicTempo {
+    fn default() -> Self {
+        Self(1.0)
+    }
+}
+
+/// Tempos are kept to a thousandth, so each rendering can be looked up.
+fn tempo_key(tempo: f32) -> u32 {
+    (tempo.clamp(0.5, 2.0) * 1000.0).round() as u32
+}
+
 /// The song for the Cabinet Transition showing now, set by the Transition.
 /// It is cleared when the Transition ends.
 #[derive(Resource, Default, Clone, Copy, PartialEq, Eq, Debug)]
@@ -375,8 +448,9 @@ pub struct TransitionMusic(pub Option<Song>);
 
 /// The song that should be playing now, worked out every frame by
 /// [`choose_music`] so no schedule ordering can overwrite a Cabinet's choice.
+/// With the song, its tempo ([`tempo_key`]).
 #[derive(Resource, Default, Clone, Copy, PartialEq, Eq, Debug)]
-struct WantedMusic(Option<Song>);
+struct WantedMusic(Option<(Song, u32)>);
 
 /// The song each screen outside a Stage plays. The Stage Card's depends on
 /// why it is showing.
@@ -425,6 +499,10 @@ pub struct AudioBank {
     sfx: HashMap<Sfx, Arc<[f32]>>,
     /// Each song with whether it loops.
     songs: HashMap<Song, (Arc<[f32]>, bool)>,
+    /// The note data, to render a song at another tempo.
+    defs: HashMap<Song, music::SongDef>,
+    /// The songs rendered at other tempos so far, by [`tempo_key`].
+    tempos: HashMap<(Song, u32), Arc<[f32]>>,
 }
 
 impl AudioBank {
@@ -451,13 +529,45 @@ impl AudioBank {
                 .map_err(|e| format!("assets/audio/music.ron: {id:?}: {e}"))?;
             songs.insert(id, (samples.into(), def.looping));
         }
-        Ok(Self { sfx, songs })
+        Ok(Self {
+            sfx,
+            songs,
+            defs,
+            tempos: HashMap::new(),
+        })
+    }
+
+    /// Renders `song` at `tempo` now, if it isn't already, so playing it
+    /// later doesn't stall a frame. A Cabinet calls this as its Stage starts.
+    // The maze chase calls it from #257's audio wiring (slice F2).
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn prepare(&mut self, song: Song, tempo: f32) {
+        self.song_at(song, tempo_key(tempo));
+    }
+
+    /// The song's buffer at a tempo ([`tempo_key`]), rendering it the first
+    /// time.
+    fn song_at(&mut self, song: Song, key: u32) -> Arc<[f32]> {
+        if key == 1000 {
+            return self.songs[&song].0.clone();
+        }
+        let defs = &self.defs;
+        self.tempos
+            .entry((song, key))
+            .or_insert_with(|| {
+                let samples = defs[&song]
+                    .at_tempo(key as f32 / 1000.0)
+                    .render()
+                    .expect("a song that renders renders at any tempo");
+                samples.into()
+            })
+            .clone()
     }
 }
 
 /// The song playing now and how to stop it.
 #[derive(Resource, Default)]
-struct NowPlaying(Option<(Song, StopHandle)>);
+struct NowPlaying(Option<((Song, u32), StopHandle)>);
 
 /// Opens the sound device on the first input. On the desktop there is no
 /// autoplay rule, so it opens straight away.
@@ -498,14 +608,19 @@ fn choose_music(
     stage: Res<StageMusic>,
     card: Option<Res<CardReason>>,
     transition: Res<TransitionMusic>,
+    tempo: Res<MusicTempo>,
     mut wanted: ResMut<WantedMusic>,
 ) {
-    let song = match screen.get() {
-        Screen::Playing => stage.0,
-        Screen::CabinetTransition if transition.0.is_some() => transition.0,
-        other => song_for_screen(*other, card.map(|c| *c)),
+    let (song, tempo) = match screen.get() {
+        Screen::Playing => (stage.0, tempo.0),
+        Screen::CabinetTransition if transition.0.is_some() => (transition.0, 1.0),
+        other => (song_for_screen(*other, card.map(|c| *c)), 1.0),
     };
-    wanted.set_if_neq(WantedMusic(song));
+    wanted.set_if_neq(WantedMusic(song.map(|s| (s, tempo_key(tempo)))));
+}
+
+fn reset_music_tempo(mut tempo: ResMut<MusicTempo>) {
+    *tempo = MusicTempo::default();
 }
 
 fn clear_stage_music(mut stage: ResMut<StageMusic>) {
@@ -518,26 +633,36 @@ fn clear_transition_music(mut transition: ResMut<TransitionMusic>) {
 
 fn play_music(
     music: Res<WantedMusic>,
-    bank: Res<AudioBank>,
+    mut bank: ResMut<AudioBank>,
     output: Res<Output>,
     mut now: ResMut<NowPlaying>,
 ) {
-    if now.0.as_ref().map(|(song, _)| *song) == music.0 {
+    let playing = now.0.as_ref().map(|(song, _)| *song);
+    if playing == music.0 {
+        return;
+    }
+    // The same song at a new tempo carries on from where it is.
+    if let (Some((was, stop)), Some((song, key))) = (&mut now.0, music.0)
+        && was.0 == song
+    {
+        output.retempo(stop, &bank.song_at(song, key));
+        *was = (song, key);
         return;
     }
     if let Some((_, stop)) = now.0.take() {
         stop.stop();
     }
-    if let Some(song) = music.0 {
-        let (samples, looping) = &bank.songs[&song];
+    if let Some((song, key)) = music.0 {
+        let looping = bank.songs[&song].1;
+        let samples = bank.song_at(song, key);
         let play = Play {
-            looping: *looping,
+            looping,
             pausable: true,
             gain: MUSIC_GAIN,
             ducks: true,
         };
         // Without a device yet, `now` stays empty and this retries next frame.
-        now.0 = output.play(samples, play).map(|stop| (song, stop));
+        now.0 = output.play(&samples, play).map(|stop| ((song, key), stop));
     }
 }
 
@@ -647,11 +772,15 @@ impl Plugin for AudioPlugin {
             .init_resource::<StageMusic>()
             .init_resource::<TransitionMusic>()
             .init_resource::<WantedMusic>()
+            .init_resource::<MusicTempo>()
             .init_resource::<NowPlaying>()
             .init_resource::<SurgeCue>()
             .init_resource::<NowSurging>()
             .add_message::<PlaySfx>()
-            .add_systems(OnExit(Screen::Playing), (clear_stage_music, clear_surge))
+            .add_systems(
+                OnExit(Screen::Playing),
+                (clear_stage_music, clear_surge, reset_music_tempo),
+            )
             .add_systems(Update, life_sounds.before(play_sfx))
             .add_plugins(stage_music::StageMusicPlugin)
             .add_systems(OnExit(Screen::CabinetTransition), clear_transition_music)
@@ -755,10 +884,11 @@ mod tests {
         assert_eq!(defs[&Song::CrownRise].bpm, 144.0);
         // The Ending (#28): slower, after CrownRise's held chord.
         assert_eq!(defs[&Song::Daybreak].bpm, 116.0);
-        // docs/cabinets/2-maze.md: about 132 and 126 BPM.
-        assert_eq!(defs[&Song::Pumphall].bpm, 132.0);
-        assert_eq!(defs[&Song::Sumps].bpm, 126.0);
-        assert_eq!(defs[&Song::SumpsRun].bpm, 126.0);
+        // docs/cabinets/2-maze.md (#257): about 150 and 144 BPM.
+        assert_eq!(defs[&Song::Pumphall].bpm, 150.0);
+        assert_eq!(defs[&Song::PumphallRun].bpm, 150.0);
+        assert_eq!(defs[&Song::Sumps].bpm, 144.0);
+        assert_eq!(defs[&Song::SumpsRun].bpm, 144.0);
     }
 
     /// The surge's loop is short and its last stretch is the same loop
@@ -870,7 +1000,7 @@ mod tests {
     /// The sounds sent on a beat while something lasts, and the beat (from
     /// each sender: the side shooter's fire rate, the climber's steps and
     /// rungs, the doc comments on [`Sfx`]).
-    const REPEATED: [(Sfx, f32); 18] = [
+    const REPEATED: [(Sfx, f32); 19] = [
         (Sfx::Shot, 0.1),
         (Sfx::Bomblet, 0.5),
         (Sfx::Footstep, 0.25),
@@ -879,17 +1009,19 @@ mod tests {
         (Sfx::SeamRipple, 0.6),
         (Sfx::CanopyFlutter, 0.5),
         (Sfx::SweeperHum, 1.0),
-        // A Node every tile at Fleet's top speed: 12 px at 68 px/s.
-        (Sfx::NodeClick1, 12.0 / 68.0),
-        (Sfx::NodeClick2, 12.0 / 68.0),
-        (Sfx::NodeClick3, 12.0 / 68.0),
-        (Sfx::NodeClick4, 12.0 / 68.0),
-        (Sfx::NodeClick5, 12.0 / 68.0),
-        (Sfx::NodeClick6, 12.0 / 68.0),
-        (Sfx::NodeClick7, 12.0 / 68.0),
-        (Sfx::NodeClick8, 12.0 / 68.0),
-        (Sfx::NodeClick9, 12.0 / 68.0),
-        (Sfx::NodeClick10, 12.0 / 68.0),
+        // A Node every tile at the Hero's speed (#257): 12 px at 96 px/s.
+        (Sfx::NodeClick1, 12.0 / 96.0),
+        (Sfx::NodeClick2, 12.0 / 96.0),
+        (Sfx::NodeClick3, 12.0 / 96.0),
+        (Sfx::NodeClick4, 12.0 / 96.0),
+        (Sfx::NodeClick5, 12.0 / 96.0),
+        (Sfx::NodeClick6, 12.0 / 96.0),
+        (Sfx::NodeClick7, 12.0 / 96.0),
+        (Sfx::NodeClick8, 12.0 / 96.0),
+        (Sfx::NodeClick9, 12.0 / 96.0),
+        (Sfx::NodeClick10, 12.0 / 96.0),
+        // The Arc at Fast charge's max recharge.
+        (Sfx::ArcCrack, 0.7),
     ];
 
     /// Prints every sound's and song's level as the mix hears it, for the
@@ -955,13 +1087,21 @@ mod tests {
             .init_resource::<StageMusic>()
             .init_resource::<TransitionMusic>()
             .init_resource::<WantedMusic>()
-            .add_systems(OnExit(Screen::Playing), clear_stage_music)
+            .init_resource::<MusicTempo>()
+            .add_systems(
+                OnExit(Screen::Playing),
+                (clear_stage_music, reset_music_tempo),
+            )
             .add_systems(OnExit(Screen::CabinetTransition), clear_transition_music)
             .add_systems(Update, choose_music);
         app
     }
 
     fn wanted(app: &App) -> Option<Song> {
+        wanted_at(app).map(|(song, _)| song)
+    }
+
+    fn wanted_at(app: &App) -> Option<(Song, u32)> {
         app.world().resource::<WantedMusic>().0
     }
 
@@ -985,6 +1125,44 @@ mod tests {
         assert_eq!(wanted(&app), Some(Song::Daybreak));
         go(&mut app, Screen::NameEntry);
         assert_eq!(wanted(&app), None);
+    }
+
+    #[test]
+    fn the_stage_song_takes_the_tempo_and_it_resets_when_the_stage_ends() {
+        let mut app = music_app();
+        app.update();
+        // The tempo only touches a Stage's song.
+        app.insert_resource(MusicTempo(1.06));
+        app.update();
+        assert_eq!(wanted_at(&app), Some((Song::Title, 1000)));
+        go(&mut app, Screen::Playing);
+        app.insert_resource(StageMusic(Some(Song::Pumphall)));
+        app.update();
+        assert_eq!(wanted_at(&app), Some((Song::Pumphall, 1060)));
+        app.insert_resource(MusicTempo(1.12));
+        app.update();
+        assert_eq!(wanted_at(&app), Some((Song::Pumphall, 1120)));
+        go(&mut app, Screen::Ending);
+        assert_eq!(*app.world().resource::<MusicTempo>(), MusicTempo(1.0));
+        assert_eq!(wanted_at(&app), Some((Song::Daybreak, 1000)));
+    }
+
+    #[test]
+    fn a_song_at_another_tempo_is_the_same_rows_shorter_and_is_kept() {
+        let defs: HashMap<Song, music::SongDef> = ron::from_str(MUSIC_RON).unwrap();
+        let mut bank = AudioBank::render().unwrap();
+        let base = bank.song_at(Song::Sumps, 1000);
+        assert!(Arc::ptr_eq(&base, &bank.songs[&Song::Sumps].0));
+        bank.prepare(Song::Sumps, 1.12);
+        let fast = bank.song_at(Song::Sumps, 1120);
+        let def = defs[&Song::Sumps].at_tempo(1.12);
+        assert_eq!(fast.len(), def.rows().unwrap() * def.samples_per_row());
+        let ratio = base.len() as f32 / fast.len() as f32;
+        assert!((ratio - 1.12).abs() < 0.001, "{ratio}");
+        // Rendered once, then kept.
+        assert!(Arc::ptr_eq(&fast, &bank.song_at(Song::Sumps, 1120)));
+        let peak = fast.iter().fold(0.0f32, |m, s| m.max(s.abs()));
+        assert!(peak <= synth::MAX_PEAK);
     }
 
     #[test]

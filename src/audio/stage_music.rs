@@ -9,8 +9,8 @@
 //! the last Field's Gate opens, cued by [`RunOutCue`].
 //!
 //! Cabinet 2's maze chase has no scroll either: its [`MazeMusic`] says when
-//! the Sumps switch to `SumpsRun`, keyed by the Nodes left in the last maze
-//! (`audio/maze.rs`).
+//! a Stage switches to its run-out (`PumphallRun` or `SumpsRun`), in either
+//! Stage (`audio/maze.rs`).
 
 use bevy::prelude::*;
 
@@ -31,10 +31,13 @@ pub const RUN_OUT_SECONDS: f32 = 20.0;
 /// Cabinet that has no music yet.
 pub fn stage_song(cabinet: usize, stage: usize, seconds_left: f32) -> Option<Song> {
     let run_out = stage == 1 && seconds_left < RUN_OUT_SECONDS;
+    // The maze chase runs out in either Stage (its MELTDOWN), on its cue.
+    let maze_run_out = cabinet == 1 && seconds_left < RUN_OUT_SECONDS;
     Some(match (cabinet, stage) {
         (0, 0) => Song::LowTide,
         (0, _) if run_out => Song::FoundryClimb,
         (0, _) => Song::Foundry,
+        (1, 0) if maze_run_out => Song::PumphallRun,
         (1, 0) => Song::Pumphall,
         (1, _) if run_out => Song::SumpsRun,
         (1, _) => Song::Sumps,
@@ -113,7 +116,8 @@ mod tests {
         assert_eq!(stage_song(0, 0, 5.0), Some(Song::LowTide));
         assert_eq!(stage_song(0, 1, 60.0), Some(Song::Foundry));
         assert_eq!(stage_song(0, 1, 19.9), Some(Song::FoundryClimb));
-        assert_eq!(stage_song(1, 0, 0.0), Some(Song::Pumphall));
+        assert_eq!(stage_song(1, 0, f32::INFINITY), Some(Song::Pumphall));
+        assert_eq!(stage_song(1, 0, 0.0), Some(Song::PumphallRun));
         assert_eq!(stage_song(1, 1, 60.0), Some(Song::Sumps));
         assert_eq!(stage_song(1, 1, 0.0), Some(Song::SumpsRun));
         assert_eq!(stage_song(2, 0, 5.0), Some(Song::Wreckfall));
@@ -152,6 +156,9 @@ mod tests {
         assert_eq!(chosen(&mut app), Some(Song::Pumphall));
         app.insert_resource(MazeMusic::default());
         assert_eq!(chosen(&mut app), Some(Song::Pumphall));
+        app.insert_resource(MazeMusic { run_out: true });
+        assert_eq!(chosen(&mut app), Some(Song::PumphallRun));
+        app.insert_resource(MazeMusic::default());
         app.insert_resource(session(1, 1));
         assert_eq!(chosen(&mut app), Some(Song::Sumps));
         app.insert_resource(MazeMusic { run_out: true });
