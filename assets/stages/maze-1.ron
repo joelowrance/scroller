@@ -1,16 +1,14 @@
 // Cabinet 2, Stage 1: The Pumphall (docs/cabinets/2-maze.md, "Stage 1").
-// Lit upper decks, one idea a maze: the goal and a Breaker (1-1), shutters
-// and Warden (1-2), flaps and Latch (1-3). src/cabinets/maze/stage_checks.rs
-// holds every maze to the doc.
-// Tiles: '#' bulkhead, '.' Node, ' ' floor, 'S' start, 'o' Breaker,
-// 'P' capsule spot, 'C' Coil, '=' Coil door, 'D' shutter, 'a'/'b' lockdown
-// shutter, '^' 'v' '<' '>' flap, '1'-'9' grille.
+// Lit upper decks. These are #233's layouts with its cut tiles (Breakers,
+// shutters, flaps) turned to Nodes by #257 slice A; slice G lays out new
+// ones. src/cabinets/maze/stage_checks.rs holds every maze to its table.
+// Tiles: '#' bulkhead, '.' Node, ' ' floor, 'S' start, 'P' capsule spot,
+// 'C' Coil, '=' Coil door.
 (
     mazes: [
         (
             // The start faces a straight run of Nodes up the spine to the
-            // cross corridor, where the first Breaker lies one turn from
-            // the Coil's door. The second Breaker is in the far corner.
+            // cross corridor, one turn from the Coil's door.
             name: "INTAKE",
             grid: [
                 "##########################",
@@ -19,7 +17,7 @@
                 "###.#####.#CCCC#.#####.###",
                 "###.#####.###=##.#####.###",
                 "###.#####.### ##.#####.###",
-                "###.........o..........###",
+                "###....................###",
                 "#########.##.###.#########",
                 "#########.##.###.#########",
                 "#########.##.###.#########",
@@ -29,23 +27,20 @@
                 "###.#####.##.###.#####.###",
                 "###.#####.##.###.#####.###",
                 "###.#####.##.###.#####.###",
-                "###o......##S###.......###",
+                "###.......##S###.......###",
                 "##########################",
             ],
-            hunters: [(kind: "hob", release_seconds: 3.0)],
-            surge_seconds: 6.0,
-            speed_factor: 1.0,
+            hunters: [(kind: "hob", release_seconds: 1.5)],
             capsule: "F",
         ),
         (
-            // The first shutter is between the start and the first junction, so
-            // the Hero runs through a door frame in its first second. Warden's beat
-            // is the top-left loop, along the long straight of row 5: in plain view
-            // of the start, never in line with it, 14 tiles away by path.
+            // Warden's beat is the top-left loop, along the long straight of row 5:
+            // in plain view of the start, never in line with it, 14 tiles away by
+            // path.
             name: "VALVE DECK",
             grid: [
                 "##########################",
-                "#o.........####.........o#",
+                "#..........####..........#",
                 "#.########.####.########.#",
                 "#.########.####.########.#",
                 "#.########.####.########.#",
@@ -56,15 +51,15 @@
                 "#.####.############.####.#",
                 "#.....P..................#",
                 "#.####.#####.######.####.#",
-                "#.####.#####D######.####.#",
+                "#.####.#####.######.####.#",
                 "#.####.#####S######.####.#",
                 "#.####.############.####.#",
                 "#.####.############.####.#",
-                "#...........o............#",
+                "#........................#",
                 "##########################",
             ],
             hunters: [
-                (kind: "hob", release_seconds: 3.0),
+                (kind: "hob", release_seconds: 1.5),
                 (kind: "warden"),
             ],
             beats: {
@@ -75,19 +70,14 @@
                     (1, 3), (1, 2),
                 ],
             },
-            surge_seconds: 6.0,
-            speed_factor: 1.0,
             capsule: "S",
         ),
         (
-            // Two flaps lead out of the start area, so the first short cut is one
-            // the Hero is already using (the way back in is from above). Latch's
-            // Coil door faces a run of three shutters, so its doors are seen
-            // closing. Warden walks the top-right loop.
+            // Warden walks the top-right loop.
             name: "PUMP GALLERY",
             grid: [
                 "##########################",
-                "#o.....############.....o#",
+                "#......############......#",
                 "#.####.############.####.#",
                 "#.####.############.####.#",
                 "#...........P............#",
@@ -95,20 +85,20 @@
                 "#.####.###CCCCCC###.####.#",
                 "#......###CCCCCC###......#",
                 "#.####.#####=######.####.#",
-                "#.####......D.......####.#",
-                "#.####.#####D######.####.#",
-                "#.####.#####D######.####.#",
+                "#.####..............####.#",
+                "#.####.#####.######.####.#",
+                "#.####.#####.######.####.#",
                 "#........................#",
                 "#.####.#####.####.#.####.#",
-                "#.####...<..S...>...####.#",
+                "#.####......S.......####.#",
                 "#.####.############.####.#",
-                "#o.....############......#",
+                "#......############......#",
                 "##########################",
             ],
             hunters: [
-                (kind: "hob", release_seconds: 3.0),
+                (kind: "hob", release_seconds: 1.5),
                 (kind: "warden"),
-                (kind: "latch", release_seconds: 8.0),
+                (kind: "skulk", release_seconds: 3.0),
             ],
             beats: {
                 "warden": [
@@ -116,8 +106,6 @@
                     (24, 4), (23, 4), (22, 4), (21, 4), (20, 4), (19, 4), (19, 3), (19, 2),
                 ],
             },
-            surge_seconds: 6.0,
-            speed_factor: 1.05,
             capsule: "L",
         ),
     ],

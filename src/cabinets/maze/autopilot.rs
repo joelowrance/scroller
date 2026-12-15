@@ -1,59 +1,43 @@
 //! The autopilot (`docs/cabinets/2-maze.md`, "Attract Mode demo and
 //! Practice"), for `?autopilot`, the Stage checks and the demo. Plain data:
 //! [`plan`] reads the maze, the Hero and the hunters, and says which way to
-//! press and whether to Slam. Its numbers are the autopilot's own, not the
-//! game's, so they live here rather than in tuning, as in the other
-//! Cabinets' autopilots.
+//! press. Its numbers are the autopilot's own, not the game's, so they live
+//! here rather than in tuning, as in the other Cabinets' autopilots.
 //!
 //! **Where the hunters can be.** Each dangerous hunter gets a map of the
 //! soonest it could be in every cell: by path at its speed, never turning
-//! straight back, after any wait (a hunter in the Coil's doorway, Skulk's
-//! grille rattling or about to). Hob is walked along the Hero's own trail
-//! while it is fresh, since that is where it goes, and Warden along its
-//! beat. Warden's charge lane is timed at the charge speed, and its lines
-//! of sight are marked.
+//! straight back, after any wait (a hunter in the Coil's doorway, or about
+//! to step into it). Warden is walked along its beat, its charge lane is
+//! timed at the charge speed, and its lines of sight are marked.
 //!
 //! **Where the Hero can go.** A search walks out from the Hero at its run
-//! speed, through cells it reaches with time to spare before every hunter,
-//! with doors and lockdown shutters as they will be when it gets there. A
-//! cell also needs a way out: some end of its corridor still clear by the
-//! time the Hero would get there (judged
-//! without Hob's trail round a loop, since Hob follows rather than cuts
-//! off, but with it into a dead end). Cells near a hunter cost more, and so
-//! does running over a Breaker by the way, so they are kept for when they
-//! are needed.
+//! speed, through cells it reaches with time to spare before every hunter.
+//! A cell also needs a way out: some end of its corridor still clear by the
+//! time the Hero would get there. Cells near a hunter cost more.
 //!
-//! **What it goes for**, in order: grounded hunters within 6 tiles while a
-//! surge has 2 s or more left; a Breaker it can reach first when a hunter
-//! is within 5 tiles (or, with the last 15 Nodes to go and hunters about,
-//! to clear them under the surge); the cheapest Node; and failing all, the
+//! **What it goes for**, in order: the cheapest Node; and failing that, the
 //! cell with the most time to spare.
 //!
 //! **Checking the route.** The best few goals, on ahead or turning round,
-//! are each played out: the real [`Pack`] and doors run forward while the
-//! Hero follows the route, and trouble within [`VETO_SECONDS`] (a touch, or
-//! a door shutting in its way) rules it out. From there a search tries
-//! every way on, junction by junction, still playing the hunters, and the
-//! route stands only if one keeps clear until [`ESCAPE_SECONDS`]. With no
-//! route standing, it runs whichever way that search says lasts longest.
-//! A turn round is held until the Hero has run through the cell it turned
-//! for, so it never dithers.
+//! are each played out: the real [`Pack`] runs forward while the Hero
+//! follows the route, and a touch within [`VETO_SECONDS`] rules it out.
+//! From there a search tries every way on, junction by junction, still
+//! playing the hunters, and the route stands only if one keeps clear until
+//! [`ESCAPE_SECONDS`]. With no route standing, it runs whichever way that
+//! search says lasts longest. A turn round is held until the Hero has run
+//! through the cell it turned for, so it never dithers.
 //!
 //! When no Node passes the search's rules (one in a dead end, say), the
 //! nearest it can reach first are tried after the others, for the play-out
 //! to judge.
-//!
-//! It Slams when a hunter follows within 3 tiles behind a door it just ran
-//! through.
 
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, VecDeque};
 
 use bevy::math::{IVec2, Vec2};
 
-use super::doors::{Lockdown, slam_target};
 use super::grid::{COLS, HunterKind, Maze, Mover, ROWS, STEPS, TILE, cell_center, in_bounds};
-use super::hunters::{Doing, HeroSeen, Hunter, HunterMode, Pack, surfacing_grille, walk_speed};
+use super::hunters::{Doing, HeroSeen, Hunter, HunterMode, Pack, walk_speed};
 use super::runner::Runner;
 use super::tuning::MazeTuning;
 
@@ -66,8 +50,9 @@ const EXIT_SPARE_PER_TILE: f32 = 0.05;
 const CROWD: f32 = 2.0;
 /// Extra cost (in tiles) per second of crowding.
 const CROWD_COST: f32 = 3.0;
-/// Extra seconds to be clear of a Warden's charge lane by.
-const LANE_SPARE: f32 = 0.3;
+/// Extra seconds to be clear of a Warden's charge lane by. Its charge is
+/// nearly twice the Hero's speed (#257), so the Hero has to be well clear.
+const LANE_SPARE: f32 = 0.9;
 /// Extra cost of crossing a Warden's line.
 const LINE_COST: f32 = 2.0;
 /// And of running along one: it charges faster than the Hero runs, so only
@@ -88,40 +73,21 @@ const ESCAPE_BUDGET: u32 = 3000;
 const SIM_STEP: f32 = 1.0 / 20.0;
 /// Routes tried a frame, at most.
 const MAX_TRIES: usize = 6;
-/// A surge needs this long left to chase grounded hunters.
-const CHASE_SECONDS: f32 = 2.0;
-const CHASE_TILES: u32 = 6;
-/// A hunter this near sends it for a Breaker.
-const BREAKER_TILES: f32 = 5.0;
-/// With this few Nodes left and a hunter this near, it throws a Breaker to
-/// finish the maze under the surge.
-const LATE_NODES: u32 = 15;
-const LATE_TILES: f32 = 8.0;
-/// What running over a Breaker by the way costs (in tiles), so they are
-/// kept for when they are needed.
-const BREAKER_COST: f32 = 6.0;
-/// In a surge's last seconds, grounded hunters count as dangerous again.
-const UNGROUND_SECONDS: f32 = 1.0;
 /// How much cheaper (in tiles) a goal behind must be to turn round for it.
 const REVERSE_COST: f32 = 6.0;
 /// A hunter released within this many seconds counts from the Coil door.
 const SOON_SECONDS: f32 = 1.5;
 
-/// The kinds of goal, best first: grounded hunters to chase, a Breaker
-/// wanted now, a Node, a Node only the play-out can vouch for (see
-/// [`plan`]), a Breaker by default, and the cell with most time to spare.
-const RANK_PREY: u8 = 0;
-const RANK_BREAKER_NOW: u8 = 1;
-const RANK_NODE: u8 = 2;
-const RANK_NODE_RISKY: u8 = 3;
-const RANK_BREAKER: u8 = 4;
-const RANK_FAR: u8 = 5;
+/// The kinds of goal, best first: a Node, a Node only the play-out can
+/// vouch for (see [`plan`]), and the cell with most time to spare.
+const RANK_NODE: u8 = 0;
+const RANK_NODE_RISKY: u8 = 1;
+const RANK_FAR: u8 = 2;
 
 /// What the autopilot presses this frame.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Plan {
     pub wish: IVec2,
-    pub slam: bool,
     /// It turned round, heading back to this cell: keep it in
     /// [`View::committed`] so it doesn't turn again before getting there.
     pub turned_to: Option<IVec2>,
@@ -131,14 +97,8 @@ pub struct Plan {
 pub struct View<'a> {
     pub maze: &'a Maze,
     pub runner: &'a Runner,
-    /// The maze's hunters (with their clock and Hob's trail), if any.
+    /// The maze's hunters (with their clock), if any.
     pub pack: Option<&'a Pack>,
-    /// Seconds of surge left (0: none).
-    pub surge_left: f32,
-    pub lockdown: &'a Lockdown,
-    /// The cells the Hero arrived in lately, oldest first.
-    pub trail: &'a [IVec2],
-    pub slams_left: u32,
     /// The cell it last turned round to head for (from [`Plan::turned_to`]).
     pub committed: Option<IVec2>,
     pub hero_speed: f32,
@@ -165,10 +125,6 @@ const CELLS: usize = (COLS * ROWS) as usize;
 /// The soonest (in seconds) anything dangerous can be in each cell.
 struct Danger {
     soonest: Vec<f32>,
-    /// The same, leaving out Hob's walk along the trail: Hob follows the
-    /// Hero round a loop rather than cutting it off, so this is what the
-    /// ways out of a corridor are judged by.
-    cutoff: Vec<f32>,
     /// Cells along a Warden's line of sight, by the line's axis.
     lines: Vec<Option<IVec2>>,
 }
@@ -177,14 +133,6 @@ impl Danger {
     fn at(&self, cell: IVec2) -> f32 {
         if in_bounds(cell) {
             self.soonest[index(cell)]
-        } else {
-            0.0
-        }
-    }
-
-    fn cut_at(&self, cell: IVec2) -> f32 {
-        if in_bounds(cell) {
-            self.cutoff[index(cell)]
         } else {
             0.0
         }
@@ -228,7 +176,7 @@ struct Threat {
 /// The threat a hunter poses, or `None` if it is harmless for now.
 fn threat(v: &View, h: &Hunter) -> Option<Threat> {
     let t = v.t;
-    let speed = walk_speed(t, h.kind, v.maze);
+    let speed = walk_speed(t, h.kind);
     let tile = TILE / speed;
     let back = (h.heading != IVec2::ZERO).then_some(-h.heading);
     let moving = |wait_cap: f32| match h.target {
@@ -253,12 +201,6 @@ fn threat(v: &View, h: &Hunter) -> Option<Threat> {
     };
     match h.mode() {
         HunterMode::Out => Some(moving(f32::INFINITY)),
-        // A grounded hunter turns round when the surge ends.
-        HunterMode::Grounded if v.surge_left < UNGROUND_SECONDS => Some(Threat {
-            not: None,
-            ..moving(v.surge_left)
-        }),
-        HunterMode::Grounded => None,
         HunterMode::InCoil => match h.doing {
             Doing::Door { left } => Some(at(v.maze.coil_door, left)),
             Doing::Wait if h.release_seconds - v.clock() < SOON_SECONDS => Some(at(
@@ -267,17 +209,7 @@ fn threat(v: &View, h: &Hunter) -> Option<Threat> {
             )),
             _ => None,
         },
-        HunterMode::InDucts => match h.doing {
-            Doing::Rattle { at: grille, left } => Some(at(grille, left)),
-            // Skulk comes up soon at the grille nearest the Hero (but not
-            // too near), after its rattle.
-            Doing::Under { left } if left < SOON_SECONDS + t.skulk.warn_seconds => {
-                surfacing_grille(v.maze, hero_cell(v.runner), t.skulk.min_tiles)
-                    .map(|g| at(g, left + t.skulk.warn_seconds))
-            }
-            _ => None,
-        },
-        HunterMode::Earthed => match h.doing {
+        HunterMode::Killed => match h.doing {
             Doing::Reform { left } if left < SOON_SECONDS => {
                 Some(at(v.maze.coil_door, left + t.hunters.door_seconds))
             }
@@ -288,7 +220,6 @@ fn threat(v: &View, h: &Hunter) -> Option<Threat> {
 
 fn danger(v: &View) -> Danger {
     let mut soonest = vec![f32::INFINITY; CELLS];
-    let mut trail = vec![f32::INFINITY; CELLS];
     let mut lines = vec![None; CELLS];
     for h in v.hunters() {
         // Warden's charge: its lane is deadly, and its lines are risky.
@@ -349,61 +280,26 @@ fn danger(v: &View) -> Danger {
             }
             continue;
         }
-        if h.kind == HunterKind::Hob
-            && h.mode() == HunterMode::Out
-            && let Some(pack) = v.pack
-        {
-            // Hob walks the Hero's own trail while it is fresh. Caught up
-            // with the Hero, it only follows on behind (and the Hero is
-            // faster); where the trail goes cold, it cuts across.
-            let (walked, left_at, when) = hob_trail(v, pack, &th);
-            for &(cell, t) in &walked {
-                let i = index(cell);
-                trail[i] = trail[i].min(t);
-            }
-            if left_at != hero_cell(v.runner) {
-                mark(
-                    &mut soonest,
-                    &distances_from(v.maze, left_at, Mover::Hunter, None),
-                    when,
-                );
-            }
-            continue;
-        }
         mark(
             &mut soonest,
             &distances_from(v.maze, th.from, Mover::Hunter, th.not),
             th.wait,
         );
     }
-    let cutoff = soonest.clone();
-    for (s, t) in soonest.iter_mut().zip(trail) {
-        *s = s.min(t);
-    }
-    Danger {
-        soonest,
-        cutoff,
-        lines,
-    }
+    Danger { soonest, lines }
 }
 
 /// For every cell, the ways out of the corridor it is in: the junctions at
 /// its ends and the steps to each (a junction is its own way out; a dead
-/// end has none). A `from` grille and a Breaker count as ways out. A
-/// lockdown shutter counts as shut: it may be by the time the Hero gets
-/// there.
+/// end has none).
 fn exits(maze: &Maze) -> Vec<Vec<(IVec2, u32)>> {
     let ways = |c: IVec2| -> Vec<IVec2> {
         STEPS
             .into_iter()
-            .filter(|&s| {
-                maze.can_step(c, s, Mover::Hero)
-                    && maze.shutter(c + s).is_none_or(|sh| sh.lockdown.is_none())
-            })
+            .filter(|&s| maze.can_step(c, s, Mover::Hero))
             .collect()
     };
-    let is_out =
-        |c: IVec2| maze.duct_from(c).is_some() || maze.breakers.contains(&c) || ways(c).len() > 2;
+    let is_out = |c: IVec2| ways(c).len() > 2;
     let mut all = vec![Vec::new(); CELLS];
     for cell in super::grid::cells().filter(|&c| maze.is_floorish(c)) {
         if is_out(cell) {
@@ -436,53 +332,6 @@ fn hero_cell(r: &Runner) -> IVec2 {
         Some(to) if r.progress >= 0.5 => to,
         _ => r.cell,
     }
-}
-
-/// Hob along the Hero's trail, as it walks it: the cells it passes and
-/// when, and where (and when) it leaves the trail: at the Hero's cell, or
-/// where the trail goes cold.
-fn hob_trail(v: &View, pack: &Pack, th: &Threat) -> (Vec<(IVec2, f32)>, IVec2, f32) {
-    let tile = TILE / th.speed;
-    let fresh = v.t.hob.scent_seconds;
-    let hero = hero_cell(v.runner);
-    let (mut at, mut when, mut back) = (th.from, th.wait, th.not);
-    let mut walked = vec![(at, when)];
-    for _ in 0..60 {
-        if at == hero {
-            break;
-        }
-        let next = STEPS
-            .into_iter()
-            .filter(|&s| Some(s) != back && v.maze.can_step(at, s, Mover::Hunter))
-            .filter_map(|s| pack.scent_at(at + s).map(|m| (m, s)))
-            .filter(|&(m, _)| pack.clock + when - m < fresh)
-            .max_by(|a, b| a.0.total_cmp(&b.0));
-        let Some((_, step)) = next else { break };
-        at += step;
-        when += tile;
-        back = Some(-step);
-        walked.push((at, when));
-    }
-    (walked, at, when)
-}
-
-/// Whether the Hero can step from `from` by `step`, arriving at `when`
-/// seconds from now: doors as they will be then.
-fn passable(v: &View, from: IVec2, step: IVec2, when: f32) -> bool {
-    let to = from + step;
-    let Some(s) = v.maze.shutter(to) else {
-        return v.maze.can_step(from, step, Mover::Hero);
-    };
-    let shut = match s.lockdown {
-        Some(group) => match v.lockdown.left {
-            Some(left) if when > left - 0.25 && when < left + 0.1 => return false,
-            Some(left) if when >= left + 0.1 => group != v.lockdown.shut,
-            _ => s.shut,
-        },
-        None if s.waiting.is_some() => true,
-        None => s.shut && s.open_in.is_none_or(|o| o > when - 0.05),
-    };
-    !shut
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -537,14 +386,11 @@ impl Search {
 }
 
 /// Searches out from the seeds through the cells the Hero reaches with
-/// time to spare. A Breaker may be reached with barely any, since throwing
-/// it grounds the hunters.
+/// time to spare.
 fn search(v: &View, d: &Danger, seeds: &[Seed], strict: bool) -> Search {
     let tile = TILE / v.hero_speed;
     let exits = exits(v.maze);
     // From `to`, reached at `when`, some way out is still clear in time.
-    // With only one way out (a dead end), even Hob following on behind
-    // shuts it.
     let way_out = |to: IVec2, when: f32| {
         let ways = &exits[index(to)];
         // No junction anywhere this way (a lone corridor): only safe if no
@@ -552,18 +398,10 @@ fn search(v: &View, d: &Danger, seeds: &[Seed], strict: bool) -> Search {
         if ways.is_empty() {
             return d.at(to).is_infinite();
         }
-        let danger = |j| {
-            if ways.len() == 1 {
-                d.at(j)
-            } else {
-                d.cut_at(j)
-            }
-        };
         ways.iter().any(|&(j, k)| {
-            danger(j) - (when + k as f32 * tile) > SPARE + EXIT_SPARE_PER_TILE * k as f32
+            d.at(j) - (when + k as f32 * tile) > SPARE + EXIT_SPARE_PER_TILE * k as f32
         })
     };
-    let crawl = v.t.duct.crawl_seconds;
     let mut s = Search {
         cost: vec![f32::INFINITY; CELLS],
         when: vec![f32::INFINITY; CELLS],
@@ -600,40 +438,28 @@ fn search(v: &View, d: &Danger, seeds: &[Seed], strict: bool) -> Search {
             if seed.is_some_and(|x| x.not == Some(step)) {
                 continue;
             }
-            let mut to = cell + step;
-            let mut when = now + tile;
-            if !passable(v, cell, step, when) {
+            let to = cell + step;
+            let when = now + tile;
+            if !v.maze.can_step(cell, step, Mover::Hero) {
                 continue;
             }
             let spare = d.at(to) - when;
-            let breaker = v.maze.breakers.contains(&to);
             if strict {
-                if spare <= if breaker { 0.05 } else { SPARE } || !(breaker || way_out(to, when)) {
+                if spare <= SPARE || !way_out(to, when) {
                     continue;
                 }
-            } else if d.cut_at(to) - when <= 0.05 {
+            } else if spare <= 0.05 {
                 continue;
             }
             // Never run along a Warden's line: it charges faster than the
             // Hero runs. Crossing one is quick enough.
             let mut extra = (CROWD - spare).max(0.0) * CROWD_COST;
             if let Some(axis) = d.lines[index(to)] {
-                extra += if axis == step.abs() && !breaker {
+                extra += if axis == step.abs() {
                     ALONG_LINE_COST
                 } else {
                     LINE_COST
                 };
-            }
-            // A `from` grille carries the Hero to its `to` grille, unseen.
-            if let Some(out) = v.maze.duct_from(to) {
-                to = out;
-                when += crawl;
-                if d.at(to) - when <= SPARE {
-                    continue;
-                }
-            }
-            if breaker {
-                extra += BREAKER_COST;
             }
             let c = cost + 1.0 + extra;
             let i = index(to);
@@ -694,37 +520,9 @@ fn candidates(v: &View, d: &Danger, s: &Search) -> Vec<Goal> {
             }
         }
     };
-    // 1. Grounded hunters near enough to catch while the surge lasts.
-    if v.surge_left >= CHASE_SECONDS {
-        let prey: Vec<IVec2> = v
-            .hunters()
-            .iter()
-            .filter(|h| h.mode() == HunterMode::Grounded)
-            .flat_map(|h| [Some(h.cell), h.target].into_iter().flatten())
-            .collect();
-        add(
-            RANK_PREY,
-            &|c| prey.contains(&c) && s.cost[index(c)] <= CHASE_TILES as f32 * 2.0,
-            2,
-        );
-    }
-    // 2. A Breaker, with a hunter close and the Breaker nearer than it; or
-    //    near the end, with hunters about, to clear the last Nodes under
-    //    the surge.
-    let tiles_away = d.at(v.runner.cell) * v.t.hunters.max_speed / TILE;
-    let late = maze.nodes_left <= LATE_NODES && v.surge_left <= 0.0 && tiles_away <= LATE_TILES;
-    if tiles_away <= BREAKER_TILES || late {
-        let soon = d.at(v.runner.cell).max(0.5) + 1.0;
-        add(
-            RANK_BREAKER_NOW,
-            &|c| maze.breakers.contains(&c) && (late || s.when[index(c)] < soon),
-            2,
-        );
-    }
-    // 3. Nodes, and failing those, a Breaker.
+    // 1. Nodes.
     add(RANK_NODE, &|c| maze.has_node(c), 4);
-    add(RANK_BREAKER, &|c| maze.breakers.contains(&c), 2);
-    // 4. Cells with the most time to spare.
+    // 2. Cells with the most time to spare.
     let mut far: Vec<Goal> = super::grid::cells()
         .filter(|&c| s.reached(c) && s.prev[index(c)].is_some())
         .map(|c| Goal {
@@ -745,20 +543,19 @@ fn candidates(v: &View, d: &Danger, s: &Search) -> Vec<Goal> {
     goals
 }
 
-/// Where the Hero is: its position, the cells it is in, and whether it is
-/// crawling through a duct.
-type Spot = (Vec2, Vec<IVec2>, bool);
+/// Where the Hero is: its position and the cells it is in.
+type Spot = (Vec2, Vec<IVec2>);
 
 /// The Hero along a route: where it is when (cell centres and the seconds
-/// it reaches them), each leg marked hidden if it is a crawl through a duct.
+/// it reaches them).
 struct Route {
-    points: Vec<(Vec2, f32, IVec2, bool)>,
+    points: Vec<(Vec2, f32, IVec2)>,
 }
 
 impl Route {
     /// From where the Hero is now, through `seed`, to `goal` in search `s`,
     /// then on a little way if that is soon, so the check sees past it.
-    fn new(v: &View, s: &Search, seed: &Seed, goal: IVec2) -> Self {
+    fn new(v: &View, s: &Search, goal: IVec2) -> Self {
         let r = v.runner;
         let tile = TILE / v.hero_speed;
         let mut cells = vec![goal];
@@ -769,17 +566,10 @@ impl Route {
         }
         cells.reverse();
         let now = r.target.map_or(r.cell, |_| hero_cell(r));
-        let mut points = vec![(r.position(), 0.0, now, false)];
-        // Into a duct: the ahead seed is its `to` grille, not the next cell.
-        let hidden_seed = !seed.back && r.target.is_some_and(|to| to != seed.cell);
+        let mut points = vec![(r.position(), 0.0, now)];
         let mut last = cells[0];
-        for (k, &c) in cells.iter().enumerate() {
-            let hidden = if k == 0 {
-                hidden_seed
-            } else {
-                (c - last).abs().element_sum() != 1
-            };
-            points.push((cell_center(c), s.when[index(c)], c, hidden));
+        for &c in &cells {
+            points.push((cell_center(c), s.when[index(c)], c));
             last = c;
         }
         // On past the goal, straight on where it can, to the next junction
@@ -806,30 +596,25 @@ impl Route {
             last += st;
             came = st;
             when += tile;
-            points.push((cell_center(last), when, last, false));
+            points.push((cell_center(last), when, last));
         }
         Self { points }
     }
 
-    /// Where the Hero is at `t`: its position, the cells it is in, and
-    /// whether it is crawling through a duct (unseen and unhurt, where it
-    /// went in).
+    /// Where the Hero is at `t`: its position and the cells it is in.
     fn at(&self, t: f32) -> Spot {
         let p = &self.points;
         let k = p.iter().position(|q| q.1 > t).unwrap_or(p.len());
         if k == 0 {
-            return (p[0].0, vec![p[0].2], false);
+            return (p[0].0, vec![p[0].2]);
         }
         if k == p.len() {
             let q = p[p.len() - 1];
-            return (q.0, vec![q.2], false);
+            return (q.0, vec![q.2]);
         }
         let (a, b) = (p[k - 1], p[k]);
-        if b.3 {
-            return (a.0, vec![a.2], true);
-        }
         let f = ((t - a.1) / (b.1 - a.1).max(1e-4)).clamp(0.0, 1.0);
-        (a.0.lerp(b.0, f), vec![a.2, b.2], false)
+        (a.0.lerp(b.0, f), vec![a.2, b.2])
     }
 
     fn seconds(&self) -> f32 {
@@ -837,54 +622,44 @@ impl Route {
     }
 }
 
-/// The hunters, the doors and the lockdown cycle played forward from now,
-/// `t` seconds on, while a Hero's route is tried against them.
+/// The hunters played forward from now, `t` seconds on, while a Hero's
+/// route is tried against them.
 #[derive(Clone)]
 struct Sim {
     pack: Pack,
-    maze: Maze,
-    lockdown: Lockdown,
     t: f32,
-    unground: bool,
+    /// The way the Hero last ran, which Skulk heads off.
+    heading: IVec2,
 }
 
 impl Sim {
     fn new(v: &View) -> Option<Self> {
         Some(Self {
             pack: v.pack?.clone(),
-            maze: v.maze.clone(),
-            lockdown: v.lockdown.clone(),
             t: 0.0,
-            unground: v.surge_left > 0.0,
+            heading: v.runner.heading,
         })
     }
 
     /// One step with the Hero at `spot`. Whether that is trouble: a hunter
-    /// touching it, or a door shut on it.
-    fn step(&mut self, v: &View, (pos, cells, hidden): Spot) -> bool {
+    /// touching it.
+    fn step(&mut self, v: &View, (pos, cells): Spot) -> bool {
         self.t += SIM_STEP;
-        if self.unground && self.t >= v.surge_left {
-            self.pack.unground();
-            self.unground = false;
+        if let [from, to] = cells[..]
+            && from != to
+        {
+            self.heading = to - from;
         }
         let seen = HeroSeen {
             cell: super::grid::cell_at(pos),
-            cells: cells.clone(),
+            heading: self.heading,
         };
-        self.pack.step(&mut self.maze, &seen, SIM_STEP, v.t);
-        self.maze.tick_doors(SIM_STEP, &cells);
-        self.lockdown
-            .tick(&mut self.maze, SIM_STEP, v.t.lockdown.warn_seconds, &cells);
-        !hidden
-            && (self.pack.touching(pos, v.t).is_some()
-                || cells
-                    .iter()
-                    .any(|&c| self.maze.shutter(c).is_some_and(|s| s.shut)))
+        self.pack.step(v.maze, &seen, SIM_STEP, v.t);
+        self.pack.touching(pos, v.t).is_some()
     }
 
-    /// The Hero runs one tile, from `from` to the next cell by `step` (or,
-    /// into a `from` grille, crawls on to its `to` grille). The cell it
-    /// ends in, or `None` on trouble.
+    /// The Hero runs one tile, from `from` to the next cell by `step`. The
+    /// cell it ends in, or `None` on trouble.
     fn leg(&mut self, v: &View, from: IVec2, step: IVec2) -> Option<IVec2> {
         let to = from + step;
         let tile = TILE / v.hero_speed;
@@ -893,22 +668,15 @@ impl Sim {
         while self.t - start < tile - 1e-4 {
             let f = ((self.t + SIM_STEP - start) / tile).min(1.0);
             let cells = if f < 1.0 { vec![from, to] } else { vec![to] };
-            if self.step(v, (a.lerp(b, f), cells, false)) {
+            if self.step(v, (a.lerp(b, f), cells)) {
                 return None;
             }
         }
-        let Some(out) = self.maze.duct_from(to) else {
-            return Some(to);
-        };
-        let start = self.t;
-        while self.t - start < v.t.duct.crawl_seconds {
-            self.step(v, (b, vec![to], true));
-        }
-        Some(out)
+        Some(to)
     }
 }
 
-/// Plays the hunters (and the doors) forward while the Hero runs `route`
+/// Plays the hunters forward while the Hero runs `route`
 /// for [`VETO_SECONDS`], then looks for any way on from there that keeps
 /// clear of them until [`ESCAPE_SECONDS`]. The seconds the Hero lasts on
 /// the best of those (infinite if it gets clear).
@@ -919,16 +687,13 @@ fn first_trouble(v: &View, d: &Danger, route: &Route) -> f32 {
     let p = &route.points;
     let horizon = route.seconds().min(VETO_SECONDS);
     // Along the route to the first cell centre at or past the horizon.
-    let last = p
-        .iter()
-        .position(|q| q.1 >= horizon)
-        .unwrap_or(p.len() - 1);
+    let last = p.iter().position(|q| q.1 >= horizon).unwrap_or(p.len() - 1);
     while sim.t < p[last].1 {
         if sim.step(v, route.at(sim.t + SIM_STEP)) {
             return sim.t;
         }
     }
-    let came = if last == 0 || p[last].3 {
+    let came = if last == 0 {
         IVec2::ZERO
     } else {
         p[last].2 - p[last - 1].2
@@ -956,7 +721,7 @@ struct Tree {
 /// From `cell`, come by `came`, the longest the Hero can keep clear of
 /// the hunters (to [`ESCAPE_SECONDS`]), trying every way at each junction:
 /// straight on along a corridor, choosing at a junction, turning round only
-/// at the start. Reaching a Breaker counts as clear. Out of budget, the
+/// at the start. Out of budget, the
 /// way counts as cut off. Also the way it first goes out of `cell` on the
 /// best of them (zero if none).
 fn escape_tree(
@@ -972,7 +737,7 @@ fn escape_tree(
     let mut first = root;
     let mut out: Option<IVec2> = None;
     loop {
-        if sim.t >= ESCAPE_SECONDS || sim.maze.breakers.contains(&cell) {
+        if sim.t >= ESCAPE_SECONDS {
             return (ESCAPE_SECONDS, out.unwrap_or(IVec2::ZERO));
         }
         if tree.budget == 0 {
@@ -980,13 +745,13 @@ fn escape_tree(
         }
         let mut ways: Vec<IVec2> = STEPS
             .into_iter()
-            .filter(|&s| (first || s != -came) && sim.maze.can_step(cell, s, Mover::Hero))
+            .filter(|&s| (first || s != -came) && v.maze.can_step(cell, s, Mover::Hero))
             .collect();
         first = false;
         if ways.is_empty() {
             // A dead end: wait there.
             while sim.t < ESCAPE_SECONDS {
-                if sim.step(v, (cell_center(cell), vec![cell], false)) {
+                if sim.step(v, (cell_center(cell), vec![cell])) {
                     return (sim.t, out.unwrap_or(IVec2::ZERO));
                 }
             }
@@ -1055,7 +820,7 @@ fn flee(v: &View, d: &Danger) -> Option<(bool, IVec2, f32)> {
         while sim.t < seconds - 1e-4 {
             let f = ((sim.t + SIM_STEP) / seconds.max(1e-4)).min(1.0);
             let cells = r.target.map_or(vec![r.cell], |to| vec![r.cell, to]);
-            if sim.step(v, (from.lerp(goal, f), cells, false)) {
+            if sim.step(v, (from.lerp(goal, f), cells)) {
                 cut = Some(sim.t);
                 break;
             }
@@ -1087,15 +852,11 @@ fn turn_round(v: &View, way: IVec2) -> IVec2 {
     }
 }
 
-/// Which way the Hero should press, and whether to Slam.
+/// Which way the Hero should press.
 pub fn plan(v: &View) -> Plan {
     let r = v.runner;
-    if r.crawl.is_some() {
-        return Plan::default();
-    }
     let d = danger(v);
     let tile = TILE / v.hero_speed;
-    let mut ducted = false;
     let seeds = match r.target {
         None => vec![Seed {
             cell: r.cell,
@@ -1105,21 +866,13 @@ pub fn plan(v: &View) -> Plan {
             back: false,
         }],
         Some(to) => {
-            let mut ahead = Seed {
+            let ahead = Seed {
                 cell: to,
                 when: (1.0 - r.progress) * tile,
                 cost: 1.0 - r.progress,
                 not: Some(-r.heading),
                 back: false,
             };
-            // Into a `from` grille: it comes up out of the `to` grille and
-            // carries on its way, so there's nothing to press until then.
-            if let Some(out) = v.maze.duct_from(to) {
-                ahead.cell = out;
-                ahead.when += v.t.duct.crawl_seconds;
-                ahead.not = None;
-                ducted = true;
-            }
             let back = Seed {
                 cell: r.cell,
                 when: r.progress * tile,
@@ -1156,7 +909,7 @@ pub fn plan(v: &View) -> Plan {
     // No Node the careful search vouches for (they are in a dead end, or
     // round a Warden's beat): Nodes it only has to reach first, for the
     // play-out to judge.
-    let risky: Vec<Search> = if tries.iter().any(|t| t.0.rank <= RANK_NODE) {
+    let risky: Vec<Search> = if tries.iter().any(|t| t.0.rank == RANK_NODE) {
         Vec::new()
     } else {
         seeds
@@ -1186,7 +939,7 @@ pub fn plan(v: &View) -> Plan {
         if n >= MAX_TRIES {
             break;
         }
-        let route = Route::new(v, s, &seeds[*k], g.cell);
+        let route = Route::new(v, s, g.cell);
         let lasted = first_trouble(v, &d, &route);
         // The cell it is running into: carry on.
         let first = if s.prev[index(g.cell)].is_some() {
@@ -1206,7 +959,6 @@ pub fn plan(v: &View) -> Plan {
     // No goal's route clear: whatever way keeps the Hero clear longest.
     let fled = match chosen {
         Some((_, _, lasted)) if lasted.is_infinite() => None,
-        _ if ducted => None,
         _ => flee(v, &d).filter(|f| chosen.is_none_or(|c| f.2 > c.2)),
     };
     if let Some((back, way, _)) = fled {
@@ -1220,11 +972,7 @@ pub fn plan(v: &View) -> Plan {
         } else {
             way
         };
-        return Plan {
-            wish,
-            slam: should_slam(v, &d),
-            turned_to,
-        };
+        return Plan { wish, turned_to };
     }
     let wish = match chosen {
         None => {
@@ -1243,18 +991,14 @@ pub fn plan(v: &View) -> Plan {
         // holds it for the next centre and the corner grace can't take it
         // early.
         Some((_, step, _)) => {
-            if r.progress < 0.5 || ducted {
+            if r.progress < 0.5 {
                 r.heading
             } else {
                 step
             }
         }
     };
-    Plan {
-        wish,
-        slam: should_slam(v, &d),
-        turned_to,
-    }
+    Plan { wish, turned_to }
 }
 
 /// Cornered: the open way whose next cell a hunter reaches last.
@@ -1280,46 +1024,16 @@ fn escape(v: &View, d: &Danger) -> IVec2 {
         })
 }
 
-/// Slam when a hunter follows within reach behind a door just run through.
-fn should_slam(v: &View, d: &Danger) -> bool {
-    if v.slams_left == 0 || v.runner.crawl.is_some() {
-        return false;
-    }
-    let r = v.runner;
-    let near = match r.target {
-        Some(to) if r.progress >= 0.5 => to,
-        _ => r.cell,
-    };
-    let Some(door) = slam_target(v.maze, v.trail, near, v.t.slam.reach_tiles) else {
-        return false;
-    };
-    let reach = v.t.slam.reach_tiles as f32;
-    v.hunters().iter().any(|h| {
-        h.mode() == HunterMode::Out && {
-            let from = h.target.unwrap_or(h.cell);
-            let to_door = distances_from(v.maze, from, Mover::Hunter, None)[index(door)];
-            let hero_side = (from - near).abs().element_sum() > (door - near).abs().element_sum();
-            to_door.is_some_and(|n| n as f32 <= reach) && hero_side && d.at(door) < 2.0
-        }
-    })
-}
-
 /// The autopilot with no hunters about (the tests' small mazes):
 /// `committed` carries its turn from frame to frame, as the station does.
 #[cfg(test)]
 pub fn wish(maze: &Maze, runner: &Runner, committed: &mut Option<IVec2>) -> IVec2 {
     let t = MazeTuning::default();
-    let mut lockdown = Lockdown::new(maze);
-    lockdown.left = None;
     let plan = plan(&View {
         maze,
         runner,
         pack: None,
         committed: *committed,
-        surge_left: 0.0,
-        lockdown: &lockdown,
-        trail: &[],
-        slams_left: 0,
         hero_speed: t.hero.speed,
         t: &t,
     });
@@ -1348,18 +1062,16 @@ mod tests {
             "##C##",
         ]))
         .unwrap();
-        let tour = maze.greedy_tour_tiles().unwrap() as f32 * 12.0 / 60.0;
+        let t = HeroTuning::default();
+        let tour = maze.greedy_tour_tiles().unwrap() as f32 * 12.0 / t.speed;
         let mut maze = maze;
         let mut r = Runner::at(maze.start);
-        let t = HeroTuning::default();
         let mut seconds = 0.0;
         let mut committed = None;
         while !maze.is_cleared() && seconds < 60.0 {
             let w = wish(&maze, &r, &mut committed);
-            for m in r.advance(&maze, w, 1.0 / 60.0, 60.0, &t, 0.6) {
-                if let super::super::runner::Moved::Arrived(c) = m {
-                    maze.put_out(c);
-                }
+            for c in r.advance(&maze, w, 1.0 / 60.0, t.speed, &t) {
+                maze.put_out(c);
             }
             seconds += 1.0 / 60.0;
         }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the maze chase's moving and pickup sprites (#233 slice F1,
-docs/cabinets/2-maze.md, "Art"): the Hero, the four hunters and their
-grounded frames, the earth spark, Nodes, Breakers and the Slam pips.
+docs/cabinets/2-maze.md, "Art"): the Hero, the hunters, the earth spark
+and Nodes.
 
 Everything is seen from above. Movers are drawn facing north and turned for
 the other facings, in the order N, E, S, W.
@@ -111,8 +111,7 @@ def hero_frames():
 #
 # Interiors are drawn facing north without their outline: Dusk body (1),
 # Volt veins (7), Foam eyes (5). `body()` adds the 1 px outline as 'o' and
-# the legs as 'o' too, so the grounded frames can recolour outline and veins
-# without touching the eyes.
+# the legs as 'o' too; `lit()` colours them Foam.
 
 HOB = """
 ............
@@ -149,28 +148,6 @@ WARDEN = """
 WARDEN_HORNS = [(2, 1), (9, 1), (2, 0), (9, 0)]
 WARDEN_LEGS = ([(0, 4), (11, 7), (1, 10)], [(0, 7), (11, 4), (10, 10)])
 
-LATCH = """
-............
-............
-...11111....
-..1511151...
-..1117111...
-..1171711...
-..1711171...
-..1117111...
-...11111....
-............
-............
-............
-"""
-# The hooked arm on its right (a crook at the top), and feet. The arm
-# reaches higher in the second walk frame.
-LATCH_ARM = [(10, y) for y in range(3, 8)] + [(11, 2), (11, 1)]
-LATCH_LEGS = (
-    LATCH_ARM + [(0, 4), (0, 7), (3, 10)],
-    [(x, y - 1) for x, y in LATCH_ARM] + [(0, 6), (0, 3), (7, 10)],
-)
-
 SKULK = """
 ............
 ............
@@ -202,16 +179,6 @@ def body(interior, legs, extra=()):
 def lit(g):
     """A hunter as the Static: Foam outline."""
     return recolour(g, {"o": FOAM})
-
-
-def grounded(g):
-    """Grounded by a surge: Steel veins and outline, only the eyes Foam."""
-    return recolour(g, {"o": STEEL, VOLT: STEEL})
-
-
-def flicker(g):
-    """The surge running out: the Volt veins come back through the Steel."""
-    return recolour(g, {"o": STEEL})
 
 
 def walks(interior, legs, extra=()):
@@ -276,15 +243,6 @@ def skulk_climb():
         for x in range(1, 11):
             put(g, x, 11, STEEL)
         out.append(g)
-    return out
-
-
-def grounded_frames():
-    out = []
-    for interior, legs in [(HOB, HOB_LEGS), (WARDEN, WARDEN_LEGS), (LATCH, LATCH_LEGS), (SKULK, SKULK_LEGS)]:
-        extra = WARDEN_HORNS[:2] if interior is WARDEN else ()
-        a, b = walks(interior, legs, extra)
-        out += [grounded(a), grounded(b), flicker(a)]
     return out
 
 
@@ -362,44 +320,6 @@ def node(small):
     return g
 
 
-BREAKER = """
-.33333333.
-3222222223
-3266225523
-3266225523
-3222223223
-3222223223
-3222222223
-3626262623
-3222222223
-.33333333.
-"""
-
-
-# Thrown: the lamp dark, the handle down at the bottom of its slot.
-BREAKER_THROWN = """
-.33333333.
-3222222223
-3211223223
-3211223223
-3222223223
-3222225523
-3222225523
-3626262623
-3222222223
-.33333333.
-"""
-
-
-PIP = """
-.6666.
-666666
-622226
-666666
-622226
-666666
-.6666.
-"""
 
 
 def main():
@@ -419,7 +339,6 @@ Drawn by scripts/art/c2_maze_actors.py.
     for name, interior, legs, extra, notes in [
         ("c2_hob", HOB, HOB_LEGS, (), "Hob, the tracker: narrow, its snout down to the floor."),
         ("c2_warden", WARDEN, WARDEN_LEGS, WARDEN_HORNS, "Warden, the charger: armoured, two horns, one big eye."),
-        ("c2_latch", LATCH, LATCH_LEGS, (), "Latch, the door shutter: a hooked arm on its right that pulls doors."),
         ("c2_skulk", SKULK, SKULK_LEGS, (), "Skulk, the duct rider: flat and wide, three pairs of legs, feelers."),
     ]:
         frames = four_facings(walks(interior, legs, extra))
@@ -441,18 +360,6 @@ Drawn by scripts/art/c2_maze_actors.py.
             frames,
         )
     write(
-        "c2_grounded",
-        """
-The hunters grounded by a surge, 12x12, facing N (they turn to flee, so the
-engine may rotate them): Steel veins and outline, only the eyes Foam.
-Per hunter, 3 frames: 2 walk grounded, then 1 flicker (the Volt veins back
-through the Steel) for the surge's end. Hob 0-2, Warden 3-5, Latch 6-8,
-Skulk 9-11.
-Drawn by scripts/art/c2_maze_actors.py.
-""",
-        grounded_frames(),
-    )
-    write(
         "c2_earth_spark",
         """
 An earthed hunter running home to the Coil, 6x6: a Volt spark with a
@@ -469,26 +376,6 @@ Frames 0-1: glow. 2-4: going out (a ring, a speck, a wisp of Plum).
 Drawn by scripts/art/c2_maze_actors.py.
 """,
         [node(s) for s in NODE_GLOW + NODE_OUT],
-    )
-    write(
-        "c2_breaker",
-        """
-A Breaker, 10x10: a Steel-rimmed lever box, an Ember lamp and hazard
-stripe, a Foam handle. 0: armed, handle up (the engine pulses it). 1:
-thrown, handle down, lamp dark.
-Drawn by scripts/art/c2_maze_actors.py.
-""",
-        [grid(BREAKER), grid(BREAKER_THROWN)],
-    )
-    pip = grid(PIP)
-    write(
-        "c2_strip_pips",
-        """
-The Slam pip in the maze strip, 6x7, a little shutter: 0 full (Ember),
-1 spent (dark).
-Drawn by scripts/art/c2_maze_actors.py.
-""",
-        [pip, recolour(pip, {EMBER: PLUM, PLUM: DUSK})],
     )
 
 

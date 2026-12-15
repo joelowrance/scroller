@@ -774,9 +774,9 @@ firing the Arc down a maze corridor into a hunter.
     maze clear jingle, the Stage clear sting, the short-out that opens
     2 → 3.
 - **Cut:** `SlamClang`, `SlamDud`, `DuctCrawl`, `LatchClank`,
-  `GrilleRattle`, `ShutterThud`, `BreakerThrow`, the `SurgeCue` loop and
-  `Earth1`–`4` (the kill bursts replace them). The lockdown `Klaxon` stays
-  as the Pressure klaxon.
+  `GrilleRattle`, `BreakerThrow`, `Earth1`–`4`, `PowerUpSurge` and the
+  surge loop. The lockdown `Klaxon` stays as the Pressure klaxon, and
+  `ShutterThud` for Sinkhead's hatch in 1 → 2.
 - Repeated sounds (the Node click and the Arc above all) obey
   `repeated_sounds_sit_under_the_music`.
 
@@ -932,6 +932,57 @@ Cut keys: `slam`, `lockdown`, `duct`, `latch`, `surge`, `hob.scent_seconds`,
   user asked for the fight-back tool in #257, so the Controls table names
   the Arc, and the glossary gains Arc, Chain, Pressure and Mite and drops
   Breaker, Slam and Surge.
+
+### Decisions in slice A (#257: cut and speed up)
+
+- **What went:** Slam and its pips, the lockdown cycle, flaps, ducts and
+  the Hero's crawl, Latch, Breakers, the surge (grounding, fleeing,
+  earthing and its bar), Hob's trail, the old Skulk's ducts, the speed cap
+  below the Hero and the last-20-Nodes speed-up, with their tuning, tests
+  and Stage-file keys (`ducts`, `lockdown_seconds`,
+  `lockdown_first_seconds`, `surge_seconds`, `speed_factor`). The Stage
+  files' cut tiles became Nodes. Sprites `c2_latch`, `c2_breaker`,
+  `c2_flap`, `c2_grille` and `c2_strip_pips` are deleted. Sounds
+  `SlamClang`, `SlamDud`, `DuctCrawl`, `LatchClank`, `GrilleRattle`,
+  `BreakerThrow`, `Earth1`–`4` and `PowerUpSurge` are deleted (F1's
+  `ArcDry`, `Kill1`–`8` and `PowerUpReach` replace the last three), and so
+  are the `Surge` and `SurgeEnd` loops and the mixer's ducking, which only
+  the surge loop used. F and L chirp with F1's `PowerUpCharge` and
+  `PowerUpReach`.
+- **`c2_grounded` went too**, once slice E's Ending vignette stopped
+  drawing it. **What stayed for later slices:** `Klaxon` (the Pressure
+  klaxon) and `ShutterThud` (Sinkhead's hatch in 1 → 2). Shutters as closing tiles come back with slice C.
+- **A killed hunter** is a spark that runs home and forms again
+  (`Pack::kill`, `HunterMode::Killed`). Only the Shield kills for now; the
+  Arc (slice B) is the other way.
+- **Skulk starts in the Coil** like Hob, and cuts ahead of the Hero as
+  "Skulk: the cutter" says. Hob chases by the shortest path.
+- **Latch's places in the Stage files** went to Skulk (1-3, 2-2) or a
+  second Hob (2-3), and the release times are 1.5 s for the first Hob and
+  2.5–4 s for the rest, so every maze has its hunters out early. Slice G
+  sets the tables' hunters per step.
+- **Power-ups:** the Save's keys are `fast_charge`, `long_arc` and
+  `shield` now, so a Save from before #257 reads as fresh (its `fleet` and
+  `long_surge` keys are unknown), as a HEADLONG Save did. F and L count
+  their steps and show on the HUD but change nothing until slice B gives
+  the Arc its recharge and range. The capsule still appears at half the
+  Nodes until slice C moves it to ALARM.
+- **The strip** shows the maze's name and the Node counter only; the Slam
+  pips and surge bar are gone, and slices B and D add the Arc pip and the
+  Chain. The counter's "under 20" pulse is a view constant now that the
+  last-20-Nodes speed-up is gone.
+- **The length check is held off until slice G.** #233's layouts at the
+  new speed are short: at pace Stage 1 is 1:51 (1-1 28 s) and Stage 2
+  1:54, and the autopilot clears them in 1:26 and 2:09. The check is
+  `#[ignore]`d with that reason, and `stage_report` prints the numbers.
+  Slice G lays out mazes for the doc's tables. Until then a Stage plays
+  short of DESIGN.md's 2 minutes.
+- **The autopilot** no longer models Hob's trail; every chaser counts by
+  its shortest path. Warden's charge is nearly twice the Hero's speed now
+  (180 px/s), so the Hero keeps 0.9 s clear of a charge lane instead of
+  0.3 s. With that, both Stages clear with no life lost (2-3's right-hand
+  column, under Warden's beat with Hob coming up it, was where the old
+  margin lost one).
 
 ## Still true from #233
 
