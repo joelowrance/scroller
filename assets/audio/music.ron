@@ -1330,10 +1330,11 @@
 
     // ---------------------------------------------------------------- Cabinet 2: the maze chase
     // "Pumphall": original. Stage 1 of GROUND FAULT, the upper decks. A major,
-    // 132 BPM: a brisk square lead over a pumping sixteenth bassline, an
-    // arpeggio running underneath. About 47 s a loop.
+    // 150 BPM: a driving square lead over a pumping sixteenth bassline, an
+    // arpeggio running underneath. About 42 s a loop. The Pressure speeds it
+    // up (MusicTempo) and MELTDOWN switches to PumphallRun.
     Pumphall: (
-        bpm: 132,
+        bpm: 150,
         rows_per_beat: 4,
         channels: [
             // Lead: brisk square
@@ -1469,10 +1470,93 @@
         order: ["intro", "intro2", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"],
     ),
 
+    // The Pumphall's run-out, at every Stage 1 maze's MELTDOWN: original. Its
+    // A section thicker: the arpeggio leaping octaves, the snare doubled and
+    // rolling toms. 150 BPM, 8 bars.
+    PumphallRun: (
+        bpm: 150,
+        rows_per_beat: 4,
+        channels: [
+            // Lead: driving square
+            (instrument: (wave: Square(duty: 0.25), volume: 0.19,
+                          env: (attack: 0.004, decay: 0.08, sustain: 0.55, release: 0.04),
+                          vibrato: (depth: 0.12, rate: 6.0))),
+            // Arpeggio, leaping octaves
+            (instrument: (wave: Square(duty: 0.25), volume: 0.06,
+                          env: (decay: 0.05, sustain: 0.2, release: 0.02))),
+            // Bass: pumping root, octave and fifth
+            (instrument: (wave: Triangle, volume: 0.36,
+                          env: (decay: 0.05, sustain: 0.4, release: 0.01))),
+            // Drums, with a tom
+            (kit: {
+                "k": (freq: 150, gate: 0.08, instrument: (wave: Triangle, volume: 0.34, slide: -24,
+                      env: (decay: 0.08, sustain: 0.0, release: 0.01))),
+                "s": (freq: 4500, gate: 0.09, instrument: (wave: Noise, volume: 0.21,
+                      env: (decay: 0.09, sustain: 0.0, release: 0.02))),
+                "h": (freq: 15000, gate: 0.02, instrument: (wave: Noise, volume: 0.09,
+                      env: (decay: 0.02, sustain: 0.0, release: 0.01))),
+                "t": (freq: 900, gate: 0.07, instrument: (wave: Noise, volume: 0.17, slide: -12,
+                      env: (decay: 0.07, sustain: 0.0, release: 0.01))),
+            }),
+        ],
+        patterns: {
+            "a1": [ // A
+                "E5 - A5 - C#6 - B5 A5 - - E5 - A5 - B5 -",
+                "A4 C#6 E5 A6 A4 C#6 E5 A6 A4 C#6 E5 A6 A4 C#6 E5 A6",
+                "A1 A1 A2 A1 E2 A1 A2 A1 A1 A1 A2 A1 E2 A1 A2 A1",
+                "k h s h k h s k k h s h s h s t",
+            ],
+            "a2": [ // F#m
+                "C#6 - - B5 A5 - F#5 - A5 - B5 - C#6 - E6 -",
+                "F#4 A5 C#5 F#6 F#4 A5 C#5 F#6 F#4 A5 C#5 F#6 F#4 A5 C#5 F#6",
+                "F#1 F#1 F#2 F#1 C#2 F#1 F#2 F#1 F#1 F#1 F#2 F#1 C#2 F#1 F#2 F#1",
+                "k h s h k h s k k h s h s h s t",
+            ],
+            "a3": [ // D
+                "D6 - - C#6 B5 - A5 - F#5 - A5 - D6 - F#6 -",
+                "D4 F#5 A4 D6 D4 F#5 A4 D6 D4 F#5 A4 D6 D4 F#5 A4 D6",
+                "D2 D2 D3 D2 A2 D2 D3 D2 D2 D2 D3 D2 A2 D2 D3 D2",
+                "k h s h k h s k k h s h s h s t",
+            ],
+            "a4": [ // E
+                "E6 - - - D6 - C#6 - B5 - - - G#5 - B5 -",
+                "E4 G#5 B4 E6 E4 G#5 B4 E6 E4 G#5 B4 E6 E4 G#5 B4 E6",
+                "E2 E2 E3 E2 B2 E2 E3 E2 E2 E2 E3 E2 B2 E2 E3 E2",
+                "k h s t s s t s s t t t s t t t",
+            ],
+            "a5": [ // A
+                "E5 - A5 - C#6 - E6 - D6 C#6 B5 - A5 - - -",
+                "A4 C#6 E5 A6 A4 C#6 E5 A6 A4 C#6 E5 A6 A4 C#6 E5 A6",
+                "A1 A1 A2 A1 E2 A1 A2 A1 A1 A1 A2 A1 E2 A1 A2 A1",
+                "k h s h k h s k k h s h s h s t",
+            ],
+            "a6": [ // F#m
+                "F#6 - E6 - C#6 - A5 - B5 - C#6 - A5 - F#5 -",
+                "F#4 A5 C#5 F#6 F#4 A5 C#5 F#6 F#4 A5 C#5 F#6 F#4 A5 C#5 F#6",
+                "F#1 F#1 F#2 F#1 C#2 F#1 F#2 F#1 F#1 F#1 F#2 F#1 C#2 F#1 F#2 F#1",
+                "k h s h k h s k k h s h s h s t",
+            ],
+            "a7": [ // D
+                "A5 - D6 - F#6 - E6 - D6 - C#6 - B5 - A5 -",
+                "D4 F#5 A4 D6 D4 F#5 A4 D6 D4 F#5 A4 D6 D4 F#5 A4 D6",
+                "D2 D2 D3 D2 A2 D2 D3 D2 D2 D2 D3 D2 A2 D2 D3 D2",
+                "k h s h k h s k k h s h s h s t",
+            ],
+            "a8": [ // E
+                "B5 - - - G#5 - E5 - G#5 - B5 - E6 - - -",
+                "E4 G#5 B4 E6 E4 G#5 B4 E6 E4 G#5 B4 E6 E4 G#5 B4 E6",
+                "E2 E2 E3 E2 B2 E2 E3 E2 E2 E2 E3 E2 B2 E2 E3 E2",
+                "k h s t s s t s s t t t s t t t",
+            ],
+        },
+        order: ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"],
+    ),
+
     // "Sumps": original. Stage 2 of GROUND FAULT, the flooded lower decks.
-    // D minor, 126 BPM, with dripping noise hits. About 38 s a loop.
+    // D minor, 144 BPM, with dripping noise hits. About 33 s a loop. The
+    // Pressure speeds it up (MusicTempo) and MELTDOWN switches to SumpsRun.
     Sumps: (
-        bpm: 126,
+        bpm: 144,
         rows_per_beat: 4,
         channels: [
             // Lead: hollow square, slow vibrato
@@ -1586,11 +1670,11 @@
         order: ["intro", "intro2", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "b1", "b2", "b3", "b4", "a1", "a2", "a3", "a4"],
     ),
 
-    // The Sumps' run-out, maze 2-3's last 30 Nodes: its A section thicker,
+    // The Sumps' run-out, at every maze's MELTDOWN: its A section thicker,
     // the stabs arpeggiated, the bass in sixteenths, hats on every row and
-    // rolling toms. 126 BPM, 8 bars.
+    // rolling toms. 144 BPM, 8 bars.
     SumpsRun: (
-        bpm: 126,
+        bpm: 144,
         rows_per_beat: 4,
         channels: [
             // Lead: hollow square, slow vibrato

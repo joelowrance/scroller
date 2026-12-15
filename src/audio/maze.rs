@@ -8,6 +8,9 @@
 //! - [`SurgeCue`]: the surge loop over the ducked Stage track, faster for
 //!   the surge's last seconds ([`SurgeCue::of`]).
 //! - [`node_click`] and [`earth_zap`]: the stepped sounds.
+//! - The rework's (#257): [`kill_burst`] and [`pressure_stinger`], the
+//!   stepped sounds, and [`pressure_tempo`], how fast the Stage song plays
+//!   at each Pressure step (set as `MusicTempo`).
 
 // The senders arrive with #233 slices A to C; drop this once they use it all.
 #![cfg_attr(not(test), allow(dead_code))]
@@ -106,9 +109,69 @@ pub fn earth_zap(place: u32) -> Sfx {
     ZAPS[(place.clamp(1, ZAPS.len() as u32) - 1) as usize]
 }
 
+/// The kill bursts, lowest first: one per step of the Chain.
+const KILLS: [Sfx; 8] = [
+    Sfx::Kill1,
+    Sfx::Kill2,
+    Sfx::Kill3,
+    Sfx::Kill4,
+    Sfx::Kill5,
+    Sfx::Kill6,
+    Sfx::Kill7,
+    Sfx::Kill8,
+];
+
+/// The burst for a hunter killed with the Chain at `multiplier` (×1 to ×8):
+/// it rises a step for each, and holds at the top past ×8.
+pub fn kill_burst(multiplier: u32) -> Sfx {
+    KILLS[(multiplier.clamp(1, KILLS.len() as u32) - 1) as usize]
+}
+
+/// The stinger over the klaxon as Pressure `step` starts (1 ALARM, 2
+/// LOCKDOWN, 3 MELTDOWN). Step 0 has none.
+pub fn pressure_stinger(step: usize) -> Option<Sfx> {
+    match step {
+        1 => Some(Sfx::StingerAlarm),
+        2 => Some(Sfx::StingerLockdown),
+        3.. => Some(Sfx::StingerMeltdown),
+        _ => None,
+    }
+}
+
+/// How fast the Stage song plays at Pressure `step`: `tempo_step`
+/// (`maze.pressure.tempo_step`, 0.06) faster for each step, so ALARM plays
+/// at 1.06 and LOCKDOWN at 1.12. MELTDOWN's run-out song carries on the
+/// climb at 1.18. A new maze starts back at step 0, 1.0.
+pub fn pressure_tempo(step: usize, tempo_step: f32) -> f32 {
+    1.0 + step as f32 * tempo_step
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_kill_burst_rises_with_the_chain() {
+        assert_eq!(kill_burst(0), Sfx::Kill1);
+        assert_eq!(kill_burst(1), Sfx::Kill1);
+        assert_eq!(kill_burst(2), Sfx::Kill2);
+        assert_eq!(kill_burst(5), Sfx::Kill5);
+        assert_eq!(kill_burst(8), Sfx::Kill8);
+        assert_eq!(kill_burst(30), Sfx::Kill8);
+    }
+
+    #[test]
+    fn each_pressure_step_has_its_stinger_and_tempo() {
+        assert_eq!(pressure_stinger(0), None);
+        assert_eq!(pressure_stinger(1), Some(Sfx::StingerAlarm));
+        assert_eq!(pressure_stinger(2), Some(Sfx::StingerLockdown));
+        assert_eq!(pressure_stinger(3), Some(Sfx::StingerMeltdown));
+        let tempos: Vec<f32> = (0..4).map(|s| pressure_tempo(s, 0.06)).collect();
+        assert_eq!(tempos[0], 1.0);
+        for (got, want) in tempos.iter().zip([1.0, 1.06, 1.12, 1.18]) {
+            assert!((got - want).abs() < 1e-6, "{got} vs {want}");
+        }
+    }
 
     #[test]
     fn the_run_out_is_the_last_maze_of_stage_two_at_thirty_nodes() {

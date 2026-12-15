@@ -767,4 +767,234 @@
         (wave: Triangle, freq: 70, gate: 0.6, slide: -12,
          env: (decay: 0.6, sustain: 0.0, release: 0.1), volume: 0.45),
     ],
+
+    // ------------------------------------------- Cabinet 2: the rework (#257)
+    // docs/cabinets/2-maze.md, "Sound and music". F2 wires each one to its
+    // sender.
+    // The Arc fires: a bright crack of noise over a falling square. Sent at
+    // most every 0.7 s (Fast charge at its max), so it stays short.
+    ArcCrack: [
+        (wave: Noise, freq: 14000, gate: 0.05, slide: -18,
+         env: (decay: 0.05, sustain: 0.0, release: 0.01), volume: 0.24),
+        (wave: Square(duty: 0.125), freq: 1760, gate: 0.10, slide: -24,
+         vibrato: (depth: 1.5, rate: 50.0),
+         env: (decay: 0.10, sustain: 0.0, release: 0.02), volume: 0.11),
+    ],
+    // A press while the Arc is still recharging: one dry click.
+    ArcDry: [
+        (wave: Noise, freq: 2200, gate: 0.015,
+         env: (decay: 0.015, sustain: 0.0, release: 0.005), volume: 0.08),
+    ],
+    // The Arc is charged again: a quiet high blip.
+    ArcReady: [
+        (wave: Triangle, freq: 1760, gate: 0.03,
+         env: (decay: 0.03, sustain: 0.0, release: 0.02), volume: 0.10),          // A6
+    ],
+    // A hunter killed: a burst of noise and a zap a step higher for each
+    // step of the Chain, x1 to x8 (the A major pentatonic, A4 to C#6).
+    Kill1: [
+        (wave: Noise, freq: 9000, gate: 0.09, slide: -12,
+         env: (decay: 0.09, sustain: 0.0, release: 0.02), volume: 0.26),
+        (wave: Square(duty: 0.125), freq: 440, gate: 0.16, slide: 12,
+         vibrato: (depth: 2.0, rate: 40.0),
+         env: (decay: 0.16, sustain: 0.1, release: 0.03), volume: 0.16),         // A4
+        (wave: Triangle, freq: 120, gate: 0.06, slide: -12,
+         env: (decay: 0.06, sustain: 0.0, release: 0.01), volume: 0.24),
+    ],
+    Kill2: [
+        (wave: Noise, freq: 9000, gate: 0.09, slide: -12,
+         env: (decay: 0.09, sustain: 0.0, release: 0.02), volume: 0.26),
+        (wave: Square(duty: 0.125), freq: 494, gate: 0.16, slide: 12,
+         vibrato: (depth: 2.0, rate: 40.0),
+         env: (decay: 0.16, sustain: 0.1, release: 0.03), volume: 0.16),         // B4
+        (wave: Triangle, freq: 120, gate: 0.06, slide: -12,
+         env: (decay: 0.06, sustain: 0.0, release: 0.01), volume: 0.24),
+    ],
+    Kill3: [
+        (wave: Noise, freq: 9000, gate: 0.09, slide: -12,
+         env: (decay: 0.09, sustain: 0.0, release: 0.02), volume: 0.26),
+        (wave: Square(duty: 0.125), freq: 554, gate: 0.16, slide: 12,
+         vibrato: (depth: 2.0, rate: 40.0),
+         env: (decay: 0.16, sustain: 0.1, release: 0.03), volume: 0.16),         // C#5
+        (wave: Triangle, freq: 120, gate: 0.06, slide: -12,
+         env: (decay: 0.06, sustain: 0.0, release: 0.01), volume: 0.24),
+    ],
+    Kill4: [
+        (wave: Noise, freq: 9000, gate: 0.09, slide: -12,
+         env: (decay: 0.09, sustain: 0.0, release: 0.02), volume: 0.26),
+        (wave: Square(duty: 0.125), freq: 659, gate: 0.16, slide: 12,
+         vibrato: (depth: 2.0, rate: 40.0),
+         env: (decay: 0.16, sustain: 0.1, release: 0.03), volume: 0.16),         // E5
+        (wave: Triangle, freq: 120, gate: 0.06, slide: -12,
+         env: (decay: 0.06, sustain: 0.0, release: 0.01), volume: 0.24),
+    ],
+    Kill5: [
+        (wave: Noise, freq: 9000, gate: 0.09, slide: -12,
+         env: (decay: 0.09, sustain: 0.0, release: 0.02), volume: 0.26),
+        (wave: Square(duty: 0.125), freq: 740, gate: 0.16, slide: 12,
+         vibrato: (depth: 2.0, rate: 40.0),
+         env: (decay: 0.16, sustain: 0.1, release: 0.03), volume: 0.16),         // F#5
+        (wave: Triangle, freq: 120, gate: 0.06, slide: -12,
+         env: (decay: 0.06, sustain: 0.0, release: 0.01), volume: 0.24),
+    ],
+    Kill6: [
+        (wave: Noise, freq: 9000, gate: 0.09, slide: -12,
+         env: (decay: 0.09, sustain: 0.0, release: 0.02), volume: 0.26),
+        (wave: Square(duty: 0.125), freq: 880, gate: 0.16, slide: 12,
+         vibrato: (depth: 2.0, rate: 40.0),
+         env: (decay: 0.16, sustain: 0.1, release: 0.03), volume: 0.16),         // A5
+        (wave: Triangle, freq: 120, gate: 0.06, slide: -12,
+         env: (decay: 0.06, sustain: 0.0, release: 0.01), volume: 0.24),
+    ],
+    Kill7: [
+        (wave: Noise, freq: 9000, gate: 0.09, slide: -12,
+         env: (decay: 0.09, sustain: 0.0, release: 0.02), volume: 0.26),
+        (wave: Square(duty: 0.125), freq: 988, gate: 0.16, slide: 12,
+         vibrato: (depth: 2.0, rate: 40.0),
+         env: (decay: 0.16, sustain: 0.1, release: 0.03), volume: 0.16),         // B5
+        (wave: Triangle, freq: 120, gate: 0.06, slide: -12,
+         env: (decay: 0.06, sustain: 0.0, release: 0.01), volume: 0.24),
+    ],
+    Kill8: [
+        (wave: Noise, freq: 9000, gate: 0.09, slide: -12,
+         env: (decay: 0.09, sustain: 0.0, release: 0.02), volume: 0.26),
+        (wave: Square(duty: 0.125), freq: 1109, gate: 0.16, slide: 12,
+         vibrato: (depth: 2.0, rate: 40.0),
+         env: (decay: 0.16, sustain: 0.1, release: 0.03), volume: 0.16),         // C#6
+        (wave: Triangle, freq: 120, gate: 0.06, slide: -12,
+         env: (decay: 0.06, sustain: 0.0, release: 0.01), volume: 0.24),
+    ],
+    // A Warden caught mid-charge: a heavier burst, low and long.
+    WardenCounter: [
+        (wave: Noise, freq: 6000, gate: 0.25, slide: -24,
+         env: (decay: 0.25, sustain: 0.0, release: 0.04), volume: 0.32),
+        (wave: Square(duty: 0.25), freq: 220, gate: 0.30, slide: 19,
+         vibrato: (depth: 2.0, rate: 30.0),
+         env: (decay: 0.30, sustain: 0.1, release: 0.04), volume: 0.16),         // A3
+        (wave: Triangle, freq: 90, gate: 0.25, slide: -12,
+         env: (decay: 0.25, sustain: 0.0, release: 0.03), volume: 0.40),
+    ],
+    // A Mite killed: a light tick and a short chirp.
+    MiteKill: [
+        (wave: Noise, freq: 12000, gate: 0.03,
+         env: (decay: 0.03, sustain: 0.0, release: 0.01), volume: 0.12),
+        (wave: Square(duty: 0.25), freq: 1319, gate: 0.05, slide: 7,
+         env: (decay: 0.05, sustain: 0.0, release: 0.01), volume: 0.08),         // E6
+    ],
+    // A group of Mites comes out: a dry skitter over 0.5 s.
+    MiteSkitter: [
+        (at: 0.00, wave: Noise, freq: 5000, gate: 0.025,
+         env: (decay: 0.025, sustain: 0.0, release: 0.005), volume: 0.14),
+        (at: 0.06, wave: Noise, freq: 6500, gate: 0.025,
+         env: (decay: 0.025, sustain: 0.0, release: 0.005), volume: 0.12),
+        (at: 0.11, wave: Noise, freq: 5500, gate: 0.025,
+         env: (decay: 0.025, sustain: 0.0, release: 0.005), volume: 0.14),
+        (at: 0.19, wave: Noise, freq: 7000, gate: 0.025,
+         env: (decay: 0.025, sustain: 0.0, release: 0.005), volume: 0.12),
+        (at: 0.24, wave: Noise, freq: 5000, gate: 0.025,
+         env: (decay: 0.025, sustain: 0.0, release: 0.005), volume: 0.14),
+        (at: 0.32, wave: Noise, freq: 6500, gate: 0.025,
+         env: (decay: 0.025, sustain: 0.0, release: 0.005), volume: 0.11),
+        (at: 0.37, wave: Noise, freq: 6000, gate: 0.025,
+         env: (decay: 0.025, sustain: 0.0, release: 0.005), volume: 0.09),
+        (at: 0.45, wave: Noise, freq: 7000, gate: 0.025,
+         env: (decay: 0.025, sustain: 0.0, release: 0.005), volume: 0.08),
+    ],
+    // The Chain steps up: a rising two-note chime.
+    ChainUp: [
+        (at: 0.00, wave: Square(duty: 0.25), freq: 1319, gate: 0.04, volume: 0.14),  // E6
+        (at: 0.04, wave: Square(duty: 0.25), freq: 1760, gate: 0.08, volume: 0.14,
+         env: (release: 0.06)),                                                      // A6
+        (at: 0.04, wave: Triangle, freq: 3520, gate: 0.08, volume: 0.08,
+         env: (release: 0.08)),
+    ],
+    // The Chain breaks from x3 or more: a falling buzz.
+    ChainBreak: [
+        (wave: Square(duty: 0.5), freq: 440, gate: 0.40, slide: -19,
+         vibrato: (depth: 0.8, rate: 24.0),
+         env: (decay: 0.40, sustain: 0.2, release: 0.05), volume: 0.13),
+        (wave: Square(duty: 0.125), freq: 466, gate: 0.40, slide: -19,
+         env: (decay: 0.40, sustain: 0.2, release: 0.05), volume: 0.07),
+    ],
+    // The Pressure stingers, over the Klaxon: a hard chord hit for each
+    // step, rising (ALARM on A, LOCKDOWN on C, MELTDOWN on E5 over a low
+    // rumble).
+    StingerAlarm: [
+        (wave: Square(duty: 0.25), freq: 440, gate: 0.30,
+         env: (decay: 0.30, sustain: 0.3, release: 0.08), volume: 0.13),         // A4
+        (wave: Square(duty: 0.5), freq: 659, gate: 0.30,
+         env: (decay: 0.30, sustain: 0.3, release: 0.08), volume: 0.08),         // E5
+        (wave: Triangle, freq: 110, gate: 0.30, slide: -5,
+         env: (decay: 0.30, sustain: 0.0, release: 0.05), volume: 0.34),         // A2
+    ],
+    StingerLockdown: [
+        (wave: Square(duty: 0.25), freq: 523, gate: 0.36,
+         env: (decay: 0.36, sustain: 0.3, release: 0.08), volume: 0.13),         // C5
+        (wave: Square(duty: 0.5), freq: 784, gate: 0.36,
+         env: (decay: 0.36, sustain: 0.3, release: 0.08), volume: 0.08),         // G5
+        (wave: Triangle, freq: 131, gate: 0.36, slide: -5,
+         env: (decay: 0.36, sustain: 0.0, release: 0.05), volume: 0.36),         // C3
+        (wave: Noise, freq: 3000, gate: 0.12,
+         env: (decay: 0.12, sustain: 0.0, release: 0.02), volume: 0.10),
+    ],
+    StingerMeltdown: [
+        (wave: Square(duty: 0.25), freq: 659, gate: 0.50, slide: 1,
+         vibrato: (depth: 0.3, rate: 12.0),
+         env: (decay: 0.50, sustain: 0.4, release: 0.10), volume: 0.13),         // E5
+        (wave: Square(duty: 0.5), freq: 988, gate: 0.50, slide: 1,
+         env: (decay: 0.50, sustain: 0.4, release: 0.10), volume: 0.08),         // B5
+        (wave: Triangle, freq: 82, gate: 0.60, slide: -7,
+         env: (decay: 0.60, sustain: 0.0, release: 0.08), volume: 0.40),         // E2
+        (wave: Noise, freq: 1500, gate: 0.50, slide: -12,
+         env: (decay: 0.50, sustain: 0.0, release: 0.05), volume: 0.14),
+    ],
+    // A seal shuts (Stage 1): a heavy steel clang, ringing.
+    SealClang: [
+        (wave: Noise, freq: 5000, gate: 0.05,
+         env: (decay: 0.05, sustain: 0.0, release: 0.01), volume: 0.22),
+        (wave: Square(duty: 0.125), freq: 262, gate: 0.35, slide: -3,
+         vibrato: (depth: 0.4, rate: 26.0),
+         env: (decay: 0.35, sustain: 0.0, release: 0.05), volume: 0.14),
+        (wave: Triangle, freq: 98, gate: 0.18, slide: -12,
+         env: (decay: 0.18, sustain: 0.0, release: 0.02), volume: 0.36),
+    ],
+    // The floor gives way (Stage 2): a crunch, then the rubble falling away.
+    FloorFall: [
+        (at: 0.00, wave: Noise, freq: 1800, gate: 0.10, slide: -7,
+         env: (decay: 0.10, sustain: 0.0, release: 0.02), volume: 0.26),
+        (at: 0.00, wave: Triangle, freq: 110, gate: 0.10, slide: -12,
+         env: (decay: 0.10, sustain: 0.0, release: 0.02), volume: 0.30),
+        (at: 0.10, wave: Noise, freq: 900, gate: 0.40, slide: -24,
+         env: (decay: 0.40, sustain: 0.0, release: 0.05), volume: 0.16),
+    ],
+    // A hunter falls through the floor: a whine fading as it drops.
+    HunterFall: [
+        (wave: Square(duty: 0.25), freq: 1200, gate: 0.6, slide: -24,
+         vibrato: (depth: 0.5, rate: 16.0),
+         env: (decay: 0.6, sustain: 0.0, release: 0.05), volume: 0.12),
+    ],
+    // The Blackout: the station's power winding down.
+    PowerDown: [
+        (wave: Square(duty: 0.5), freq: 440, gate: 0.9, slide: -36,
+         vibrato: (depth: 0.3, rate: 30.0),
+         env: (attack: 0.02, decay: 0.9, sustain: 0.0, release: 0.1), volume: 0.14),
+        (wave: Triangle, freq: 110, gate: 0.9, slide: -24,
+         env: (decay: 0.9, sustain: 0.0, release: 0.1), volume: 0.30),
+        (at: 0.85, wave: Noise, freq: 3000, gate: 0.06,
+         env: (decay: 0.06, sustain: 0.0, release: 0.01), volume: 0.16),
+    ],
+    // Fast charge (F): the kit's Power-up rise, ending on D7.
+    PowerUpCharge: [
+        (at: 0.00, wave: Square(duty: 0.25), freq: 659, gate: 0.04, volume: 0.25),
+        (at: 0.04, wave: Square(duty: 0.25), freq: 988, gate: 0.04, volume: 0.25),
+        (at: 0.08, wave: Square(duty: 0.25), freq: 2349, gate: 0.10, volume: 0.25,
+         vibrato: (depth: 0.2, rate: 12.0), env: (release: 0.08)),                    // D7
+    ],
+    // Long arc (L): the kit's Power-up rise, ending on C#7.
+    PowerUpReach: [
+        (at: 0.00, wave: Square(duty: 0.25), freq: 659, gate: 0.04, volume: 0.25),
+        (at: 0.04, wave: Square(duty: 0.25), freq: 988, gate: 0.04, volume: 0.25),
+        (at: 0.08, wave: Square(duty: 0.25), freq: 2217, gate: 0.10, volume: 0.25,
+         vibrato: (depth: 0.2, rate: 12.0), env: (release: 0.08)),                    // C#7
+    ],
 }
