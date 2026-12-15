@@ -27,6 +27,12 @@
 //! search says lasts longest. A turn round is held until the Hero has run
 //! through the cell it turned for, so it never dithers.
 //!
+//! **Firing.** Whenever the Arc is ready and a hunter is in its reach
+//! along any open way from the Hero's tile, it fires that way (the way
+//! that kills most). Warden only counts while it flares or charges, or
+//! within [`WARDEN_SHOOT_TILES`]: walking its beat far off, it is no
+//! threat worth the recharge.
+//!
 //! When no Node passes the search's rules (one in a dead end, say), the
 //! nearest it can reach first are tried after the others, for the play-out
 //! to judge.
@@ -36,6 +42,7 @@ use std::collections::{BinaryHeap, VecDeque};
 
 use bevy::math::{IVec2, Vec2};
 
+use super::arc;
 use super::grid::{COLS, HunterKind, Maze, Mover, ROWS, STEPS, TILE, cell_center, in_bounds};
 use super::hunters::{Doing, HeroSeen, Hunter, HunterMode, Pack, walk_speed};
 use super::runner::Runner;
@@ -73,6 +80,8 @@ const ESCAPE_BUDGET: u32 = 3000;
 const SIM_STEP: f32 = 1.0 / 20.0;
 /// Routes tried a frame, at most.
 const MAX_TRIES: usize = 6;
+/// Warden walking its beat is only worth a shot this close, in tiles.
+const WARDEN_SHOOT_TILES: i32 = 4;
 /// How much cheaper (in tiles) a goal behind must be to turn round for it.
 const REVERSE_COST: f32 = 6.0;
 /// A hunter released within this many seconds counts from the Coil door.
@@ -88,6 +97,8 @@ const RANK_FAR: u8 = 2;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Plan {
     pub wish: IVec2,
+    /// Fire the Arc this way this frame.
+    pub fire: Option<IVec2>,
     /// It turned round, heading back to this cell: keep it in
     /// [`View::committed`] so it doesn't turn again before getting there.
     pub turned_to: Option<IVec2>,
@@ -99,6 +110,9 @@ pub struct View<'a> {
     pub runner: &'a Runner,
     /// The maze's hunters (with their clock), if any.
     pub pack: Option<&'a Pack>,
+    /// The Arc's range in tiles while it is ready to fire; `None` while it
+    /// recharges.
+    pub arc_ready: Option<u32>,
     /// The cell it last turned round to head for (from [`Plan::turned_to`]).
     pub committed: Option<IVec2>,
     pub hero_speed: f32,
@@ -854,6 +868,7 @@ fn turn_round(v: &View, way: IVec2) -> IVec2 {
 
 /// Which way the Hero should press.
 pub fn plan(v: &View) -> Plan {
+    let fire = shoot(v);
     let r = v.runner;
     let d = danger(v);
     let tile = TILE / v.hero_speed;
@@ -972,7 +987,11 @@ pub fn plan(v: &View) -> Plan {
         } else {
             way
         };
-        return Plan { wish, turned_to };
+        return Plan {
+            wish,
+            fire,
+            turned_to,
+        };
     }
     let wish = match chosen {
         None => {
@@ -998,7 +1017,38 @@ pub fn plan(v: &View) -> Plan {
             }
         }
     };
-    Plan { wish, turned_to }
+    Plan {
+        wish,
+        fire,
+        turned_to,
+    }
+}
+
+/// The way to fire the Arc, if it is ready and would kill something worth
+/// a shot: the open way from the Hero's tile that kills the most.
+fn shoot(v: &View) -> Option<IVec2> {
+    let range = v.arc_ready?;
+    let pack = v.pack?;
+    let from = hero_cell(v.runner);
+    STEPS
+        .into_iter()
+        .filter_map(|way| {
+            let cells = arc::reach(v.maze, from, way, range);
+            let worth = arc::struck(pack, from, way, cells.len(), v.t)
+                .into_iter()
+                .filter(|&i| {
+                    let h = &pack.hunters[i];
+                    h.kind != HunterKind::Warden
+                        || arc::is_counter(pack, i)
+                        || (h.cell - from).abs().element_sum() <= WARDEN_SHOOT_TILES
+                })
+                .count();
+            (worth > 0).then_some(((worth, cells.len()), way))
+        })
+        // Most kills, then the longest reach: a hunter on the Hero's own
+        // tile dies whichever way it fires, so fire down the open way.
+        .max_by_key(|&(key, _)| key)
+        .map(|(_, way)| way)
 }
 
 /// Cornered: the open way whose next cell a hunter reaches last.
@@ -1033,6 +1083,7 @@ pub fn wish(maze: &Maze, runner: &Runner, committed: &mut Option<IVec2>) -> IVec
         maze,
         runner,
         pack: None,
+        arc_ready: None,
         committed: *committed,
         hero_speed: t.hero.speed,
         t: &t,

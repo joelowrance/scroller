@@ -28,6 +28,8 @@ const MAZE_Z: f32 = 1.0;
 const HUNTER_Z: f32 = 4.0;
 const HERO_Z: f32 = 5.0;
 const CURTAIN_Z: f32 = 8.0;
+/// `c2_hero`'s firing frames start here, one per facing.
+const FIRING_FRAMES: usize = 14;
 /// Seconds a frame of the walk and glow cycles shows.
 const STEP_SECONDS: f32 = 0.15;
 /// Under this many Nodes left the strip's counter turns Volt and pulses
@@ -318,14 +320,22 @@ pub(super) fn sync_maze(
     }
 }
 
-/// The Hero faces the way it runs and runs through its frames; it is
-/// hidden while it waits to respawn.
+/// The Hero faces the way it runs and runs through its frames, or thrusts
+/// its lance while the Arc's bolt shows; it is hidden while it waits to
+/// respawn.
 pub(super) fn draw_hero(
     station: Res<Station>,
+    arc: Option<Res<super::arc::Arc>>,
     mut body: Single<(&mut Sprite, &mut Visibility), With<HeroBody>>,
 ) {
     let (sprite, visibility) = &mut *body;
     let r = &station.runner;
+    visibility.set_if_neq(shown(station.respawn.is_none()));
+    // Firing: the lance thrust out the way the bolt goes, while it shows.
+    if let Some(bolt) = arc.as_ref().and_then(|a| a.bolt.as_ref()) {
+        set_frame(sprite, FIRING_FRAMES + facing_index(bolt.way));
+        return;
+    }
     // Run A, stand, run B, stand, by the distance run.
     let pose = if r.is_moving() {
         let along = r.position().x + r.position().y;
@@ -334,7 +344,6 @@ pub(super) fn draw_hero(
         0
     };
     set_frame(sprite, facing_index(r.facing) * 3 + pose);
-    visibility.set_if_neq(shown(station.respawn.is_none()));
 }
 
 /// The hunters where the pack has them, in the frame for what they're

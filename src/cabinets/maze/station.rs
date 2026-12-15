@@ -61,6 +61,9 @@ pub struct Station {
     pub capsule: Capsule,
     /// The cell the autopilot last turned round for.
     pub auto_turned: Option<IVec2>,
+    /// The way the autopilot fires the Arc this frame (`arc::fire_arc`
+    /// takes it).
+    pub auto_fire: Option<IVec2>,
 }
 
 impl Station {
@@ -75,6 +78,7 @@ impl Station {
             respawn: None,
             capsule: Capsule::Waiting,
             auto_turned: None,
+            auto_fire: None,
         }
     }
 
@@ -210,6 +214,8 @@ pub(super) fn run_hero(
     controls: Res<Controls>,
     demo: Option<Res<crate::demo::Demo>>,
     pack: Option<Res<Pack>>,
+    arc: Option<Res<super::arc::Arc>>,
+    power: Option<Res<super::power::PowerUps>>,
     mut station: ResMut<Station>,
     mut hero: Single<&mut Transform, With<Hero>>,
     mut score: MessageWriter<ScoreGained>,
@@ -227,10 +233,14 @@ pub(super) fn run_hero(
             maze: station.maze(),
             runner: &station.runner,
             pack: pack.as_deref(),
+            arc_ready: arc
+                .filter(|a| a.is_ready())
+                .map(|_| super::arc::range_tiles(power.as_deref().copied().unwrap_or_default(), t)),
             committed: station.auto_turned,
             hero_speed: speed,
             t,
         });
+        station.auto_fire = plan.fire.filter(|_| station.started);
         if plan.turned_to.is_some() {
             station.auto_turned = plan.turned_to;
         }
