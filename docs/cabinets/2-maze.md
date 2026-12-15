@@ -726,6 +726,16 @@ set becomes the Pressure flash), `c2_floor`, `c2_coil`, `c2_crack`,
 | `c2_strip_arc` | 7×7 | the Arc pip: ready (Ember), recharging ×3 (Steel filling) |
 | `c2_strip_lamp` | 5×7 | the Pressure lamp: off, lit |
 
+The new sprites are drawn by `scripts/art/c2_maze_fight.py` (the Hero's
+firing frames by `c2_maze_actors.py`, as `c2_hero` 14–17). Two calls made
+drawing them (#257 slice E): the Mite has **no Foam outline**, since at 8 px
+an outline turns it into a white blob, and being all Volt is what tells it
+from the bigger hunters; and the Arc's muzzle is drawn **firing east only**,
+with its flare on the east-facing lance tip, so the engine turns it a
+quarter clockwise per facing, as `c2_hero`'s facings are turned. A bolt
+tile's core leaves every side on the centre rows (or columns), so tiles
+join whatever their jitter frames (`arc_bolts_join_tile_to_tile`).
+
 **Cut:** `c2_latch`, `c2_grounded`, `c2_breaker`, `c2_flap`, `c2_grille`,
 `c2_strip_pips`, deleted with the code that drew them.
 

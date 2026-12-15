@@ -58,6 +58,23 @@ def hero_pose(left_arm, right_arm, left_leg, right_leg, arms_out=False):
     return outline(g, PLUM)
 
 
+def hero_firing():
+    """Firing the Arc (#257), facing north: feet braced, both hands on the
+    lance, thrust out past the helmet on the right, its tip Ember (the
+    Hero's power)."""
+    g = hero_pose(5, 5, 3, 1)
+    for y in range(5, 8):
+        put(g, 2, y, ".")
+        put(g, 9, y, ".")
+    # Both arms reach forward to the lance.
+    for x, y in [(2, 4), (2, 3), (3, 3), (9, 4), (9, 3), (9, 2)]:
+        put(g, x, y, FOAM)
+    for y in range(1, 5):
+        put(g, 8, y, STEEL)
+    put(g, 8, 0, EMBER)
+    return outline([[c if c != PLUM else "." for c in row] for row in g], PLUM)
+
+
 def hero_crawl():
     """Crouched to drop into a grille: head down (no visor showing), knees
     out, everything pulled in."""
@@ -86,6 +103,7 @@ def hero_frames():
     # Knocked flat: the visor goes dark.
     hit = [[PLUM if (c == ORCHID) else c for c in row] for row in hit]
     frames += [hit, hero_crawl()]
+    frames += [facing(hero_firing(), f) for f in FACINGS]
     return frames
 
 
@@ -392,7 +410,8 @@ The Hero on foot from above (docs/cabinets/2-maze.md), 12x12: a Foam suit,
 an Orchid visor at the front of the helmet, Steel legs trailing, a Plum
 outline. Frames 0-11: facings N, E, S, W, each stand, run A, run B (play
 A, stand, B, stand). 12: hit, knocked flat, visor dark. 13: crouched to
-crawl into a grille.
+crawl into a grille. 14-17: firing the Arc, facing N, E, S, W, the lance
+thrust out with its Ember tip.
 Drawn by scripts/art/c2_maze_actors.py.
 """,
         hero_frames(),

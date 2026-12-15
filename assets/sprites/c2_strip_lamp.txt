@@ -1,0 +1,20 @@
+# A Pressure lamp in the maze strip, 5x7, a bulb on a Steel base. 0: off.
+# 1: lit Ember (one per Pressure step reached).
+# Drawn by scripts/art/c2_maze_fight.py.
+# Format: see README.md in this folder.
+
+.222.
+22322
+22222
+22222
+.222.
+33333
+.333.
+
+.666.
+66566
+66666
+66666
+.666.
+33333
+.333.

@@ -369,49 +369,47 @@ fn panel_scene(p: &mut ChildSpawnerCommands, sprites: &Sprites, cabinet: usize) 
                 },
             ));
         }
-        // The Hero in a corridor of Sinkhead in a surge (the bulkheads lit
-        // Ember), chasing a grounded Hob that flees down a side turning.
+        // The Hero in a corridor of Sinkhead firing the Arc east into Hob,
+        // past a side turning (#257).
         1 => {
             // Bulkhead masks (N=1, E=2, S=4, W=8) for walls that run on
             // past the panel's edge: a row above the corridor, and two rows
-            // below it broken by the side turning at x = 12.
-            const SURGE_LIT: usize = 32;
+            // below it broken by the side turning at x = 0.
             for (i, x) in [-24.0, -12.0, 0.0, 12.0, 24.0].into_iter().enumerate() {
-                let turning = i == 3;
+                let turning = i == 2;
                 let below = match i {
-                    2 => [12, 13],
-                    4 => [6, 7],
+                    1 => [12, 13],
+                    3 => [6, 7],
                     _ => [14, 15],
                 };
-                put(
-                    p,
-                    sprites.frame("c2_bulkhead", 1, SURGE_LIT + 11),
-                    x,
-                    18.0,
-                    0.1,
-                );
+                put(p, sprites.frame("c2_bulkhead", 1, 11), x, 18.0, 0.1);
                 put(p, sprites.frame("c2_floor", 1, i % 2), x, 6.0, 0.1);
                 for (y, mask) in [(-6.0, below[0]), (-18.0, below[1])] {
                     if turning {
                         put(p, sprites.frame("c2_floor", 1, 0), x, y, 0.1);
                     } else {
-                        put(
-                            p,
-                            sprites.frame("c2_bulkhead", 1, SURGE_LIT + mask),
-                            x,
-                            y,
-                            0.1,
-                        );
+                        put(p, sprites.frame("c2_bulkhead", 1, mask), x, y, 0.1);
                     }
                 }
             }
-            put(p, sprites.frame("c2_node", 1, 0), 24.0, 6.0, 0.2);
-            put(p, sprites.frame("c2_node", 1, 0), 12.0, -18.0, 0.2);
-            // Hob grounded, turned to flee south; the Hero running east.
-            let mut hob = sprites.frame("c2_grounded", 1, 0);
-            hob.flip_y = true;
-            put(p, hob, 12.0, -6.0, 0.3);
-            put(p, sprites.frame("c2_hero", 1, 4), -8.0, 6.0, 0.3);
+            put(p, sprites.frame("c2_node", 1, 0), 0.0, -18.0, 0.2);
+            // `c2_hero` 15 is firing east, with the `c2_arc` muzzle under it
+            // on its lance tip, the bolt across two tiles and the end spark
+            // under Hob (`c2_hob` 6 walks west) as it bursts.
+            put(p, sprites.frame("c2_arc", 1, 4), -20.0, 6.0, 0.25);
+            put(p, sprites.frame("c2_hero", 1, 15), -20.0, 6.0, 0.3);
+            put(p, sprites.frame("c2_arc", 1, 0), -8.0, 6.0, 0.25);
+            put(p, sprites.frame("c2_arc", 1, 1), 4.0, 6.0, 0.25);
+            put(p, sprites.frame("c2_arc", 1, 6), 11.0, 6.0, 0.25);
+            put(p, sprites.frame("c2_hob", 1, 6), 17.0, 6.0, 0.3);
+            for (x, y, frame) in [
+                (24.0, 12.0, 0),
+                (12.0, 14.0, 1),
+                (23.0, -1.0, 1),
+                (15.0, -2.0, 2),
+            ] {
+                put(p, sprites.frame("c2_kill_spark", 1, frame), x, y, 0.4);
+            }
         }
         // The Hero underground, digging toward a core in the soil.
         2 => {
