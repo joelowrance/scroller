@@ -34,10 +34,12 @@ tuning_struct!(MazeTuning {
     /// assumes 12 ([`super::grid::TILE`]); a test holds them together.
     tile: f32 = 12.0,
     hero: HeroTuning = HeroTuning::default(),
+    arc: ArcTuning = ArcTuning::default(),
     hunters: HunterRules = HunterRules::default(),
     hob: HobTuning = HobTuning::default(),
     skulk: SkulkTuning = SkulkTuning::default(),
     warden: WardenTuning = WardenTuning::default(),
+    juice: JuiceTuning = JuiceTuning::default(),
     capsule: CapsuleTuning = CapsuleTuning::default(),
     power_ups: PowerUpTuning = PowerUpTuning::default(),
     clear: ClearTuning = ClearTuning::default(),
@@ -58,6 +60,33 @@ tuning_struct!(HeroTuning {
     hit_stop_seconds: f32 = 0.15,
     /// Seconds after the hit before the Hero stands at the maze's start.
     respawn_delay_seconds: f32 = 0.6,
+});
+
+tuning_struct!(ArcTuning {
+    /// How far the bolt reaches from the Hero's tile, in tiles.
+    range_tiles: u32 = 8,
+    /// Seconds before it can fire again.
+    recharge_seconds: f32 = 1.2,
+    /// Seconds the bolt shows.
+    bolt_seconds: f32 = 0.12,
+});
+
+tuning_struct!(JuiceTuning {
+    /// Seconds the game freezes on a kill, on two or more kills by one bolt,
+    /// and on a Warden counter.
+    kill_freeze: f32 = 0.04,
+    multi_kill_freeze: f32 = 0.08,
+    counter_freeze: f32 = 0.1,
+    /// The kit's shake for each (0 to 1; squared times its 4 px, so 0.5 is
+    /// about 1 px, 0.7 about 2 and 0.85 about 3).
+    kill_shake: f32 = 0.5,
+    multi_kill_shake: f32 = 0.7,
+    counter_shake: f32 = 0.85,
+    /// Volt sparks thrown out by a kill, and by a Warden counter.
+    kill_sparks: u32 = 8,
+    counter_sparks: u32 = 14,
+    /// Seconds a kill's score pop-up floats up for.
+    pop_up_seconds: f32 = 0.6,
 });
 
 tuning_struct!(HunterRules {
@@ -130,6 +159,10 @@ tuning_struct!(StageTuning {
 
 tuning_struct!(ScoreTuning {
     node: u64 = 10,
+    /// Hob, Skulk or Warden killed by the Arc.
+    kill: u64 = 50,
+    /// Warden killed while flaring or charging: triple.
+    counter: u64 = 150,
     maze_clear: u64 = 2000,
     maxed_power_up: u64 = 1000,
     stage_clear: u64 = 3000,

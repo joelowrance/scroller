@@ -157,10 +157,18 @@ fn the_autopilot_clears_maze_1_1_and_the_stage() {
     assert_eq!(log.cleared, 1, "no Stage clear in {seconds:.0} s");
     assert!(seconds > 10.0, "implausibly quick: {seconds:.1} s");
     let t = &Tuning::default().maze.score;
+    // The autopilot fires the Arc: every score is a Node, a kill or a
+    // bonus, and they add up.
+    let kills: u64 = log
+        .score
+        .iter()
+        .filter(|&&p| p == t.kill || p == t.counter)
+        .sum();
+    assert!(kills > 0, "it fired and killed");
     let total: u64 = log.score.iter().sum();
     assert_eq!(
         total,
-        nodes * t.node + t.maze_clear + t.stage_clear + t.no_miss
+        nodes * t.node + kills + t.maze_clear + t.stage_clear + t.no_miss
     );
     let clock = app.world().resource::<StageClock>();
     assert_eq!(clock.progress, 1.0);
@@ -366,7 +374,7 @@ fn demo_app() -> App {
 }
 
 #[test]
-fn the_demo_plays_maze_1_1_for_20_seconds_untouched() {
+fn the_demo_plays_maze_1_1_for_20_seconds_untouched_and_fires_the_arc() {
     use super::hunters::{HunterMode, Pack};
     let mut app = demo_app();
     assert_eq!(station(&app).maze().name, "INTAKE");
@@ -390,6 +398,14 @@ fn the_demo_plays_maze_1_1_for_20_seconds_untouched() {
     assert_eq!(s.index, 0, "still maze 1-1");
     assert!(out, "Hob came out of the Coil");
     assert_eq!(touched, 0, "a hunter touched the Hero on {touched} frames");
+    assert!(
+        app.world().resource::<super::arc::Arc>().shots > 0,
+        "it fired the Arc"
+    );
+    assert!(
+        app.world().resource::<Log>().score.contains(&t.score.kill),
+        "and killed with it"
+    );
     assert!(
         s.maze().nodes_out() >= 40,
         "{} Nodes out",

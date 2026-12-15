@@ -245,3 +245,158 @@ fn a_capsule_out_at_a_lost_life_stays_with_its_time() {
         "its clock waits for the Hero: {left} then {after}"
     );
 }
+
+// The Arc (#257 slice B).
+
+use super::arc::Arc;
+
+/// A long corridor, the start at its left end, and one hunter of `kind`
+/// (released late, so the tests place it); Warden walks the corridor's
+/// right end.
+fn line_maze(kind: &str) -> Maze {
+    let mut s = spec(&[
+        "#",
+        "#S.......................#",
+        "#=####################P#",
+        "#C#",
+    ]);
+    s.hunters.push(super::grid::HunterSpec {
+        kind: kind.into(),
+        release_seconds: 60.0,
+    });
+    if kind == "warden" {
+        s.beats.insert("warden".into(), vec![(23, 1), (24, 1)]);
+    }
+    Maze::parse(&s).unwrap()
+}
+
+fn arc(app: &App) -> &Arc {
+    app.world().resource::<Arc>()
+}
+
+/// Starts the Hero running right and lets it get going.
+fn start_running(app: &mut App) {
+    press(app, &[Button::Right]);
+    press(app, &[]);
+    for _ in 0..6 {
+        app.update();
+    }
+}
+
+#[test]
+fn a_press_fires_down_the_corridor_and_kills_for_points() {
+    let mut app = build(line_maze("hob"), PowerUps::default());
+    start_running(&mut app);
+    let at = station(&app).runner.cell;
+    place_hob(&mut app, at + IVec2::new(6, 0));
+    press(&mut app, &[Button::A]);
+    assert_eq!(pack(&app).hunters[0].mode(), HunterMode::Killed);
+    let kill = Tuning::default().maze.score.kill;
+    assert!(log(&app).score.contains(&kill), "{:?}", log(&app).score);
+    assert!(log(&app).sfx.contains(&Sfx::ArcCrack));
+    assert!(log(&app).sfx.contains(&Sfx::Kill1));
+    assert!(!arc(&app).is_ready(), "it recharges");
+    let bolt = arc(&app).bolt.clone().expect("the bolt shows");
+    assert_eq!(bolt.way, IVec2::X, "the way the Hero faces");
+    assert_eq!(bolt.cells.len(), 8);
+    assert_eq!(log(&app).lives_lost, 0);
+}
+
+#[test]
+fn it_misses_beyond_its_range_and_long_arc_reaches_further() {
+    let mut app = build(line_maze("hob"), PowerUps::default());
+    start_running(&mut app);
+    let at = station(&app).runner.cell;
+    place_hob(&mut app, at + IVec2::new(11, 0));
+    press(&mut app, &[Button::A]);
+    assert_eq!(
+        pack(&app).hunters[0].mode(),
+        HunterMode::Out,
+        "out of reach"
+    );
+
+    let power = PowerUps {
+        long_arc: 2,
+        ..PowerUps::default()
+    };
+    let mut app = build(line_maze("hob"), power);
+    start_running(&mut app);
+    let at = station(&app).runner.cell;
+    place_hob(&mut app, at + IVec2::new(11, 0));
+    press(&mut app, &[Button::A]);
+    assert_eq!(pack(&app).hunters[0].mode(), HunterMode::Killed, "12 tiles");
+}
+
+#[test]
+fn while_it_recharges_a_press_clicks_dry_and_then_it_is_ready_again() {
+    let mut app = build(line_maze("hob"), PowerUps::default());
+    start_running(&mut app);
+    press(&mut app, &[Button::A]);
+    press(&mut app, &[]);
+    let at = station(&app).runner.cell;
+    place_hob(&mut app, at + IVec2::new(4, 0));
+    press(&mut app, &[Button::B]);
+    assert!(log(&app).sfx.contains(&Sfx::ArcDry));
+    assert_eq!(pack(&app).hunters[0].mode(), HunterMode::Out, "no shot");
+    assert_eq!(arc(&app).shots, 1);
+    // Out of the way, and ready again after its 1.2 s.
+    place_hob(&mut app, IVec2::new(1, 3));
+    app.world_mut().resource_mut::<Pack>().hunters[0].doing = Doing::Wait;
+    let mut frames = 0;
+    while !arc(&app).is_ready() && frames < 200 {
+        app.update();
+        frames += 1;
+    }
+    let seconds = frames as f32 * DT;
+    assert!((seconds - 1.2).abs() < 0.1, "ready after {seconds:.2} s");
+    app.update();
+    assert!(log(&app).sfx.contains(&Sfx::ArcReady));
+}
+
+#[test]
+fn fast_charge_recharges_sooner() {
+    let power = PowerUps {
+        fast_charge: 2,
+        ..PowerUps::default()
+    };
+    let mut app = build(line_maze("hob"), power);
+    start_running(&mut app);
+    press(&mut app, &[Button::A]);
+    assert!((arc(&app).recharge_full - 0.7).abs() < 1e-4);
+}
+
+#[test]
+fn before_the_first_move_a_press_only_clicks() {
+    let mut app = build(line_maze("hob"), PowerUps::default());
+    press(&mut app, &[Button::A]);
+    assert!(log(&app).sfx.contains(&Sfx::ArcDry));
+    assert!(arc(&app).is_ready());
+    assert_eq!(arc(&app).shots, 0);
+}
+
+#[test]
+fn a_warden_caught_charging_is_a_counter_for_triple() {
+    let mut app = build(line_maze("warden"), PowerUps::default());
+    start_running(&mut app);
+    let at = station(&app).runner.cell;
+    place_hob(&mut app, at + IVec2::new(5, 0));
+    app.world_mut().resource_mut::<Pack>().hunters[0].doing = Doing::Charge { way: -IVec2::X };
+    press(&mut app, &[Button::A]);
+    let counter = Tuning::default().maze.score.counter;
+    assert!(log(&app).score.contains(&counter), "{:?}", log(&app).score);
+    assert!(log(&app).sfx.contains(&Sfx::WardenCounter));
+}
+
+#[test]
+fn a_lost_life_leaves_the_arc_ready() {
+    let mut app = build(line_maze("hob"), PowerUps::default());
+    start_running(&mut app);
+    press(&mut app, &[Button::A]);
+    assert!(!arc(&app).is_ready());
+    app.world_mut().write_message(HeroStruck { from: None });
+    app.update();
+    app.update();
+    assert_eq!(log(&app).lives_lost, 1);
+    assert!(arc(&app).is_ready());
+    assert!(arc(&app).bolt.is_none());
+}

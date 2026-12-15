@@ -4,6 +4,8 @@
 //! - `grid.rs`: a maze as plain data, parsed from the Stage file: tiles,
 //!   Nodes, the Coil and shortest paths.
 //! - `runner.rs`: how the Hero runs, as plain data.
+//! - `arc.rs` and `arc_view.rs`: the Arc, the Hero's weapon, and how it
+//!   looks.
 //! - `station.rs`: the Stage in play: Nodes going out, the clear and the
 //!   wipe to the next maze, restarts, and the kit's timeline.
 //! - `hunters.rs`: the hunters' rules as plain data (the [`Pack`]).
@@ -27,6 +29,8 @@ use crate::kit::{DrivenScroll, KitSet, StageRun, stage_live};
 use crate::run::Session;
 use crate::tuning::Tuning;
 
+pub mod arc;
+pub mod arc_view;
 pub mod autopilot;
 pub mod grid;
 pub mod hunters;
@@ -101,6 +105,9 @@ fn spawn_stage(
     view::spawn_view(&mut commands, &sprites, &station, &tuning);
     commands.insert_resource(Pack::new(station.maze(), 0));
     commands.insert_resource(station);
+    commands.insert_resource(arc::Arc::default());
+    commands.insert_resource(arc_view::DrawnBolt::default());
+    arc_view::spawn_pip(&mut commands, &sprites);
     commands.insert_resource(PowerUps::from_session(
         &session.power_ups,
         &tuning.maze.power_ups,
@@ -154,6 +161,8 @@ fn stage_bonus(
 
 fn end_stage(mut commands: Commands) {
     commands.remove_resource::<Station>();
+    commands.remove_resource::<arc::Arc>();
+    commands.remove_resource::<arc_view::DrawnBolt>();
     commands.remove_resource::<Pack>();
     commands.remove_resource::<PowerUps>();
     commands.remove_resource::<Misses>();
@@ -165,6 +174,7 @@ pub struct MazePlugin;
 
 impl Plugin for MazePlugin {
     fn build(&self, app: &mut App) {
+        app.add_message::<arc::Killed>();
         app.init_resource::<HeroLastSeen>().add_systems(
             Update,
             remember_hero
@@ -215,10 +225,11 @@ impl Plugin for MazePlugin {
         .add_systems(
             Update,
             (
-                power::run_capsule
+                (arc::fire_arc, arc::run_arc, power::run_capsule)
+                    .chain()
                     .after(station::run_hero)
                     .before(play::run_hunters),
-                power::shield_broke
+                (power::shield_broke, arc::reset_arc)
                     .after(KitSet::Resolve)
                     .before(KitSet::Effects),
                 (power::sync_shield, power::save_power_ups).after(KitSet::Effects),
@@ -227,7 +238,24 @@ impl Plugin for MazePlugin {
                 .run_if(resource_exists::<Station>)
                 .run_if(resource_exists::<PowerUps>)
                 .run_if(resource_exists::<Pack>)
+                .run_if(resource_exists::<arc::Arc>)
                 .run_if(stage_live),
+        )
+        .add_systems(
+            Update,
+            (
+                arc_view::draw_bolt,
+                arc_view::spawn_kill_fx,
+                arc_view::run_kill_fx,
+                arc_view::draw_pip,
+            )
+                .chain()
+                .after(KitSet::Effects)
+                .run_if(cabinet_is(CABINET))
+                .run_if(resource_exists::<Station>)
+                .run_if(resource_exists::<arc::Arc>)
+                .run_if(resource_exists::<arc_view::DrawnBolt>)
+                .run_if(in_state(Screen::Playing)),
         )
         .add_systems(
             Update,

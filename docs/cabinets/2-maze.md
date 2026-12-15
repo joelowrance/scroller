@@ -864,7 +864,8 @@ maze: (
     blackout: (radius_tiles: 5),
     chain: (window_seconds: 1.2, nodes_per_step: 12, kill_steps: 1, max: 8),
     juice: (kill_freeze: 0.04, multi_kill_freeze: 0.08, counter_freeze: 0.1,
-            pop_up_seconds: 0.6),
+            kill_shake: 0.5, multi_kill_shake: 0.7, counter_shake: 0.85,
+            kill_sparks: 8, counter_sparks: 14, pop_up_seconds: 0.6),
     capsule: (seconds: 8.0, blink_seconds: 2.0),
     power_ups: (fast_charge_step: 0.25, fast_charge_max_steps: 2,
                 long_arc_step: 2, long_arc_max_steps: 2,
@@ -983,6 +984,54 @@ Cut keys: `slam`, `lockdown`, `duct`, `latch`, `surge`, `hob.scent_seconds`,
   0.3 s. With that, both Stages clear with no life lost (2-3's right-hand
   column, under Warden's beat with Hob coming up it, was where the old
   margin lost one).
+
+### Decisions in slice B (#257: the Arc)
+
+- **The Arc is `arc.rs`** (the rules as plain data, and the systems) and
+  **`arc_view.rs`** (the bolt, the sparks, the pop-ups and the strip's
+  Arc pip). It fires before the hunters move, so a hunter it kills can't
+  touch the Hero that frame.
+- **Where it fires from:** the tile the Hero's centre is nearest. The bolt
+  runs along that tile's centre line, from the tile itself to the far
+  edge of the last tile it reaches, and a hunter dies if its 6 × 6 hitbox
+  crosses that line. So a hunter more than half way out of a side
+  corridor into the bolt's row is hit, and one still mostly in the side
+  corridor isn't. Only hunters out in the maze die; ones in the Coil,
+  its doorway or already sparks are left alone.
+- **The bolt stops** at anything the Hero can't step onto: a bulkhead or
+  the Coil's door. Slice C adds seals and holes, which are walls, so they
+  stop it too with no change here.
+- **The aim** is the way the stick or keys point, if that way is open from
+  the Hero's tile, else the way the Hero faces. A press while recharging,
+  and one before the first move of a maze, plays `ArcDry` and costs
+  nothing; one during the respawn wait or the clear does nothing at all.
+  The quiet `ArcReady` blip sounds when the recharge ends.
+- **A lost life or a new maze leaves it ready**, with no bolt showing.
+- **Juice** (all in `maze.juice`): a kill freezes 0.04 s (two or more by
+  one bolt 0.08 s, a Warden counter 0.1 s) through the kit's
+  `ImpactFreeze`, and shakes through the kit's `Shake`, whose strength is
+  squared times 4 px, so 0.5, 0.7 and 0.85 give about 1, 2 and 3 px.
+  It throws 8 Volt sparks (14 for a counter) out round a circle, and its
+  score floats up 12 px over 0.6 s, Foam for a kill and Ember for a
+  counter. Two or more kills by one bolt stack their pop-ups and add
+  "X2 KILL" in Ember; the font has no ×. The sound is `Kill1` for now (F2
+  picks the burst by the Chain's multiplier once slice D brings the Chain)
+  and `WardenCounter` for a counter.
+- **The Hero's firing frame** (`c2_hero` 14–17, by the bolt's way) shows
+  while the bolt does, and the muzzle (`c2_arc` 4–5) is turned from east
+  to the way it fired.
+- **Fast charge and Long arc work now:** the recharge is 1.2 s less
+  0.25 s a step (0.7 s at the max), and the range is 8 tiles plus 2 a
+  step (12 at the max).
+- **The autopilot fires** whenever the Arc is ready and a hunter is in
+  reach down any open way from the Hero's tile, the way that kills the
+  most. Warden counts only while flaring or charging, or within 4 tiles,
+  so it isn't shot walking its beat far off. It doesn't yet treat a
+  hunter it can shoot as less of a danger when routing; its routes are as
+  careful as slice A's. With it, both Stages still clear with no life
+  lost: Stage 1 in 89.6 s with 23 kills, Stage 2 in 128.2 s with 35
+  (`stage_report` now counts kills). The demo test also checks that the
+  demo fires and kills in its 20 s.
 
 ## Still true from #233
 

@@ -318,6 +318,8 @@ pub struct Played {
     /// machine's, in a test build).
     pub worst_ms: f32,
     pub total_ms: f32,
+    /// Hunters the Arc killed.
+    pub kills: usize,
 }
 
 /// Runs the App's frame schedules on one thread, so systems with no order
@@ -380,6 +382,12 @@ pub fn play_stage(s: usize, limit: f32) -> Played {
         played.seconds += DT;
         since += DT;
         let log = app.world().resource::<Log>();
+        let t = &app.world().resource::<crate::tuning::Tuning>().maze.score;
+        played.kills = log
+            .score
+            .iter()
+            .filter(|&&p| p == t.kill || p == t.counter)
+            .count();
         if log.lives_lost > lost {
             lost = log.lives_lost;
             played.losses.push(before);
@@ -478,13 +486,14 @@ fn stage_report() {
         );
         let p = play_stage(s, 600.0);
         println!(
-            "  autopilot: cleared {} in {:.1} s {:?}, {} lives lost; frames {:.2} ms on average, {:.1} ms at worst",
+            "  autopilot: cleared {} in {:.1} s {:?}, {} kills, {} lives lost; frames {:.2} ms on average, {:.1} ms at worst",
             p.cleared,
             p.seconds,
             p.mazes
                 .iter()
                 .map(|m| format!("{m:.1}"))
                 .collect::<Vec<_>>(),
+            p.kills,
             p.losses.len(),
             p.total_ms / (p.seconds / super::play_tests::DT),
             p.worst_ms
