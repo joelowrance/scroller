@@ -2,17 +2,14 @@
 //! `docs/cabinets/2-maze.md`.
 //!
 //! - `grid.rs`: a maze as plain data, parsed from the Stage file: tiles,
-//!   Nodes, shutters, flaps, ducts, the Coil and shortest paths.
+//!   Nodes, the Coil and shortest paths.
 //! - `runner.rs`: how the Hero runs, as plain data.
 //! - `station.rs`: the Stage in play: Nodes going out, the clear and the
 //!   wipe to the next maze, restarts, and the kit's timeline.
-//! - `hunters.rs`: the hunters' rules as plain data (the [`Pack`]), and
-//!   the surge (slice C).
+//! - `hunters.rs`: the hunters' rules as plain data (the [`Pack`]).
 //! - `play.rs`: the hunters in play: running, touching the Hero, going home.
-//! - `doors.rs`: the Hero's Slam, the doors' clocks and the lockdown cycle.
-//! - `surge.rs`: Breakers and the surge.
 //! - `power.rs`: the capsule and the F, L and S Power-ups.
-//! - `station_view.rs`: the capsule, the lockdown lamps and the surge bar.
+//! - `station_view.rs`: the capsule.
 //! - `autopilot.rs`: plays for `?autopilot`, the Stage checks and the demo.
 //! - `stage_checks.rs` (tests): the six mazes held to the doc.
 //! - `view.rs`: drawing it all with slice F1's sprites.
@@ -31,7 +28,6 @@ use crate::run::Session;
 use crate::tuning::Tuning;
 
 pub mod autopilot;
-pub mod doors;
 pub mod grid;
 pub mod hunters;
 pub mod play;
@@ -39,7 +35,6 @@ pub mod power;
 pub mod runner;
 pub mod station;
 pub mod station_view;
-pub mod surge;
 pub mod tuning;
 pub mod view;
 
@@ -57,8 +52,7 @@ pub const STAGES: [&str; 2] = [
     include_str!("../../../assets/stages/maze-2.ron"),
 ];
 
-/// The debug gallery: one maze with one of each hunter and every kind of
-/// door, played instead of the Stage with `?debug&gallery`.
+/// The debug gallery: one maze with one of each hunter, played instead of the Stage with `?debug&gallery`.
 pub const GALLERY: &str = include_str!("../../../assets/stages/maze-gallery.ron");
 
 /// A Stage's mazes.
@@ -103,16 +97,14 @@ fn spawn_stage(
     let mazes = over.map_or_else(|| stage_to_play(session.stage, &tuning), |o| o.0.clone());
     commands.insert_resource(StageRun::new(Station::timeline(&mazes)));
     commands.insert_resource(DrivenScroll(0.0));
-    let station = Station::new(mazes, &tuning.maze);
+    let station = Station::new(mazes);
     view::spawn_view(&mut commands, &sprites, &station, &tuning);
     commands.insert_resource(Pack::new(station.maze(), 0));
     commands.insert_resource(station);
-    commands.insert_resource(hunters::Surge::default());
     commands.insert_resource(PowerUps::from_session(
         &session.power_ups,
         &tuning.maze.power_ups,
     ));
-    commands.init_resource::<crate::audio::maze::SurgeCue>();
     commands.insert_resource(Misses::default());
     commands.insert_resource(crate::audio::maze::MazeMusic::default());
 }
@@ -163,7 +155,6 @@ fn stage_bonus(
 fn end_stage(mut commands: Commands) {
     commands.remove_resource::<Station>();
     commands.remove_resource::<Pack>();
-    commands.remove_resource::<hunters::Surge>();
     commands.remove_resource::<PowerUps>();
     commands.remove_resource::<Misses>();
     commands.remove_resource::<DrivenScroll>();
@@ -202,7 +193,6 @@ impl Plugin for MazePlugin {
                     station::tick_respawn,
                     station::run_hero,
                     play::run_hunters,
-                    play::earth_hunters,
                     play::hit_the_hero,
                     station::run_clear,
                     play::follow_maze,
@@ -225,17 +215,10 @@ impl Plugin for MazePlugin {
         .add_systems(
             Update,
             (
-                (
-                    doors::slam,
-                    surge::throw_breakers,
-                    doors::run_doors,
-                    power::run_capsule,
-                    surge::run_surge,
-                )
-                    .chain()
+                power::run_capsule
                     .after(station::run_hero)
                     .before(play::run_hunters),
-                (surge::end_on_restart, power::shield_broke)
+                power::shield_broke
                     .after(KitSet::Resolve)
                     .before(KitSet::Effects),
                 (power::sync_shield, power::save_power_ups).after(KitSet::Effects),
@@ -253,8 +236,6 @@ impl Plugin for MazePlugin {
                 .after(KitSet::Effects)
                 .run_if(cabinet_is(CABINET))
                 .run_if(resource_exists::<Station>)
-                .run_if(resource_exists::<PowerUps>)
-                .run_if(resource_exists::<hunters::Surge>)
                 .run_if(in_state(Screen::Playing)),
         )
         .add_systems(
@@ -264,7 +245,6 @@ impl Plugin for MazePlugin {
                 view::sync_maze,
                 view::draw_hero,
                 view::draw_hunters,
-                view::light_bulkheads,
                 view::draw_strip,
                 view::draw_wipe,
             )

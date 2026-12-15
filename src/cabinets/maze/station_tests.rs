@@ -1,6 +1,5 @@
-//! The station's parts in a headless App (#233 slice C): Slam, Breakers and
-//! the surge, the capsule and its Power-ups, the Shield and the lockdown
-//! klaxon.
+//! The station's parts in a headless App: the capsule and its Power-ups,
+//! and the Shield.
 
 use std::time::Duration;
 
@@ -8,11 +7,9 @@ use bevy::state::app::StatesPlugin;
 use bevy::time::TimeUpdateStrategy;
 
 use super::grid::tests::{corridor, spec};
-use super::hunters::Surge;
 use super::power::PowerUps;
 use super::station::Station;
 use super::*;
-use crate::audio::maze::SurgeCue;
 use crate::audio::{PlaySfx, Sfx};
 use crate::display::GameCamera;
 use crate::flow::Paused;
@@ -105,77 +102,6 @@ fn run_to(app: &mut App, way: Button, x: i32) {
 }
 
 #[test]
-fn a_slam_shuts_the_door_just_run_through_for_a_pip() {
-    // The far wall stops the Hero three tiles past the door at 5; a Node
-    // behind the start keeps the maze from clearing.
-    let mut app = build(corridor("#.SP.D...#"), PowerUps::default());
-    run_to(&mut app, Button::Right, 8);
-    app.update();
-    let door = IVec2::new(5, 1);
-    assert!(!station(&app).maze().shutter(door).unwrap().shut);
-    press(&mut app, &[Button::A, Button::B]);
-    assert!(
-        station(&app).maze().shutter(door).unwrap().shut,
-        "A+B at once is one Slam"
-    );
-    assert_eq!(station(&app).slams_left, 2);
-    assert_eq!(
-        log(&app)
-            .sfx
-            .iter()
-            .filter(|s| **s == Sfx::SlamClang)
-            .count(),
-        1
-    );
-    // Again at once: the door is shut already, so nothing in reach.
-    press(&mut app, &[]);
-    press(&mut app, &[Button::B]);
-    assert_eq!(station(&app).slams_left, 2, "a dud costs nothing");
-    assert!(log(&app).sfx.contains(&Sfx::SlamDud));
-    // It opens after its 4 s.
-    press(&mut app, &[]);
-    for _ in 0..(4.1 / DT) as usize {
-        app.update();
-    }
-    assert!(!station(&app).maze().shutter(door).unwrap().shut);
-}
-
-#[test]
-fn a_breaker_starts_a_surge_that_a_lost_life_ends() {
-    let mut app = build(corridor("#.S.o.P...#"), PowerUps::default());
-    run_to(&mut app, Button::Right, 5);
-    let surge = *app.world().resource::<Surge>();
-    assert!(surge.is_on(), "the Breaker threw");
-    assert!(station(&app).maze().breakers.is_empty());
-    assert!(log(&app).score.contains(&50));
-    assert!(log(&app).sfx.contains(&Sfx::BreakerThrow));
-    assert_eq!(*app.world().resource::<SurgeCue>(), SurgeCue::On);
-    app.world_mut().write_message(HeroStruck { from: None });
-    app.update();
-    app.update();
-    assert_eq!(log(&app).lives_lost, 1);
-    assert!(!app.world().resource::<Surge>().is_on());
-    assert_eq!(*app.world().resource::<SurgeCue>(), SurgeCue::Off);
-}
-
-#[test]
-fn long_surge_lengthens_the_surge() {
-    let power = PowerUps {
-        long_surge: 2,
-        ..PowerUps::default()
-    };
-    let mut app = build(corridor("#So.P......#"), power);
-    press(&mut app, &[Button::Right]);
-    press(&mut app, &[]);
-    for _ in 0..30 {
-        app.update();
-    }
-    let left = app.world().resource::<Surge>().left;
-    // 6 s, plus 2 × 1.5 s, less the half second or so since the throw.
-    assert!((8.0..9.0).contains(&left), "{left}");
-}
-
-#[test]
 fn the_capsule_appears_at_half_the_nodes_and_gives_its_power_up() {
     // Nodes at 2 and 4, the capsule spot between them.
     let mut app = build(corridor("#S.P.#"), PowerUps::default());
@@ -183,9 +109,9 @@ fn the_capsule_appears_at_half_the_nodes_and_gives_its_power_up() {
     app.update();
     let sfx = &log(&app).sfx;
     assert!(sfx.contains(&Sfx::CapsuleAppear));
-    assert!(sfx.contains(&Sfx::PowerUpSpeed), "F taken: {sfx:?}");
+    assert!(sfx.contains(&Sfx::PowerUpCharge), "F taken: {sfx:?}");
     let power = *app.world().resource::<PowerUps>();
-    assert_eq!(power.fleet, 1);
+    assert_eq!(power.fast_charge, 1);
     let session = app.world().resource::<Session>();
     assert_eq!(
         PowerUps::from_session(&session.power_ups, &Default::default()),
@@ -200,7 +126,7 @@ fn the_capsule_appears_at_half_the_nodes_and_gives_its_power_up() {
 #[test]
 fn a_maxed_power_up_scores_instead() {
     let power = PowerUps {
-        fleet: 2,
+        fast_charge: 2,
         ..PowerUps::default()
     };
     let mut app = build(corridor("#S.P.#"), power);
@@ -208,23 +134,6 @@ fn a_maxed_power_up_scores_instead() {
     app.update();
     assert!(log(&app).score.contains(&1000));
     assert!(log(&app).sfx.contains(&Sfx::Medal));
-}
-
-#[test]
-fn fleet_runs_faster() {
-    let power = PowerUps {
-        fleet: 2,
-        ..PowerUps::default()
-    };
-    let mut app = build(corridor("#S......................P#"), power);
-    let x0 = station(&app).runner.position().x;
-    press(&mut app, &[Button::Right]);
-    press(&mut app, &[]);
-    for _ in 0..58 {
-        app.update();
-    }
-    let ran = station(&app).runner.position().x - x0;
-    assert!((66.0..=70.0).contains(&ran), "68 px in a second, ran {ran}");
 }
 
 #[test]
@@ -244,33 +153,13 @@ fn the_shield_absorbs_a_touch_and_is_spent() {
     assert!(log(&app).sfx.contains(&Sfx::ShieldBreak));
 }
 
-#[test]
-fn lockdown_sounds_its_klaxon_and_swaps() {
-    let mut s = spec(&["#", "#S.P.a.b.......#", "#=#", "#C#"]);
-    s.lockdown_seconds = Some(9.0);
-    s.lockdown_first_seconds = Some(1.5);
-    let mut app = build(Maze::parse(&s).unwrap(), PowerUps::default());
-    press(&mut app, &[Button::Right]);
-    press(&mut app, &[]);
-    for _ in 0..(1.6 / DT) as usize {
-        app.update();
-    }
-    let sfx = &log(&app).sfx;
-    assert!(sfx.contains(&Sfx::Klaxon));
-    let m = station(&app).maze();
-    assert!(!m.shutter(IVec2::new(5, 1)).unwrap().shut, "a opened");
-    assert!(m.shutter(IVec2::new(7, 1)).unwrap().shut, "b shut");
-    assert!(sfx.contains(&Sfx::ShutterThud));
-}
-
-// Slice C, part 2: the surge meets the hunters.
+// The Shield meets the hunters.
 
 use super::hunters::{Doing, HunterMode, Pack};
 
-/// A corridor with a Breaker one tile from the start, and Hob in the Coil
-/// (released late, so the tests place it).
-fn breaker_maze() -> Maze {
-    let mut s = spec(&["#", "#.So.........P#", "#=#", "#C#"]);
+/// A corridor with Hob in the Coil (released late, so the tests place it).
+fn hob_maze() -> Maze {
+    let mut s = spec(&["#", "#.S..........P#", "#=#", "#C#"]);
     s.hunters.push(super::grid::HunterSpec {
         kind: "hob".into(),
         release_seconds: 60.0,
@@ -294,49 +183,12 @@ fn place_hob(app: &mut App, cell: IVec2) {
 }
 
 #[test]
-fn a_breaker_grounds_the_hunters_and_a_touch_earths_one_for_points() {
-    let mut app = build(breaker_maze(), PowerUps::default());
-    place_hob(&mut app, IVec2::new(8, 1));
-    run_to(&mut app, Button::Right, 3);
-    assert!(app.world().resource::<Surge>().is_on());
-    assert_eq!(pack(&app).hunters[0].mode(), HunterMode::Grounded);
-    // Put it in the Hero's path, a tile ahead.
-    let ahead = station(&app).runner.cell + IVec2::X;
-    place_hob(&mut app, ahead);
-    app.world_mut().resource_mut::<Pack>().hunters[0].grounded = true;
-    for _ in 0..30 {
-        app.update();
-    }
-    assert_eq!(log(&app).lives_lost, 0);
-    assert!(log(&app).score.contains(&300), "{:?}", log(&app).score);
-    assert!(log(&app).sfx.contains(&Sfx::Earth1));
-    assert_eq!(pack(&app).hunters[0].mode(), HunterMode::Earthed);
-    assert_eq!(app.world().resource::<Surge>().earthed, 1);
-}
-
-#[test]
-fn the_hunters_hunt_again_when_the_surge_runs_out() {
-    let mut app = build(breaker_maze(), PowerUps::default());
-    place_hob(&mut app, IVec2::new(10, 1));
-    run_to(&mut app, Button::Right, 3);
-    assert!(pack(&app).hunters[0].grounded);
-    for _ in 0..(6.2 / DT) as usize {
-        app.update();
-        if log(&app).lives_lost > 0 {
-            break;
-        }
-    }
-    assert!(!app.world().resource::<Surge>().is_on());
-    assert!(!pack(&app).hunters[0].grounded, "un-grounded");
-}
-
-#[test]
-fn the_shield_sends_the_hunter_that_touched_the_hero_home() {
+fn the_shield_kills_the_hunter_that_touched_the_hero() {
     let power = PowerUps {
         shield: true,
         ..PowerUps::default()
     };
-    let mut app = build(breaker_maze(), power);
+    let mut app = build(hob_maze(), power);
     press(&mut app, &[Button::Left]);
     press(&mut app, &[]);
     for _ in 0..30 {
@@ -349,8 +201,13 @@ fn the_shield_sends_the_hunter_that_touched_the_hero_home() {
     }
     assert_eq!(log(&app).lives_lost, 0, "the Shield took it");
     assert!(log(&app).sfx.contains(&Sfx::ShieldBreak));
-    assert_eq!(pack(&app).hunters[0].mode(), HunterMode::Earthed);
-    assert!(!log(&app).score.contains(&300), "no score for a Shield");
+    assert_eq!(pack(&app).hunters[0].mode(), HunterMode::Killed);
+    let node = Tuning::default().maze.score.node;
+    assert!(
+        log(&app).score.iter().all(|&p| p == node),
+        "no score for a Shield: {:?}",
+        log(&app).score
+    );
 }
 
 #[test]
@@ -387,12 +244,4 @@ fn a_capsule_out_at_a_lost_life_stays_with_its_time() {
         (left - after).abs() < 0.1,
         "its clock waits for the Hero: {left} then {after}"
     );
-}
-
-#[test]
-fn a_slam_before_the_first_move_clicks() {
-    let mut app = build(corridor("#S.D.P#"), PowerUps::default());
-    press(&mut app, &[Button::A]);
-    assert!(log(&app).sfx.contains(&Sfx::SlamDud));
-    assert_eq!(station(&app).slams_left, 3);
 }

@@ -1,26 +1,24 @@
 // Cabinet 2's debug gallery (docs/cabinets/2-maze.md, "Stage files"): one
-// maze with one of each hunter, all released at the first move, a shutter
-// on the spine and two on the cross corridor for Latch, a lockdown pair,
-// flaps and a duct (grille 1 to grille 2). Played instead of the Stage
-// with `?debug&maze&gallery`; screenshot by `scripts/gallery-web.sh 2`
-// with GALLERY_QUERY=maze. Tiles as in maze-1.ron.
+// maze with one of each hunter, all released at the first move. Played
+// instead of the Stage with `?debug&gallery`; screenshot by
+// `scripts/gallery-web.sh 2`. Tiles as in maze-1.ron.
 (
     mazes: [
         (
             name: "GALLERY",
             grid: [
                 "##########################",
-                "###o......######.......2##",
+                "###.......######........##",
                 "###.#####.#CCCC#.#####.###",
                 "###.#####.#CCCC#.#####.###",
                 "###.#####.###=##.#####.###",
                 "###.#####.### ##.#####.###",
-                "###...>.....o......<...###",
+                "###....................###",
                 "#########.##.###.#########",
-                "#########a##.###b#########",
-                "#########.##D###.#########",
                 "#########.##.###.#########",
-                "##1o..D............D...###",
+                "#########.##.###.#########",
+                "#########.##.###.#########",
+                "##.....................###",
                 "###.#####.##.###.#####.###",
                 "###.#####.##.###.#####.###",
                 "###.#####.##.###.#####.###",
@@ -31,7 +29,6 @@
             hunters: [
                 (kind: "hob"),
                 (kind: "warden"),
-                (kind: "latch"),
                 (kind: "skulk"),
             ],
             beats: {
@@ -41,10 +38,6 @@
                     (9, 1), (8, 1), (7, 1), (6, 1), (5, 1), (4, 1),
                 ],
             },
-            ducts: [(from: 1, to: 2)],
-            lockdown_seconds: Some(9.0),
-            surge_seconds: 6.0,
-            speed_factor: 1.0,
             capsule: "L",
         ),
     ],

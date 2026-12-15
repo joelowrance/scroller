@@ -14,8 +14,8 @@ cracks, and a grille rattling as Skulk comes up).
 import random
 
 from c2_maze_lib import (
-    CLAY, DUSK, EMBER, FACINGS, ORCHID, PLUM, STEEL, VOLT,
-    blank, copy, facing, grid, overlay, put, rotate, shift, write,
+    CLAY, DUSK, EMBER, ORCHID, PLUM, STEEL, VOLT,
+    blank, facing, put, rotate, write,
 )
 
 T = 12
@@ -162,77 +162,6 @@ def shutters():
     return out
 
 
-# --------------------------------------------------------------------- flaps
-
-FLAP_ARROW = """
-............
-............
-.....88.....
-....8888....
-...888888...
-.....88.....
-.....88.....
-.....88.....
-............
-............
-............
-............
-"""
-
-
-def flap(swing):
-    """A one-way grate for the way north, hinged on its north edge: Steel
-    rails, Steel slats, a Clay arrow. Swinging squashes it up toward the
-    hinge so the floor shows below."""
-    g = blank(T, T)
-    for y in range(T):
-        put(g, 0, y, STEEL)
-        put(g, T - 1, y, STEEL)
-    for y in (1, 4, 7, 10):
-        for x in range(1, T - 1):
-            put(g, x, y, STEEL)
-    g = overlay(g, grid(FLAP_ARROW))
-    if swing == 0:
-        return g
-    # Squash toward the hinge: keep every row whose source fits.
-    keep = T - 3 * swing
-    out = blank(T, T)
-    for y in range(keep):
-        out[y] = g[min(T - 1, round(y * T / keep))][:]
-    for y in range(keep, T):
-        put(out, 0, y, STEEL)
-        put(out, T - 1, y, STEEL)
-    return out
-
-
-def flaps():
-    out = []
-    for f in FACINGS:
-        out += [facing(flap(s), f) for s in (0, 1, 2)]
-    return out
-
-
-# ------------------------------------------------------------------- grilles
-
-
-def grille(rattle):
-    g = blank(T, T)
-    for y in range(1, T - 1):
-        for x in range(1, T - 1):
-            edge = x in (1, T - 2) or y in (1, T - 2)
-            g[y][x] = STEEL if edge else (STEEL if x % 2 == 1 else DUSK)
-    for x, y in [(1, 1), (T - 2, 1), (1, T - 2), (T - 2, T - 2)]:
-        g[y][x] = PLUM
-    if rattle == 0:
-        return g
-    g = shift(g, 1 if rattle == 1 else -1, 0)
-    flecks = [(0, 0), (11, 3), (2, 11), (9, 0)] if rattle == 1 else [(11, 11), (0, 5), (5, 0), (10, 9)]
-    for x, y in flecks:
-        if g[y][x] == ".":
-            put(g, x, y, VOLT)
-    return g
-
-
 # ---------------------------------------------------------------------- Coil
 
 
@@ -327,25 +256,6 @@ is open, closing x2, shut.
 Drawn by scripts/art/c2_maze_tiles.py.
 """,
         shutters(),
-    )
-    write(
-        "c2_flap",
-        """
-A flap, a one-way grate, 12x12: Steel rails and slats, a Clay arrow the way
-it can be entered. Per arrow N (^), E (>), S (v), W (<), 3 frames: still,
-then 2 swinging open (squashed up to its hinge).
-Drawn by scripts/art/c2_maze_tiles.py.
-""",
-        flaps(),
-    )
-    write(
-        "c2_grille",
-        """
-A duct grille in the floor, 12x12: a Steel grate over the dark. 0: still.
-1-2: rattling as Skulk comes up, Volt flecking round it.
-Drawn by scripts/art/c2_maze_tiles.py.
-""",
-        [grille(0), grille(1), grille(2)],
     )
     write(
         "c2_coil",

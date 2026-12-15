@@ -34,15 +34,10 @@ tuning_struct!(MazeTuning {
     /// assumes 12 ([`super::grid::TILE`]); a test holds them together.
     tile: f32 = 12.0,
     hero: HeroTuning = HeroTuning::default(),
-    slam: SlamTuning = SlamTuning::default(),
-    lockdown: LockdownTuning = LockdownTuning::default(),
-    duct: DuctTuning = DuctTuning::default(),
     hunters: HunterRules = HunterRules::default(),
     hob: HobTuning = HobTuning::default(),
-    warden: WardenTuning = WardenTuning::default(),
-    latch: LatchTuning = LatchTuning::default(),
     skulk: SkulkTuning = SkulkTuning::default(),
-    surge: SurgeTuning = SurgeTuning::default(),
+    warden: WardenTuning = WardenTuning::default(),
     capsule: CapsuleTuning = CapsuleTuning::default(),
     power_ups: PowerUpTuning = PowerUpTuning::default(),
     clear: ClearTuning = ClearTuning::default(),
@@ -52,112 +47,89 @@ tuning_struct!(MazeTuning {
 
 tuning_struct!(HeroTuning {
     /// Run speed, pixels per second.
-    speed: f32 = 60.0,
+    speed: f32 = 96.0,
     /// A perpendicular press is held this long, for the next tile centre
     /// where that way is open.
     turn_buffer_seconds: f32 = 0.25,
     /// A turn pressed up to this many pixels past a tile centre snaps back
     /// and turns.
-    corner_grace: f32 = 3.0,
+    corner_grace: f32 = 4.0,
     hitbox: (f32, f32) = (6.0, 6.0),
     hit_stop_seconds: f32 = 0.15,
     /// Seconds after the hit before the Hero stands at the maze's start.
-    respawn_delay_seconds: f32 = 1.0,
-});
-
-tuning_struct!(SlamTuning {
-    reach_tiles: u32 = 3,
-    shut_seconds: f32 = 4.0,
-    slams_per_maze: u32 = 3,
-});
-
-tuning_struct!(LockdownTuning {
-    warn_seconds: f32 = 1.0,
-});
-
-tuning_struct!(DuctTuning {
-    crawl_seconds: f32 = 0.6,
+    respawn_delay_seconds: f32 = 0.6,
 });
 
 tuning_struct!(HunterRules {
-    door_seconds: f32 = 0.5,
+    /// Seconds a hunter stands in the Coil's doorway before stepping out.
+    door_seconds: f32 = 0.3,
     hitbox: (f32, f32) = (6.0, 6.0),
-    last_nodes: u32 = 20,
-    last_nodes_factor: f32 = 1.1,
-    /// No hunter walks faster than this, whatever the speed-ups.
-    max_speed: f32 = 54.0,
-});
-
-tuning_struct!(HobTuning {
-    speed: f32 = 50.0,
-    scent_seconds: f32 = 8.0,
-});
-
-tuning_struct!(WardenTuning {
-    speed: f32 = 45.0,
-    charge_speed: f32 = 96.0,
-    sight_tiles: u32 = 10,
-    warn_seconds: f32 = 0.4,
-    daze_seconds: f32 = 0.6,
-    start_grace_seconds: f32 = 3.0,
-});
-
-tuning_struct!(LatchTuning {
-    speed: f32 = 46.0,
-    shut_seconds: f32 = 4.0,
-});
-
-tuning_struct!(SkulkTuning {
-    speed: f32 = 50.0,
-    surface_seconds: f32 = 7.0,
-    min_tiles: u32 = 4,
-    warn_seconds: f32 = 1.0,
-    hunt_seconds: f32 = 6.0,
-});
-
-tuning_struct!(SurgeTuning {
-    grounded_speed: f32 = 30.0,
-    warn_seconds: f32 = 1.5,
-    earth_freeze_seconds: f32 = 0.1,
-    spark_speed: f32 = 150.0,
+    /// No walking hunter is faster than this (the Hero's base speed).
+    max_speed: f32 = 96.0,
+    /// A killed hunter's spark runs home this fast, pixels per second.
+    spark_speed: f32 = 240.0,
+    /// Seconds a killed hunter takes to form again in the Coil.
     reform_seconds: f32 = 2.0,
 });
 
+tuning_struct!(HobTuning { speed: f32 = 72.0 });
+
+tuning_struct!(SkulkTuning {
+    speed: f32 = 72.0,
+    /// It heads for the tile this far ahead of the Hero along its heading.
+    lead_tiles: u32 = 4,
+    /// Within this many tiles of the Hero it chases the Hero itself.
+    close_tiles: u32 = 3,
+});
+
+tuning_struct!(WardenTuning {
+    speed: f32 = 60.0,
+    charge_speed: f32 = 180.0,
+    sight_tiles: u32 = 10,
+    warn_seconds: f32 = 0.4,
+    daze_seconds: f32 = 0.6,
+    start_grace_seconds: f32 = 2.0,
+});
+
 tuning_struct!(CapsuleTuning {
-    seconds: f32 = 10.0,
+    seconds: f32 = 8.0,
     blink_seconds: f32 = 2.0,
 });
 
 tuning_struct!(PowerUpTuning {
-    fleet_step: f32 = 4.0,
-    fleet_max_steps: u32 = 2,
-    long_surge_step: f32 = 1.5,
-    long_surge_max_steps: u32 = 2,
+    /// Fast charge (F): the Arc's recharge, seconds shorter per step.
+    fast_charge_step: f32 = 0.25,
+    fast_charge_max_steps: u32 = 2,
+    /// Long arc (L): the Arc's range, tiles longer per step.
+    long_arc_step: u32 = 2,
+    long_arc_max_steps: u32 = 2,
     shield_blink_seconds: f32 = 1.0,
 });
 
 tuning_struct!(ClearTuning {
     /// The bulkheads flash Foam three times over this.
-    flash_seconds: f32 = 1.2,
+    flash_seconds: f32 = 1.0,
     /// The view wipes down to the next deck over this.
-    wipe_seconds: f32 = 0.8,
+    wipe_seconds: f32 = 0.6,
 });
 
 tuning_struct!(StageTuning {
-    /// The greedy tour's share of a real run (detours round hunters), for
-    /// Stage 1 and Stage 2: Stage 2's three and four sped-up hunters cost
-    /// more detours.
-    reference_efficiency: (f32, f32) = (0.8, 0.6),
+    /// The greedy tour's share of a real run (dodging and fighting), for
+    /// Stage 1 and Stage 2.
+    reference_efficiency: (f32, f32) = (0.6, 0.55),
     /// Seconds added for each maze: its clear and the first moments.
-    per_maze_seconds: f32 = 4.0,
+    per_maze_seconds: f32 = 3.0,
     min_seconds: f32 = 120.0,
     max_seconds: f32 = 150.0,
+    /// Each maze at pace, its share of `per_maze_seconds` included.
+    maze_min_seconds: f32 = 30.0,
+    maze_max_seconds: f32 = 45.0,
+    /// No hunter reaches the start sooner than this after the first move.
+    safe_start_seconds: f32 = 2.0,
 });
 
 tuning_struct!(ScoreTuning {
     node: u64 = 10,
-    breaker: u64 = 50,
-    earth: u64 = 300,
     maze_clear: u64 = 2000,
     maxed_power_up: u64 = 1000,
     stage_clear: u64 = 3000,

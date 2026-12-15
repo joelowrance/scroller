@@ -1,6 +1,6 @@
 //! A maze as plain data (`docs/cabinets/2-maze.md`, "The maze"): the 26 × 18
-//! grid of tiles, its Nodes, Breakers, shutters, flaps, ducts and the Coil,
-//! who may step where, and shortest paths. No Bevy systems here, so every
+//! grid of tiles, its Nodes and the Coil, who may step where, and shortest
+//! paths. No Bevy systems here, so every
 //! rule is unit-tested on its own.
 //!
 //! Cells are `IVec2 { x: column, y: row }`, row 0 at the top, so [`UP`] is
@@ -56,39 +56,13 @@ pub fn cells() -> impl Iterator<Item = IVec2> {
     (0..ROWS).flat_map(|y| (0..COLS).map(move |x| IVec2::new(x, y)))
 }
 
-/// The two lockdown groups: at any moment one is shut and the other open.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Group {
-    A,
-    B,
-}
-
-/// What a tile is. Nodes, Breakers, the start and the capsule spot sit on
-/// floor; a shutter's state is in [`Maze::shutters`].
+/// What a tile is. Nodes, the start and the capsule spot sit on floor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tile {
     Wall,
     Floor,
     Coil,
     CoilDoor,
-    Shutter,
-    /// A one-way flap: it can only be entered moving this way.
-    Flap(IVec2),
-    /// A duct's end, by its number in the grid.
-    Grille(u8),
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Shutter {
-    pub at: IVec2,
-    /// `None` for a door the Hero can Slam; otherwise its lockdown group.
-    pub lockdown: Option<Group>,
-    pub shut: bool,
-    /// A door shut for a while (by Latch, or a Slam): seconds until it opens.
-    pub open_in: Option<f32>,
-    /// A door asked to shut while the Hero stood on it: it shuts for this
-    /// many seconds the moment the Hero leaves its tile.
-    pub waiting: Option<f32>,
 }
 
 /// Who is moving, which sets where it may step.
@@ -97,7 +71,7 @@ pub enum Mover {
     Hero,
     /// A hunter walking: out of the Coil through its door, never back in.
     Hunter,
-    /// An earthed hunter's spark, running home into the Coil.
+    /// A killed hunter's spark, running home into the Coil.
     Spark,
 }
 
@@ -105,7 +79,6 @@ pub enum Mover {
 pub enum HunterKind {
     Hob,
     Warden,
-    Latch,
     Skulk,
 }
 
@@ -114,7 +87,6 @@ impl HunterKind {
         Some(match name {
             "hob" => Self::Hob,
             "warden" => Self::Warden,
-            "latch" => Self::Latch,
             "skulk" => Self::Skulk,
             _ => return None,
         })
@@ -130,16 +102,6 @@ pub struct HunterSpec {
     pub release_seconds: f32,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize)]
-pub struct DuctSpec {
-    pub from: u8,
-    pub to: u8,
-}
-
-fn one() -> f32 {
-    1.0
-}
-
 /// A maze as the Stage file writes it.
 #[derive(Clone, Debug, Deserialize)]
 pub struct MazeSpec {
@@ -151,19 +113,6 @@ pub struct MazeSpec {
     /// Warden's beat, a loop of `(col, row)`, keyed by hunter kind.
     #[serde(default)]
     pub beats: BTreeMap<String, Vec<(i32, i32)>>,
-    #[serde(default)]
-    pub ducts: Vec<DuctSpec>,
-    /// Seconds between lockdown swaps, for a maze with lockdown shutters.
-    #[serde(default)]
-    pub lockdown_seconds: Option<f32>,
-    /// Seconds from the first move to the first lockdown swap, when it
-    /// comes sooner than `lockdown_seconds` (2-2 swaps 4 s in, in sight of
-    /// the start).
-    #[serde(default)]
-    pub lockdown_first_seconds: Option<f32>,
-    pub surge_seconds: f32,
-    #[serde(default = "one")]
-    pub speed_factor: f32,
     /// The letter of the maze's Power-up capsule: F, L or S.
     pub capsule: String,
 }
@@ -200,26 +149,14 @@ pub struct Maze {
     nodes: Vec<bool>,
     pub nodes_total: u32,
     pub nodes_left: u32,
-    /// The Breakers not yet thrown.
-    pub breakers: Vec<IVec2>,
     /// Where the Hero starts and respawns: the maze's Restart Point.
     pub start: IVec2,
     pub capsule_spot: IVec2,
     pub coil: Vec<IVec2>,
     pub coil_door: IVec2,
-    pub shutters: Vec<Shutter>,
-    /// Each grille's number and cell.
-    pub grilles: Vec<(u8, IVec2)>,
-    /// Ducts as `(from, to)` grille cells: one-way for the Hero.
-    pub ducts: Vec<(IVec2, IVec2)>,
     pub hunters: Vec<(HunterKind, f32)>,
     /// Warden's beat, empty when the maze has no Warden.
     pub beat: Vec<IVec2>,
-    pub lockdown_seconds: Option<f32>,
-    /// Seconds to the first swap; `lockdown_seconds` when not given.
-    pub lockdown_first_seconds: Option<f32>,
-    pub surge_seconds: f32,
-    pub speed_factor: f32,
     pub capsule: char,
 }
 
@@ -234,20 +171,12 @@ impl Maze {
             nodes: vec![false; (COLS * ROWS) as usize],
             nodes_total: 0,
             nodes_left: 0,
-            breakers: Vec::new(),
             start: IVec2::ZERO,
             capsule_spot: IVec2::ZERO,
             coil: Vec::new(),
             coil_door: IVec2::ZERO,
-            shutters: Vec::new(),
-            grilles: Vec::new(),
-            ducts: Vec::new(),
             hunters: Vec::new(),
             beat: Vec::new(),
-            lockdown_seconds: spec.lockdown_seconds,
-            lockdown_first_seconds: spec.lockdown_first_seconds,
-            surge_seconds: spec.surge_seconds,
-            speed_factor: spec.speed_factor,
             capsule: 'F',
         };
         let (mut starts, mut spots, mut doors) = (0, 0, 0);
@@ -275,10 +204,6 @@ impl Maze {
                         m.start = at;
                         Tile::Floor
                     }
-                    'o' => {
-                        m.breakers.push(at);
-                        Tile::Floor
-                    }
                     'P' => {
                         spots += 1;
                         m.capsule_spot = at;
@@ -292,34 +217,6 @@ impl Maze {
                         doors += 1;
                         m.coil_door = at;
                         Tile::CoilDoor
-                    }
-                    'D' | 'a' | 'b' => {
-                        let lockdown = match c {
-                            'a' => Some(Group::A),
-                            'b' => Some(Group::B),
-                            _ => None,
-                        };
-                        m.shutters.push(Shutter {
-                            at,
-                            lockdown,
-                            // Group a starts shut, b open; doors start open.
-                            shut: lockdown == Some(Group::A),
-                            open_in: None,
-                            waiting: None,
-                        });
-                        Tile::Shutter
-                    }
-                    '^' => Tile::Flap(UP),
-                    'v' => Tile::Flap(DOWN),
-                    '<' => Tile::Flap(LEFT),
-                    '>' => Tile::Flap(RIGHT),
-                    '1'..='9' => {
-                        let n = c as u8 - b'0';
-                        if m.grilles.iter().any(|(g, _)| *g == n) {
-                            return Err(format!("grille {n} appears twice"));
-                        }
-                        m.grilles.push((n, at));
-                        Tile::Grille(n)
                     }
                     other => return Err(format!("unknown tile {other:?} at {at}")),
                 };
@@ -342,17 +239,6 @@ impl Maze {
             return Err("no Nodes".into());
         }
         m.nodes_left = m.nodes_total;
-        for duct in &spec.ducts {
-            let find = |n: u8| {
-                m.grilles
-                    .iter()
-                    .find(|(g, _)| *g == n)
-                    .map(|(_, at)| *at)
-                    .ok_or_else(|| format!("duct to grille {n}, which isn't in the grid"))
-            };
-            let pair = (find(duct.from)?, find(duct.to)?);
-            m.ducts.push(pair);
-        }
         for h in &spec.hunters {
             let kind =
                 HunterKind::parse(&h.kind).ok_or_else(|| format!("unknown hunter {:?}", h.kind))?;
@@ -411,103 +297,24 @@ impl Maze {
         self.nodes_left == 0
     }
 
-    pub fn shutter(&self, cell: IVec2) -> Option<&Shutter> {
-        self.shutters.iter().find(|s| s.at == cell)
-    }
-
-    pub fn shutter_mut(&mut self, cell: IVec2) -> Option<&mut Shutter> {
-        self.shutters.iter_mut().find(|s| s.at == cell)
-    }
-
-    /// Opens every door shutter (a lost life); lockdown keeps its cycle.
-    pub fn open_doors(&mut self) {
-        for s in self.shutters.iter_mut().filter(|s| s.lockdown.is_none()) {
-            s.shut = false;
-            s.open_in = None;
-            s.waiting = None;
-        }
-    }
-
-    /// Shuts the door at `at` for `seconds`, or, if the Hero is on its tile
-    /// (`hero` is the cells it is in), as soon as the Hero leaves. A shut
-    /// door's clock starts again. Returns whether it shut now.
-    pub fn shut_door(&mut self, at: IVec2, seconds: f32, hero: &[IVec2]) -> bool {
-        let Some(s) = self.shutter_mut(at).filter(|s| s.lockdown.is_none()) else {
-            return false;
-        };
-        if hero.contains(&at) {
-            s.waiting = Some(seconds);
-            return false;
-        }
-        s.shut = true;
-        s.open_in = Some(seconds);
-        true
-    }
-
-    /// Runs the doors' clocks: a timed door opens when its time is up, and
-    /// a waiting one shuts once the Hero is off it. Returns the doors that
-    /// shut.
-    pub fn tick_doors(&mut self, dt: f32, hero: &[IVec2]) -> Vec<IVec2> {
-        let mut shut = Vec::new();
-        for s in self.shutters.iter_mut().filter(|s| s.lockdown.is_none()) {
-            if let Some(left) = s.open_in {
-                let left = left - dt;
-                if left > 0.0 {
-                    s.open_in = Some(left);
-                } else {
-                    s.open_in = None;
-                    s.shut = false;
-                }
-            }
-            if let Some(seconds) = s.waiting
-                && !hero.contains(&s.at)
-            {
-                s.waiting = None;
-                s.shut = true;
-                s.open_in = Some(seconds);
-                shut.push(s.at);
-            }
-        }
-        shut
-    }
-
-    /// The grille a duct from `cell` comes out of, if `cell` is a duct's
-    /// `from` grille.
-    pub fn duct_from(&self, cell: IVec2) -> Option<IVec2> {
-        self.ducts
-            .iter()
-            .find(|(from, _)| *from == cell)
-            .map(|(_, to)| *to)
-    }
-
-    /// The way out of a grille: its first open side, in tie order.
-    pub fn exit_step(&self, grille: IVec2) -> IVec2 {
-        STEPS
-            .into_iter()
-            .find(|&s| self.can_step(grille, s, Mover::Hero))
-            .unwrap_or(IVec2::ZERO)
-    }
-
     /// Whether `who` may step from `from` by `step` with the maze as it is
-    /// now: bulkheads and shut shutters are walls, flaps only go one way,
-    /// the Hero never enters the Coil, and hunters only leave it.
+    /// now: bulkheads are walls, the Hero never enters the Coil, and
+    /// hunters only leave it.
     pub fn can_step(&self, from: IVec2, step: IVec2, who: Mover) -> bool {
         let to = from + step;
         match self.tile(to) {
             Tile::Wall => false,
-            Tile::Shutter => self.shutter(to).is_none_or(|s| !s.shut),
-            Tile::Flap(way) => step == way,
             Tile::Coil | Tile::CoilDoor => match who {
                 Mover::Hero => false,
                 Mover::Hunter => self.tile(from) == Tile::Coil,
                 Mover::Spark => true,
             },
-            Tile::Floor | Tile::Grille(_) => true,
+            Tile::Floor => true,
         }
     }
 
     /// Steps from every cell to `goal` for `who`, by the maze as it is now
-    /// (`None`: it can't get there). Ducts aren't counted.
+    /// (`None`: it can't get there).
     pub fn distances_to(&self, goal: IVec2, who: Mover) -> Vec<Option<u32>> {
         let mut dist = vec![None; (COLS * ROWS) as usize];
         if !in_bounds(goal) {
@@ -625,11 +432,6 @@ pub mod tests {
             grid,
             hunters: Vec::new(),
             beats: BTreeMap::new(),
-            ducts: Vec::new(),
-            lockdown_seconds: None,
-            lockdown_first_seconds: None,
-            surge_seconds: 6.0,
-            speed_factor: 1.0,
             capsule: "F".into(),
         }
     }
@@ -650,30 +452,15 @@ pub mod tests {
 
     #[test]
     fn a_maze_parses_its_tiles() {
-        let m = Maze::parse(&spec(&["#", "#S..o P D a b ^v<> 1 2#", "#=#", "#C#"])).unwrap();
+        let m = Maze::parse(&spec(&["#", "#S..  P #", "#=#", "#C#"])).unwrap();
         assert_eq!(m.start, IVec2::new(1, 1));
         assert_eq!(m.nodes_total, 2);
         assert_eq!(m.nodes_left, 2);
         assert!(m.has_node(IVec2::new(2, 1)) && !m.has_node(IVec2::new(1, 1)));
-        assert_eq!(m.breakers, vec![IVec2::new(4, 1)]);
         assert_eq!(m.capsule_spot, IVec2::new(6, 1));
         assert_eq!(m.coil_door, IVec2::new(1, 2));
         assert_eq!(m.coil, vec![IVec2::new(1, 3)]);
-        let kinds: Vec<_> = m.shutters.iter().map(|s| (s.lockdown, s.shut)).collect();
-        assert_eq!(
-            kinds,
-            vec![
-                (None, false),
-                (Some(Group::A), true),
-                (Some(Group::B), false)
-            ]
-        );
-        assert_eq!(m.tile(IVec2::new(14, 1)), Tile::Flap(UP));
-        assert_eq!(m.tile(IVec2::new(17, 1)), Tile::Flap(RIGHT));
-        assert_eq!(
-            m.grilles,
-            vec![(1, IVec2::new(19, 1)), (2, IVec2::new(21, 1))]
-        );
+        assert_eq!(m.tile(IVec2::new(4, 1)), Tile::Floor);
     }
 
     #[test]
@@ -683,13 +470,16 @@ pub mod tests {
         assert!(bad(&["#", "#S.#", "#=#", "#C#"]).contains("capsule"));
         assert!(bad(&["#", "#SP.#", "#.#", "#C#"]).contains("Coil"));
         assert!(bad(&["#", "#SP.X#", "#=#", "#C#"]).contains("unknown tile"));
-        assert!(bad(&["#", "#SP 1 1#", "#=#", "#C#"]).contains("twice"));
+        for cut in ["o", "D", "a", "^", "1"] {
+            let row = format!("#SP.{cut}#");
+            assert!(
+                bad(&["#", &row, "#=#", "#C#"]).contains("unknown tile"),
+                "{cut} was cut in #257"
+            );
+        }
         let mut open_edge = spec(&["#", "#SP.#", "#=#", "#C#"]);
         open_edge.grid[0] = format!("{:#<26}", "#.");
         assert!(Maze::parse(&open_edge).unwrap_err().contains("edge"));
-        let mut duct = spec(&["#", "#SP.1#", "#=#", "#C#"]);
-        duct.ducts.push(DuctSpec { from: 1, to: 2 });
-        assert!(Maze::parse(&duct).unwrap_err().contains("grille 2"));
         let mut warden = spec(&["#", "#SP.#", "#=#", "#C#"]);
         warden.hunters.push(HunterSpec {
             kind: "warden".into(),
@@ -701,33 +491,13 @@ pub mod tests {
     }
 
     #[test]
-    fn walls_and_shut_shutters_block_everyone() {
-        let mut m = corridor("#SP.D.a#");
-        let door = IVec2::new(4, 1);
-        let lock = IVec2::new(6, 1);
+    fn walls_block_everyone() {
+        let m = corridor("#SP.#");
         for who in [Mover::Hero, Mover::Hunter, Mover::Spark] {
             assert!(!m.can_step(IVec2::new(1, 1), UP, who), "bulkhead");
-            assert!(m.can_step(IVec2::new(3, 1), RIGHT, who), "open door");
-            assert!(
-                !m.can_step(IVec2::new(5, 1), RIGHT, who),
-                "lockdown a starts shut"
-            );
+            assert!(m.can_step(IVec2::new(2, 1), RIGHT, who), "floor");
+            assert!(!m.can_step(IVec2::new(3, 1), RIGHT, who), "bulkhead");
         }
-        m.shutter_mut(door).unwrap().shut = true;
-        assert!(!m.can_step(IVec2::new(3, 1), RIGHT, Mover::Hero));
-        m.open_doors();
-        assert!(m.can_step(IVec2::new(3, 1), RIGHT, Mover::Hero));
-        assert!(m.shutter(lock).unwrap().shut, "lockdown keeps its cycle");
-    }
-
-    #[test]
-    fn flaps_are_entered_only_the_way_they_point() {
-        let m = corridor("#SP.>.#");
-        let flap = IVec2::new(4, 1);
-        assert!(m.can_step(flap + LEFT, RIGHT, Mover::Hero));
-        assert!(!m.can_step(flap + RIGHT, LEFT, Mover::Hero));
-        assert!(!m.can_step(flap + RIGHT, LEFT, Mover::Hunter));
-        assert!(m.can_step(flap, RIGHT, Mover::Hero), "leaving is free");
     }
 
     #[test]
@@ -762,19 +532,6 @@ pub mod tests {
     }
 
     #[test]
-    fn paths_go_round_shut_shutters() {
-        let mut m = Maze::parse(&spec(&[
-            "#", "#.....#", "#.###.#", "#S.D..#", "#P=#", "##C#",
-        ]))
-        .unwrap();
-        let from = IVec2::new(2, 3);
-        let goal = IVec2::new(5, 3);
-        assert_eq!(m.step_toward(from, goal, Mover::Hunter, None), Some(RIGHT));
-        m.shutter_mut(IVec2::new(3, 3)).unwrap().shut = true;
-        assert_eq!(m.step_toward(from, goal, Mover::Hunter, None), Some(LEFT));
-    }
-
-    #[test]
     fn the_nearest_node_is_found_with_its_first_step() {
         let m = corridor("#. S  ..P#");
         let (at, step, d) = m.nearest(m.start, Mover::Hero, |c| m.has_node(c)).unwrap();
@@ -786,38 +543,8 @@ pub mod tests {
         // Left 2 to the first Node, right 4 to the next and 1 more.
         let m = corridor("#. S ..P#");
         assert_eq!(m.greedy_tour_tiles(), Some(7));
-        // A Node behind a flap the Hero can't get through is unreachable.
-        let cut = corridor("#S<.P#");
+        // A Node the Hero can't get to (beyond the Coil) is unreachable.
+        let cut = Maze::parse(&spec(&["#", "#SP#", "#=##", "#C.#"])).unwrap();
         assert_eq!(cut.greedy_tour_tiles(), None);
-    }
-
-    #[test]
-    fn a_duct_leads_from_its_from_grille() {
-        let mut s = spec(&["#", "#S1.P2 .#", "#=#", "#C#"]);
-        s.ducts.push(DuctSpec { from: 1, to: 2 });
-        let m = Maze::parse(&s).unwrap();
-        assert_eq!(m.duct_from(IVec2::new(2, 1)), Some(IVec2::new(5, 1)));
-        assert_eq!(m.duct_from(IVec2::new(5, 1)), None, "one-way for the Hero");
-        assert_eq!(m.exit_step(IVec2::new(5, 1)), LEFT);
-    }
-
-    #[test]
-    fn a_door_shuts_for_a_while_but_never_on_the_hero() {
-        let mut m = corridor("#S.D.P#");
-        let door = IVec2::new(3, 1);
-        assert!(m.shut_door(door, 1.0, &[IVec2::new(1, 1)]));
-        assert!(m.shutter(door).unwrap().shut);
-        assert!(m.tick_doors(0.6, &[]).is_empty());
-        assert!(m.shutter(door).unwrap().shut);
-        m.tick_doors(0.6, &[]);
-        assert!(!m.shutter(door).unwrap().shut, "open after its second");
-        // The Hero on it: it waits, then shuts as the Hero steps off.
-        assert!(!m.shut_door(door, 1.0, &[door]));
-        assert!(m.tick_doors(0.5, &[door]).is_empty());
-        assert!(!m.shutter(door).unwrap().shut);
-        assert_eq!(m.tick_doors(0.1, &[IVec2::new(4, 1)]), vec![door]);
-        assert!(m.shutter(door).unwrap().shut);
-        m.open_doors();
-        assert!(!m.shutter(door).unwrap().shut);
     }
 }

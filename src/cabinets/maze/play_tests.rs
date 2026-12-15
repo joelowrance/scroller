@@ -131,9 +131,10 @@ fn nothing_moves_until_the_first_press_then_the_hero_keeps_running() {
     run_until(&mut app, 1.0, |_| false);
     assert!(station(&app).started);
     let moved = hero_at(&mut app).y - start.y;
+    let speed = Tuning::default().maze.hero.speed;
     assert!(
-        (55.0..=65.0).contains(&moved),
-        "about 60 px up the spine in a second, ran {moved}"
+        (moved - speed).abs() <= 5.0,
+        "about {speed} px up the spine in a second, ran {moved}"
     );
     let maze = station(&app).maze();
     assert!(
@@ -151,17 +152,15 @@ fn the_autopilot_clears_maze_1_1_and_the_stage() {
     // Maze 1-1 as a Stage of its own.
     let mut app = build(tuning, 0, Some(vec![stage(0)[0].clone()]));
     let nodes = station(&app).maze().nodes_total as u64;
-    let breakers = station(&app).maze().breakers.len() as u64;
     let seconds = run_until(&mut app, 120.0, |a| a.world().resource::<Log>().cleared > 0);
-    let thrown = breakers - station(&app).maze().breakers.len() as u64;
     let log = app.world().resource::<Log>();
     assert_eq!(log.cleared, 1, "no Stage clear in {seconds:.0} s");
-    assert!(seconds > 15.0, "implausibly quick: {seconds:.1} s");
+    assert!(seconds > 10.0, "implausibly quick: {seconds:.1} s");
     let t = &Tuning::default().maze.score;
     let total: u64 = log.score.iter().sum();
     assert_eq!(
         total,
-        nodes * t.node + thrown * t.breaker + t.maze_clear + t.stage_clear + t.no_miss
+        nodes * t.node + t.maze_clear + t.stage_clear + t.no_miss
     );
     let clock = app.world().resource::<StageClock>();
     assert_eq!(clock.progress, 1.0);
@@ -179,9 +178,13 @@ fn a_clear_flashes_wipes_to_the_next_maze_and_the_last_clears_the_stage() {
     let flash = run_until(&mut app, 5.0, |a| {
         matches!(station(a).phase, Phase::Wipe { .. })
     });
-    assert!((flash - 1.2).abs() < 0.05, "flashed {flash:.2} s");
+    let t = Tuning::default().maze.clear;
+    assert!(
+        (flash - t.flash_seconds).abs() < 0.05,
+        "flashed {flash:.2} s"
+    );
     let wipe = run_until(&mut app, 5.0, |a| station(a).phase == Phase::Play);
-    assert!((wipe - 0.8).abs() < 0.05, "wiped {wipe:.2} s");
+    assert!((wipe - t.wipe_seconds).abs() < 0.05, "wiped {wipe:.2} s");
     let s = station(&app);
     assert_eq!(s.index, 1);
     assert!(!s.started, "the next maze waits for a press");
@@ -209,8 +212,9 @@ fn a_lost_life_puts_the_hero_back_at_the_start_and_keeps_the_nodes_out() {
     assert!(s.respawn.is_some() && !s.started);
     assert_eq!(s.maze().nodes_out(), out, "Nodes put out stay out");
     let respawn = run_until(&mut app, 3.0, |a| station(a).respawn.is_none());
+    let delay = Tuning::default().maze.hero.respawn_delay_seconds;
     assert!(
-        (respawn - 1.0).abs() < 0.05,
+        (respawn - delay).abs() < 0.05,
         "respawned after {respawn:.2} s"
     );
     app.update();
@@ -362,11 +366,10 @@ fn demo_app() -> App {
 }
 
 #[test]
-fn the_demo_plays_maze_1_1_for_20_seconds_untouched_through_its_first_breaker() {
+fn the_demo_plays_maze_1_1_for_20_seconds_untouched() {
     use super::hunters::{HunterMode, Pack};
     let mut app = demo_app();
     assert_eq!(station(&app).maze().name, "INTAKE");
-    let breakers = station(&app).maze().breakers.len();
     let t = Tuning::default().maze;
     let mut touched = 0;
     let mut out = false;
@@ -379,7 +382,7 @@ fn the_demo_plays_maze_1_1_for_20_seconds_untouched_through_its_first_breaker() 
         out |= pack.hunters.iter().any(|h| h.mode() == HunterMode::Out);
         // A demo's Hero can't lose a life, so count the touches that would
         // have cost one.
-        if s.runner.crawl.is_none() && pack.touching(s.runner.position(), &t).is_some() {
+        if pack.touching(s.runner.position(), &t).is_some() {
             touched += 1;
         }
     }
@@ -387,10 +390,6 @@ fn the_demo_plays_maze_1_1_for_20_seconds_untouched_through_its_first_breaker() 
     assert_eq!(s.index, 0, "still maze 1-1");
     assert!(out, "Hob came out of the Coil");
     assert_eq!(touched, 0, "a hunter touched the Hero on {touched} frames");
-    assert!(
-        s.maze().breakers.len() < breakers,
-        "the first Breaker was thrown"
-    );
     assert!(
         s.maze().nodes_out() >= 40,
         "{} Nodes out",

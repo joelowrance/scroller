@@ -12,11 +12,10 @@
 use bevy::prelude::*;
 
 use super::autopilot;
-use super::doors::Lockdown;
 use super::grid::{Maze, TILE, cell_center};
-use super::hunters::{Pack, Surge};
-use super::power::{Capsule, PowerUps};
-use super::runner::{Moved, Runner};
+use super::hunters::Pack;
+use super::power::Capsule;
+use super::runner::Runner;
 use super::tuning::MazeTuning;
 use crate::audio::{PlaySfx, Sfx, maze as sound};
 use crate::cabinets::ScoreGained;
@@ -55,44 +54,26 @@ pub struct Station {
     /// The Hero has moved since the maze began or the last restart. Until
     /// it does, nothing moves (hunters' release clocks included).
     pub started: bool,
-    pub slams_left: u32,
     pub phase: Phase,
     /// Seconds until the Hero stands at the start again after a lost life.
     pub respawn: Option<f32>,
-    /// The cells the Hero arrived in lately, oldest first (a Slam's reach).
-    pub trail: Vec<IVec2>,
-    /// The cells the Hero arrived in this frame, for Breakers.
-    pub arrivals: Vec<IVec2>,
-    /// The maze's lockdown cycle.
-    pub lockdown: Lockdown,
     /// The maze's Power-up capsule.
     pub capsule: Capsule,
-    /// The autopilot wants a Slam this frame (`doors::slam` takes it).
-    pub auto_slam: bool,
     /// The cell the autopilot last turned round for.
     pub auto_turned: Option<IVec2>,
 }
 
-/// Cells of the Hero's trail kept for a Slam (more than its reach).
-const TRAIL_CELLS: usize = 8;
-
 impl Station {
-    pub fn new(mazes: Vec<Maze>, t: &MazeTuning) -> Self {
+    pub fn new(mazes: Vec<Maze>) -> Self {
         let runner = Runner::at(mazes[0].start);
-        let lockdown = Lockdown::new(&mazes[0]);
         Self {
             mazes,
             index: 0,
             runner,
             started: false,
-            slams_left: t.slam.slams_per_maze,
             phase: Phase::Play,
             respawn: None,
-            trail: Vec::new(),
-            arrivals: Vec::new(),
-            lockdown,
             capsule: Capsule::Waiting,
-            auto_slam: false,
             auto_turned: None,
         }
     }
@@ -103,19 +84,11 @@ impl Station {
         self.started && self.respawn.is_none() && self.phase == Phase::Play
     }
 
-    /// Notes that the Hero arrived in `cell`.
-    fn arrived(&mut self, cell: IVec2) {
-        self.arrivals.push(cell);
-        self.trail.push(cell);
-        if self.trail.len() > TRAIL_CELLS {
-            self.trail.remove(0);
-        }
-    }
-
     pub fn maze(&self) -> &Maze {
         &self.mazes[self.index]
     }
 
+    #[cfg(test)]
     pub fn maze_mut(&mut self) -> &mut Maze {
         &mut self.mazes[self.index]
     }
@@ -166,34 +139,30 @@ impl Station {
         }
     }
 
-    /// Seconds the Stage takes at pace: each maze's greedy tour at the
-    /// Hero's speed, over the reference efficiency, plus the clears.
+    /// Seconds the Stage takes at pace: each maze's.
     pub fn pace_seconds(mazes: &[Maze], stage: usize, t: &MazeTuning) -> f32 {
+        mazes.iter().map(|m| Self::maze_pace(m, stage, t)).sum()
+    }
+
+    /// Seconds a maze takes at pace: its greedy tour at the Hero's speed,
+    /// over the Stage's reference efficiency, plus its clear.
+    pub fn maze_pace(maze: &Maze, stage: usize, t: &MazeTuning) -> f32 {
         let (first, later) = t.stage.reference_efficiency;
         let efficiency = if stage == 0 { first } else { later };
-        mazes
-            .iter()
-            .map(|m| {
-                let tiles = m.greedy_tour_tiles().unwrap_or(m.nodes_total) as f32;
-                tiles * TILE / t.hero.speed / efficiency
-                    + t.stage.per_maze_seconds
-            })
-            .sum()
+        let tiles = maze.greedy_tour_tiles().unwrap_or(maze.nodes_total) as f32;
+        tiles * TILE / t.hero.speed / efficiency + t.stage.per_maze_seconds
     }
 
     /// The Hero, back at the maze's start and standing.
     fn back_to_start(&mut self) {
         self.runner = Runner::at(self.maze().start);
         self.started = false;
-        self.trail.clear();
     }
 
-    /// The next maze begins: the Hero at its start, the Slams refilled.
-    fn next_maze(&mut self, t: &MazeTuning) {
+    /// The next maze begins: the Hero at its start.
+    fn next_maze(&mut self) {
         self.index += 1;
         self.back_to_start();
-        self.slams_left = t.slam.slams_per_maze;
-        self.lockdown = Lockdown::new(self.maze());
         self.capsule = Capsule::Waiting;
     }
 }
@@ -206,6 +175,19 @@ pub(super) fn drive_timeline(
     mut driven: ResMut<DrivenScroll>,
 ) {
     driven.0 = (station.mark() - stage.cursor.position).max(0.0);
+}
+
+/// The cells the Hero is in (one, or two between centres), and the one its
+/// centre is nearest.
+pub fn hero_cells(station: &Station) -> (Vec<IVec2>, IVec2) {
+    let r = &station.runner;
+    let near = match r.target {
+        Some(to) if r.progress >= 0.5 => to,
+        _ => r.cell,
+    };
+    let mut cells = vec![r.cell];
+    cells.extend(r.target);
+    (cells, near)
 }
 
 /// A grid step from the stick or keys: the stronger axis wins.
@@ -227,20 +209,17 @@ pub(super) fn run_hero(
     tuning: Res<Tuning>,
     controls: Res<Controls>,
     demo: Option<Res<crate::demo::Demo>>,
-    power: Option<Res<PowerUps>>,
     pack: Option<Res<Pack>>,
-    surge: Option<Res<Surge>>,
     mut station: ResMut<Station>,
     mut hero: Single<&mut Transform, With<Hero>>,
     mut score: MessageWriter<ScoreGained>,
     mut sfx: MessageWriter<PlaySfx>,
 ) {
-    station.arrivals.clear();
     if station.phase != Phase::Play || station.respawn.is_some() {
         return;
     }
     let t = &tuning.maze;
-    let speed = power.map_or(t.hero.speed, |p| p.run_speed(t));
+    let speed = t.hero.speed;
     let auto = demo.is_some() || (tuning.debug_keys && t.debug_autopilot);
     let wish = if auto {
         let pack = pack.filter(|p| p.maze_index == station.index);
@@ -248,15 +227,10 @@ pub(super) fn run_hero(
             maze: station.maze(),
             runner: &station.runner,
             pack: pack.as_deref(),
-            surge_left: surge.map_or(0.0, |s| s.left),
-            lockdown: &station.lockdown,
-            trail: &station.trail,
-            slams_left: station.slams_left,
             committed: station.auto_turned,
             hero_speed: speed,
             t,
         });
-        station.auto_slam = plan.slam;
         if plan.turned_to.is_some() {
             station.auto_turned = plan.turned_to;
         }
@@ -277,42 +251,18 @@ pub(super) fn run_hero(
         ..
     } = &mut *station;
     let maze = &mut mazes[*index];
-    let moved = runner.advance(
-        maze,
-        wish,
-        time.delta_secs(),
-        speed,
-        &t.hero,
-        t.duct.crawl_seconds,
-    );
-    let mut arrived = Vec::new();
-    for m in moved {
-        if let Moved::Arrived(cell) = m {
-            arrived.push(cell);
-        }
-        match m {
-            Moved::Arrived(cell) if maze.put_out(cell) => {
-                score.write(ScoreGained(t.score.node));
-                sfx.write(PlaySfx(sound::node_click(
-                    maze.nodes_out(),
-                    maze.nodes_total,
-                )));
-            }
-            Moved::DuctIn(_) => {
-                sfx.write(PlaySfx(Sfx::DuctCrawl));
-            }
-            _ => {}
+    let moved = runner.advance(maze, wish, time.delta_secs(), speed, &t.hero);
+    for cell in moved {
+        if maze.put_out(cell) {
+            score.write(ScoreGained(t.score.node));
+            sfx.write(PlaySfx(sound::node_click(
+                maze.nodes_out(),
+                maze.nodes_total,
+            )));
         }
     }
     let at = runner.position();
     let cleared = maze.is_cleared();
-    let crawling = runner.crawl.is_some();
-    if crawling {
-        station.trail.clear();
-    }
-    for cell in arrived {
-        station.arrived(cell);
-    }
     hero.translation.x = at.x;
     hero.translation.y = at.y;
     if cleared {
@@ -349,7 +299,7 @@ pub(super) fn run_clear(
             let left = left - dt;
             let mut swapped = swapped;
             if !swapped && left <= t.clear.wipe_seconds / 2.0 {
-                station.next_maze(t);
+                station.next_maze();
                 let at = station.runner.position();
                 hero.translation.x = at.x;
                 hero.translation.y = at.y;
@@ -366,8 +316,7 @@ pub(super) fn run_clear(
 }
 
 /// After a lost life the Hero is back at the maze's start, hidden for the
-/// respawn delay, and nothing moves until its first move. Nodes stay out;
-/// door shutters open.
+/// respawn delay, and nothing moves until its first move. Nodes stay out.
 pub(super) fn after_restart(
     tuning: Res<Tuning>,
     mut restarted: MessageReader<StageRestarted>,
@@ -378,7 +327,6 @@ pub(super) fn after_restart(
         return;
     }
     station.back_to_start();
-    station.maze_mut().open_doors();
     station.respawn = Some(tuning.maze.hero.respawn_delay_seconds);
     let at = station.runner.position();
     hero.translation.x = at.x;
@@ -444,14 +392,13 @@ mod tests {
 
     #[test]
     fn the_mark_follows_nodes_and_waits_for_the_clear() {
-        let t = MazeTuning::default();
-        let mut s = Station::new(two_mazes(), &t);
+        let mut s = Station::new(two_mazes());
         assert_eq!(s.mark(), 0.0);
         s.maze_mut().put_out(IVec2::new(2, 1));
         assert_eq!(s.mark(), 1.0);
         s.maze_mut().put_out(IVec2::new(3, 1));
         assert_eq!(s.mark(), 1.5, "held short of maze 2's Restart Point");
-        s.next_maze(&t);
+        s.next_maze();
         assert_eq!(s.mark(), 2.0);
         for x in 2..5 {
             s.maze_mut().put_out(IVec2::new(x, 1));
@@ -462,15 +409,12 @@ mod tests {
     }
 
     #[test]
-    fn a_new_maze_refills_the_slams_and_waits_for_a_press() {
-        let t = MazeTuning::default();
-        let mut s = Station::new(two_mazes(), &t);
-        s.slams_left = 0;
+    fn a_new_maze_waits_for_a_press() {
+        let mut s = Station::new(two_mazes());
         s.started = true;
         s.runner.heading = IVec2::X;
-        s.next_maze(&t);
+        s.next_maze();
         assert_eq!(s.index, 1);
-        assert_eq!(s.slams_left, 3);
         assert!(!s.started);
         assert_eq!(s.runner, Runner::at(s.maze().start));
     }
@@ -479,9 +423,9 @@ mod tests {
     fn pace_is_the_greedy_tour_over_the_efficiency_plus_the_clear() {
         let t = MazeTuning::default();
         let maze = Maze::parse(&spec(&["#", "#S....P#", "#=#", "#C#"])).unwrap();
-        // 4 tiles of 12 px at 60 px/s is 0.8 s; over 0.8 is 1 s; plus 4 s.
+        // 4 tiles of 12 px at 96 px/s is 0.5 s; over 0.6 is 0.83 s; plus 3 s.
         let pace = Station::pace_seconds(&[maze], 0, &t);
-        assert!((pace - 5.0).abs() < 1e-4, "{pace}");
+        assert!((pace - (0.5 / 0.6 + 3.0)).abs() < 1e-4, "{pace}");
     }
 
     #[test]

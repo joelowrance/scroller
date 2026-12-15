@@ -3,33 +3,12 @@
 //! keeping on until something stops it. A perpendicular press waits (the
 //! turn buffer) for the next centre where that way is open, a turn pressed
 //! just past a centre snaps back and turns (the corner grace), reversing is
-//! instant, and a duct's `from` grille takes the Hero to its `to` grille.
+//! instant.
 
 use bevy::math::{IVec2, Vec2};
 
 use super::grid::{Maze, Mover, TILE, cell_center};
 use super::tuning::HeroTuning;
-
-/// The Hero crawling through a duct, unseen and unhurt.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Crawl {
-    pub left: f32,
-    /// The grille it comes out of.
-    pub to: IVec2,
-    /// The way it was running, kept on coming out if that way is open.
-    pub heading: IVec2,
-}
-
-/// Something that happened during one [`Runner::advance`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Moved {
-    /// The Hero's centre reached this cell's centre.
-    Arrived(IVec2),
-    /// It dropped into a duct at this grille.
-    DuctIn(IVec2),
-    /// It climbed out of a duct at this grille.
-    DuctOut(IVec2),
-}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Runner {
@@ -46,7 +25,6 @@ pub struct Runner {
     /// A perpendicular press waiting for the next open centre, and how long
     /// it still waits.
     buffered: Option<(IVec2, f32)>,
-    pub crawl: Option<Crawl>,
 }
 
 impl Runner {
@@ -59,7 +37,6 @@ impl Runner {
             heading: IVec2::ZERO,
             facing: super::grid::UP,
             buffered: None,
-            crawl: None,
         }
     }
 
@@ -86,7 +63,8 @@ impl Runner {
     }
 
     /// One frame: `wish` is the direction pressed (a grid step, or zero),
-    /// `speed` pixels per second. Returns what happened, in order.
+    /// `speed` pixels per second. Returns the cells whose centres the Hero
+    /// reached, in order.
     pub fn advance(
         &mut self,
         maze: &Maze,
@@ -94,25 +72,8 @@ impl Runner {
         dt: f32,
         speed: f32,
         t: &HeroTuning,
-        crawl_seconds: f32,
-    ) -> Vec<Moved> {
+    ) -> Vec<IVec2> {
         let mut moved = Vec::new();
-        if let Some(crawl) = &mut self.crawl {
-            crawl.left -= dt;
-            if crawl.left > 0.0 {
-                return moved;
-            }
-            let (to, heading) = (crawl.to, crawl.heading);
-            *self = Runner::at(to);
-            self.heading = if maze.can_step(to, heading, Mover::Hero) {
-                heading
-            } else {
-                maze.exit_step(to)
-            };
-            self.facing = self.heading;
-            moved.push(Moved::DuctOut(to));
-            return moved;
-        }
         if let Some((_, left)) = &mut self.buffered {
             *left -= dt;
             if *left <= 0.0 {
@@ -155,7 +116,7 @@ impl Runner {
                     self.target = Some(self.cell + self.heading);
                     self.facing = self.heading;
                 }
-                // A shutter shut ahead mid-step: back to the centre it
+                // The way ahead closed mid-step: back to the centre it
                 // left, and stop there.
                 Some(to) if !maze.can_step(self.cell, to - self.cell, Mover::Hero) => {
                     self.reverse();
@@ -174,16 +135,7 @@ impl Runner {
             travel -= need;
             self.cell = self.target.take().expect("moving");
             self.progress = 0.0;
-            moved.push(Moved::Arrived(self.cell));
-            if let Some(to) = maze.duct_from(self.cell) {
-                self.crawl = Some(Crawl {
-                    left: crawl_seconds,
-                    to,
-                    heading: self.heading,
-                });
-                moved.push(Moved::DuctIn(self.cell));
-                break;
-            }
+            moved.push(self.cell);
         }
         moved
     }
@@ -191,7 +143,7 @@ impl Runner {
 
 #[cfg(test)]
 mod tests {
-    use super::super::grid::tests::{corridor, spec};
+    use super::super::grid::tests::spec;
     use super::super::grid::{DOWN, LEFT, RIGHT, UP};
     use super::*;
 
@@ -206,11 +158,7 @@ mod tests {
     fn run(r: &mut Runner, maze: &Maze, wish: IVec2, frames: usize) -> Vec<IVec2> {
         let mut cells = Vec::new();
         for _ in 0..frames {
-            for m in r.advance(maze, wish, DT, SPEED, &t(), 0.6) {
-                if let Moved::Arrived(c) = m {
-                    cells.push(c);
-                }
-            }
+            cells.extend(r.advance(maze, wish, DT, SPEED, &t()));
         }
         cells
     }
@@ -297,7 +245,7 @@ mod tests {
         while r.position().x < junction.x + 1.0 {
             run(&mut r, &m, RIGHT, 1);
         }
-        assert!(r.position().x - junction.x <= 3.0);
+        assert!(r.position().x - junction.x <= 4.0);
         run(&mut r, &m, DOWN, 1);
         assert_eq!(r.position().x, junction.x, "snapped back onto the column");
         assert_eq!(r.heading, DOWN);
@@ -308,64 +256,10 @@ mod tests {
         let m = plus();
         let mut r = Runner::at(m.start);
         let junction = cell_center(IVec2::new(4, 4));
-        while r.position().x < junction.x + 4.0 {
+        while r.position().x < junction.x + 5.0 {
             run(&mut r, &m, RIGHT, 1);
         }
         run(&mut r, &m, DOWN, 1);
-        assert_eq!(r.heading, RIGHT, "no snap back from 4 px");
-    }
-
-    #[test]
-    fn a_shut_shutter_stops_it_and_a_flap_lets_it_through_one_way() {
-        let mut m = corridor("#S.D.>.P#");
-        m.shutter_mut(IVec2::new(3, 1)).unwrap().shut = true;
-        let mut r = Runner::at(m.start);
-        run(&mut r, &m, RIGHT, 120);
-        assert_eq!(r.cell, IVec2::new(2, 1), "stopped at the shut shutter");
-        m.open_doors();
-        run(&mut r, &m, RIGHT, 120);
-        assert_eq!(r.cell, IVec2::new(7, 1), "through the flap to the end");
-        run(&mut r, &m, LEFT, 120);
-        assert_eq!(r.cell, IVec2::new(6, 1), "the flap won't take it back");
-    }
-
-    #[test]
-    fn a_shutter_shutting_ahead_mid_step_sends_it_back() {
-        let mut m = corridor("#S.D.P#");
-        let mut r = Runner::at(m.start);
-        while r.cell.x < 2 || r.target.is_none() {
-            run(&mut r, &m, RIGHT, 1);
-        }
-        m.shutter_mut(IVec2::new(3, 1)).unwrap().shut = true;
-        run(&mut r, &m, IVec2::ZERO, 60);
-        assert_eq!(r.cell, IVec2::new(2, 1));
-        assert!(!r.is_moving());
-    }
-
-    #[test]
-    fn a_duct_carries_it_unseen_and_out_the_far_grille() {
-        let mut s = spec(&["#", "#S1#  2. #", "#=####  P#", "#C#"]);
-        s.ducts
-            .push(super::super::grid::DuctSpec { from: 1, to: 2 });
-        let m = Maze::parse(&s).unwrap();
-        let mut r = Runner::at(m.start);
-        let mut events = Vec::new();
-        for _ in 0..120 {
-            let wish = if events.is_empty() {
-                RIGHT
-            } else {
-                IVec2::ZERO
-            };
-            events.extend(r.advance(&m, wish, DT, SPEED, &t(), 0.6));
-            if r.crawl.is_some() {
-                assert_eq!(r.position(), cell_center(IVec2::new(2, 1)));
-            }
-        }
-        let grille_in = IVec2::new(2, 1);
-        let grille_out = IVec2::new(6, 1);
-        assert!(events.contains(&Moved::DuctIn(grille_in)));
-        assert!(events.contains(&Moved::DuctOut(grille_out)));
-        assert!(events.contains(&Moved::Arrived(IVec2::new(7, 1))));
-        assert_eq!(r.cell, IVec2::new(8, 1), "it ran on out of the grille");
+        assert_eq!(r.heading, RIGHT, "no snap back from 5 px");
     }
 }

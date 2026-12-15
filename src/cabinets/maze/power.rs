@@ -1,18 +1,18 @@
 //! The maze's Power-up capsule and the Hero's Power-ups
-//! (`docs/cabinets/2-maze.md`, "Power-ups"): Fleet (F), Long surge (L) and
-//! the Shield (S). Each maze has one capsule, which appears on its `P` tile
-//! once half its Nodes are out, stays a while, blinks, and goes.
+//! (`docs/cabinets/2-maze.md`, "Power-ups"): Fast charge (F), Long arc (L)
+//! and the Shield (S). Each maze has one capsule, which appears on its `P`
+//! tile once half its Nodes are out, stays a while, blinks, and goes. F and
+//! L are counted here; the Arc (#257 slice B) is what they change.
 //!
 //! The state lives in `Session.power_ups` as JSON, as in the other
-//! Cabinets: `{ "fleet": 0, "long_surge": 0, "shield": false }`.
+//! Cabinets: `{ "fast_charge": 0, "long_arc": 0, "shield": false }`.
 
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use super::doors::hero_cells;
 use super::hunters::Pack;
-use super::station::Station;
-use super::tuning::{MazeTuning, PowerUpTuning};
+use super::station::{Station, hero_cells};
+use super::tuning::PowerUpTuning;
 use crate::audio::{PlaySfx, Sfx};
 use crate::cabinets::ScoreGained;
 use crate::kit::{Hero, Shield, ShieldAbsorbed};
@@ -23,13 +23,13 @@ use crate::tuning::Tuning;
 /// Everything the Hero has taken this Cabinet.
 ///
 /// Unknown keys make the whole state unreadable, so it reads as fresh: a
-/// Save from HEADLONG, the Cabinet 2 this replaces, must not pass anything
-/// on.
+/// Save from HEADLONG, or from GROUND FAULT before #257 (Fleet and Long
+/// surge), must not pass anything on.
 #[derive(Resource, Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct PowerUps {
-    pub fleet: u32,
-    pub long_surge: u32,
+    pub fast_charge: u32,
+    pub long_arc: u32,
     pub shield: bool,
 }
 
@@ -47,8 +47,8 @@ impl PowerUps {
     pub fn from_session(value: &serde_json::Value, t: &PowerUpTuning) -> Self {
         let read: Self = serde_json::from_value(value.clone()).unwrap_or_default();
         Self {
-            fleet: read.fleet.min(t.fleet_max_steps),
-            long_surge: read.long_surge.min(t.long_surge_max_steps),
+            fast_charge: read.fast_charge.min(t.fast_charge_max_steps),
+            long_arc: read.long_arc.min(t.long_arc_max_steps),
             shield: read.shield,
         }
     }
@@ -60,12 +60,12 @@ impl PowerUps {
     /// Takes the Power-up with this capsule letter.
     pub fn collect(&mut self, letter: char, t: &PowerUpTuning) -> Collected {
         let raised = match letter {
-            'F' if self.fleet < t.fleet_max_steps => {
-                self.fleet += 1;
+            'F' if self.fast_charge < t.fast_charge_max_steps => {
+                self.fast_charge += 1;
                 true
             }
-            'L' if self.long_surge < t.long_surge_max_steps => {
-                self.long_surge += 1;
+            'L' if self.long_arc < t.long_arc_max_steps => {
+                self.long_arc += 1;
                 true
             }
             'S' => !std::mem::replace(&mut self.shield, true),
@@ -78,22 +78,11 @@ impl PowerUps {
         }
     }
 
-    /// The Hero's run speed, with Fleet.
-    pub fn run_speed(self, t: &MazeTuning) -> f32 {
-        t.hero.speed + self.fleet as f32 * t.power_ups.fleet_step
-    }
-
-    /// A surge's length in a maze whose surge is `base` seconds, with Long
-    /// surge.
-    pub fn surge_seconds(self, base: f32, t: &PowerUpTuning) -> f32 {
-        base + self.long_surge as f32 * t.long_surge_step
-    }
-
     /// The HUD's Power-up readout, in capsule order.
     pub fn readout(&self, t: &PowerUpTuning) -> PowerUpReadout {
         PowerUpReadout(vec![
-            PowerUpSlot::levels('F', self.fleet, t.fleet_max_steps),
-            PowerUpSlot::levels('L', self.long_surge, t.long_surge_max_steps),
+            PowerUpSlot::levels('F', self.fast_charge, t.fast_charge_max_steps),
+            PowerUpSlot::levels('L', self.long_arc, t.long_arc_max_steps),
             PowerUpSlot::flag('S', self.shield),
         ])
     }
@@ -102,8 +91,8 @@ impl PowerUps {
 /// The chirp for taking the Power-up with this letter.
 pub fn chirp(letter: char) -> Sfx {
     match letter {
-        'F' => Sfx::PowerUpSpeed,
-        'L' => Sfx::PowerUpSurge,
+        'F' => Sfx::PowerUpCharge,
+        'L' => Sfx::PowerUpReach,
         _ => Sfx::PowerUpShield,
     }
 }
@@ -247,7 +236,7 @@ pub(super) fn sync_shield(
 }
 
 /// The Shield absorbed a hunter's touch: it is spent, with its break, and
-/// the hunter that touched the Hero goes home as if earthed, for no score.
+/// the hunter that touched the Hero dies, for no score.
 pub(super) fn shield_broke(
     tuning: Res<Tuning>,
     station: Res<Station>,
@@ -264,7 +253,7 @@ pub(super) fn shield_broke(
     if pack.maze_index == station.index
         && let Some(i) = pack.touching(station.runner.position(), &tuning.maze)
     {
-        pack.earth(i, &tuning.maze);
+        pack.kill(i);
     }
 }
 
@@ -277,7 +266,7 @@ mod tests {
     }
 
     #[test]
-    fn fleet_and_long_surge_cap_at_two_and_the_shield_at_one() {
+    fn fast_charge_and_long_arc_cap_at_two_and_the_shield_at_one() {
         let mut p = PowerUps::default();
         assert_eq!(p.collect('F', &t()), Collected::Upgraded);
         assert_eq!(p.collect('F', &t()), Collected::Upgraded);
@@ -288,31 +277,18 @@ mod tests {
         assert_eq!(
             p,
             PowerUps {
-                fleet: 2,
-                long_surge: 1,
+                fast_charge: 2,
+                long_arc: 1,
                 shield: true
             }
         );
     }
 
     #[test]
-    fn fleet_runs_faster_and_long_surge_lasts_longer() {
-        let m = MazeTuning::default();
-        let p = PowerUps {
-            fleet: 2,
-            long_surge: 2,
-            shield: false,
-        };
-        assert_eq!(p.run_speed(&m), 68.0);
-        assert_eq!(PowerUps::default().run_speed(&m), 60.0);
-        assert_eq!(p.surge_seconds(5.0, &t()), 8.0);
-    }
-
-    #[test]
     fn the_session_round_trips_and_is_clamped() {
         let p = PowerUps {
-            fleet: 1,
-            long_surge: 2,
+            fast_charge: 1,
+            long_arc: 2,
             shield: true,
         };
         assert_eq!(PowerUps::from_session(&p.to_json(), &t()), p);
@@ -320,12 +296,14 @@ mod tests {
             PowerUps::from_session(&serde_json::Value::Null, &t()),
             PowerUps::default()
         );
-        let wild = serde_json::json!({ "fleet": 9, "long_surge": 9 });
+        let wild = serde_json::json!({ "fast_charge": 9, "long_arc": 9 });
         let read = PowerUps::from_session(&wild, &t());
-        assert_eq!((read.fleet, read.long_surge), (2, 2));
-        // HEADLONG's state reads as fresh.
+        assert_eq!((read.fast_charge, read.long_arc), (2, 2));
+        // HEADLONG's state, and #233's, read as fresh.
         let other = serde_json::json!({ "cells": 3, "shield": true });
         assert_eq!(PowerUps::from_session(&other, &t()), PowerUps::default());
+        let old = serde_json::json!({ "fleet": 1, "long_surge": 1, "shield": true });
+        assert_eq!(PowerUps::from_session(&old, &t()), PowerUps::default());
     }
 
     #[test]
@@ -366,8 +344,8 @@ mod tests {
     #[test]
     fn the_readout_shows_f_l_and_s() {
         let p = PowerUps {
-            fleet: 1,
-            long_surge: 0,
+            fast_charge: 1,
+            long_arc: 0,
             shield: true,
         };
         assert_eq!(

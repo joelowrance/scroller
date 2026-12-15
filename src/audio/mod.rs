@@ -39,8 +39,6 @@ mod output;
 mod stage_music;
 mod synth;
 
-use maze::SurgeCue;
-
 use output::{Output, Play, StopHandle};
 
 const SFX_RON: &str = include_str!("../../assets/audio/sfx.ron");
@@ -48,9 +46,6 @@ const MUSIC_RON: &str = include_str!("../../assets/audio/music.ron");
 
 /// Music sits under the effects: its mix is scaled by this.
 const MUSIC_GAIN: f32 = 0.6;
-
-/// The Stage track's level under the maze's surge loop (a share of its own).
-const SURGE_DUCK: f32 = 0.3;
 
 /// Declares the [`Sfx`] enum and its `ALL` list from one list of names.
 macro_rules! sfx_list {
@@ -225,8 +220,7 @@ sfx_list! {
     /// The Winch reels in.
     WinchReel,
     // Cabinet 2, the maze chase (docs/cabinets/2-maze.md, "Sound and
-    // music"; who sends each one is in its "Who sends what"). The Fleet and
-    // Shield chirps (PowerUpSpeed, PowerUpShield), the Shield (ShieldBreak),
+    // music"). The Shield's chirp (PowerUpShield), the Shield (ShieldBreak),
     // a maxed Power-up (Medal) and the lost life reuse the sounds above.
     /// A Node goes out; the pitch climbs a step for every tenth of the maze
     /// cleared (see `maze::node_click`). Sent up to about 6 times a second.
@@ -240,39 +234,18 @@ sfx_list! {
     NodeClick8,
     NodeClick9,
     NodeClick10,
-    /// A Slam shuts a shutter.
-    SlamClang,
-    /// A Slam with no shutter in reach: a dull click, no pip spent.
-    SlamDud,
-    /// The Hero drops into a duct (lasts the 0.6 s crawl).
-    DuctCrawl,
-    /// A hunter stands in the Coil door before stepping out (0.5 s).
+    /// A hunter stands in the Coil door before stepping out.
     CoilBuzz,
     /// Warden's eye flares before a charge (0.4 s).
     WardenFlare,
     /// Warden charges down its line.
     WardenCharge,
-    /// Latch shuts a shutter behind it.
-    LatchClank,
-    /// A grille rattles before Skulk climbs out (1.0 s).
-    GrilleRattle,
-    /// The lockdown warning before the groups swap (1.0 s).
+    /// The station's alarm (#257's Pressure steps sound it).
     Klaxon,
-    /// A shutter drops shut (a lockdown swap, a timed-out shutter opening
-    /// does not sound).
+    /// A shutter drops shut (Sinkhead's hatch in the 1 → 2 Transition).
     ShutterThud,
-    /// The Hero throws a Breaker and a surge starts.
-    BreakerThrow,
-    /// A grounded hunter is earthed; the zap rises with its place in the
-    /// surge (see `maze::earth_zap`).
-    Earth1,
-    Earth2,
-    Earth3,
-    Earth4,
     /// The maze's Power-up capsule appears.
     CapsuleAppear,
-    /// The Long surge Power-up's chirp.
-    PowerUpSurge,
     /// A maze is cleared (under the Foam flashes).
     MazeClear,
     /// The station shorts out: the 2 → 3 Transition's first sound.
@@ -371,14 +344,10 @@ pub enum Song {
     Sumps,
     /// The Sumps' run-out: a maze's MELTDOWN.
     SumpsRun,
-    /// The surge's Ember loop, over the ducked Stage track.
-    Surge,
-    /// The surge's last 1.5 s: the same loop, faster.
-    SurgeEnd,
 }
 
 impl Song {
-    pub const ALL: [Song; 21] = [
+    pub const ALL: [Song; 19] = [
         Song::Title,
         Song::LowTide,
         Song::Foundry,
@@ -398,8 +367,6 @@ impl Song {
         Song::PumphallRun,
         Song::Sumps,
         Song::SumpsRun,
-        Song::Surge,
-        Song::SurgeEnd,
     ];
 }
 
@@ -659,60 +626,10 @@ fn play_music(
             looping,
             pausable: true,
             gain: MUSIC_GAIN,
-            ducks: true,
         };
         // Without a device yet, `now` stays empty and this retries next frame.
         now.0 = output.play(&samples, play).map(|stop| ((song, key), stop));
     }
-}
-
-/// The surge loop playing now and how to stop it.
-#[derive(Resource, Default)]
-struct NowSurging(Option<(Song, StopHandle)>);
-
-/// Plays the maze's surge loop over the Stage track, ducking the track while
-/// it lasts. Only during a Stage: a surge cue left over from a Stage that
-/// ended is cleared on the way out ([`clear_surge`]).
-fn play_surge(
-    cue: Res<SurgeCue>,
-    screen: Res<State<Screen>>,
-    bank: Res<AudioBank>,
-    output: Res<Output>,
-    mut now: ResMut<NowSurging>,
-) {
-    let wanted = surge_song(*screen.get(), *cue);
-    output
-        .master
-        .set_duck(if wanted.is_some() { SURGE_DUCK } else { 1.0 });
-    if now.0.as_ref().map(|(song, _)| *song) == wanted {
-        return;
-    }
-    if let Some((_, stop)) = now.0.take() {
-        stop.stop();
-    }
-    if let Some(song) = wanted {
-        let (samples, _) = &bank.songs[&song];
-        let play = Play {
-            looping: true,
-            pausable: true,
-            gain: MUSIC_GAIN,
-            ducks: false,
-        };
-        now.0 = output.play(samples, play).map(|stop| (song, stop));
-    }
-}
-
-/// The surge loop for a screen and cue: none outside a Stage.
-fn surge_song(screen: Screen, cue: SurgeCue) -> Option<Song> {
-    if screen == Screen::Playing {
-        cue.song()
-    } else {
-        None
-    }
-}
-
-fn clear_surge(mut cue: ResMut<SurgeCue>) {
-    *cue = SurgeCue::Off;
 }
 
 /// Plays each requested sound once per frame, however many times it was
@@ -728,7 +645,6 @@ fn play_sfx(mut requests: MessageReader<PlaySfx>, bank: Res<AudioBank>, output: 
             looping: false,
             pausable: sfx.pausable(),
             gain: 1.0,
-            ducks: false,
         };
         output.play(&bank.sfx[sfx], play);
     }
@@ -774,12 +690,10 @@ impl Plugin for AudioPlugin {
             .init_resource::<WantedMusic>()
             .init_resource::<MusicTempo>()
             .init_resource::<NowPlaying>()
-            .init_resource::<SurgeCue>()
-            .init_resource::<NowSurging>()
             .add_message::<PlaySfx>()
             .add_systems(
                 OnExit(Screen::Playing),
-                (clear_stage_music, clear_surge, reset_music_tempo),
+                (clear_stage_music, reset_music_tempo),
             )
             .add_systems(Update, life_sounds.before(play_sfx))
             .add_plugins(stage_music::StageMusicPlugin)
@@ -793,7 +707,6 @@ impl Plugin for AudioPlugin {
                     apply_pause,
                     choose_music,
                     play_music,
-                    play_surge,
                     play_sfx,
                 )
                     .chain(),
@@ -889,20 +802,6 @@ mod tests {
         assert_eq!(defs[&Song::PumphallRun].bpm, 150.0);
         assert_eq!(defs[&Song::Sumps].bpm, 144.0);
         assert_eq!(defs[&Song::SumpsRun].bpm, 144.0);
-    }
-
-    /// The surge's loop is short and its last stretch is the same loop
-    /// played faster.
-    #[test]
-    fn the_surge_loop_is_short_and_speeds_up_at_the_end() {
-        let defs: HashMap<Song, music::SongDef> = ron::from_str(MUSIC_RON).unwrap();
-        let (surge, end) = (&defs[&Song::Surge], &defs[&Song::SurgeEnd]);
-        assert!(end.bpm > surge.bpm);
-        assert_eq!(surge.patterns, end.patterns);
-        assert_eq!(surge.order, end.order);
-        let bank = AudioBank::render().unwrap();
-        let seconds = bank.songs[&Song::Surge].0.len() as f32 / synth::SAMPLE_RATE as f32;
-        assert!(seconds <= 4.0, "the surge loop lasts {seconds} s");
     }
 
     /// Writes every sound to `target/audio-preview/*.wav` for listening:
@@ -1228,26 +1127,6 @@ mod tests {
         app.insert_resource(CardReason::AfterTransition);
         go(&mut app, Screen::StageCard);
         assert_eq!(wanted(&app), None);
-    }
-
-    #[test]
-    fn the_surge_loop_plays_only_in_a_stage_and_its_cue_clears_after() {
-        assert_eq!(surge_song(Screen::Playing, SurgeCue::On), Some(Song::Surge));
-        assert_eq!(
-            surge_song(Screen::Playing, SurgeCue::Ending),
-            Some(Song::SurgeEnd)
-        );
-        assert_eq!(surge_song(Screen::Playing, SurgeCue::Off), None);
-        assert_eq!(surge_song(Screen::StageCard, SurgeCue::On), None);
-        assert_eq!(surge_song(Screen::CabinetTransition, SurgeCue::On), None);
-
-        let mut app = music_app();
-        app.init_resource::<SurgeCue>()
-            .add_systems(OnExit(Screen::Playing), clear_surge);
-        go(&mut app, Screen::Playing);
-        app.insert_resource(SurgeCue::On);
-        go(&mut app, Screen::StageCard);
-        assert_eq!(*app.world().resource::<SurgeCue>(), SurgeCue::Off);
     }
 
     fn life_app() -> App {

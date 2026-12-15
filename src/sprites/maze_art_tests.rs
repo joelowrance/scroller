@@ -11,25 +11,17 @@ const SPRITES: &[(&str, usize, usize, usize)] = &[
     ("c2_hob", 12, 12, 8),
     // 4 facings x 2 walk, flare, 4 charging, dazed.
     ("c2_warden", 12, 12, 14),
-    ("c2_latch", 12, 12, 8),
     // 4 facings x 2 walk, 3 climbing out.
     ("c2_skulk", 12, 12, 11),
-    // 4 hunters x (2 walk grounded, 1 flicker).
-    ("c2_grounded", 12, 12, 12),
     ("c2_earth_spark", 6, 6, 3),
     ("c2_node", 12, 12, 5),
-    ("c2_breaker", 10, 10, 2),
     // 16 masks x (Stage 1, Stage 2, surge-lit).
     ("c2_bulkhead", 12, 12, 48),
     ("c2_floor", 12, 12, 4),
     // 2 corridors x 2 lamps x (open, closing x2, shut).
     ("c2_shutter", 12, 12, 16),
-    // 4 arrows x (still, 2 swinging).
-    ("c2_flap", 12, 12, 12),
-    ("c2_grille", 12, 12, 3),
     ("c2_coil", 12, 12, 4),
     ("c2_crack", 12, 12, 4),
-    ("c2_strip_pips", 6, 7, 2),
     ("c2_sinkhead", 96, 64, 4),
     // #257: the fight back and the Pressure.
     // 4 facings x 2 skitter.
@@ -90,22 +82,24 @@ fn count(frame: &Frame, role: char) -> usize {
 /// Whether a sprite's frame may use one of the ruled roles (Volt, Ember, Clay).
 fn allowed(role: char, name: &str, frame: usize) -> bool {
     match role {
-        // The Static: Nodes, hunters, the earth spark, the cracks, and a
-        // grille rattling as Skulk comes up. Grounded hunters are Steel
-        // except in their flicker frame.
-        VOLT => match name {
-            "c2_node" | "c2_hob" | "c2_warden" | "c2_latch" | "c2_skulk" | "c2_earth_spark"
-            | "c2_crack" | "c2_mite" | "c2_kill_spark" => true,
-            "c2_grounded" => frame % 3 == 2,
-            "c2_grille" => frame > 0,
-            _ => false,
-        },
-        // Power: Breakers, the surge, Slam pips and the shutters' lamps;
-        // since #257 the Hero's power (the lance tip, the Arc, the ready
-        // Arc pip) and the station's warnings (Pressure lamps, the falling
-        // floor's Ember blink).
+        // The Static: Nodes, hunters, the sparks, the cracks.
+        VOLT => matches!(
+            name,
+            "c2_node"
+                | "c2_hob"
+                | "c2_warden"
+                | "c2_skulk"
+                | "c2_earth_spark"
+                | "c2_crack"
+                | "c2_mite"
+                | "c2_kill_spark"
+        ),
+        // Power and the station's warnings: the lit bulkhead set and the
+        // shutters' lamps; since #257 the Hero's power (the lance tip, the
+        // Arc, the ready Arc pip) and the Pressure lamps and the falling
+        // floor's Ember blink.
         EMBER => match name {
-            "c2_breaker" | "c2_strip_pips" | "c2_arc" => true,
+            "c2_arc" => true,
             "c2_hero" => frame >= HERO_FIRING,
             "c2_strip_arc" | "c2_fall" => frame == 0,
             "c2_strip_lamp" => frame == 1,
@@ -113,10 +107,10 @@ fn allowed(role: char, name: &str, frame: usize) -> bool {
             "c2_shutter" => frame % 8 >= 4,
             _ => false,
         },
-        // The Sumps' rust and the flaps' arrows. (c3_wreck_wren is drawn in
-        // UNDERFIELD's palette, where role 8 is its Iron.)
+        // The Sumps' rust. (c3_wreck_wren is drawn in UNDERFIELD's palette,
+        // where role 8 is its Iron.)
         CLAY => match name {
-            "c2_flap" | "c3_wreck_wren" | "c2_fall" => true,
+            "c3_wreck_wren" | "c2_fall" => true,
             "c2_bulkhead" => BULKHEAD_SETS[1].contains(&frame),
             "c2_floor" => frame >= 2,
             _ => false,
@@ -164,10 +158,6 @@ fn maze_sprites_keep_their_sizes_and_palette_rules() {
             "{name} is Volt"
         );
     }
-    assert!(
-        frames("c2_flap").iter().all(|f| has(f, CLAY)),
-        "flap arrows are Clay"
-    );
     // #257's sprites.
     for (i, frame) in frames("c2_hero").iter().enumerate().skip(HERO_FIRING) {
         assert!(
@@ -234,21 +224,13 @@ fn arc_bolts_join_tile_to_tile() {
     }
 }
 
-/// Everything that moves on its own has a Foam outline; a grounded hunter's
-/// outline turns Steel and only its eyes stay Foam.
+/// Everything that moves on its own has a Foam outline.
 #[test]
-fn movers_are_outlined_and_grounded_hunters_are_not() {
-    for name in ["c2_hob", "c2_warden", "c2_latch", "c2_skulk"] {
+fn movers_are_outlined() {
+    for name in ["c2_hob", "c2_warden", "c2_skulk"] {
         for (i, frame) in frames(name).iter().enumerate() {
             assert!(count(frame, FOAM) > 10, "{name} frame {i} Foam outline");
         }
-    }
-    for (i, frame) in frames("c2_grounded").iter().enumerate() {
-        assert!(count(frame, FOAM) <= 4, "c2_grounded frame {i}: eyes only");
-        assert!(
-            count(frame, STEEL) > 10,
-            "c2_grounded frame {i}: Steel outline"
-        );
     }
     for (i, frame) in frames("c2_hero").iter().enumerate() {
         assert!(count(frame, FOAM) > 10, "c2_hero frame {i} Foam suit");

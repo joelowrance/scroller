@@ -5,19 +5,18 @@
 //! - [`MazeMusic`]: while the maze's Stage runs, it tells the Stage music
 //!   (`stage_music.rs`) when the Sumps switch to `SumpsRun`, as
 //!   [`run_out`] says.
-//! - [`SurgeCue`]: the surge loop over the ducked Stage track, faster for
-//!   the surge's last seconds ([`SurgeCue::of`]).
-//! - [`node_click`] and [`earth_zap`]: the stepped sounds.
+//! - [`node_click`]: the Node click, stepped.
 //! - The rework's (#257): [`kill_burst`] and [`pressure_stinger`], the
 //!   stepped sounds, and [`pressure_tempo`], how fast the Stage song plays
 //!   at each Pressure step (set as `MusicTempo`).
 
-// The senders arrive with #233 slices A to C; drop this once they use it all.
+// The rework's senders arrive with #257's slices B to D and F2; drop this
+// once they use it all.
 #![cfg_attr(not(test), allow(dead_code))]
 
 use bevy::prelude::*;
 
-use super::{Sfx, Song};
+use super::Sfx;
 
 /// The Sumps switch to `SumpsRun` once the Stage's last maze is down to this
 /// many Nodes or fewer (the doc's "last 30 Nodes"). It sits here beside
@@ -38,43 +37,6 @@ pub struct MazeMusic {
 /// stay out after a lost life, so once on it stays on.
 pub fn run_out(stage: usize, maze: usize, mazes: usize, nodes_left: u32) -> bool {
     stage == 1 && maze + 1 >= mazes && nodes_left <= RUN_OUT_NODES
-}
-
-/// The surge loop's cue, set every frame by the surge (slice C). The audio
-/// plugin plays the loop while it is on, ducks the Stage track under it,
-/// and sets it back to `Off` when the Stage ends.
-#[derive(Resource, Default, Clone, Copy, PartialEq, Eq, Debug)]
-pub enum SurgeCue {
-    #[default]
-    Off,
-    /// A surge is on: the loop plays.
-    On,
-    /// The surge's last seconds: the loop speeds up.
-    Ending,
-}
-
-impl SurgeCue {
-    /// The cue for a surge with `left` seconds to run (0 or less when there
-    /// is none), speeding up for its last `warn` seconds
-    /// (`maze.surge.warn_seconds`, the same moment the veins flicker).
-    pub fn of(left: f32, warn: f32) -> Self {
-        if left <= 0.0 {
-            Self::Off
-        } else if left <= warn {
-            Self::Ending
-        } else {
-            Self::On
-        }
-    }
-
-    /// The loop this cue plays, if any.
-    pub fn song(self) -> Option<Song> {
-        match self {
-            Self::Off => None,
-            Self::On => Some(Song::Surge),
-            Self::Ending => Some(Song::SurgeEnd),
-        }
-    }
 }
 
 /// The Node clicks, lowest first.
@@ -98,15 +60,6 @@ pub fn node_click(out: u32, total: u32) -> Sfx {
     let total = total.max(1);
     let done = out.clamp(1, total) - 1;
     CLICKS[(done as usize * CLICKS.len()) / total as usize]
-}
-
-/// The earthing zaps, lowest first.
-const ZAPS: [Sfx; 4] = [Sfx::Earth1, Sfx::Earth2, Sfx::Earth3, Sfx::Earth4];
-
-/// The zap for the `place`th hunter earthed in this surge (1-based, the
-/// same count that scores 300 × `place`). It tops out at the fourth.
-pub fn earth_zap(place: u32) -> Sfx {
-    ZAPS[(place.clamp(1, ZAPS.len() as u32) - 1) as usize]
 }
 
 /// The kill bursts, lowest first: one per step of the Chain.
@@ -184,19 +137,6 @@ mod tests {
         assert!(!run_out(0, 2, 3, 10));
     }
 
-    #[test]
-    fn the_surge_loop_speeds_up_for_its_last_seconds() {
-        assert_eq!(SurgeCue::of(0.0, 1.5), SurgeCue::Off);
-        assert_eq!(SurgeCue::of(-1.0, 1.5), SurgeCue::Off);
-        assert_eq!(SurgeCue::of(6.0, 1.5), SurgeCue::On);
-        assert_eq!(SurgeCue::of(1.51, 1.5), SurgeCue::On);
-        assert_eq!(SurgeCue::of(1.5, 1.5), SurgeCue::Ending);
-        assert_eq!(SurgeCue::of(0.01, 1.5), SurgeCue::Ending);
-        assert_eq!(SurgeCue::Off.song(), None);
-        assert_eq!(SurgeCue::On.song(), Some(Song::Surge));
-        assert_eq!(SurgeCue::Ending.song(), Some(Song::SurgeEnd));
-    }
-
     fn step(sfx: Sfx) -> usize {
         CLICKS.iter().position(|&c| c == sfx).unwrap()
     }
@@ -225,15 +165,5 @@ mod tests {
         assert_eq!(node_click(0, 50), Sfx::NodeClick1);
         assert_eq!(node_click(80, 50), Sfx::NodeClick10);
         assert_eq!(node_click(1, 0), Sfx::NodeClick1);
-    }
-
-    #[test]
-    fn the_earth_zap_rises_with_its_place_in_the_surge() {
-        assert_eq!(earth_zap(0), Sfx::Earth1);
-        assert_eq!(earth_zap(1), Sfx::Earth1);
-        assert_eq!(earth_zap(2), Sfx::Earth2);
-        assert_eq!(earth_zap(3), Sfx::Earth3);
-        assert_eq!(earth_zap(4), Sfx::Earth4);
-        assert_eq!(earth_zap(7), Sfx::Earth4);
     }
 }
