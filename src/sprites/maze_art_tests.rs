@@ -6,8 +6,8 @@ use super::{is_background, sprite_text};
 
 /// Every sprite the maze chase draws: name, width, height, frames.
 const SPRITES: &[(&str, usize, usize, usize)] = &[
-    // 4 facings x (stand, run A, run B), hit, crawl.
-    ("c2_hero", 12, 12, 14),
+    // 4 facings x (stand, run A, run B), hit, crawl, 4 facings x firing.
+    ("c2_hero", 12, 12, 18),
     ("c2_hob", 12, 12, 8),
     // 4 facings x 2 walk, flare, 4 charging, dazed.
     ("c2_warden", 12, 12, 14),
@@ -31,6 +31,18 @@ const SPRITES: &[(&str, usize, usize, usize)] = &[
     ("c2_crack", 12, 12, 4),
     ("c2_strip_pips", 6, 7, 2),
     ("c2_sinkhead", 96, 64, 4),
+    // #257: the fight back and the Pressure.
+    // 4 facings x 2 skitter.
+    ("c2_mite", 8, 8, 8),
+    // (across, along, muzzle, end spark) x 2 jitter.
+    ("c2_arc", 12, 12, 8),
+    ("c2_kill_spark", 6, 6, 4),
+    // Warn x2 (Ember, Clay), falling x2, the hole.
+    ("c2_fall", 12, 12, 5),
+    // Ready, recharging x3.
+    ("c2_strip_arc", 7, 7, 4),
+    // Off, lit.
+    ("c2_strip_lamp", 5, 7, 2),
     ("c3_wreck_wren", 64, 26, 2),
 ];
 
@@ -39,6 +51,9 @@ const FOAM: char = '5';
 const EMBER: char = '6';
 const VOLT: char = '7';
 const CLAY: char = '8';
+
+/// The first of `c2_hero`'s firing frames (N, E, S, W).
+const HERO_FIRING: usize = 14;
 
 /// The frames of the bulkhead sets: Stage 1, Stage 2 (rusted), surge-lit.
 const BULKHEAD_SETS: [std::ops::Range<usize>; 3] = [0..16, 16..32, 32..48];
@@ -80,14 +95,20 @@ fn allowed(role: char, name: &str, frame: usize) -> bool {
         // except in their flicker frame.
         VOLT => match name {
             "c2_node" | "c2_hob" | "c2_warden" | "c2_latch" | "c2_skulk" | "c2_earth_spark"
-            | "c2_crack" => true,
+            | "c2_crack" | "c2_mite" | "c2_kill_spark" => true,
             "c2_grounded" => frame % 3 == 2,
             "c2_grille" => frame > 0,
             _ => false,
         },
-        // Power: Breakers, the surge, Slam pips and the shutters' lamps.
+        // Power: Breakers, the surge, Slam pips and the shutters' lamps;
+        // since #257 the Hero's power (the lance tip, the Arc, the ready
+        // Arc pip) and the station's warnings (Pressure lamps, the falling
+        // floor's Ember blink).
         EMBER => match name {
-            "c2_breaker" | "c2_strip_pips" => true,
+            "c2_breaker" | "c2_strip_pips" | "c2_arc" => true,
+            "c2_hero" => frame >= HERO_FIRING,
+            "c2_strip_arc" | "c2_fall" => frame == 0,
+            "c2_strip_lamp" => frame == 1,
             "c2_bulkhead" => BULKHEAD_SETS[2].contains(&frame),
             "c2_shutter" => frame % 8 >= 4,
             _ => false,
@@ -95,7 +116,7 @@ fn allowed(role: char, name: &str, frame: usize) -> bool {
         // The Sumps' rust and the flaps' arrows. (c3_wreck_wren is drawn in
         // UNDERFIELD's palette, where role 8 is its Iron.)
         CLAY => match name {
-            "c2_flap" | "c3_wreck_wren" => true,
+            "c2_flap" | "c3_wreck_wren" | "c2_fall" => true,
             "c2_bulkhead" => BULKHEAD_SETS[1].contains(&frame),
             "c2_floor" => frame >= 2,
             _ => false,
@@ -147,6 +168,70 @@ fn maze_sprites_keep_their_sizes_and_palette_rules() {
         frames("c2_flap").iter().all(|f| has(f, CLAY)),
         "flap arrows are Clay"
     );
+    // #257's sprites.
+    for (i, frame) in frames("c2_hero").iter().enumerate().skip(HERO_FIRING) {
+        assert!(
+            has(frame, EMBER),
+            "c2_hero firing frame {i}: Ember lance tip"
+        );
+    }
+    for (i, frame) in frames("c2_mite").iter().enumerate() {
+        assert!(count(frame, VOLT) > 10, "c2_mite frame {i} is Volt");
+        assert_eq!(count(frame, FOAM), 2, "c2_mite frame {i}: two Foam eyes");
+    }
+    for (i, frame) in frames("c2_arc").iter().enumerate() {
+        assert!(
+            has(frame, FOAM) && has(frame, EMBER),
+            "c2_arc frame {i}: Foam core, Ember edges"
+        );
+    }
+    assert!(
+        frames("c2_kill_spark").iter().all(|f| has(f, VOLT)),
+        "kill sparks are Volt"
+    );
+    let pip = frames("c2_strip_arc");
+    assert!(has(&pip[0], EMBER), "the ready Arc pip is Ember");
+    for (i, frame) in pip.iter().enumerate().skip(1) {
+        assert!(has(frame, STEEL), "c2_strip_arc frame {i}: Steel filling");
+    }
+    assert!(
+        has(&frames("c2_strip_lamp")[1], EMBER),
+        "a lit lamp is Ember"
+    );
+    let fall = frames("c2_fall");
+    assert!(
+        has(&fall[0], EMBER) && has(&fall[1], CLAY),
+        "the floor blinks Ember and Clay"
+    );
+}
+
+/// The Arc is drawn a tile at a time, so a bolt tile's core leaves every
+/// side on one of the centre rows (or columns), and the next tile picks it
+/// up whatever their jitter frames.
+#[test]
+fn arc_bolts_join_tile_to_tile() {
+    let arc = frames("c2_arc");
+    let centre = |line: Vec<char>| line[5] == FOAM || line[6] == FOAM;
+    for (i, frame) in arc[0..2].iter().enumerate() {
+        assert!(
+            centre(frame.iter().map(|r| r[0]).collect()),
+            "across {i} west"
+        );
+        assert!(
+            centre(frame.iter().map(|r| r[11]).collect()),
+            "across {i} east"
+        );
+    }
+    for (i, frame) in arc[2..4].iter().enumerate() {
+        assert!(centre(frame[0].clone()), "along {i} north");
+        assert!(centre(frame[11].clone()), "along {i} south");
+    }
+    for (i, frame) in arc[4..6].iter().enumerate() {
+        assert!(
+            centre(frame.iter().map(|r| r[11]).collect()),
+            "muzzle {i} east"
+        );
+    }
 }
 
 /// Everything that moves on its own has a Foam outline; a grounded hunter's

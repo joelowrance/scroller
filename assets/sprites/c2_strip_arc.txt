@@ -1,0 +1,36 @@
+# The Arc pip in the maze strip, 7x7. 0: ready, an Ember disc with a dark
+# bolt. 1-3: recharging, a Steel ring filling with Steel from the bottom.
+# Drawn by scripts/art/c2_maze_fight.py.
+# Format: see README.md in this folder.
+
+.66666.
+6666166
+6661666
+6611166
+6661666
+6616666
+.66666.
+
+.33333.
+3222123
+3221223
+3211123
+3221223
+3313333
+.33333.
+
+.33333.
+3222123
+3221223
+3311133
+3331333
+3313333
+.33333.
+
+.33333.
+3222123
+3331333
+3311133
+3331333
+3313333
+.33333.
