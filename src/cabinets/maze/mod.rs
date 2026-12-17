@@ -12,6 +12,7 @@
 //! - `play.rs`: the hunters in play: running, touching the Hero, going home.
 //! - `chain.rs`: the Chain, the score multiplier.
 //! - `power.rs`: the capsule and the F, L and S Power-ups.
+//! - `pressure.rs`: Pressure's steps, their hunters and the closing tiles.
 //! - `station_view.rs`: the capsule.
 //! - `autopilot.rs`: plays for `?autopilot`, the Stage checks and the demo.
 //! - `stage_checks.rs` (tests): the six mazes held to the doc.
@@ -38,6 +39,7 @@ pub mod grid;
 pub mod hunters;
 pub mod play;
 pub mod power;
+pub mod pressure;
 pub mod runner;
 pub mod station;
 pub mod station_view;
@@ -103,7 +105,8 @@ fn spawn_stage(
     let mazes = over.map_or_else(|| stage_to_play(session.stage, &tuning), |o| o.0.clone());
     commands.insert_resource(StageRun::new(Station::timeline(&mazes)));
     commands.insert_resource(DrivenScroll(0.0));
-    let station = Station::new(mazes);
+    let mut station = Station::new(mazes);
+    station.falls = session.stage == 1;
     view::spawn_view(&mut commands, &sprites, &station, &tuning);
     commands.insert_resource(Pack::new(station.maze(), 0));
     commands.insert_resource(station);
@@ -207,6 +210,7 @@ impl Plugin for MazePlugin {
                     station::tick_respawn,
                     chain::run_chain,
                     station::run_hero,
+                    pressure::run_pressure,
                     play::run_hunters,
                     play::hit_the_hero,
                     station::run_clear,
@@ -233,7 +237,7 @@ impl Plugin for MazePlugin {
             (
                 (arc::fire_arc, arc::run_arc, power::run_capsule)
                     .chain()
-                    .after(station::run_hero)
+                    .after(pressure::run_pressure)
                     .before(play::run_hunters),
                 (power::shield_broke, arc::reset_arc)
                     .after(KitSet::Resolve)
@@ -277,7 +281,10 @@ impl Plugin for MazePlugin {
             Update,
             (
                 view::rebuild,
+                view::spawn_hunter_views,
                 view::sync_maze,
+                view::draw_closing,
+                view::draw_pressure,
                 view::draw_hero,
                 view::draw_hunters,
                 view::draw_strip,

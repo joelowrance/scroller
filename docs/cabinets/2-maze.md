@@ -952,7 +952,7 @@ Cut keys: `slam`, `lockdown`, `duct`, `latch`, `surge`, `hob.scent_seconds`,
   `PowerUpReach`.
 - **`c2_grounded` went too**, once slice E's Ending vignette stopped
   drawing it. **What stayed for later slices:** `Klaxon` (the Pressure
-  klaxon) and `ShutterThud` (Sinkhead's hatch in 1 → 2). Shutters as closing tiles come back with slice C.
+  klaxon) and `ShutterThud` (Sinkhead's hatch in 1 → 2). Shutters came back as closing tiles in slice C.
 - **A killed hunter** is a spark that runs home and forms again
   (`Pack::kill`, `HunterMode::Killed`). Only the Shield kills for now; the
   Arc (slice B) is the other way.
@@ -1062,6 +1062,89 @@ Cut keys: `slam`, `lockdown`, `duct`, `latch`, `surge`, `hob.scent_seconds`,
   Chain (without kills): Stage 1 is 36,320 and Stage 2 30,640. An
   autopilot-played figure with kills, as "Scoring" asks, is left for the
   step 3 tuning pass.
+
+### Decisions in slice C (#257: Pressure, Mites and closing tiles)
+
+- **Pressure is `maze/pressure.rs`**: `Pressure` is plain data (the
+  step, the banner, the flash and each closing tile's state), and
+  `run_pressure` plays it after the Hero moves and before the hunters do.
+  A step is due once `out ≥ threshold × total`, so a 130-Node maze reaches
+  ALARM at its 33rd Node. Two steps due at once (only with the developer
+  keys) come one after the other, each with its own hunters and tiles, and
+  the banner shows the last.
+- **What a step does, all at once:** `Klaxon` and its stinger, the banner
+  for 1.0 s (Ember on a 22 px Dusk band, the large font at double size),
+  an Ember flash over the bulkheads that fades over 0.25 s
+  (`pressure.flash_seconds`), and a 3 px shake (`pressure.shake: 0.87` in
+  the kit's squared trauma). The speed-up is immediate, the step's
+  hunters start their doorway wait, and its closing tiles start to blink.
+  The strip's three lamps (`c2_strip_lamp`) sit at x = 40–56, between the
+  Node counter and the Chain.
+- **Speeds:** every walking hunter's speed is its own times the step's
+  factor, capped at 96 px/s except for Mites. Warden's charge (180) and
+  the sparks (240) don't change with Pressure.
+- **The step's hunters** start in the Coil and leave one by one,
+  `door_seconds` apart, the first at once. After a lost life every hunter
+  the steps sent out comes back too, `door_seconds` apart after the last
+  opening hunter's release, so the start stays as safe as the Stage check
+  says; killed Mites stay spent. `Pack::reset` keeps the step and the dice.
+- **Mites** are a fourth `HunterKind`, allowed in the opening hunters and
+  in any step (Warden only opens). At each centre a Mite rolls the pack's
+  dice (xorshift, seeded `0x5EED +` the maze's index); on a wobble it takes
+  the second-best open way, by path length to the Hero, never straight
+  back. Its hitbox is 4 × 4. A killed Mite is `Doing::Spent`: hidden and
+  harmless for the rest of the maze. The Arc scores a Mite 20 with
+  `MiteKill`; `MiteSkitter` plays when a step sends Mites out.
+- **Closing tiles** parse as floor with the step they close at. Closed,
+  a tile is `Tile::Closed`, a wall to everyone that isn't a bulkhead (so it
+  doesn't change the bulkheads' autotiling, and the Arc stops at it). A
+  tile closes when its blink is over, unless the Hero is in it or stepping
+  into it; then it waits (`Closing::Held`) and closes as the Hero leaves.
+  A new maze starts open; a lost life keeps what has closed.
+- **The look:** Stage 1's seal (`c2_shutter`) shows its open frame from the
+  start, blinks its Ember lamp at 8 Hz, then slams through its two closing
+  frames to shut (0.06 s a frame). The seal's half is picked by the walls
+  above the tile: an east-west corridor uses frames 0–7. Stage 2's cracked
+  floor looks like plain grating until its step, so the player sees it
+  only when it starts to blink (Ember and Clay, `c2_fall` 0–1), then it
+  falls (2–3) and is a hole (4). `SealClang` or `FloorFall` and a 1 px
+  shake as it closes. The Stage, not the file, picks the look.
+- **A seal shutting on a hunter:** one stepping into the tile goes back to
+  the centre it left and turns round; one stepping out carries on to where
+  it was going; one standing on it is pushed back the way it came. A
+  flaring or charging Warden stops. **A falling floor** kills every hunter
+  on or entering the tile: it scores as a kill (Mites 20) at the Chain's
+  multiplier, steps the Chain up, and sends `Killed`, so it gets the kill's
+  sparks and pop-up, plus `HunterFall`.
+- **The capsule appears at ALARM** instead of at half the Nodes.
+- **Developer keys** `1`–`3` (with `debug_keys`) raise the Pressure to
+  that step, even before the first move.
+- **The Stage files** now list each maze's `steps:` from the tables
+  (2-2's ALARM sends nobody until slice G's Warden wake-up). The six #233
+  layouts get no closing tiles: slice G lays out new mazes with their
+  tiles per step. The gallery has one closing tile per step and a Mite, and
+  its steps send 2 Mites, a Hob and 3 Mites.
+- **The Stage checks** now check reachability at every step (with the
+  closing tiles of steps up to k closed, every open floor tile still gets
+  back to the start, and the Coil still opens onto the maze), that no
+  closing tile carries a Node, is the start or the capsule spot, sits next
+  to the Coil door or lies on Warden's beat, and the ramp
+  (`the_ramp_holds` in the hunters' tests).
+- **The autopilot fights back in its play-outs.** With Hob and Skulk at the
+  Hero's speed from MELTDOWN, slice B's autopilot could no longer clear
+  2-1: its play-outs never fired, so every route to the last Node (a
+  one-tile stub under the Coil door) was vetoed, and it circled for
+  minutes. Now the play-outs fire the Arc by the same rule as the real
+  shot whenever their copy of its charge allows, so a hunter it can shoot
+  costs less than one it can't (the doc's "Attract Mode demo" rule). The
+  play-outs' Mites don't wobble (`Pack::steady`), since the real dice
+  can't be known ahead and a different guess each frame made the Hero
+  dither. `VETO_SECONDS` went from 1.2 to 1.5 and `SPARE` from 0.3 to 0.4
+  for the faster Mites. Both Stages clear with no life lost, but the
+  margins are thin: nearby values lose a life or two. Slice G should
+  re-check them on its new layouts.
+- **Left for F2:** the tempo rising with each step (`pressure_tempo`) and
+  the run-out song at MELTDOWN.
 
 ## Still true from #233
 

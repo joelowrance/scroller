@@ -2,8 +2,9 @@
 //! hunters"), as plain data so every rule is unit-tested: the [`Pack`] of a
 //! maze's hunters, their release from the Coil, the rules every hunter
 //! keeps, and each one's own rule (Hob chases, Skulk cuts ahead, Warden
-//! charges). A killed hunter runs home as a spark and forms again.
-//! `play.rs` runs the pack.
+//! charges, Mites swarm). A killed hunter runs home as a spark and forms
+//! again; a killed Mite is spent. Pressure (`pressure.rs`) speeds the pack
+//! up and sends more hunters out of the Coil. `play.rs` runs the pack.
 
 use bevy::prelude::*;
 
@@ -19,6 +20,8 @@ pub enum HunterMode {
     Out,
     /// Killed: a spark running home, or forming again in the Coil.
     Killed,
+    /// A killed Mite: gone for the rest of the maze.
+    Spent,
 }
 
 /// What a hunter is doing now.
@@ -40,6 +43,8 @@ pub enum Doing {
     Spark,
     /// Killed and home: forming again in the Coil.
     Reform { left: f32 },
+    /// A killed Mite, which doesn't come back.
+    Spent,
 }
 
 /// One of the Static's hunters.
@@ -60,6 +65,9 @@ pub struct Hunter {
     /// The way it last moved; it never turns straight back.
     pub heading: IVec2,
     pub doing: Doing,
+    /// Sent out by a Pressure step (1 to 3), or 0 for the maze's opening
+    /// hunters.
+    pub from_step: usize,
 }
 
 impl Hunter {
@@ -69,7 +77,9 @@ impl Hunter {
     pub fn starting(maze: &Maze, kind: HunterKind, release_seconds: f32, nth: usize) -> Self {
         let (home, doing) = match kind {
             HunterKind::Warden => (maze.beat[0], Doing::Walk),
-            HunterKind::Hob | HunterKind::Skulk => (maze.coil[nth % maze.coil.len()], Doing::Wait),
+            HunterKind::Hob | HunterKind::Skulk | HunterKind::Mite => {
+                (maze.coil[nth % maze.coil.len()], Doing::Wait)
+            }
         };
         Self {
             kind,
@@ -80,6 +90,7 @@ impl Hunter {
             progress: 0.0,
             heading: IVec2::ZERO,
             doing,
+            from_step: 0,
         }
     }
 
@@ -102,6 +113,7 @@ impl Hunter {
         match self.doing {
             Doing::Wait | Doing::Door { .. } => HunterMode::InCoil,
             Doing::Spark | Doing::Reform { .. } => HunterMode::Killed,
+            Doing::Spent => HunterMode::Spent,
             _ => HunterMode::Out,
         }
     }
@@ -144,15 +156,48 @@ pub struct HeroSeen {
     pub heading: IVec2,
 }
 
-/// A walking hunter's speed: its own, capped at `maze.hunters.max_speed`,
-/// the Hero's base speed (doc: "The Coil and the hunters").
-pub fn walk_speed(t: &MazeTuning, kind: HunterKind) -> f32 {
-    let base = match kind {
-        HunterKind::Hob => t.hob.speed,
-        HunterKind::Warden => t.warden.speed,
-        HunterKind::Skulk => t.skulk.speed,
-    };
-    base.min(t.hunters.max_speed)
+/// A walking hunter's speed at Pressure `step` (0 to 3): its own times the
+/// step's factor, capped at `maze.hunters.max_speed`, the Hero's base
+/// speed, for every hunter but Mites (doc: "The Coil and the hunters").
+pub fn walk_speed(t: &MazeTuning, kind: HunterKind, step: usize) -> f32 {
+    let factors = &t.pressure.speed_factors;
+    let factor = factors[step.min(factors.len() - 1)];
+    match kind {
+        HunterKind::Hob => (t.hob.speed * factor).min(t.hunters.max_speed),
+        HunterKind::Warden => (t.warden.speed * factor).min(t.hunters.max_speed),
+        HunterKind::Skulk => (t.skulk.speed * factor).min(t.hunters.max_speed),
+        HunterKind::Mite => t.mite.speed * factor,
+    }
+}
+
+/// A hunter's hitbox: a Mite's is smaller.
+pub fn hitbox(t: &MazeTuning, kind: HunterKind) -> Vec2 {
+    match kind {
+        HunterKind::Mite => Vec2::from(t.mite.hitbox),
+        _ => Vec2::from(t.hunters.hitbox),
+    }
+}
+
+/// Small seeded dice for the Mites' wobble (xorshift), so a maze plays the
+/// same way every time from the same moves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Dice(u32);
+
+impl Dice {
+    pub fn new(seed: u32) -> Self {
+        // xorshift needs a non-zero state.
+        Self(seed.wrapping_mul(0x9E37_79B9) | 1)
+    }
+
+    /// A number in [0, 1).
+    pub fn next(&mut self) -> f32 {
+        let mut x = self.0;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        self.0 = x;
+        (x >> 8) as f32 / (1u32 << 24) as f32
+    }
 }
 
 /// Where Skulk heads to cut the Hero off: `lead` tiles ahead of it along
@@ -203,6 +248,13 @@ pub struct Pack {
     /// Seconds since the Hero's first move in this maze, or since its first
     /// move after a lost life: the release clocks and Warden's grace.
     pub clock: f32,
+    /// The Pressure step the maze is at (0 to 3), which sets the speeds.
+    pub step: usize,
+    /// The Mites' wobble.
+    pub dice: Dice,
+    /// Mites don't wobble: the autopilot's play-outs, which can't know the
+    /// dice ahead, play every Mite as coming straight for the Hero.
+    pub steady: bool,
 }
 
 impl Pack {
@@ -211,13 +263,74 @@ impl Pack {
             maze_index,
             hunters: Hunter::all_starting(maze),
             clock: 0.0,
+            step: 0,
+            dice: Dice::new(0x5EED + maze_index as u32),
+            steady: false,
         }
     }
 
-    /// Every hunter back where it started and the clocks from zero (a lost
-    /// life).
-    pub fn reset(&mut self, maze: &Maze) {
-        *self = Self::new(maze, self.maze_index);
+    /// A walking hunter's speed at the pack's Pressure step.
+    pub fn speed(&self, t: &MazeTuning, kind: HunterKind) -> f32 {
+        walk_speed(t, kind, self.step)
+    }
+
+    /// Pressure step `step` (1 to 3) sends its hunters out of the Coil:
+    /// each starts its doorway wait in turn, `door_seconds` apart, the
+    /// first at once.
+    pub fn send_out(&mut self, maze: &Maze, step: usize, t: &MazeTuning) {
+        let Some(list) = step.checked_sub(1).and_then(|k| maze.steps.get(k)) else {
+            return;
+        };
+        let mut n = 0;
+        for &(kind, count) in list {
+            for _ in 0..count {
+                let nth = self.hunters.len();
+                let release = self.clock + n as f32 * t.hunters.door_seconds;
+                let mut h = Hunter::starting(maze, kind, release, nth);
+                h.from_step = step;
+                self.hunters.push(h);
+                n += 1;
+            }
+        }
+    }
+
+    /// A lost life: every hunter goes back where it started and the clocks
+    /// from zero. The Pressure stays, so the hunters its steps sent out come
+    /// back too, `door_seconds` apart after the last opening hunter; killed
+    /// Mites stay spent.
+    pub fn reset(&mut self, maze: &Maze, t: &MazeTuning) {
+        let fresh = Self::new(maze, self.maze_index);
+        let opening = fresh.hunters.len();
+        let last = maze.hunters.iter().map(|&(_, r)| r).fold(0.0, f32::max);
+        let mut later = Vec::new();
+        let mut n = 0;
+        for (i, h) in self.hunters.iter().enumerate().skip(opening) {
+            if h.doing == Doing::Spent {
+                later.push(h.clone());
+                continue;
+            }
+            n += 1;
+            let release = last + n as f32 * t.hunters.door_seconds;
+            let mut back = Hunter::starting(maze, h.kind, release, i);
+            back.from_step = h.from_step;
+            later.push(back);
+        }
+        let spent: Vec<bool> = self
+            .hunters
+            .iter()
+            .take(opening)
+            .map(|h| h.doing == Doing::Spent)
+            .collect();
+        let (step, dice) = (self.step, self.dice);
+        *self = fresh;
+        for (h, spent) in self.hunters.iter_mut().zip(spent) {
+            if spent {
+                h.doing = Doing::Spent;
+            }
+        }
+        self.hunters.extend(later);
+        self.step = step;
+        self.dice = dice;
     }
 
     /// The first hunter out in the maze whose hitbox overlaps the Hero's at
@@ -228,17 +341,70 @@ impl Pack {
 
     /// The first hunter in `mode` whose hitbox overlaps the Hero's.
     pub fn touching_in(&self, mode: HunterMode, hero: Vec2, t: &MazeTuning) -> Option<usize> {
-        let reach = (Vec2::from(t.hunters.hitbox) + Vec2::from(t.hero.hitbox)) / 2.0;
         self.hunters.iter().position(|h| {
+            let reach = (hitbox(t, h.kind) + Vec2::from(t.hero.hitbox)) / 2.0;
             let d = (h.position() - hero).abs();
             h.mode() == mode && d.x < reach.x && d.y < reach.y
         })
     }
 
-    /// Hunter `i` is killed (by the Shield, and from slice B by the Arc):
-    /// a spark that runs home to form again.
+    /// Hunter `i` is killed (by the Shield, a falling floor, and from slice
+    /// B the Arc): a spark that runs home to form again, or, for a Mite,
+    /// spent.
     pub fn kill(&mut self, i: usize) {
-        self.hunters[i].doing = Doing::Spark;
+        let h = &mut self.hunters[i];
+        if h.kind == HunterKind::Mite {
+            h.doing = Doing::Spent;
+            h.target = None;
+            h.progress = 0.0;
+        } else {
+            h.doing = Doing::Spark;
+        }
+    }
+
+    /// The station closes `cell` (a seal shuts, or the floor falls): who
+    /// was on it. A hunter on a falling tile falls and is killed; on a
+    /// seal's tile it is pushed back to the tile it came from. Returns the
+    /// hunters that fell.
+    pub fn tile_closed(&mut self, maze: &Maze, cell: IVec2, falls: bool) -> Vec<usize> {
+        let mut fell = Vec::new();
+        for i in 0..self.hunters.len() {
+            let h = &self.hunters[i];
+            if h.mode() != HunterMode::Out || (h.cell != cell && h.target != Some(cell)) {
+                continue;
+            }
+            if falls {
+                self.kill(i);
+                fell.push(i);
+                continue;
+            }
+            let h = &mut self.hunters[i];
+            if h.target == Some(cell) {
+                // Stepping in: back to the centre it left, facing away.
+                h.target = None;
+                h.progress = 0.0;
+                h.heading = -h.heading;
+            } else if let Some(to) = h.target {
+                // Stepping out: on to where it was going.
+                h.cell = to;
+                h.target = None;
+                h.progress = 0.0;
+            } else {
+                // Standing on it: back the way it came, or any way open.
+                let back = -h.heading;
+                let way = std::iter::once(back)
+                    .chain(STEPS)
+                    .find(|&s| s != IVec2::ZERO && maze.can_step(cell, s, Mover::Hunter));
+                if let Some(way) = way {
+                    h.cell = cell + way;
+                    h.heading = way;
+                }
+            }
+            if matches!(h.doing, Doing::Charge { .. } | Doing::Flare { .. }) {
+                h.doing = Doing::Daze { left: 0.0 };
+            }
+        }
+        fell
     }
 
     /// One frame of the hunters, once the Hero has moved.
@@ -315,6 +481,7 @@ impl Pack {
             Doing::Walk | Doing::Charge { .. } | Doing::Spark => {
                 self.walk(i, maze, hero, dt, t, cues);
             }
+            Doing::Spent => {}
         }
     }
 
@@ -333,7 +500,7 @@ impl Pack {
         let speed = match h.doing {
             Doing::Charge { .. } => t.warden.charge_speed,
             Doing::Spark => t.hunters.spark_speed,
-            _ => walk_speed(t, h.kind),
+            _ => self.speed(t, h.kind),
         };
         let mut travel = speed * dt / TILE;
         // A few centres a frame at most, even at a crawl of a frame rate.
@@ -433,6 +600,22 @@ impl Pack {
                     lead_cell(maze, hero, t.skulk.lead_tiles)
                 };
                 toward(if goal == h.cell { hero.cell } else { goal })
+            }
+            (HunterKind::Mite, Doing::Walk) => {
+                // Toward the Hero, but now and then the second-best way.
+                let wobble = !self.steady && self.dice.next() < t.mite.wobble;
+                let best = toward(hero.cell)?;
+                if !wobble {
+                    return Some(best);
+                }
+                let dist = maze.distances_to(hero.cell, Mover::Hunter);
+                let mut ways: Vec<(u32, IVec2)> = STEPS
+                    .into_iter()
+                    .filter(|&s| Some(s) != back && open(s))
+                    .map(|s| (dist[super::grid::index(h.cell + s)].unwrap_or(u32::MAX), s))
+                    .collect();
+                ways.sort_by_key(|&(d, _)| d);
+                Some(ways.get(1).map_or(best, |&(_, s)| s))
             }
             _ => toward(hero.cell),
         }

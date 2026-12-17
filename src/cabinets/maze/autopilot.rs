@@ -31,7 +31,10 @@
 //! along any open way from the Hero's tile, it fires that way (the way
 //! that kills most). Warden only counts while it flares or charges, or
 //! within [`WARDEN_SHOOT_TILES`]: walking its beat far off, it is no
-//! threat worth the recharge.
+//! threat worth the recharge. The play-outs fire it too, by the same rule
+//! as its charge allows, so a hunter it can shoot on the way is less of a
+//! threat than one it can't (#257 slice C: at MELTDOWN the chasers are as
+//! fast as the Hero, and only the Arc gets it to a Node they guard).
 //!
 //! When no Node passes the search's rules (one in a dead end, say), the
 //! nearest it can reach first are tried after the others, for the play-out
@@ -49,7 +52,7 @@ use super::runner::Runner;
 use super::tuning::MazeTuning;
 
 /// Seconds the Hero must reach a cell ahead of every hunter.
-const SPARE: f32 = 0.3;
+const SPARE: f32 = 0.4;
 /// Extra seconds a way out must be clear by, per tile to it: the further
 /// ahead, the less sure the guess of where the hunters will be.
 const EXIT_SPARE_PER_TILE: f32 = 0.05;
@@ -70,7 +73,7 @@ const ROUTE_SECONDS: f32 = 1.2;
 /// And at most (past the goal, to the next junction).
 const ROUTE_MAX_SECONDS: f32 = 3.0;
 /// Trouble within this many seconds vetoes a route.
-const VETO_SECONDS: f32 = 1.2;
+const VETO_SECONDS: f32 = 1.5;
 /// After the veto, some way on must keep clear of the hunters until this
 /// many seconds from now.
 const ESCAPE_SECONDS: f32 = 8.0;
@@ -110,13 +113,23 @@ pub struct View<'a> {
     pub runner: &'a Runner,
     /// The maze's hunters (with their clock), if any.
     pub pack: Option<&'a Pack>,
-    /// The Arc's range in tiles while it is ready to fire; `None` while it
-    /// recharges.
-    pub arc_ready: Option<u32>,
+    /// The Arc as the Hero has it, if it has one.
+    pub arc: Option<ArcSeen>,
     /// The cell it last turned round to head for (from [`Plan::turned_to`]).
     pub committed: Option<IVec2>,
     pub hero_speed: f32,
     pub t: &'a MazeTuning,
+}
+
+/// The Arc, as the autopilot sees it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ArcSeen {
+    /// Its reach, in tiles.
+    pub range: u32,
+    /// Seconds until it is ready (0 when it is).
+    pub left: f32,
+    /// Seconds a recharge takes.
+    pub full: f32,
 }
 
 impl View<'_> {
@@ -127,6 +140,11 @@ impl View<'_> {
     /// The pack's clock: seconds since the first move (release clocks).
     fn clock(&self) -> f32 {
         self.pack.map_or(0.0, |p| p.clock)
+    }
+
+    /// The pack's Pressure step, which sets the hunters' speeds.
+    fn pack_step(&self) -> usize {
+        self.pack.map_or(0, |p| p.step)
     }
 }
 
@@ -190,7 +208,7 @@ struct Threat {
 /// The threat a hunter poses, or `None` if it is harmless for now.
 fn threat(v: &View, h: &Hunter) -> Option<Threat> {
     let t = v.t;
-    let speed = walk_speed(t, h.kind);
+    let speed = walk_speed(t, h.kind, v.pack_step());
     let tile = TILE / speed;
     let back = (h.heading != IVec2::ZERO).then_some(-h.heading);
     let moving = |wait_cap: f32| match h.target {
@@ -229,6 +247,7 @@ fn threat(v: &View, h: &Hunter) -> Option<Threat> {
             }
             _ => None,
         },
+        HunterMode::Spent => None,
     }
 }
 
@@ -644,14 +663,19 @@ struct Sim {
     t: f32,
     /// The way the Hero last ran, which Skulk heads off.
     heading: IVec2,
+    /// Seconds until the Arc is ready, or `None` with no Arc.
+    arc_left: Option<f32>,
 }
 
 impl Sim {
     fn new(v: &View) -> Option<Self> {
+        let mut pack = v.pack?.clone();
+        pack.steady = true;
         Some(Self {
-            pack: v.pack?.clone(),
+            pack,
             t: 0.0,
             heading: v.runner.heading,
+            arc_left: v.arc.map(|a| a.left),
         })
     }
 
@@ -669,7 +693,27 @@ impl Sim {
             heading: self.heading,
         };
         self.pack.step(v.maze, &seen, SIM_STEP, v.t);
+        self.fire(v, seen.cell);
         self.pack.touching(pos, v.t).is_some()
+    }
+
+    /// The Arc fires in the play-out as [`plan`] would fire it: when it is
+    /// ready and a hunter worth a shot is in reach.
+    fn fire(&mut self, v: &View, from: IVec2) {
+        let (Some(left), Some(arc)) = (self.arc_left, v.arc) else {
+            return;
+        };
+        let left = left - SIM_STEP;
+        self.arc_left = Some(left);
+        if left > 0.0 {
+            return;
+        }
+        if let Some((_, hit)) = best_shot(v.maze, &self.pack, from, arc.range, v.t) {
+            for i in hit {
+                self.pack.kill(i);
+            }
+            self.arc_left = Some(arc.full);
+        }
     }
 
     /// The Hero runs one tile, from `from` to the next cell by `step`. The
@@ -1027,28 +1071,40 @@ pub fn plan(v: &View) -> Plan {
 /// The way to fire the Arc, if it is ready and would kill something worth
 /// a shot: the open way from the Hero's tile that kills the most.
 fn shoot(v: &View) -> Option<IVec2> {
-    let range = v.arc_ready?;
+    let arc = v.arc.filter(|a| a.left <= 0.0)?;
     let pack = v.pack?;
-    let from = hero_cell(v.runner);
+    best_shot(v.maze, pack, hero_cell(v.runner), arc.range, v.t).map(|(way, _)| way)
+}
+
+/// The open way from `from` whose Arc kills the most hunters worth a shot,
+/// with every hunter it would kill.
+fn best_shot(
+    maze: &Maze,
+    pack: &Pack,
+    from: IVec2,
+    range: u32,
+    t: &MazeTuning,
+) -> Option<(IVec2, Vec<usize>)> {
     STEPS
         .into_iter()
         .filter_map(|way| {
-            let cells = arc::reach(v.maze, from, way, range);
-            let worth = arc::struck(pack, from, way, cells.len(), v.t)
-                .into_iter()
-                .filter(|&i| {
+            let cells = arc::reach(maze, from, way, range);
+            let hit = arc::struck(pack, from, way, cells.len(), t);
+            let worth = hit
+                .iter()
+                .filter(|&&i| {
                     let h = &pack.hunters[i];
                     h.kind != HunterKind::Warden
                         || arc::is_counter(pack, i)
                         || (h.cell - from).abs().element_sum() <= WARDEN_SHOOT_TILES
                 })
                 .count();
-            (worth > 0).then_some(((worth, cells.len()), way))
+            (worth > 0).then_some(((worth, cells.len()), way, hit))
         })
         // Most kills, then the longest reach: a hunter on the Hero's own
         // tile dies whichever way it fires, so fire down the open way.
-        .max_by_key(|&(key, _)| key)
-        .map(|(_, way)| way)
+        .max_by_key(|&(key, _, _)| key)
+        .map(|(_, way, hit)| (way, hit))
 }
 
 /// Cornered: the open way whose next cell a hunter reaches last.
@@ -1083,7 +1139,7 @@ pub fn wish(maze: &Maze, runner: &Runner, committed: &mut Option<IVec2>) -> IVec
         maze,
         runner,
         pack: None,
-        arc_ready: None,
+        arc: None,
         committed: *committed,
         hero_speed: t.hero.speed,
         t: &t,

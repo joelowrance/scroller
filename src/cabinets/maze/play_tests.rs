@@ -164,8 +164,13 @@ fn the_autopilot_clears_maze_1_1_and_the_stage() {
     // multiplier.
     assert!(!log.killed.is_empty(), "it fired and killed");
     for k in &log.killed {
-        let base = if k.counter { t.counter } else { t.kill };
-        assert_eq!(k.points, base * u64::from(k.multiplier), "{k:?}");
+        let m = u64::from(k.multiplier);
+        let bases: &[u64] = if k.counter {
+            &[t.counter]
+        } else {
+            &[t.kill, t.mite]
+        };
+        assert!(bases.iter().any(|b| k.points == b * m), "{k:?}");
     }
     let kills: u64 = log.killed.iter().map(|k| k.points).sum();
     let total: u64 = log.score.iter().sum();

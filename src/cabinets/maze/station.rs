@@ -16,6 +16,7 @@ use super::chain::Chain;
 use super::grid::{Maze, TILE, cell_center};
 use super::hunters::Pack;
 use super::power::Capsule;
+use super::pressure::Pressure;
 use super::runner::Runner;
 use super::tuning::MazeTuning;
 use crate::audio::{PlaySfx, Sfx, maze as sound};
@@ -65,11 +66,17 @@ pub struct Station {
     /// The way the autopilot fires the Arc this frame (`arc::fire_arc`
     /// takes it).
     pub auto_fire: Option<IVec2>,
+    /// The maze's Pressure. It stays after a lost life; a new maze starts
+    /// at step 0.
+    pub pressure: Pressure,
+    /// The closing tiles fall (Stage 2, the Sumps) rather than seal.
+    pub falls: bool,
 }
 
 impl Station {
     pub fn new(mazes: Vec<Maze>) -> Self {
         let runner = Runner::at(mazes[0].start);
+        let pressure = Pressure::new(&mazes[0]);
         Self {
             mazes,
             index: 0,
@@ -80,6 +87,8 @@ impl Station {
             capsule: Capsule::Waiting,
             auto_turned: None,
             auto_fire: None,
+            pressure,
+            falls: false,
         }
     }
 
@@ -93,7 +102,6 @@ impl Station {
         &self.mazes[self.index]
     }
 
-    #[cfg(test)]
     pub fn maze_mut(&mut self) -> &mut Maze {
         &mut self.mazes[self.index]
     }
@@ -169,6 +177,7 @@ impl Station {
         self.index += 1;
         self.back_to_start();
         self.capsule = Capsule::Waiting;
+        self.pressure = Pressure::new(self.maze());
     }
 }
 
@@ -235,9 +244,14 @@ pub(super) fn run_hero(
             maze: station.maze(),
             runner: &station.runner,
             pack: pack.as_deref(),
-            arc_ready: arc
-                .filter(|a| a.is_ready())
-                .map(|_| super::arc::range_tiles(power.as_deref().copied().unwrap_or_default(), t)),
+            arc: arc.map(|a| {
+                let power = power.as_deref().copied().unwrap_or_default();
+                autopilot::ArcSeen {
+                    range: super::arc::range_tiles(power, t),
+                    left: a.recharge.max(0.0),
+                    full: super::arc::recharge_seconds(power, t),
+                }
+            }),
             committed: station.auto_turned,
             hero_speed: speed,
             t,

@@ -86,11 +86,12 @@ pub(super) fn hit_the_hero(
 /// After a lost life every hunter goes back where it started, and the
 /// clocks wait for the Hero's first move.
 pub(super) fn send_home(
+    tuning: Res<Tuning>,
     mut restarted: MessageReader<StageRestarted>,
     station: Res<Station>,
     mut pack: ResMut<Pack>,
 ) {
     if restarted.read().last().is_some() {
-        pack.reset(station.maze());
+        pack.reset(station.maze(), &tuning.maze);
     }
 }

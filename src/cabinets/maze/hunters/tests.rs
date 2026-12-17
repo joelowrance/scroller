@@ -113,13 +113,44 @@ fn every_hunter_starts_slower_than_the_hero_and_none_walks_faster() {
     let tuning = t();
     assert!(tuning.hunters.max_speed <= tuning.hero.speed);
     for kind in [HunterKind::Hob, HunterKind::Warden, HunterKind::Skulk] {
-        let speed = walk_speed(&tuning, kind);
+        let speed = walk_speed(&tuning, kind, 0);
         assert!(speed < tuning.hero.speed, "{kind:?} at {speed}");
-        assert!(speed <= tuning.hunters.max_speed);
+        for step in 0..=3 {
+            assert!(walk_speed(&tuning, kind, step) <= tuning.hunters.max_speed);
+        }
     }
     let mut fast = t();
     fast.hob.speed = 200.0;
-    assert_eq!(walk_speed(&fast, HunterKind::Hob), fast.hunters.max_speed);
+    assert_eq!(
+        walk_speed(&fast, HunterKind::Hob, 0),
+        fast.hunters.max_speed
+    );
+}
+
+/// The doc's ramp ("Why it's fun", rule 1, and "Pressure"): the Hero
+/// outruns every hunter at step 0; at MELTDOWN Hob and Skulk are at its
+/// speed and Mites are faster.
+#[test]
+fn the_ramp_holds() {
+    let t = t();
+    let hero = t.hero.speed;
+    let at = |kind, step| walk_speed(&t, kind, step);
+    for kind in [HunterKind::Hob, HunterKind::Skulk, HunterKind::Warden] {
+        assert!(at(kind, 0) < hero, "{kind:?} at step 0");
+        for step in 1..=3 {
+            assert!(at(kind, step) >= at(kind, step - 1), "{kind:?} speeds up");
+        }
+    }
+    for kind in [HunterKind::Hob, HunterKind::Skulk] {
+        assert!(
+            (at(kind, 3) - hero).abs() < 0.5,
+            "{kind:?} at MELTDOWN: {}",
+            at(kind, 3)
+        );
+    }
+    assert!(at(HunterKind::Mite, 0) < hero, "Mites start slower");
+    assert!(at(HunterKind::Mite, 2) > hero, "faster from LOCKDOWN");
+    assert!((at(HunterKind::Mite, 3) - 112.0).abs() < 0.5);
 }
 
 #[test]
@@ -322,7 +353,7 @@ fn a_reset_sends_every_hunter_home_and_restarts_the_clocks() {
     let mut pack = Pack::new(&maze, 0);
     run(&mut pack, &maze, IVec2::new(1, 7), 3.0);
     assert_eq!(pack.hunters[0].mode(), HunterMode::Out);
-    pack.reset(&maze);
+    pack.reset(&maze, &t());
     assert_eq!(
         pack.hunters[0],
         Hunter::starting(&maze, HunterKind::Hob, 0.0, 0)
@@ -358,4 +389,185 @@ fn a_killed_hunter_runs_home_as_a_spark_and_forms_again() {
     assert_eq!(cues, vec![Cue::Door(0)], "formed again in 2 s, at the door");
     run(&mut pack, &maze, hero, 0.4);
     assert_eq!(pack.hunters[0].mode(), HunterMode::Out);
+}
+
+// Pressure's hunters and closing tiles.
+
+#[test]
+fn a_step_sends_its_hunters_out_one_by_one() {
+    let mut s = with_hunters(&RING, &[("hob", 0.0)]);
+    s.steps = vec![super::super::grid::StepSpec {
+        hunters: vec![super::super::grid::StepHunters {
+            kind: "mite".into(),
+            count: 2,
+        }],
+    }];
+    let maze = Maze::parse(&s).unwrap();
+    let mut pack = Pack::new(&maze, 0);
+    let far = IVec2::new(1, 7);
+    run(&mut pack, &maze, far, 1.0);
+    pack.send_out(&maze, 2, &t());
+    assert_eq!(pack.hunters.len(), 1, "LOCKDOWN sends nobody here");
+    pack.send_out(&maze, 1, &t());
+    assert_eq!(pack.hunters.len(), 3);
+    assert!(pack.hunters[1..].iter().all(|h| h.kind == HunterKind::Mite
+        && h.from_step == 1
+        && maze.tile(h.cell) == Tile::Coil));
+    let cues = run(&mut pack, &maze, far, DT);
+    assert_eq!(cues, vec![Cue::Door(1)], "the first at once");
+    let cues = run(&mut pack, &maze, far, t().hunters.door_seconds);
+    assert_eq!(cues, vec![Cue::Door(2)], "the next a doorway later");
+}
+
+#[test]
+fn a_mite_wobbles_but_comes_for_the_hero() {
+    // A grid of short loops: a Mite takes the second-best way now and then
+    // yet still reaches the Hero.
+    let rows = [
+        "#",
+        "#####CC#",
+        "######=#",
+        "#S...........P#",
+        "#.#.#.#.#.#.#.#",
+        "#.............#",
+        "#.#.#.#.#.#.#.#",
+        "#.............#",
+        "#",
+    ];
+    let maze = Maze::parse(&with_hunters(&rows, &[("mite", 0.0)])).unwrap();
+    let hero = IVec2::new(1, 7);
+    let mut wobbles = 0;
+    for seed in 0..8 {
+        let mut pack = Pack::new(&maze, seed);
+        let mut s = 0.0;
+        let mut was = pack.hunters[0].cell;
+        let mut steps = Vec::new();
+        while pack.touching(cell_center(hero), &t()).is_none() && s < 6.0 {
+            run(&mut pack, &maze, hero, DT);
+            s += DT;
+            if pack.hunters[0].cell != was {
+                steps.push(pack.hunters[0].cell);
+                was = pack.hunters[0].cell;
+            }
+        }
+        assert!(s < 6.0, "seed {seed}: the Mite never got there");
+        // The shortest way is 2 out of the door, then 6 along and 4 down.
+        if steps.len() > 13 {
+            wobbles += 1;
+        }
+    }
+    assert!(wobbles > 0, "the Mites never wobbled");
+}
+
+#[test]
+fn a_killed_mite_is_spent_and_stays_spent_after_a_lost_life() {
+    let maze = Maze::parse(&with_hunters(&RING, &[("hob", 0.0), ("mite", 0.0)])).unwrap();
+    let mut pack = Pack::new(&maze, 0);
+    run(&mut pack, &maze, IVec2::new(1, 7), 1.5);
+    pack.kill(1);
+    assert_eq!(pack.hunters[1].mode(), HunterMode::Spent);
+    let at = pack.hunters[1].position();
+    assert_eq!(pack.touching_in(HunterMode::Out, at, &t()), None);
+    run(&mut pack, &maze, IVec2::new(1, 7), 5.0);
+    assert_eq!(
+        pack.hunters[1].mode(),
+        HunterMode::Spent,
+        "never comes back"
+    );
+    pack.reset(&maze, &t());
+    assert_eq!(pack.hunters[1].mode(), HunterMode::Spent);
+    assert_eq!(pack.hunters[0].mode(), HunterMode::InCoil);
+}
+
+#[test]
+fn a_lost_life_keeps_the_pressure_and_its_hunters() {
+    let mut s = with_hunters(&RING, &[("hob", 1.5)]);
+    s.steps = vec![super::super::grid::StepSpec {
+        hunters: vec![
+            super::super::grid::StepHunters {
+                kind: "skulk".into(),
+                count: 1,
+            },
+            super::super::grid::StepHunters {
+                kind: "mite".into(),
+                count: 2,
+            },
+        ],
+    }];
+    let maze = Maze::parse(&s).unwrap();
+    let mut pack = Pack::new(&maze, 0);
+    run(&mut pack, &maze, IVec2::new(1, 7), 2.0);
+    pack.step = 1;
+    pack.send_out(&maze, 1, &t());
+    run(&mut pack, &maze, IVec2::new(1, 7), 2.0);
+    pack.kill(2);
+    pack.reset(&maze, &t());
+    assert_eq!(pack.step, 1, "the Pressure stays");
+    assert_eq!(pack.clock, 0.0);
+    let kinds: Vec<_> = pack.hunters.iter().map(|h| (h.kind, h.mode())).collect();
+    assert_eq!(
+        kinds,
+        vec![
+            (HunterKind::Hob, HunterMode::InCoil),
+            (HunterKind::Skulk, HunterMode::InCoil),
+            (HunterKind::Mite, HunterMode::Spent),
+            (HunterKind::Mite, HunterMode::InCoil),
+        ]
+    );
+    // Back out after the opening hunters, a doorway apart.
+    let releases: Vec<f32> = pack.hunters.iter().map(|h| h.release_seconds).collect();
+    let door = t().hunters.door_seconds;
+    assert_eq!(releases[0], 1.5);
+    assert!((releases[1] - (1.5 + door)).abs() < 1e-5);
+    assert!((releases[3] - (1.5 + 2.0 * door)).abs() < 1e-5);
+}
+
+#[test]
+fn a_seal_pushes_a_hunter_back_and_a_falling_floor_kills_it() {
+    let maze = Maze::parse(&with_hunters(&RING, &[("hob", 0.0), ("mite", 0.0)])).unwrap();
+    let mut pack = Pack::new(&maze, 0);
+    for h in &mut pack.hunters {
+        h.doing = Doing::Walk;
+        h.cell = IVec2::new(5, 3);
+        h.heading = RIGHT;
+    }
+    // Hob steps toward (6, 3) and the seal there shuts: back it goes.
+    pack.hunters[0].target = Some(IVec2::new(6, 3));
+    pack.hunters[0].progress = 0.4;
+    pack.hunters[1].cell = IVec2::new(9, 3);
+    assert!(pack.tile_closed(&maze, IVec2::new(6, 3), false).is_empty());
+    let hob = &pack.hunters[0];
+    assert_eq!(
+        (hob.cell, hob.target, hob.heading),
+        (IVec2::new(5, 3), None, LEFT)
+    );
+    // Standing on a tile as it seals: pushed off the way it came.
+    pack.hunters[0].cell = IVec2::new(6, 3);
+    pack.hunters[0].heading = RIGHT;
+    pack.tile_closed(&maze, IVec2::new(6, 3), false);
+    assert_eq!(pack.hunters[0].cell, IVec2::new(5, 3));
+    // The floor falls under the Mite and Hob: both fall.
+    pack.hunters[0].cell = IVec2::new(9, 3);
+    assert_eq!(pack.tile_closed(&maze, IVec2::new(9, 3), true), vec![0, 1]);
+    assert_eq!(pack.hunters[0].mode(), HunterMode::Killed);
+    assert_eq!(pack.hunters[1].mode(), HunterMode::Spent);
+}
+
+#[test]
+fn hunters_speed_up_with_the_pressure() {
+    let maze = Maze::parse(&with_hunters(&RING, &[("hob", 0.0)])).unwrap();
+    let travelled = |step: usize| {
+        let mut pack = Pack::new(&maze, 0);
+        pack.step = step;
+        run(&mut pack, &maze, IVec2::new(1, 7), 0.4);
+        let start = pack.hunters[0].position();
+        run(&mut pack, &maze, IVec2::new(1, 7), 0.5);
+        pack.hunters[0].position().distance(start)
+    };
+    assert!(
+        travelled(3) > travelled(0) * 1.2,
+        "{} vs {}",
+        travelled(3),
+        travelled(0)
+    );
 }

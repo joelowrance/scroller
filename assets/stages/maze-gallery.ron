@@ -1,5 +1,6 @@
 // Cabinet 2's debug gallery (docs/cabinets/2-maze.md, "Stage files"): one
-// maze with one of each hunter, all released at the first move. Played
+// maze with one of each hunter, all released at the first move, and a
+// closing tile for each Pressure step (the keys 1 to 3 force them). Played
 // instead of the Stage with `?debug&gallery`; screenshot by
 // `scripts/gallery-web.sh 2`. Tiles as in maze-1.ron.
 (
@@ -8,17 +9,17 @@
             name: "GALLERY",
             grid: [
                 "##########################",
-                "###.......######........##",
+                "###.......######.......3##",
                 "###.#####.#CCCC#.#####.###",
                 "###.#####.#CCCC#.#####.###",
                 "###.#####.###=##.#####.###",
                 "###.#####.### ##.#####.###",
                 "###....................###",
                 "#########.##.###.#########",
+                "#########.##2###.#########",
                 "#########.##.###.#########",
                 "#########.##.###.#########",
-                "#########.##.###.#########",
-                "##.....................###",
+                "##1....................###",
                 "###.#####.##.###.#####.###",
                 "###.#####.##.###.#####.###",
                 "###.#####.##.###.#####.###",
@@ -30,6 +31,7 @@
                 (kind: "hob"),
                 (kind: "warden"),
                 (kind: "skulk"),
+                (kind: "mite"),
             ],
             beats: {
                 "warden": [
@@ -38,6 +40,13 @@
                     (9, 1), (8, 1), (7, 1), (6, 1), (5, 1), (4, 1),
                 ],
             },
+            // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN. Its
+            // closing tiles are the grid's 1, 2 and 3.
+            steps: [
+                (hunters: [(kind: "mite", count: 2)]),
+                (hunters: [(kind: "hob", count: 1)]),
+                (hunters: [(kind: "mite", count: 3)]),
+            ],
             capsule: "L",
         ),
     ],

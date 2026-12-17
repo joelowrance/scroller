@@ -3,7 +3,7 @@
 // shutters, flaps) turned to Nodes by #257 slice A; slice G lays out new
 // ones. src/cabinets/maze/stage_checks.rs holds every maze to its table.
 // Tiles: '#' bulkhead, '.' Node, ' ' floor, 'S' start, 'P' capsule spot,
-// 'C' Coil, '=' Coil door.
+// 'C' Coil, '=' Coil door, '1' '2' '3' closing tiles (slice C).
 (
     mazes: [
         (
@@ -31,6 +31,12 @@
                 "##########################",
             ],
             hunters: [(kind: "hob", release_seconds: 1.5)],
+            // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN.
+            steps: [
+                (hunters: [(kind: "mite", count: 2)]),
+                (hunters: [(kind: "hob", count: 1)]),
+                (hunters: [(kind: "mite", count: 3)]),
+            ],
             capsule: "F",
         ),
         (
@@ -70,6 +76,12 @@
                     (1, 3), (1, 2),
                 ],
             },
+            // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN.
+            steps: [
+                (hunters: [(kind: "mite", count: 3)]),
+                (hunters: [(kind: "hob", count: 1)]),
+                (hunters: [(kind: "mite", count: 3)]),
+            ],
             capsule: "S",
         ),
         (
@@ -106,6 +118,12 @@
                     (24, 4), (23, 4), (22, 4), (21, 4), (20, 4), (19, 4), (19, 3), (19, 2),
                 ],
             },
+            // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN.
+            steps: [
+                (hunters: [(kind: "mite", count: 3)]),
+                (hunters: [(kind: "skulk", count: 1)]),
+                (hunters: [(kind: "mite", count: 4)]),
+            ],
             capsule: "L",
         ),
     ],

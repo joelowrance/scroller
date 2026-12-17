@@ -41,6 +41,9 @@ tuning_struct!(MazeTuning {
     warden: WardenTuning = WardenTuning::default(),
     juice: JuiceTuning = JuiceTuning::default(),
     chain: ChainTuning = ChainTuning::default(),
+    mite: MiteTuning = MiteTuning::default(),
+    pressure: PressureTuning = PressureTuning::default(),
+    closing: ClosingTuning = ClosingTuning::default(),
     capsule: CapsuleTuning = CapsuleTuning::default(),
     power_ups: PowerUpTuning = PowerUpTuning::default(),
     clear: ClearTuning = ClearTuning::default(),
@@ -132,6 +135,38 @@ tuning_struct!(ChainTuning {
     max: u32 = 8,
 });
 
+tuning_struct!(MiteTuning {
+    /// At step 0; the Pressure factor raises it past the Hero's speed,
+    /// uncapped.
+    speed: f32 = 84.0,
+    hitbox: (f32, f32) = (4.0, 4.0),
+    /// The share of tile centres where a Mite takes the second-best way.
+    wobble: f32 = 0.3,
+});
+
+tuning_struct!(PressureTuning {
+    /// The share of the maze's Nodes out at which ALARM, LOCKDOWN and
+    /// MELTDOWN start.
+    thresholds: [f32; 3] = [0.25, 0.5, 0.75],
+    /// The hunters' speed factor at steps 0 to 3.
+    speed_factors: [f32; 4] = [1.0, 1.1, 1.2, 1.33],
+    /// Seconds the step's word fills the maze.
+    banner_seconds: f32 = 1.0,
+    /// The Stage song plays this much faster per step (#257 slice F2).
+    tempo_step: f32 = 0.06,
+    /// Seconds of the Ember flash over the bulkheads.
+    flash_seconds: f32 = 0.25,
+    /// The step's shake (the kit's trauma: 0.87 is about 3 px).
+    shake: f32 = 0.87,
+});
+
+tuning_struct!(ClosingTuning {
+    /// Seconds a step's closing tiles blink before they close.
+    warn_seconds: f32 = 1.0,
+    /// The shake as a seal slams or the floor falls (0.5 is about 1 px).
+    shake: f32 = 0.5,
+});
+
 tuning_struct!(CapsuleTuning {
     seconds: f32 = 8.0,
     blink_seconds: f32 = 2.0,
@@ -171,10 +206,12 @@ tuning_struct!(StageTuning {
 
 tuning_struct!(ScoreTuning {
     node: u64 = 10,
-    /// Hob, Skulk or Warden killed by the Arc.
+    /// Hob, Skulk or Warden killed by the Arc, or by falling with the floor.
     kill: u64 = 50,
     /// Warden killed while flaring or charging: triple.
     counter: u64 = 150,
+    /// A Mite killed.
+    mite: u64 = 20,
     maze_clear: u64 = 2000,
     maxed_power_up: u64 = 1000,
     stage_clear: u64 = 3000,
