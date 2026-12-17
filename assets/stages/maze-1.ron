@@ -1,37 +1,43 @@
 // Cabinet 2, Stage 1: The Pumphall (docs/cabinets/2-maze.md, "Stage 1").
-// Lit upper decks. These are #233's layouts with its cut tiles (Breakers,
-// shutters, flaps) turned to Nodes by #257 slice A; slice G lays out new
-// ones. src/cabinets/maze/stage_checks.rs holds every maze to its table.
+// Lit upper decks, laid out for #257 (slice G): short loops, Nodes on
+// nearly every floor tile, long straights to line hunters up, and seals
+// that close at the Pressure steps. src/cabinets/maze/stage_checks.rs holds
+// every maze to its table.
 // Tiles: '#' bulkhead, '.' Node, ' ' floor, 'S' start, 'P' capsule spot,
-// 'C' Coil, '=' Coil door, '1' '2' '3' closing tiles (slice C).
+// 'C' Coil, '=' Coil door, '1' '2' '3' closing tiles (they close at ALARM,
+// LOCKDOWN and MELTDOWN).
 (
     mazes: [
         (
-            // The start faces a straight run of Nodes up the spine to the
-            // cross corridor, one turn from the Coil's door.
+            // The start faces a straight run of Nodes up the spine to the cross
+            // corridor under the Coil's door. MELTDOWN seals the middle's links
+            // on row 8, so the spine is reached only from the top and bottom.
             name: "INTAKE",
             grid: [
                 "##########################",
-                "###.......######......P###",
+                "###.......#CCCC#......P###",
                 "###.#####.#CCCC#.#####.###",
-                "###.#####.#CCCC#.#####.###",
-                "###.#####.###=##.#####.###",
-                "###.#####.### ##.#####.###",
+                "###.#####.##=###.#####.###",
                 "###....................###",
-                "#########.##.###.#########",
-                "#########.##.###.#########",
-                "#########.##.###.#########",
-                "#########.##.###.#########",
-                "###.......##.###.......###",
                 "###.#####.##.###.#####.###",
+                "###.#####.##.###.#####.###",
+                "###.#####.##.###.#####.###",
+                "###.......33.333.......###",
+                "###.##.##.##.###.##.##.###",
+                "###.##.##.##.###.##.##.###",
+                "###.##.##.##.###.##.##.###",
+                "###....................###",
                 "###.#####.##.###.#####.###",
                 "###.#####.##.###.#####.###",
                 "###.#####.##.###.#####.###",
                 "###.......##S###.......###",
                 "##########################",
             ],
-            hunters: [(kind: "hob", release_seconds: 1.5)],
-            // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN.
+            hunters: [
+                (kind: "hob", release_seconds: 1.5),
+            ],
+            // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN. Its
+            // closing tiles are the grid's 1, 2 and 3.
             steps: [
                 (hunters: [(kind: "mite", count: 2)]),
                 (hunters: [(kind: "hob", count: 1)]),
@@ -40,43 +46,36 @@
             capsule: "F",
         ),
         (
-            // Warden's beat is the top-left loop, along the long straight of row 5:
-            // in plain view of the start, never in line with it, 14 tiles away by
-            // path.
+            // The Coil sits in the middle; Skulk comes out 4 s in and round the
+            // far side. A seal closes at every step, each one a link the long way
+            // round: the middle connector, then the top-left, then the bottom-right.
             name: "VALVE DECK",
             grid: [
                 "##########################",
-                "#..........####..........#",
-                "#.########.####.########.#",
-                "#.########.####.########.#",
-                "#.########.####.########.#",
-                "#........................#",
-                "#.####.#####=######.####.#",
-                "#.####.###CCCCCC###.####.#",
-                "#.####.############.####.#",
-                "#.####.############.####.#",
-                "#.....P..................#",
-                "#.####.#####.######.####.#",
-                "#.####.#####.######.####.#",
-                "#.####.#####S######.####.#",
-                "#.####.############.####.#",
-                "#.####.############.####.#",
-                "#........................#",
+                "###....................###",
+                "###.####2###.####.####.###",
+                "###.####2###.####.####.###",
+                "###.####2###.####.####.###",
+                "###....................###",
+                "###.###.####=#####.###.###",
+                "###.###.###CCCC###.###.###",
+                "###.###.###CCCC###.###.###",
+                "###.###.##########.###.###",
+                "###....................###",
+                "###.###.####1#####.###.###",
+                "###....................###",
+                "###.#####.##.###3#####.###",
+                "###.#####.##.###3#####.###",
+                "###.#####.##.###3#####.###",
+                "###.........S.........P###",
                 "##########################",
             ],
             hunters: [
                 (kind: "hob", release_seconds: 1.5),
-                (kind: "warden"),
+                (kind: "skulk", release_seconds: 4.0),
             ],
-            beats: {
-                "warden": [
-                    (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1), (8, 1),
-                    (9, 1), (10, 1), (10, 2), (10, 3), (10, 4), (10, 5), (9, 5), (8, 5),
-                    (7, 5), (6, 5), (5, 5), (4, 5), (3, 5), (2, 5), (1, 5), (1, 4),
-                    (1, 3), (1, 2),
-                ],
-            },
-            // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN.
+            // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN. Its
+            // closing tiles are the grid's 1, 2 and 3.
             steps: [
                 (hunters: [(kind: "mite", count: 3)]),
                 (hunters: [(kind: "hob", count: 1)]),
@@ -85,40 +84,46 @@
             capsule: "S",
         ),
         (
-            // Warden walks the top-right loop.
+            // Warden walks the loop of rows 4 and 8: a long straight in plain view
+            // of the start, never in line with it. Seals close the links between the
+            // rows one pair at a time.
             name: "PUMP GALLERY",
             grid: [
                 "##########################",
-                "#......############......#",
-                "#.####.############.####.#",
-                "#.####.############.####.#",
-                "#...........P............#",
-                "#.####.############.####.#",
-                "#.####.###CCCCCC###.####.#",
-                "#......###CCCCCC###......#",
-                "#.####.#####=######.####.#",
-                "#.####..............####.#",
-                "#.####.#####.######.####.#",
-                "#.####.#####.######.####.#",
-                "#........................#",
-                "#.####.#####.####.#.####.#",
-                "#.####......S.......####.#",
-                "#.####.############.####.#",
-                "#......############......#",
+                "###P......#CCCC#.......###",
+                "###.#####.#CCCC#.#####.###",
+                "###.#####.##=###.#####.###",
+                "###.......     ........###",
+                "###.#.###1######2###.#.###",
+                "###.#.###1######2###.#.###",
+                "###.#.###1######2###.#.###",
+                "###....................###",
+                "###.#.######.#######.#.###",
+                "###.#.######.#######.#.###",
+                "###.#.######.#######.#.###",
+                "###....................###",
+                "###.##3##.######.##1##.###",
+                "###.##3##.######.##1##.###",
+                "###.##3##.######.##1##.###",
+                "###.........S..........###",
                 "##########################",
-            ],
-            hunters: [
-                (kind: "hob", release_seconds: 1.5),
-                (kind: "warden"),
-                (kind: "skulk", release_seconds: 3.0),
             ],
             beats: {
                 "warden": [
-                    (19, 1), (20, 1), (21, 1), (22, 1), (23, 1), (24, 1), (24, 2), (24, 3),
-                    (24, 4), (23, 4), (22, 4), (21, 4), (20, 4), (19, 4), (19, 3), (19, 2),
+                    (5, 4), (6, 4), (7, 4), (8, 4), (9, 4), (10, 4), (11, 4), (12, 4),
+                    (13, 4), (14, 4), (15, 4), (16, 4), (17, 4), (18, 4), (19, 4), (20, 4),
+                    (20, 5), (20, 6), (20, 7), (20, 8), (19, 8), (18, 8), (17, 8), (16, 8),
+                    (15, 8), (14, 8), (13, 8), (12, 8), (11, 8), (10, 8), (9, 8), (8, 8),
+                    (7, 8), (6, 8), (5, 8), (5, 7), (5, 6), (5, 5),
                 ],
             },
-            // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN.
+            hunters: [
+                (kind: "hob", release_seconds: 1.5),
+                (kind: "skulk", release_seconds: 3.0),
+                (kind: "warden"),
+            ],
+            // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN. Its
+            // closing tiles are the grid's 1, 2 and 3.
             steps: [
                 (hunters: [(kind: "mite", count: 3)]),
                 (hunters: [(kind: "skulk", count: 1)]),

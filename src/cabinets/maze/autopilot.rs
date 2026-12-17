@@ -52,7 +52,7 @@ use super::runner::Runner;
 use super::tuning::MazeTuning;
 
 /// Seconds the Hero must reach a cell ahead of every hunter.
-const SPARE: f32 = 0.4;
+const SPARE: f32 = 0.5;
 /// Extra seconds a way out must be clear by, per tile to it: the further
 /// ahead, the less sure the guess of where the hunters will be.
 const EXIT_SPARE_PER_TILE: f32 = 0.05;
@@ -73,7 +73,7 @@ const ROUTE_SECONDS: f32 = 1.2;
 /// And at most (past the goal, to the next junction).
 const ROUTE_MAX_SECONDS: f32 = 3.0;
 /// Trouble within this many seconds vetoes a route.
-const VETO_SECONDS: f32 = 1.5;
+const VETO_SECONDS: f32 = 1.2;
 /// After the veto, some way on must keep clear of the hunters until this
 /// many seconds from now.
 const ESCAPE_SECONDS: f32 = 8.0;
@@ -254,7 +254,13 @@ fn threat(v: &View, h: &Hunter) -> Option<Threat> {
 fn danger(v: &View) -> Danger {
     let mut soonest = vec![f32::INFINITY; CELLS];
     let mut lines = vec![None; CELLS];
-    for h in v.hunters() {
+    for (i, h) in v.hunters().iter().enumerate() {
+        // A Warden asleep on its beat is only where it stands.
+        if v.pack.is_some_and(|p| p.asleep(i, v.maze)) {
+            let at = index(h.cell);
+            soonest[at] = 0.0;
+            continue;
+        }
         // Warden's charge: its lane is deadly, and its lines are risky.
         if h.kind == HunterKind::Warden && h.mode() == HunterMode::Out {
             match h.doing {
@@ -694,7 +700,7 @@ impl Sim {
         };
         self.pack.step(v.maze, &seen, SIM_STEP, v.t);
         self.fire(v, seen.cell);
-        self.pack.touching(pos, v.t).is_some()
+        touched(&self.pack, pos, v.t)
     }
 
     /// The Arc fires in the play-out as [`plan`] would fire it: when it is
@@ -908,6 +914,21 @@ fn turn_round(v: &View, way: IVec2) -> IVec2 {
     } else {
         -r.heading
     }
+}
+
+/// Extra pixels round the Hero that count as a touch in the play-outs: the
+/// real hunters stray from them (Mites wobble), so a near miss there is
+/// trouble.
+const TOUCH_MARGIN: f32 = 3.0;
+
+/// Whether a hunter out in the maze is within [`TOUCH_MARGIN`] of a touch.
+fn touched(pack: &Pack, hero: Vec2, t: &MazeTuning) -> bool {
+    pack.hunters.iter().any(|h| {
+        let reach = (super::hunters::hitbox(t, h.kind) + Vec2::from(t.hero.hitbox)) / 2.0
+            + Vec2::splat(TOUCH_MARGIN);
+        let d = (h.position() - hero).abs();
+        h.mode() == HunterMode::Out && d.x < reach.x && d.y < reach.y
+    })
 }
 
 /// Which way the Hero should press.

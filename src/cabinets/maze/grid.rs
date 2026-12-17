@@ -146,6 +146,9 @@ pub struct MazeSpec {
     /// three; missing steps add nobody).
     #[serde(default)]
     pub steps: Vec<StepSpec>,
+    /// Warden stands still on its beat until this Pressure step (1 to 3).
+    #[serde(default)]
+    pub warden_wakes_at: Option<usize>,
     /// The letter of the maze's Power-up capsule: F, L or S.
     pub capsule: String,
 }
@@ -195,6 +198,8 @@ pub struct Maze {
     pub steps: [Vec<(HunterKind, u32)>; PRESSURE_STEPS],
     /// Warden's beat, empty when the maze has no Warden.
     pub beat: Vec<IVec2>,
+    /// Warden stands still on its beat until this Pressure step.
+    pub warden_wakes_at: Option<usize>,
     pub capsule: char,
 }
 
@@ -217,6 +222,7 @@ impl Maze {
             hunters: Vec::new(),
             steps: Default::default(),
             beat: Vec::new(),
+            warden_wakes_at: None,
             capsule: 'F',
         };
         let (mut starts, mut spots, mut doors) = (0, 0, 0);
@@ -310,6 +316,17 @@ impl Maze {
         }
         if let Some(&bad) = m.beat.iter().find(|&&at| !m.is_floorish(at)) {
             return Err(format!("Warden's beat crosses {bad}, which isn't floor"));
+        }
+        m.warden_wakes_at = spec.warden_wakes_at;
+        if let Some(k) = m.warden_wakes_at {
+            if !(1..=PRESSURE_STEPS).contains(&k) {
+                return Err(format!(
+                    "Warden wakes at step {k}, not 1 to {PRESSURE_STEPS}"
+                ));
+            }
+            if m.beat.is_empty() {
+                return Err("warden_wakes_at without a Warden".into());
+            }
         }
         m.capsule = match spec.capsule.as_str() {
             "F" => 'F',
@@ -515,6 +532,7 @@ pub mod tests {
             hunters: Vec::new(),
             beats: BTreeMap::new(),
             steps: Vec::new(),
+            warden_wakes_at: None,
             capsule: "F".into(),
         }
     }
@@ -638,6 +656,9 @@ pub mod tests {
         assert!(Maze::parse(&s).unwrap_err().contains("can't send out"));
         s.steps = vec![StepSpec::default(); 4];
         assert!(Maze::parse(&s).unwrap_err().contains("Pressure steps"));
+        s.steps.clear();
+        s.warden_wakes_at = Some(1);
+        assert!(Maze::parse(&s).unwrap_err().contains("without a Warden"));
     }
 
     #[test]
