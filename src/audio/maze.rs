@@ -1,42 +1,39 @@
 //! The maze chase's music cues and stepped sounds (`docs/cabinets/2-maze.md`,
-//! "Sound and music"). Who sends each sound is in that doc's "Who sends
-//! what"; this file holds what the senders need, free of Bevy where it can be:
+//! "Sound and music"). Each sound is sent where its event happens in
+//! `cabinets/maze/`; this file holds what the senders need, free of Bevy
+//! where it can be:
 //!
 //! - [`MazeMusic`]: while the maze's Stage runs, it tells the Stage music
-//!   (`stage_music.rs`) when the Sumps switch to `SumpsRun`, as
-//!   [`run_out`] says.
-//! - [`node_click`]: the Node click, stepped.
-//! - The rework's (#257): [`kill_burst`] and [`pressure_stinger`], the
-//!   stepped sounds, and [`pressure_tempo`], how fast the Stage song plays
-//!   at each Pressure step (set as `MusicTempo`).
-
-// The rework's senders arrive with #257's slices B to D and F2; drop this
-// once they use it all.
-#![cfg_attr(not(test), allow(dead_code))]
+//!   (`stage_music.rs`) when the Stage switches to its run-out song
+//!   (`PumphallRun` or `SumpsRun`): at MELTDOWN, as [`run_out`] says.
+//! - [`pressure_tempo`]: how fast the Stage song plays at each Pressure
+//!   step (set as `MusicTempo`), and [`tempos_to_prepare`], the renderings
+//!   that needs, made as the Stage starts.
+//! - [`node_click`], [`kill_burst`] and [`pressure_stinger`]: the stepped
+//!   sounds.
 
 use bevy::prelude::*;
 
-use super::Sfx;
+use super::stage_music::stage_song;
+use super::{Sfx, Song};
 
-/// The Sumps switch to `SumpsRun` once the Stage's last maze is down to this
-/// many Nodes or fewer (the doc's "last 30 Nodes"). It sits here beside
-/// `RUN_OUT_SECONDS`, the scrolling Cabinets' run-out, because it is the
-/// music's rule rather than a gameplay number.
-pub const RUN_OUT_NODES: u32 = 30;
+/// The Pressure step that plays the run-out song: MELTDOWN, the last.
+pub const MELTDOWN: usize = 3;
 
 /// Inserted by the maze chase when its Stage starts and removed when it
-/// ends. `run_out` is the second Stage's run-out ([`run_out`]): Cabinet 2
-/// has no scroll, so it decides `SumpsRun` instead of the scroll left.
+/// ends. `run_out` is the Stage's run-out ([`run_out`]): Cabinet 2 has no
+/// scroll, so its Pressure decides the run-out instead of the scroll left.
 #[derive(Resource, Default, Clone, Copy, PartialEq, Eq, Debug)]
 pub struct MazeMusic {
     pub run_out: bool,
 }
 
-/// Whether the Sumps' run-out plays: Stage 2's last maze (`maze` counts from
-/// 0 of `mazes`) with [`RUN_OUT_NODES`] or fewer Nodes left. Nodes put out
-/// stay out after a lost life, so once on it stays on.
-pub fn run_out(stage: usize, maze: usize, mazes: usize, nodes_left: u32) -> bool {
-    stage == 1 && maze + 1 >= mazes && nodes_left <= RUN_OUT_NODES
+/// Whether the run-out song plays at Pressure `step`: from MELTDOWN on, in
+/// every maze of either Stage. A new maze starts back at step 0, so its
+/// Stage song comes back; a lost life keeps the Pressure, so the run-out
+/// stays.
+pub fn run_out(step: usize) -> bool {
+    step >= MELTDOWN
 }
 
 /// The Node clicks, lowest first.
@@ -99,6 +96,23 @@ pub fn pressure_tempo(step: usize, tempo_step: f32) -> f32 {
     1.0 + step as f32 * tempo_step
 }
 
+/// The songs and tempos the maze chase's `stage` (0 or 1) plays above the
+/// written tempo: its Stage song at each step before MELTDOWN, and its
+/// run-out song at MELTDOWN's. Rendered as the Stage starts, so no step
+/// stalls a frame.
+pub fn tempos_to_prepare(stage: usize, tempo_step: f32) -> Vec<(Song, f32)> {
+    let Some(song) = stage_song(1, stage, f32::INFINITY) else {
+        return Vec::new();
+    };
+    let mut tempos: Vec<(Song, f32)> = (1..MELTDOWN)
+        .map(|step| (song, pressure_tempo(step, tempo_step)))
+        .collect();
+    if let Some(run) = stage_song(1, stage, 0.0) {
+        tempos.push((run, pressure_tempo(MELTDOWN, tempo_step)));
+    }
+    tempos
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -127,14 +141,25 @@ mod tests {
     }
 
     #[test]
-    fn the_run_out_is_the_last_maze_of_stage_two_at_thirty_nodes() {
-        // Maze 2-3 (the third of three) at 31, 30 and 0 Nodes left.
-        assert!(!run_out(1, 2, 3, 31));
-        assert!(run_out(1, 2, 3, 30));
-        assert!(run_out(1, 2, 3, 0));
-        // Not before the last maze, and never in Stage 1.
-        assert!(!run_out(1, 1, 3, 10));
-        assert!(!run_out(0, 2, 3, 10));
+    fn the_run_out_plays_from_meltdown() {
+        assert!(!run_out(0));
+        assert!(!run_out(1));
+        assert!(!run_out(2));
+        assert!(run_out(3));
+    }
+
+    #[test]
+    fn each_stage_prepares_its_climb_and_its_run_out() {
+        let near = |a: f32, b: f32| (a - b).abs() < 1e-6;
+        let one = tempos_to_prepare(0, 0.06);
+        assert_eq!(one.len(), 3);
+        assert!(one[0].0 == Song::Pumphall && near(one[0].1, 1.06));
+        assert!(one[1].0 == Song::Pumphall && near(one[1].1, 1.12));
+        assert!(one[2].0 == Song::PumphallRun && near(one[2].1, 1.18));
+        let two = tempos_to_prepare(1, 0.06);
+        assert_eq!(two.len(), 3);
+        assert!(two[0].0 == Song::Sumps && two[1].0 == Song::Sumps);
+        assert!(two[2].0 == Song::SumpsRun && near(two[2].1, 1.18));
     }
 
     fn step(sfx: Sfx) -> usize {

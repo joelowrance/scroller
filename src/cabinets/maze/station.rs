@@ -381,22 +381,23 @@ pub(super) fn tick_respawn(
     }
 }
 
-/// Keeps the Stage music's run-out in step: the Sumps' last maze is down
-/// to its last Nodes.
-pub(super) fn cue_run_out(
-    session: Res<crate::run::Session>,
+/// Keeps the Stage music in step with the Pressure: each step plays the
+/// Stage song `maze.pressure.tempo_step` faster, and MELTDOWN switches to
+/// the run-out song. A new maze is back at step 0, so its song is too.
+pub(super) fn cue_music(
+    tuning: Res<Tuning>,
     station: Res<Station>,
     mut music: ResMut<sound::MazeMusic>,
+    mut tempo: ResMut<crate::audio::MusicTempo>,
 ) {
-    let run_out = sound::run_out(
-        session.stage,
-        station.index,
-        station.mazes.len(),
-        station.maze().nodes_left,
-    );
-    if music.run_out != run_out {
-        music.run_out = run_out;
-    }
+    let step = station.pressure.step;
+    music.set_if_neq(sound::MazeMusic {
+        run_out: sound::run_out(step),
+    });
+    tempo.set_if_neq(crate::audio::MusicTempo(sound::pressure_tempo(
+        step,
+        tuning.maze.pressure.tempo_step,
+    )));
 }
 
 #[cfg(test)]

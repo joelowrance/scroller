@@ -101,6 +101,7 @@ fn spawn_stage(
     session: Res<Session>,
     sprites: Res<crate::sprites::Sprites>,
     over: Option<Res<MazesOverride>>,
+    bank: Option<ResMut<crate::audio::AudioBank>>,
 ) {
     let mazes = over.map_or_else(|| stage_to_play(session.stage, &tuning), |o| o.0.clone());
     commands.insert_resource(StageRun::new(Station::timeline(&mazes)));
@@ -120,6 +121,12 @@ fn spawn_stage(
     commands.insert_resource(Misses::default());
     commands.insert_resource(chain::Chain::default());
     commands.insert_resource(crate::audio::maze::MazeMusic::default());
+    if let Some(mut bank) = bank {
+        let step = tuning.maze.pressure.tempo_step;
+        for (song, tempo) in crate::audio::maze::tempos_to_prepare(session.stage, step) {
+            bank.prepare(song, tempo);
+        }
+    }
 }
 
 /// The Stage's designed length is its pace time. Runs in `PostUpdate`,
@@ -182,6 +189,8 @@ pub struct MazePlugin;
 impl Plugin for MazePlugin {
     fn build(&self, app: &mut App) {
         app.add_message::<arc::Killed>();
+        // The Pressure sets it; the audio plugin owns it, when there is one.
+        app.init_resource::<crate::audio::MusicTempo>();
         app.init_resource::<HeroLastSeen>().add_systems(
             Update,
             remember_hero
@@ -313,7 +322,7 @@ impl Plugin for MazePlugin {
         )
         .add_systems(
             Update,
-            station::cue_run_out
+            station::cue_music
                 .run_if(cabinet_is(CABINET))
                 .run_if(resource_exists::<Station>)
                 .run_if(resource_exists::<crate::audio::maze::MazeMusic>)
