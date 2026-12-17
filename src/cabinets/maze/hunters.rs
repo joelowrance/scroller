@@ -269,6 +269,15 @@ impl Pack {
         }
     }
 
+    /// Whether hunter `i` is a Warden still asleep on its beat: the maze
+    /// wakes it at a Pressure step it hasn't reached.
+    pub fn asleep(&self, i: usize, maze: &Maze) -> bool {
+        let h = &self.hunters[i];
+        h.kind == HunterKind::Warden
+            && h.doing == Doing::Walk
+            && maze.warden_wakes_at.is_some_and(|k| self.step < k)
+    }
+
     /// A walking hunter's speed at the pack's Pressure step.
     pub fn speed(&self, t: &MazeTuning, kind: HunterKind) -> f32 {
         walk_speed(t, kind, self.step)
@@ -496,6 +505,9 @@ impl Pack {
         t: &MazeTuning,
         cues: &mut Vec<Cue>,
     ) {
+        if self.asleep(i, maze) {
+            return;
+        }
         let h = &self.hunters[i];
         let speed = match h.doing {
             Doing::Charge { .. } => t.warden.charge_speed,

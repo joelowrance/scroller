@@ -551,25 +551,29 @@ seals. Each maze adds one hunter.
 
 | Maze | Name | Opening hunters (release s) | ALARM | LOCKDOWN | MELTDOWN | New | Nodes | Est. time |
 |---|---|---|---|---|---|---|---|---|
-| 1-1 | INTAKE | Hob (1.5) | 2 Mites | Hob | 3 Mites, seals | the Arc, the Chain, Pressure, Mites | ~130 | 0:36 |
-| 1-2 | VALVE DECK | Hob (1.5), Skulk (4) | 3 Mites, seals | Hob | 3 Mites, seals | Skulk; seals at every step | ~140 | 0:38 |
-| 1-3 | PUMP GALLERY | Hob (1.5), Skulk (3), Warden (beat) | 3 Mites, seals | Skulk, seals | 4 Mites, seals | Warden | ~150 | 0:40 |
+| 1-1 | INTAKE | Hob (1.5) | 2 Mites | Hob | 3 Mites, seals | the Arc, the Chain, Pressure, Mites | ~140 | 0:39 |
+| 1-2 | VALVE DECK | Hob (1.5), Skulk (4) | 3 Mites, seals | Hob | 3 Mites, seals | Skulk; seals at every step | ~140 | 0:37 |
+| 1-3 | PUMP GALLERY | Hob (1.5), Skulk (3), Warden (beat) | 3 Mites, seals | Skulk, seals | 4 Mites, seals | Warden | ~140 | 0:39 |
 
-With about 3 s a maze for the clear and the wipe, Stage 1 is about 2:05.
+With about 3 s a maze for the clear and the wipe, Stage 1 is about 2:03
+at pace (the autopilot clears it in about 2:10).
 
 - **1-1 INTAKE.** The start is at the bottom middle, facing a straight run
   of Nodes up to a cross corridor; the Coil is at the top middle. The Hero
   reaches the cross corridor before Hob is out, and the loops either side
   are long straights, so Hob is soon behind the Hero in a line: the first
-  Arc has a target. Its MELTDOWN seals cut the two outer loops off from the
-  middle, so the last Nodes are fought for in a smaller maze.
+  Arc has a target. Its MELTDOWN seals shut the middle's links on row 8,
+  so the spine is reached only from the top and bottom and the last Nodes
+  are fought for in a smaller maze.
 - **1-2 VALVE DECK.** Skulk comes out 4 s in, on the far side, so it is
-  seen coming round to meet the Hero. Its seals close the long way round,
-  so routes get shorter and more crowded.
+  seen coming round to meet the Hero. A seal closes at every step (the
+  middle connector, then a top-left link, then a bottom-right one), so
+  routes get longer and more crowded.
 - **1-3 PUMP GALLERY.** Warden's beat runs along a long straight in plain
   view of the start, but never in line with it, so its first charge is seen
   before it matters, and the straight is where the player learns to shoot
-  it head on.
+  it head on. The five tiles under the Coil's door on that straight are
+  bare, so the last Nodes are never where the hunters come out.
 
 ## Stage 2: The Sumps
 
@@ -579,12 +583,13 @@ mazes open harder.
 
 | Maze | Name | Opening hunters (release s) | ALARM | LOCKDOWN | MELTDOWN | New | Nodes | Est. time |
 |---|---|---|---|---|---|---|---|---|
-| 2-1 | SETTLING TANKS | Hob (1.5), Skulk (3), Warden (beat) | 3 Mites, floor | Hob, floor | 4 Mites, floor | the floor falls; hunters fall with it | ~140 | 0:38 |
-| 2-2 | BULKHEADS | Hob (1.5), Skulk (2.5), 2 Mites (4) | Warden's beat wakes, floor | 3 Mites, floor | Skulk, 3 Mites, floor, Blackout | the Blackout | ~140 | 0:40 |
-| 2-3 | SUMP FLOOR | Hob (1.5), Skulk (2.5), Warden (beat), 2 Mites (4) | 3 Mites, floor | Hob, Skulk, floor | 5 Mites, floor, Blackout | everything | ~150 | 0:42 |
+| 2-1 | SETTLING TANKS | Hob (1.5), Skulk (3), Warden (beat) | 3 Mites, floor | Hob, floor | 4 Mites, floor | the floor falls; hunters fall with it | ~125 | 0:38 |
+| 2-2 | BULKHEADS | Hob (1.5), Skulk (2.5), 2 Mites (4) | Warden's beat wakes, floor | 3 Mites, floor | Skulk, 3 Mites, floor, Blackout | the Blackout | ~130 | 0:35 |
+| 2-3 | SUMP FLOOR | Hob (1.5), Skulk (2.5), Warden (beat), 2 Mites (4) | 3 Mites, floor | Hob, Skulk, floor | 5 Mites, floor, Blackout | everything | ~140 | 0:41 |
 
 "Warden's beat wakes" means 2-2's Warden stands still on its beat, eye
-dark, until ALARM. With the clears, Stage 2 is about 2:10.
+dark, until ALARM. With the clears, Stage 2 is about 2:03 at pace (the
+autopilot clears it in about 2:15).
 
 - **2-1 SETTLING TANKS.** Its ALARM floor falls along a corridor the
   opening hunters use, so a hunter is likely to fall in the first time the
@@ -1169,6 +1174,49 @@ Cut keys: `slam`, `lockdown`, `duct`, `latch`, `surge`, `hob.scent_seconds`,
   (`audio::maze::tempos_to_prepare` and `AudioBank::prepare`), so no
   Pressure step stalls a frame. That costs about 0.1 s natively, once a
   Stage, while the screen switches to the Stage.
+
+### Decisions in slice G (#257: the six mazes)
+
+- **New layouts for all six mazes**, built on a lattice of one-tile
+  corridors round bulkhead blocks 2–4 tiles across one way (so loops are
+  2–5 tiles a side that way), with full-width rows of 18–22 tiles as the
+  straights to line hunters up in. Each maze has its own shape: 1-1 a
+  spine under a top Coil, 1-2 a middle Coil, 1-3 a long beat loop under a
+  top Coil, 2-1 a bottom Coil with the start at the top, 2-2 tall bands,
+  2-3 a single-row Coil in the middle.
+- **Closing tiles fill whole links** between two junctions (one to four
+  tiles), so closing them never leaves a stub. A new check holds it: no
+  dead ends at any step (the start aside, since 1-1's has one way out).
+- **Nodes, at pace** (the greedy tour over the reference efficiency, plus
+  3 s): 1-1 141 (41.5 s), 1-2 142 (39.7 s), 1-3 134 (41.5 s); 2-1 125
+  (40.7 s), 2-2 127 (38.2 s), 2-3 142 (43.7 s). Stage 1 is 122.7 s and
+  Stage 2 122.6 s. The tables' "Nodes" are now about what the layouts
+  hold. The first guesses (~150 for the third mazes) didn't fit 45 s a
+  maze at pace, and Stage 2's first layouts took the autopilot about
+  2:40, so 2-1 and 2-2 lost about ten Nodes each.
+- **`warden_wakes_at`** is in the Stage file: 2-2's Warden stands still on
+  the first tile of its beat until ALARM (`Pack::asleep`), and the
+  autopilot counts it only where it stands. Blackout's flag waits for
+  slice H.
+- **1-3's five tiles under the Coil's door are bare.** The autopilot left
+  those Nodes for last and then circled for over a minute: they are on
+  Warden's beat, where every killed hunter comes back out.
+- **The Stage checks** now hold the layout rules: no dead ends at any
+  step, corridors one tile wide, every inner bulkhead block at most 4 tiles
+  across one way and 12 the other, at most a tenth of the floor bare, and
+  a straight of 6 or more. The tables check each step's hunters and
+  Warden's wake-up. The length check is no longer ignored.
+- **The autopilot** gets a 3 px margin round the Hero in its play-outs
+  (`TOUCH_MARGIN`): the real Mites wobble away from the play-outs' steady
+  ones, and near misses there were the pincers that cost it lives.
+  `VETO_SECONDS` is 1.2 again and `SPARE` 0.5. Both Stages clear with no
+  life lost, Stage 1 in 130.2 s (34 kills) and Stage 2 in 134.3 s (68
+  kills). The margins are still thin: SPARE 0.4 or 0.6, or VETO 1.5,
+  each lose a life or two. Holding the Arc until a hunter is close made it
+  worse and was dropped.
+- **Not done here:** 2-3's spreading Volt cracks (looks only) are left
+  for the juice pass, and the gallery keeps its #233 layout (its stubs are
+  outside the layout rules, which hold the six Stage mazes only).
 
 ## Still true from #233
 

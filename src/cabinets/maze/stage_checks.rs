@@ -6,9 +6,10 @@
 //! the Hero, and the counts match the tables below. The autopilot's
 //! play-through and the balance figure are at the end.
 //!
-//! #257 slice A cut Breakers, shutters, flaps, ducts and Latch, so the
-//! tables hold the mazes as that slice left them; slice G's new layouts
-//! bring them to the doc's tables.
+//! The layout rules (#257 slice G) hold the six Stage mazes, not the
+//! gallery: no dead ends at any step, corridors one tile wide, short
+//! loops, Nodes on nearly every floor tile, and a straight to line hunters
+//! up in.
 
 use bevy::math::IVec2;
 
@@ -43,11 +44,14 @@ fn at(cell: IVec2) -> usize {
     (cell.y * 26 + cell.x) as usize
 }
 
-/// Each maze: name, hunters with their release seconds (Warden has none),
-/// Nodes, capsule.
+/// Each maze as the doc's tables give it: name, opening hunters with their
+/// release seconds (Warden has none), what each Pressure step sends out,
+/// the step Warden wakes at, about how many Nodes, and the capsule.
 struct Row {
     name: &'static str,
     hunters: &'static [(HunterKind, f32)],
+    steps: [&'static [(HunterKind, u32)]; 3],
+    wakes: Option<usize>,
     nodes: u32,
     capsule: char,
 }
@@ -59,47 +63,68 @@ const TABLES: [[Row; 3]; 2] = {
             Row {
                 name: "INTAKE",
                 hunters: &[(Hob, 1.5)],
-                nodes: NODES[0][0],
+                steps: [&[(Mite, 2)], &[(Hob, 1)], &[(Mite, 3)]],
+                wakes: None,
+                nodes: 140,
                 capsule: 'F',
             },
             Row {
                 name: "VALVE DECK",
-                hunters: &[(Hob, 1.5), (Warden, 0.0)],
-                nodes: NODES[0][1],
+                hunters: &[(Hob, 1.5), (Skulk, 4.0)],
+                steps: [&[(Mite, 3)], &[(Hob, 1)], &[(Mite, 3)]],
+                wakes: None,
+                nodes: 140,
                 capsule: 'S',
             },
             Row {
                 name: "PUMP GALLERY",
-                hunters: &[(Hob, 1.5), (Warden, 0.0), (Skulk, 3.0)],
-                nodes: NODES[0][2],
+                hunters: &[(Hob, 1.5), (Skulk, 3.0), (Warden, 0.0)],
+                steps: [&[(Mite, 3)], &[(Skulk, 1)], &[(Mite, 4)]],
+                wakes: None,
+                nodes: 140,
                 capsule: 'L',
             },
         ],
         [
             Row {
                 name: "SETTLING TANKS",
-                hunters: &[(Hob, 1.5), (Warden, 0.0), (Skulk, 3.0)],
-                nodes: NODES[1][0],
+                hunters: &[(Hob, 1.5), (Skulk, 3.0), (Warden, 0.0)],
+                steps: [&[(Mite, 3)], &[(Hob, 1)], &[(Mite, 4)]],
+                wakes: None,
+                nodes: 125,
                 capsule: 'S',
             },
             Row {
                 name: "BULKHEADS",
-                hunters: &[(Hob, 1.5), (Warden, 0.0), (Skulk, 2.5)],
-                nodes: NODES[1][1],
+                hunters: &[
+                    (Hob, 1.5),
+                    (Skulk, 2.5),
+                    (Mite, 4.0),
+                    (Mite, 4.0),
+                    (Warden, 0.0),
+                ],
+                steps: [&[], &[(Mite, 3)], &[(Skulk, 1), (Mite, 3)]],
+                wakes: Some(1),
+                nodes: 130,
                 capsule: 'L',
             },
             Row {
                 name: "SUMP FLOOR",
-                hunters: &[(Hob, 1.5), (Warden, 0.0), (Hob, 4.0), (Skulk, 2.5)],
-                nodes: NODES[1][2],
+                hunters: &[
+                    (Hob, 1.5),
+                    (Skulk, 2.5),
+                    (Warden, 0.0),
+                    (Mite, 4.0),
+                    (Mite, 4.0),
+                ],
+                steps: [&[(Mite, 3)], &[(Hob, 1), (Skulk, 1)], &[(Mite, 5)]],
+                wakes: None,
+                nodes: 140,
                 capsule: 'F',
             },
         ],
     ]
 };
-
-/// Each maze's Nodes as slice A left them.
-const NODES: [[u32; 3]; 2] = [[110, 141, 154], [110, 100, 124]];
 
 #[test]
 fn both_stage_files_parse_into_three_mazes_each() {
@@ -123,6 +148,10 @@ fn each_maze_matches_the_table() {
                 row.nodes
             );
             assert_eq!(maze.capsule, row.capsule, "{name}: capsule");
+            for (k, want) in row.steps.iter().enumerate() {
+                assert_eq!(maze.steps[k], *want, "{name}: step {}", k + 1);
+            }
+            assert_eq!(maze.warden_wakes_at, row.wakes, "{name}: Warden wakes");
         }
     }
 }
@@ -196,6 +225,121 @@ fn nothing_is_cut_off_at_any_step() {
                 "{name} at step {step}: the Coil is shut in"
             );
         }
+    }
+}
+
+#[test]
+fn no_dead_ends_at_any_step() {
+    // The start is the exception: 1-1's has one way out, up (the doc's
+    // five-second test). A closing tile fills a whole link between
+    // junctions, so closing it leaves no stub behind.
+    for (name, maze) in stage_mazes() {
+        for step in 0..=3 {
+            let m = closed_to(&maze, step);
+            for cell in cells().filter(|&c| m.is_floorish(c) && c != m.start) {
+                let ways = STEPS
+                    .into_iter()
+                    .filter(|&s| m.is_floorish(cell + s))
+                    .count();
+                assert!(ways >= 2, "{name} at step {step}: a dead end at {cell}");
+            }
+        }
+    }
+}
+
+#[test]
+fn corridors_are_one_tile_wide() {
+    for (name, m) in stage_mazes() {
+        for cell in cells() {
+            let block = [IVec2::ZERO, IVec2::X, IVec2::Y, IVec2::ONE];
+            assert!(
+                !block.iter().all(|&d| m.is_floorish(cell + d)),
+                "{name}: open floor two tiles wide at {cell}"
+            );
+        }
+    }
+}
+
+/// The bulkhead blocks inside a maze (not the outer wall or the Coil's),
+/// as their width and height in tiles.
+fn wall_blocks(m: &Maze) -> Vec<(i32, i32)> {
+    use super::grid::{COLS, ROWS, Tile, in_bounds};
+    let mut seen = vec![false; (COLS * ROWS) as usize];
+    let mut blocks = Vec::new();
+    for c in cells() {
+        if m.tile(c) != Tile::Wall || seen[at(c)] {
+            continue;
+        }
+        let (mut lo, mut hi) = (c, c);
+        let mut outer = false;
+        let mut todo = vec![c];
+        seen[at(c)] = true;
+        while let Some(a) = todo.pop() {
+            lo = lo.min(a);
+            hi = hi.max(a);
+            outer |= a.x == 0 || a.y == 0 || a.x == COLS - 1 || a.y == ROWS - 1;
+            for s in STEPS {
+                let b = a + s;
+                if !in_bounds(b) {
+                    continue;
+                }
+                match m.tile(b) {
+                    Tile::Coil | Tile::CoilDoor => outer = true,
+                    Tile::Wall if !seen[at(b)] => {
+                        seen[at(b)] = true;
+                        todo.push(b);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if !outer {
+            blocks.push((hi.x - lo.x + 1, hi.y - lo.y + 1));
+        }
+    }
+    blocks
+}
+
+#[test]
+fn loops_are_short() {
+    // A loop round a block is the block plus a tile each side, so a block
+    // no more than 4 tiles across one way keeps the loop to 2–5 tiles a
+    // side that way; the long way is a straight to line hunters up in.
+    for (name, m) in stage_mazes() {
+        for (w, h) in wall_blocks(&m) {
+            assert!(w.min(h) <= 4, "{name}: a {w} × {h} block of bulkhead");
+            assert!(w.max(h) <= 12, "{name}: a {w} × {h} block of bulkhead");
+        }
+    }
+}
+
+#[test]
+fn nodes_are_on_nearly_every_floor_tile() {
+    for (name, m) in stage_mazes() {
+        let floor: Vec<IVec2> = cells().filter(|&c| m.is_floorish(c)).collect();
+        let bare = floor
+            .iter()
+            .filter(|&&c| {
+                !m.has_node(c) && c != m.start && c != m.capsule_spot && m.closes_at(c).is_none()
+            })
+            .count();
+        assert!(
+            bare * 10 <= floor.len(),
+            "{name}: {bare} of {} floor tiles are bare",
+            floor.len()
+        );
+    }
+}
+
+#[test]
+fn every_maze_has_a_line_to_shoot_down() {
+    for (name, m) in stage_mazes() {
+        let longest = cells()
+            .flat_map(|c| [IVec2::X, IVec2::Y].map(|way| (c, way)))
+            .map(|(c, way)| (0..).take_while(|&k| m.is_floorish(c + way * k)).count())
+            .max()
+            .unwrap_or(0);
+        assert!(longest >= 6, "{name}: the longest straight is {longest}");
     }
 }
 
@@ -299,12 +443,7 @@ fn every_hunter_in_every_maze_starts_slower_than_the_hero() {
     }
 }
 
-/// Held off until #257 slice G: #233's layouts, run at the new speed, are
-/// short (Stage 1 is about 1:51 at pace and the autopilot clears it in
-/// about 1:26), and slice G lays out the mazes the doc's tables describe.
-/// `stage_report` prints the numbers meanwhile.
 #[test]
-#[ignore = "#257 slice G lays the mazes out for the new speed"]
 fn each_stage_and_maze_runs_its_length_at_pace() {
     let t = MazeTuning::default();
     for s in 0..2 {

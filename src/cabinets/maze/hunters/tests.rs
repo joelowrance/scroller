@@ -571,3 +571,23 @@ fn hunters_speed_up_with_the_pressure() {
         travelled(0)
     );
 }
+
+#[test]
+fn a_sleeping_warden_stands_on_its_beat_until_its_step() {
+    let mut maze = warden_maze();
+    maze.warden_wakes_at = Some(1);
+    let mut pack = Pack::new(&maze, 0);
+    let home = pack.hunters[0].cell;
+    // The Hero in plain sight down its line, after the grace: still asleep.
+    run(&mut pack, &maze, IVec2::new(7, 4), 3.0);
+    assert!(pack.asleep(0, &maze));
+    assert_eq!(
+        (pack.hunters[0].cell, pack.hunters[0].doing),
+        (home, Doing::Walk)
+    );
+    // ALARM wakes it, and it walks on.
+    pack.step = 1;
+    assert!(!pack.asleep(0, &maze));
+    run(&mut pack, &maze, IVec2::new(1, 4), 1.0);
+    assert_ne!(pack.hunters[0].cell, home);
+}
