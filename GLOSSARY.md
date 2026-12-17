@@ -38,7 +38,7 @@ One of the Static's machines that chase the Hero through a maze (Hob, Skulk, War
 _Avoid_: Ghost, enemy (in Cabinet 2), monster
 
 **Mite**:
-The smallest hunter: fast, fragile, and sent out in swarms by a Pressure step; a killed Mite doesn't come back.
+The smallest hunter: fast, fragile, and sent out in swarms, mostly by a Pressure step; a killed Mite doesn't come back.
 _Avoid_: Minion, swarmer, bug
 
 **Coil**:

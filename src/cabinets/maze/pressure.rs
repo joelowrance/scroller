@@ -190,6 +190,9 @@ pub(super) fn run_pressure(
         if let Some(stinger) = sound::pressure_stinger(step) {
             sfx.write(PlaySfx(stinger));
         }
+        if step == PRESSURE_STEPS && station.maze().blackout {
+            sfx.write(PlaySfx(Sfx::PowerDown));
+        }
         shake.write(Shake(t.pressure.shake));
         let maze = station.maze();
         pack.send_out(maze, step, t);

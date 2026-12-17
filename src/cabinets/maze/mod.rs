@@ -34,6 +34,7 @@ use crate::tuning::Tuning;
 pub mod arc;
 pub mod arc_view;
 pub mod autopilot;
+pub mod blackout;
 pub mod chain;
 pub mod grid;
 pub mod hunters;
@@ -112,6 +113,8 @@ fn spawn_stage(
     commands.insert_resource(Pack::new(station.maze(), 0));
     commands.insert_resource(station);
     commands.insert_resource(arc::Arc::default());
+    commands.insert_resource(blackout::ArcLight::default());
+    blackout::spawn(&mut commands);
     commands.insert_resource(arc_view::DrawnBolt::default());
     arc_view::spawn_pip(&mut commands, &sprites);
     commands.insert_resource(PowerUps::from_session(
@@ -175,6 +178,7 @@ fn stage_bonus(
 fn end_stage(mut commands: Commands) {
     commands.remove_resource::<Station>();
     commands.remove_resource::<arc::Arc>();
+    commands.remove_resource::<blackout::ArcLight>();
     commands.remove_resource::<arc_view::DrawnBolt>();
     commands.remove_resource::<Pack>();
     commands.remove_resource::<PowerUps>();
@@ -296,6 +300,9 @@ impl Plugin for MazePlugin {
                 view::draw_pressure,
                 view::draw_hero,
                 view::draw_hunters,
+                blackout::spawn_eyes,
+                blackout::tint_specks,
+                blackout::draw_blackout,
                 view::draw_strip,
                 view::draw_chain,
                 view::draw_wipe,

@@ -377,7 +377,7 @@ doesn't come back; its step's Mites are spent.
 | **Hob** | chases the Hero by the shortest path | 72 px/s | 1-1 |
 | **Skulk** | heads for the tile 4 ahead of the Hero, to cut it off | 72 | 1-2 |
 | **Warden** | patrols a beat, and charges down straight lines | 60, charging 180 | 1-3 |
-| **Mite** | swarms: fast, wobbly, and only from a Pressure step | 84 | 1-1 (ALARM) |
+| **Mite** | swarms: fast, wobbly, and mostly from a Pressure step | 84 | 1-1 (ALARM) |
 
 **Hob: the chaser.** At each tile centre it takes the step that shortens
 its path to the Hero. It's the hunter that is always behind you, which is
@@ -407,8 +407,9 @@ Hero's first move and for 2.0 s after it (`warden.start_grace_seconds:
 checks).
 
 **Mite: the swarm.** Small (8×8, hitbox 4×4) and fast: 84 px/s at step 0,
-so faster than the Hero from LOCKDOWN on. Mites only come out at Pressure
-steps, in groups of 2–4. At each tile centre a Mite takes the step that
+so faster than the Hero from LOCKDOWN on. Mites mostly come out at
+Pressure steps, in groups of 2–5; 2-2 and 2-3 also open with two, released
+4 s in. At each tile centre a Mite takes the step that
 shortens its path to the Hero, except that 30% of the time
 (`maze.mite.wobble: 0.3`) it takes the second-best open way instead, from
 the Stage's seeded random stream. So a swarm spreads through the maze and
@@ -1217,6 +1218,36 @@ Cut keys: `slam`, `lockdown`, `duct`, `latch`, `surge`, `hob.scent_seconds`,
 - **Not done here:** 2-3's spreading Volt cracks (looks only) are left
   for the juice pass, and the gallery keeps its #233 layout (its stubs are
   outside the layout rules, which hold the six Stage mazes only).
+
+### Decisions in slice H (#257: the Blackout)
+
+- **The flag** is `blackout: true` in the Stage file, on 2-2 and 2-3 (and
+  the gallery, so the key `3` shows it). `Station::dark` is a Blackout
+  maze at MELTDOWN, so a lost life keeps the dark, as the Pressure is kept,
+  and the next maze starts lit. `PowerDown` sounds as MELTDOWN starts in a
+  Blackout maze. During the wipe the lights are on.
+- **The dark is a mask** (`maze/blackout.rs`) of 6 px Dusk cells over the
+  maze and the hunters (z 4.5), under the Hero (5), the Arc's bolt and kill
+  sparks (5.5–5.6), the capsule (6), the banner and the strip. A cell's
+  darkness is 0 within 4 tiles of the Hero, rising to 1 at 5 tiles
+  (`maze.blackout.radius_tiles: 5.0`, `edge_tiles: 1.0`). Half-tile cells
+  make the hole round enough at 320×240 and keep it to 1,872 sprites.
+- **Above the dark:** each Node left shows as a 2 px Volt speck at 45%
+  (`node_alpha: 0.45`), so the maze's shape is still hinted by its Nodes;
+  each hunter out in the maze shows as two Foam eye dots ahead of its
+  centre (closer together for a Mite), and a flaring Warden's eyes double
+  in size. The bulkheads' Steel rims at the edge aren't drawn separately:
+  the soft edge shows them dimmed, and that read well enough.
+- **The Arc lights its corridor** for 0.3 s (`maze.arc.blackout_light_seconds`):
+  the Hero's tile, every tile the bolt crossed, and the tiles either side
+  of them, so the corridor's walls show and not only the bolt.
+- **The autopilot doesn't see the dark:** it is drawn only, so the
+  Stage checks and the autopilot's play-throughs are as in slice G.
+- **Does it read at speed?** In the browser at MELTDOWN (2-3 in a full
+  Stage run, and the gallery with `3`), the lit circle, the Node specks and
+  the eyes read clearly: the player can see where the Nodes left are and
+  where the hunters are coming from, but not the routes far off, which is
+  the tension the doc wants. Cutting it is one flag per maze.
 
 ## Still true from #233
 

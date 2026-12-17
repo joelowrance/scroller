@@ -44,6 +44,7 @@ tuning_struct!(MazeTuning {
     mite: MiteTuning = MiteTuning::default(),
     pressure: PressureTuning = PressureTuning::default(),
     closing: ClosingTuning = ClosingTuning::default(),
+    blackout: BlackoutTuning = BlackoutTuning::default(),
     capsule: CapsuleTuning = CapsuleTuning::default(),
     power_ups: PowerUpTuning = PowerUpTuning::default(),
     clear: ClearTuning = ClearTuning::default(),
@@ -73,6 +74,17 @@ tuning_struct!(ArcTuning {
     recharge_seconds: f32 = 1.2,
     /// Seconds the bolt shows.
     bolt_seconds: f32 = 0.12,
+    /// Seconds the bolt lights its corridor in a Blackout.
+    blackout_light_seconds: f32 = 0.3,
+});
+
+tuning_struct!(BlackoutTuning {
+    /// Everything further than this from the Hero, in tiles, is dark.
+    radius_tiles: f32 = 5.0,
+    /// The soft edge inside that radius, in tiles.
+    edge_tiles: f32 = 1.0,
+    /// How bright a Node shows in the dark (0 to 1).
+    node_alpha: f32 = 0.45,
 });
 
 tuning_struct!(JuiceTuning {
