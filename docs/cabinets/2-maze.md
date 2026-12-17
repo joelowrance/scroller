@@ -1014,9 +1014,9 @@ Cut keys: `slam`, `lockdown`, `duct`, `latch`, `surge`, `hob.scent_seconds`,
   It throws 8 Volt sparks (14 for a counter) out round a circle, and its
   score floats up 12 px over 0.6 s, Foam for a kill and Ember for a
   counter. Two or more kills by one bolt stack their pop-ups and add
-  "X2 KILL" in Ember; the font has no ×. The sound is `Kill1` for now (F2
-  picks the burst by the Chain's multiplier once slice D brings the Chain)
-  and `WardenCounter` for a counter.
+  "X2 KILL" in Ember; the font has no ×. The sound is the burst for the
+  Chain's multiplier as it scores (`Kill1` at ×1 to `Kill8` at ×8, since
+  slice D), `MiteKill` for a Mite and `WardenCounter` for a counter.
 - **The Hero's firing frame** (`c2_hero` 14–17, by the bolt's way) shows
   while the bolt does, and the muzzle (`c2_arc` 4–5) is turned from east
   to the way it fired.
@@ -1145,6 +1145,30 @@ Cut keys: `slam`, `lockdown`, `duct`, `latch`, `surge`, `hob.scent_seconds`,
   re-check them on its new layouts.
 - **Left for F2:** the tempo rising with each step (`pressure_tempo`) and
   the run-out song at MELTDOWN.
+
+### Decisions in slice F2 (#257: the audio wiring)
+
+- **Most cues were already sent** by the slices that added their events
+  (B: the Arc's crack, dry click and ready blip, the kill bursts, the
+  counter and the Mite tick; C: the klaxon, the stingers, the Mite skitter,
+  the seal clang, the floor's fall and the hunter falling; D: Chain up and
+  break). F2 checked each against "Sound and music" and the `Sfx` list:
+  every rework sound but `PowerDown` has a sender, and `PowerDown` waits
+  for slice H's Blackout.
+- **The music follows the Pressure step, read every frame**
+  (`station::cue_music`): `MusicTempo` is `1 + step × tempo_step` (1.0,
+  1.06, 1.12, then 1.18 under the run-out song), and `MazeMusic.run_out` is
+  on from MELTDOWN, in every maze of either Stage. Read from the step
+  rather than sent as the step starts, so a new maze (back at step 0) and
+  a lost life (which keeps the step) come out right with no extra code.
+  The #233 rule (the Sumps' run-out for 2-3's last 30 Nodes,
+  `RUN_OUT_NODES`) is gone.
+- **The run-out song plays at 1.18, not its written tempo:** the climb
+  carries on through MELTDOWN instead of dropping back.
+- **The three faster renderings are made as the Stage starts**
+  (`audio::maze::tempos_to_prepare` and `AudioBank::prepare`), so no
+  Pressure step stalls a frame. That costs about 0.1 s natively, once a
+  Stage, while the screen switches to the Stage.
 
 ## Still true from #233
 

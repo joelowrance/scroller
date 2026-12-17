@@ -506,8 +506,6 @@ impl AudioBank {
 
     /// Renders `song` at `tempo` now, if it isn't already, so playing it
     /// later doesn't stall a frame. A Cabinet calls this as its Stage starts.
-    // The maze chase calls it from #257's audio wiring (slice F2).
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn prepare(&mut self, song: Song, tempo: f32) {
         self.song_at(song, tempo_key(tempo));
     }

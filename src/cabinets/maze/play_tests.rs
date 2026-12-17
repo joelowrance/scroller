@@ -295,26 +295,41 @@ fn nodes_click_up_the_scale_the_clear_sounds_and_the_maze_has_its_music() {
     assert_eq!(sfx.first(), Some(&Sfx::NodeClick1));
     let last_click = sfx.iter().rposition(|s| *s == Sfx::NodeClick10).unwrap();
     assert_eq!(sfx.get(last_click + 1), Some(&Sfx::MazeClear));
-    assert!(
-        !app.world().resource::<MazeMusic>().run_out,
-        "Stage 1 has none"
-    );
+    // Every maze reaches MELTDOWN before its clear, so it ends on the
+    // run-out song.
+    assert!(app.world().resource::<MazeMusic>().run_out);
 }
 
 #[test]
-fn the_sumps_run_out_starts_in_the_last_mazes_last_nodes() {
-    use crate::audio::maze::{MazeMusic, RUN_OUT_NODES};
-    // Maze 2-3, the Sumps' last, as a Stage of its own.
-    let mut app = build(tuning(true), 1, Some(vec![stage(1)[2].clone()]));
-    let total = station(&app).maze().nodes_total;
-    assert!(total > RUN_OUT_NODES);
+fn the_music_climbs_with_the_pressure_and_runs_out_at_meltdown() {
+    use crate::audio::MusicTempo;
+    use crate::audio::maze::MazeMusic;
+    let music = |a: &App| {
+        (
+            a.world().resource::<MazeMusic>().run_out,
+            a.world().resource::<MusicTempo>().0,
+        )
+    };
+    let near = |a: f32, b: f32| (a - b).abs() < 1e-4;
+    // Stage 2's first two mazes, so the second shows the reset.
+    let mut app = build(tuning(true), 1, Some(stage(1)[..2].to_vec()));
     app.update();
-    assert!(!app.world().resource::<MazeMusic>().run_out);
-    run_until(&mut app, 120.0, |a| {
-        station(a).maze().nodes_left <= RUN_OUT_NODES
-    });
+    assert_eq!(music(&app), (false, 1.0));
+    let mut heard = Vec::new();
+    for want in 1..=3 {
+        run_until(&mut app, 120.0, |a| station(a).pressure.step >= want);
+        app.update();
+        heard.push(music(&app));
+    }
+    assert!(!heard[0].0 && near(heard[0].1, 1.06), "ALARM: {heard:?}");
+    assert!(!heard[1].0 && near(heard[1].1, 1.12), "LOCKDOWN: {heard:?}");
+    assert!(heard[2].0 && near(heard[2].1, 1.18), "MELTDOWN: {heard:?}");
+    // The next maze starts back on the Stage song at its written tempo.
+    // (The autopilot can take minutes over 2-1's last Node, a stub under
+    // the Coil door.)
+    run_until(&mut app, 600.0, |a| station(a).index == 1);
     app.update();
-    assert!(app.world().resource::<MazeMusic>().run_out);
+    assert_eq!(music(&app), (false, 1.0));
 }
 
 /// A corridor with the Coil's door above its middle: Hob comes out right
