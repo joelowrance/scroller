@@ -510,8 +510,12 @@ pub struct Played {
     /// machine's, in a test build).
     pub worst_ms: f32,
     pub total_ms: f32,
-    /// Hunters the Arc killed.
+    /// Hunters killed (by the Arc, or by falling).
     pub kills: usize,
+    /// The score the Stage paid, bonuses included, and the part of it
+    /// kills paid.
+    pub score: u64,
+    pub kill_points: u64,
 }
 
 /// Runs the App's frame schedules on one thread, so systems with no order
@@ -574,12 +578,7 @@ pub fn play_stage(s: usize, limit: f32) -> Played {
         played.seconds += DT;
         since += DT;
         let log = app.world().resource::<Log>();
-        let t = &app.world().resource::<crate::tuning::Tuning>().maze.score;
-        played.kills = log
-            .score
-            .iter()
-            .filter(|&&p| p == t.kill || p == t.counter)
-            .count();
+        played.kills = log.killed.len();
         if log.lives_lost > lost {
             lost = log.lives_lost;
             played.losses.push(before);
@@ -587,6 +586,9 @@ pub fn play_stage(s: usize, limit: f32) -> Played {
         if log.cleared > 0 {
             played.cleared = true;
             played.mazes.push(since);
+            // The Stage clear and no-miss bonuses are paid off the clear.
+            app.update();
+            app.update();
             break;
         }
         let index = station(&app).index;
@@ -596,7 +598,27 @@ pub fn play_stage(s: usize, limit: f32) -> Played {
             since = 0.0;
         }
     }
+    let log = app.world().resource::<Log>();
+    played.score = log.score.iter().sum();
+    played.kill_points = log.killed.iter().map(|k| k.points).sum();
     played
+}
+
+/// What a good Stage pays ("Scoring"): the autopilot's play of each Stage
+/// must land in it, so the extra lives keep coming at about the same
+/// places in the Run.
+pub const BALANCE_BAND: std::ops::RangeInclusive<u64> = 25_000..=45_000;
+
+/// The balance check, on the clear tests' own play-throughs.
+fn assert_in_band(s: usize, p: &Played) {
+    assert!(
+        BALANCE_BAND.contains(&p.score),
+        "Stage {} paid {} under the autopilot ({} kills), outside {:?}",
+        s + 1,
+        p.score,
+        p.kills,
+        BALANCE_BAND
+    );
 }
 
 #[test]
@@ -609,6 +631,7 @@ fn the_autopilot_clears_stage_1_without_losing_a_life() {
         p.losses.len(),
         p.losses
     );
+    assert_in_band(0, &p);
 }
 
 #[test]
@@ -621,11 +644,13 @@ fn the_autopilot_clears_stage_2_without_losing_a_life() {
         p.losses.len(),
         p.losses
     );
+    assert_in_band(1, &p);
 }
 
 /// A perfect Stage's score from the Stage files and tuning ("Scoring"):
 /// every Node, each maze's taken in one unbroken Chain, every clear, and
-/// the Stage clear and no-miss bonuses. The Arc's kills come with slice B.
+/// the Stage clear and no-miss bonuses, with no kills. `stage_report`
+/// prints it beside the autopilot's score.
 pub fn perfect_score(s: usize, t: &MazeTuning) -> u64 {
     let sc = &t.score;
     let mut score = sc.stage_clear + sc.no_miss;
@@ -633,19 +658,6 @@ pub fn perfect_score(s: usize, t: &MazeTuning) -> u64 {
         score += super::chain::unbroken_nodes_points(maze.nodes_total, t) + sc.maze_clear;
     }
     score
-}
-
-/// The balance figure, reported and not yet enforced (the doc: the
-/// 25,000–45,000 band becomes a hard check after the tuning pass).
-/// `cargo test balance_figure -- --nocapture` prints it.
-#[test]
-fn balance_figure() {
-    let t = MazeTuning::default();
-    for s in 0..2 {
-        let perfect = perfect_score(s, &t);
-        println!("Stage {}: perfect {perfect}", s + 1);
-        assert!(perfect > 0);
-    }
 }
 
 /// `cargo test stage_report -- --ignored --nocapture` prints each maze's
@@ -671,13 +683,14 @@ fn stage_report() {
     }
     for s in 0..2 {
         println!(
-            "Stage {}: {:.1} s at pace",
+            "Stage {}: {:.1} s at pace, {} points with every Node in one Chain and no kills",
             s + 1,
-            Station::pace_seconds(&stage(s), s, &t)
+            Station::pace_seconds(&stage(s), s, &t),
+            perfect_score(s, &t)
         );
         let p = play_stage(s, 600.0);
         println!(
-            "  autopilot: cleared {} in {:.1} s {:?}, {} kills, {} lives lost; frames {:.2} ms on average, {:.1} ms at worst",
+            "  autopilot: cleared {} in {:.1} s {:?}, {} kills, {} points ({} for kills), {} lives lost; frames {:.2} ms on average, {:.1} ms at worst",
             p.cleared,
             p.seconds,
             p.mazes
@@ -685,6 +698,8 @@ fn stage_report() {
                 .map(|m| format!("{m:.1}"))
                 .collect::<Vec<_>>(),
             p.kills,
+            p.score,
+            p.kill_points,
             p.losses.len(),
             p.total_ms / (p.seconds / super::play_tests::DT),
             p.worst_ms

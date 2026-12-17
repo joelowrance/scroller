@@ -687,22 +687,25 @@ scores.
 | Event | Points | Key |
 |---|---|---|
 | Node | 10 | `maze.score.node: 10` |
-| Hob, Skulk or Warden killed | 50 | `kill: 50` |
+| Hob, Skulk or Warden killed | 30 | `kill: 30` |
 | Mite killed | 20 | `mite: 20` |
-| Warden killed while flaring or charging | 150 (triple) | `counter: 150` |
+| Warden killed while flaring or charging | 90 (triple) | `counter: 90` |
 | A hunter falls (Stage 2) | as killed by the Arc | — |
 | Power-up taken at its max | 1,000 | `maxed_power_up: 1000` |
-| Maze clear (not multiplied) | 2,000 | `maze_clear: 2000` |
+| Maze clear (not multiplied) | 1,000 | `maze_clear: 1000` |
 | Stage clear (not multiplied) | 3,000 | `stage_clear: 3000` |
 | No-miss bonus (the Stage without losing a life; not multiplied) | 5,000 | `no_miss: 5000` |
 
 **About what a Stage pays.** A good Stage is about 400 Nodes at an average
-of ×4 (16,000), about 60 kills at about 30 points × ×5 (9,000) and the
-bonuses (14,000): 35,000–40,000. That is a little over #233's 27,000 and
-35,000, which keeps the extra lives (20,000, then every 50,000) coming at
-about the same places in the Run. The balance test **reports** each
-Stage's figure from the Stage files and tuning, played by the autopilot; a
-25,000–45,000 band becomes a hard check after the tuning pass (#257 step 3).
+of ×5 (20,000), about 80 kills at about 25 points × ×5 (9,500) and the
+bonuses (11,000): 38,000–43,000. A player who loses a life or two loses
+the no-miss bonus and the Chain each time, and lands nearer 30,000. That
+is a little over #233's 27,000 and 35,000, which keeps the extra lives
+(20,000, then every 50,000) coming at about the same places in the Run.
+**The balance check** holds the autopilot's play of each Stage (no life
+lost) to 25,000–45,000 (`BALANCE_BAND` in `stage_checks.rs`), on the
+autopilot clear tests' own play-throughs: 42,430 for Stage 1 and 39,550
+for Stage 2 after the tuning pass.
 
 ## Art
 
@@ -797,10 +800,10 @@ in the first version of its juice, so nothing lands silent or still.
 | Kill | 0.04 s (`maze.juice.kill_freeze: 0.04`) | 1 px, 0.1 s | 6–10 Volt sparks, the score pop-up |
 | Two or more kills in one Arc | 0.08 s | 2 px, 0.15 s | the pop-ups stack, "×2 KILL" in Ember |
 | Warden counter | 0.1 s | 3 px, 0.2 s | a bigger burst |
-| Pressure step | — | 3 px, 0.25 s | the banner, an Ember flash over the bulkheads |
+| Pressure step | — | 3 px, 0.25 s | the banner, an Ember flash over the bulkheads (0.4 s) |
 | A seal slams / the floor falls | — | 1 px, 0.1 s | dust (Steel) or falling grating (Clay) |
 | Chain step up | — | — | the Chain's digit pops bigger for 0.15 s |
-| Life lost | 0.15 s (as now) | 4 px, 0.3 s | the kit's burst |
+| Life lost | 0.15 s (as now) | 4 px, 0.3 s (the kit's 0.7 plus `juice.life_lost_shake: 0.3`) | the kit's burst |
 
 The shake moves the camera only and never more than 4 px; the
 presentation's crisp-pixel scaling stays.
@@ -871,7 +874,8 @@ maze: (
     chain: (window_seconds: 1.2, nodes_per_step: 12, kill_steps: 1, max: 8),
     juice: (kill_freeze: 0.04, multi_kill_freeze: 0.08, counter_freeze: 0.1,
             kill_shake: 0.5, multi_kill_shake: 0.7, counter_shake: 0.85,
-            kill_sparks: 8, counter_sparks: 14, pop_up_seconds: 0.6),
+            kill_sparks: 8, counter_sparks: 14, pop_up_seconds: 0.6,
+            life_lost_shake: 0.3),
     capsule: (seconds: 8.0, blink_seconds: 2.0),
     power_ups: (fast_charge_step: 0.25, fast_charge_max_steps: 2,
                 long_arc_step: 2, long_arc_max_steps: 2,
@@ -881,8 +885,8 @@ maze: (
             min_seconds: 120.0, max_seconds: 150.0,
             maze_min_seconds: 30.0, maze_max_seconds: 45.0,
             safe_start_seconds: 2.0),
-    score: (node: 10, kill: 50, mite: 20, counter: 150, maxed_power_up: 1000,
-            maze_clear: 2000, stage_clear: 3000, no_miss: 5000),
+    score: (node: 10, kill: 30, mite: 20, counter: 90, maxed_power_up: 1000,
+            maze_clear: 1000, stage_clear: 3000, no_miss: 5000),
 )
 ```
 
@@ -1080,7 +1084,7 @@ Cut keys: `slam`, `lockdown`, `duct`, `latch`, `surge`, `hob.scent_seconds`,
   the banner shows the last.
 - **What a step does, all at once:** `Klaxon` and its stinger, the banner
   for 1.0 s (Ember on a 22 px Dusk band, the large font at double size),
-  an Ember flash over the bulkheads that fades over 0.25 s
+  an Ember flash over the bulkheads that fades over 0.4 s (0.25 s until step 3)
   (`pressure.flash_seconds`), and a 3 px shake (`pressure.shake: 0.87` in
   the kit's squared trauma). The speed-up is immediate, the step's
   hunters start their doorway wait, and its closing tiles start to blink.
@@ -1151,6 +1155,44 @@ Cut keys: `slam`, `lockdown`, `duct`, `latch`, `surge`, `hob.scent_seconds`,
   re-check them on its new layouts.
 - **Left for F2:** the tempo rising with each step (`pressure_tempo`) and
   the run-out song at MELTDOWN.
+
+### Decisions in step 3 (#257: the juice and feel pass)
+
+- **The balance band is a hard check now.** The autopilot's play of each
+  Stage, no life lost, must pay 25,000–45,000 (`BALANCE_BAND`), checked on
+  the two autopilot clear tests' own play-throughs, so no Stage is played
+  twice. Before the pass it paid 50,650 and 47,290: it kills 75–85 hunters
+  a Stage, not the 60 "Scoring" guessed, at ×4–×8. **Kills pay 30 (not 50),
+  the Warden counter 90 (still triple) and a maze clear 1,000 (not
+  2,000)**, and the autopilot now pays 42,430 and 39,550. The Chain is
+  untouched: it is the Cabinet's main reward. `stage_report` prints the
+  score, its kill share, and the old unbroken-Chain figure beside it;
+  `Played.kills` counts every `Killed` (it missed multiplied kills).
+- **What was missing from the Juice table, now in `maze/juice.rs`:**
+  the one-frame Foam flash on the Hero's tile as the Arc fires; six Steel
+  motes puffing out of a slamming seal, or six Clay bits of grating
+  shrinking into the Sink where the floor falls (a new `TileClosed`
+  message from `run_pressure`); and a lost life topped up from the kit's
+  ~2 px shake to the table's 4 px.
+- **2-3's spreading Volt cracks** (left by slice C): 36 floor tiles, picked
+  evenly by path distance out from the Coil's door, crack in that order as
+  the Nodes go out, each growing through `c2_crack`'s four frames at 45%
+  alpha, over the floor and under the Nodes. They run from the Coil, as
+  the 2 → 3 short-out's do, so the Transition picks up what the maze
+  started. Looks only.
+- **Tuned:** the Pressure flash lasts 0.4 s (0.25 s was gone before it
+  read at speed), and kill sparks fly at 90 px/s for 0.35 s (70 and 0.3),
+  so the burst clears the 12 px tile. The freezes, shakes and pop-ups stay
+  as slice B set them: they read well in the held frames, and a freeze's
+  length changes the autopilot's play.
+- **Held frames for the screenshots.** `?snap` (with `?debug`) makes the
+  game pause its clock on the first frame of each Pressure step and of the
+  first bolt that kills in each Stage, and write `scroller.debug.snap`;
+  `tests/web/stages.mjs` adds it for Cabinet 2, screenshots each held
+  frame (`stages-2-1-alarm.png` … `stages-2-2-arc.png`), clears the key,
+  and fails if any of the eight is missing. It holds the very frame,
+  since at the test's 8× a frame is ~0.13 game seconds, longer than the
+  flash and the bolt (`maze/snaps.rs`).
 
 ### Decisions in slice F2 (#257: the audio wiring)
 

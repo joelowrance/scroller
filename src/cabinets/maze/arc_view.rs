@@ -27,8 +27,8 @@ const PIP_Z: f32 = 9.0;
 /// Seconds each of the bolt's jitter frames shows.
 const JITTER_SECONDS: f32 = 0.04;
 /// How long a kill spark flies, and how fast it starts, pixels a second.
-const SPARK_SECONDS: f32 = 0.3;
-const SPARK_SPEED: f32 = 70.0;
+const SPARK_SECONDS: f32 = 0.35;
+const SPARK_SPEED: f32 = 90.0;
 /// How far a pop-up floats up over its life, and how far apart a bolt's
 /// stacked pop-ups sit.
 const POP_UP_RISE: f32 = 12.0;

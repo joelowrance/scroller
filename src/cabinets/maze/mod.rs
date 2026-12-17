@@ -38,10 +38,12 @@ pub mod blackout;
 pub mod chain;
 pub mod grid;
 pub mod hunters;
+pub mod juice;
 pub mod play;
 pub mod power;
 pub mod pressure;
 pub mod runner;
+pub mod snaps;
 pub mod station;
 pub mod station_view;
 pub mod tuning;
@@ -192,7 +194,9 @@ pub struct MazePlugin;
 
 impl Plugin for MazePlugin {
     fn build(&self, app: &mut App) {
-        app.add_message::<arc::Killed>();
+        app.add_message::<arc::Killed>()
+            .add_message::<pressure::TileClosed>()
+            .init_resource::<snaps::Snaps>();
         // The Pressure sets it; the audio plugin owns it, when there is one.
         app.init_resource::<crate::audio::MusicTempo>();
         app.init_resource::<HeroLastSeen>().add_systems(
@@ -248,7 +252,12 @@ impl Plugin for MazePlugin {
         .add_systems(
             Update,
             (
-                (arc::fire_arc, arc::run_arc, power::run_capsule)
+                (
+                    arc::fire_arc,
+                    snaps::catch_snaps,
+                    arc::run_arc,
+                    power::run_capsule,
+                )
                     .chain()
                     .after(pressure::run_pressure)
                     .before(play::run_hunters),
@@ -279,6 +288,22 @@ impl Plugin for MazePlugin {
                 .run_if(resource_exists::<Station>)
                 .run_if(resource_exists::<arc::Arc>)
                 .run_if(resource_exists::<arc_view::DrawnBolt>)
+                .run_if(in_state(Screen::Playing)),
+        )
+        .add_systems(
+            Update,
+            (
+                juice::flash_on_fire,
+                juice::spawn_motes,
+                juice::run_motes,
+                juice::draw_cracks,
+                juice::shake_on_life_lost.before(KitSet::Effects),
+                snaps::hold_for_snaps.after(KitSet::Effects),
+            )
+                .after(KitSet::Resolve)
+                .run_if(cabinet_is(CABINET))
+                .run_if(resource_exists::<Station>)
+                .run_if(resource_exists::<arc::Arc>)
                 .run_if(in_state(Screen::Playing)),
         )
         .add_systems(

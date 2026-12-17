@@ -585,3 +585,32 @@ fn meltdown_in_a_blackout_maze_puts_the_lights_out_and_a_lost_life_keeps_them_ou
     assert_eq!(app.world().resource::<Log>().lives_lost, 1);
     assert!(station(&app).dark(), "the Blackout stays after a lost life");
 }
+
+#[test]
+fn a_pressure_step_flashes_the_bulkheads_ember() {
+    let mut app = build(tuning(true), 0, None);
+    run_until(&mut app, 1.0, |a| station(a).started);
+    app.world_mut()
+        .resource_mut::<ButtonInput<KeyCode>>()
+        .press(KeyCode::Digit1);
+    app.update();
+    app.world_mut()
+        .resource_mut::<ButtonInput<KeyCode>>()
+        .release(KeyCode::Digit1);
+    for _ in 0..6 {
+        app.update();
+    }
+    assert_eq!(station(&app).pressure.step, 1);
+    let mut q = app
+        .world_mut()
+        .query_filtered::<(&Visibility, &Sprite), With<super::view::FlashPlate>>();
+    let plates: Vec<_> = q.iter(app.world()).map(|(v, s)| (*v, s.color)).collect();
+    assert!(!plates.is_empty());
+    assert!(
+        plates
+            .iter()
+            .all(|(v, c)| *v == Visibility::Inherited && c.alpha() > 0.0),
+        "lit Ember: {:?}",
+        &plates[..2]
+    );
+}
