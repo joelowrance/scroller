@@ -99,6 +99,8 @@
                 (hunters: [(kind: "skulk", count: 1), (kind: "mite", count: 3)]),
             ],
             warden_wakes_at: Some(1),
+            // The lights fail at MELTDOWN.
+            blackout: true,
             capsule: "L",
         ),
         (
@@ -145,6 +147,8 @@
                 (hunters: [(kind: "hob", count: 1), (kind: "skulk", count: 1)]),
                 (hunters: [(kind: "mite", count: 5)]),
             ],
+            // The lights fail at MELTDOWN.
+            blackout: true,
             capsule: "F",
         ),
     ],

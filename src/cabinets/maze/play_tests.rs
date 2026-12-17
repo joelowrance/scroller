@@ -532,3 +532,56 @@ fn the_chain_breaks_on_bare_floor_when_its_window_runs_out() {
         "a break from ×3 buzzes"
     );
 }
+
+#[test]
+fn meltdown_in_a_blackout_maze_puts_the_lights_out_and_a_lost_life_keeps_them_out() {
+    use super::blackout::MaskCell;
+    let mut maze = Maze::parse(&spec(&[
+        "#",
+        "#S.......................#",
+        "#=#.....................P#",
+        "#C#",
+    ]))
+    .unwrap();
+    maze.blackout = true;
+    let mut tuning = tuning(false);
+    tuning.maze.hero.hit_stop_seconds = 0.0;
+    let mut app = build(tuning, 1, Some(vec![maze]));
+    let shown = |app: &mut App| {
+        let mut q = app
+            .world_mut()
+            .query_filtered::<&Visibility, With<MaskCell>>();
+        q.iter(app.world())
+            .filter(|v| **v != Visibility::Hidden)
+            .count()
+    };
+    app.update();
+    assert!(!station(&app).dark());
+    assert_eq!(shown(&mut app), 0, "lit before MELTDOWN");
+    app.world_mut()
+        .resource_mut::<ButtonInput<KeyCode>>()
+        .press(KeyCode::Digit3);
+    app.update();
+    app.world_mut()
+        .resource_mut::<ButtonInput<KeyCode>>()
+        .release(KeyCode::Digit3);
+    app.update();
+    assert!(station(&app).dark());
+    assert!(
+        app.world()
+            .resource::<Log>()
+            .sfx
+            .contains(&crate::audio::Sfx::PowerDown)
+    );
+    // The far end of the corridor is dark; the Hero's own corner isn't all.
+    let dark = shown(&mut app);
+    let all = (super::grid::COLS * super::grid::ROWS * 4) as usize;
+    assert!(
+        dark > all / 2 && dark < all,
+        "{dark} of {all} mask cells dark"
+    );
+    app.world_mut().write_message(HeroStruck { from: None });
+    run_until(&mut app, 1.0, |_| false);
+    assert_eq!(app.world().resource::<Log>().lives_lost, 1);
+    assert!(station(&app).dark(), "the Blackout stays after a lost life");
+}

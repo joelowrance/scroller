@@ -98,6 +98,12 @@ impl Station {
         self.started && self.respawn.is_none() && self.phase == Phase::Play
     }
 
+    /// The lights have failed: a Blackout maze at MELTDOWN. It stays after
+    /// a lost life, as the Pressure does; the next maze starts lit.
+    pub fn dark(&self) -> bool {
+        self.maze().blackout && self.pressure.step >= super::grid::PRESSURE_STEPS
+    }
+
     pub fn maze(&self) -> &Maze {
         &self.mazes[self.index]
     }

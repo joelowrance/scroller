@@ -149,6 +149,9 @@ pub struct MazeSpec {
     /// Warden stands still on its beat until this Pressure step (1 to 3).
     #[serde(default)]
     pub warden_wakes_at: Option<usize>,
+    /// The lights fail at MELTDOWN (Stage 2's last two mazes).
+    #[serde(default)]
+    pub blackout: bool,
     /// The letter of the maze's Power-up capsule: F, L or S.
     pub capsule: String,
 }
@@ -200,6 +203,8 @@ pub struct Maze {
     pub beat: Vec<IVec2>,
     /// Warden stands still on its beat until this Pressure step.
     pub warden_wakes_at: Option<usize>,
+    /// The lights fail at MELTDOWN.
+    pub blackout: bool,
     pub capsule: char,
 }
 
@@ -223,6 +228,7 @@ impl Maze {
             steps: Default::default(),
             beat: Vec::new(),
             warden_wakes_at: None,
+            blackout: false,
             capsule: 'F',
         };
         let (mut starts, mut spots, mut doors) = (0, 0, 0);
@@ -318,6 +324,7 @@ impl Maze {
             return Err(format!("Warden's beat crosses {bad}, which isn't floor"));
         }
         m.warden_wakes_at = spec.warden_wakes_at;
+        m.blackout = spec.blackout;
         if let Some(k) = m.warden_wakes_at {
             if !(1..=PRESSURE_STEPS).contains(&k) {
                 return Err(format!(
@@ -533,6 +540,7 @@ pub mod tests {
             beats: BTreeMap::new(),
             steps: Vec::new(),
             warden_wakes_at: None,
+            blackout: false,
             capsule: "F".into(),
         }
     }

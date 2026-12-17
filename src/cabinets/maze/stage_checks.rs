@@ -157,6 +157,13 @@ fn each_maze_matches_the_table() {
 }
 
 #[test]
+fn the_blackout_is_stage_2s_last_two_mazes() {
+    let flags = |s| stage(s).iter().map(|m| m.blackout).collect::<Vec<_>>();
+    assert_eq!(flags(0), vec![false, false, false]);
+    assert_eq!(flags(1), vec![false, true, true]);
+}
+
+#[test]
 fn the_power_ups_come_in_the_docs_order() {
     let letters = |s| stage(s).iter().map(|m| m.capsule).collect::<String>();
     assert_eq!(letters(0), "FSL");
