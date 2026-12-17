@@ -12,6 +12,7 @@
 use bevy::prelude::*;
 
 use super::autopilot;
+use super::chain::Chain;
 use super::grid::{Maze, TILE, cell_center};
 use super::hunters::Pack;
 use super::power::Capsule;
@@ -217,6 +218,7 @@ pub(super) fn run_hero(
     arc: Option<Res<super::arc::Arc>>,
     power: Option<Res<super::power::PowerUps>>,
     mut station: ResMut<Station>,
+    mut chain: ResMut<Chain>,
     mut hero: Single<&mut Transform, With<Hero>>,
     mut score: MessageWriter<ScoreGained>,
     mut sfx: MessageWriter<PlaySfx>,
@@ -264,11 +266,14 @@ pub(super) fn run_hero(
     let moved = runner.advance(maze, wish, time.delta_secs(), speed, &t.hero);
     for cell in moved {
         if maze.put_out(cell) {
-            score.write(ScoreGained(t.score.node));
+            score.write(ScoreGained(chain.points(t.score.node)));
             sfx.write(PlaySfx(sound::node_click(
                 maze.nodes_out(),
                 maze.nodes_total,
             )));
+            if chain.on_node(&t.chain) {
+                sfx.write(PlaySfx(Sfx::ChainUp));
+            }
         }
     }
     let at = runner.position();
@@ -276,6 +281,8 @@ pub(super) fn run_hero(
     hero.translation.x = at.x;
     hero.translation.y = at.y;
     if cleared {
+        // The clear isn't multiplied, and the next maze starts at ×1.
+        chain.end();
         score.write(ScoreGained(t.score.maze_clear));
         sfx.write(PlaySfx(Sfx::MazeClear));
         station.phase = Phase::Flash {

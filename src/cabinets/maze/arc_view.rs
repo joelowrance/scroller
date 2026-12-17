@@ -15,6 +15,8 @@ use crate::sprites::Sprites;
 use crate::sprites::palette::{BACKDROP, BRIGHT, PALETTES, WARM};
 use crate::tuning::Tuning;
 
+/// A kill's pop-up is Ember from this Chain multiplier up (doc: "Screen").
+const POP_UP_WARM_FROM: u32 = 4;
 /// Over the hunters and the Hero, under the wipe's curtain.
 const BOLT_Z: f32 = 5.5;
 const SPARK_Z: f32 = 5.6;
@@ -171,7 +173,7 @@ pub(super) fn spawn_kill_fx(
                 DespawnOnExit(Screen::Playing),
             ));
         }
-        let warm = kill.counter;
+        let warm = kill.counter || kill.multiplier >= POP_UP_WARM_FROM;
         let y = kill.at.y + 8.0 + k as f32 * POP_UP_STACK;
         let mut pop = |text: String, warm: bool, y: f32| {
             let role = if warm { WARM } else { BRIGHT };

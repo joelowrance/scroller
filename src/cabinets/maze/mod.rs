@@ -10,6 +10,7 @@
 //!   wipe to the next maze, restarts, and the kit's timeline.
 //! - `hunters.rs`: the hunters' rules as plain data (the [`Pack`]).
 //! - `play.rs`: the hunters in play: running, touching the Hero, going home.
+//! - `chain.rs`: the Chain, the score multiplier.
 //! - `power.rs`: the capsule and the F, L and S Power-ups.
 //! - `station_view.rs`: the capsule.
 //! - `autopilot.rs`: plays for `?autopilot`, the Stage checks and the demo.
@@ -32,6 +33,7 @@ use crate::tuning::Tuning;
 pub mod arc;
 pub mod arc_view;
 pub mod autopilot;
+pub mod chain;
 pub mod grid;
 pub mod hunters;
 pub mod play;
@@ -113,6 +115,7 @@ fn spawn_stage(
         &tuning.maze.power_ups,
     ));
     commands.insert_resource(Misses::default());
+    commands.insert_resource(chain::Chain::default());
     commands.insert_resource(crate::audio::maze::MazeMusic::default());
 }
 
@@ -166,6 +169,7 @@ fn end_stage(mut commands: Commands) {
     commands.remove_resource::<Pack>();
     commands.remove_resource::<PowerUps>();
     commands.remove_resource::<Misses>();
+    commands.remove_resource::<chain::Chain>();
     commands.remove_resource::<DrivenScroll>();
     commands.remove_resource::<crate::audio::maze::MazeMusic>();
 }
@@ -201,6 +205,7 @@ impl Plugin for MazePlugin {
             (
                 (
                     station::tick_respawn,
+                    chain::run_chain,
                     station::run_hero,
                     play::run_hunters,
                     play::hit_the_hero,
@@ -220,6 +225,7 @@ impl Plugin for MazePlugin {
                 // last one's Stage ends; wait for this Cabinet's own.
                 .run_if(resource_exists::<Station>)
                 .run_if(resource_exists::<Pack>)
+                .run_if(resource_exists::<chain::Chain>)
                 .run_if(stage_live),
         )
         .add_systems(
@@ -239,6 +245,7 @@ impl Plugin for MazePlugin {
                 .run_if(resource_exists::<PowerUps>)
                 .run_if(resource_exists::<Pack>)
                 .run_if(resource_exists::<arc::Arc>)
+                .run_if(resource_exists::<chain::Chain>)
                 .run_if(stage_live),
         )
         .add_systems(
@@ -274,6 +281,7 @@ impl Plugin for MazePlugin {
                 view::draw_hero,
                 view::draw_hunters,
                 view::draw_strip,
+                view::draw_chain,
                 view::draw_wipe,
             )
                 .chain()
@@ -281,6 +289,7 @@ impl Plugin for MazePlugin {
                 .run_if(cabinet_is(CABINET))
                 .run_if(resource_exists::<Station>)
                 .run_if(resource_exists::<Pack>)
+                .run_if(resource_exists::<chain::Chain>)
                 .run_if(in_state(Screen::Playing)),
         )
         .add_systems(

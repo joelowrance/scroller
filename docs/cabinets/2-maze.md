@@ -1033,6 +1033,36 @@ Cut keys: `slam`, `lockdown`, `duct`, `latch`, `surge`, `hob.scent_seconds`,
   (`stage_report` now counts kills). The demo test also checks that the
   demo fires and kills in its 20 s.
 
+### Decisions in slice D (#257: the Chain)
+
+- **The Chain is plain data** (`maze/chain.rs`): the scoring path scores
+  with `chain.points(base)` and then feeds it with `on_node` or
+  `on_kill`, so the Node or kill that steps it up still scores at the old
+  multiplier (the 12th Node is ×1, the 13th ×2). B landed first, so D
+  wired the Arc's kills: each scores at the multiplier, picks
+  `kill_burst(multiplier)`, then steps the Chain up; two kills in one bolt
+  score at successive multipliers. The pop-up is Ember from ×4 up.
+- **Multiplied:** Nodes, kills and the maxed Power-up's 1,000. Not the maze,
+  Stage or no-miss bonuses. The Shield's kill scores nothing, so it
+  doesn't feed the Chain either.
+- **The window only runs while the maze runs:** it stands still while the
+  Hero waits for the first press or to respawn. A lost life or the clear's
+  flash ends the Chain, so each maze starts at ×1.
+- **A ×1 Chain still has a window:** Nodes toward the first step are lost
+  if it runs out, so the first step needs 12 Nodes in a stream too. Only a
+  break from ×3 or more buzzes (`ChainBreak`); each step up chimes
+  (`ChainUp`). Those two cues went in with this slice because they are
+  one line each where the Chain changes; F2 wires the rest.
+- **The strip:** "X4" (the font has no ×) right of the Node counter at
+  x = 112, leaving room for slice C's lamps between them and slice B's Arc
+  pip at the right. Ember from ×2 up with a 14 px bar under it that drains
+  to its left; Steel and no bar at ×1. The digits pop to double size for
+  0.15 s on a step up.
+- **The balance figure** counts each maze's Nodes taken in one unbroken
+  Chain (without kills): Stage 1 is 36,320 and Stage 2 30,640. An
+  autopilot-played figure with kills, as "Scoring" asks, is left for the
+  step 3 tuning pass.
+
 ## Still true from #233
 
 The first build's decisions that #257 doesn't touch, in short (the full

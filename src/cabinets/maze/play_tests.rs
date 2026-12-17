@@ -25,6 +25,7 @@ pub(super) struct Log {
     pub cleared: usize,
     pub score: Vec<u64>,
     pub sfx: Vec<crate::audio::Sfx>,
+    pub killed: Vec<super::arc::Killed>,
 }
 
 fn collect(
@@ -33,8 +34,10 @@ fn collect(
     mut cleared: MessageReader<StageCleared>,
     mut score: MessageReader<ScoreGained>,
     mut sfx: MessageReader<PlaySfx>,
+    mut killed: MessageReader<super::arc::Killed>,
 ) {
     log.sfx.extend(sfx.read().map(|s| s.0));
+    log.killed.extend(killed.read().copied());
     log.lives_lost += lost.read().count();
     log.cleared += cleared.read().count();
     log.score.extend(score.read().map(|s| s.0));
@@ -157,18 +160,24 @@ fn the_autopilot_clears_maze_1_1_and_the_stage() {
     assert_eq!(log.cleared, 1, "no Stage clear in {seconds:.0} s");
     assert!(seconds > 10.0, "implausibly quick: {seconds:.1} s");
     let t = &Tuning::default().maze.score;
-    // The autopilot fires the Arc: every score is a Node, a kill or a
-    // bonus, and they add up.
-    let kills: u64 = log
-        .score
-        .iter()
-        .filter(|&&p| p == t.kill || p == t.counter)
-        .sum();
-    assert!(kills > 0, "it fired and killed");
+    // The autopilot fires the Arc, and each kill scores at the Chain's
+    // multiplier.
+    assert!(!log.killed.is_empty(), "it fired and killed");
+    for k in &log.killed {
+        let base = if k.counter { t.counter } else { t.kill };
+        assert_eq!(k.points, base * u64::from(k.multiplier), "{k:?}");
+    }
+    let kills: u64 = log.killed.iter().map(|k| k.points).sum();
     let total: u64 = log.score.iter().sum();
-    assert_eq!(
-        total,
-        nodes * t.node + kills + t.maze_clear + t.stage_clear + t.no_miss
+    let bonuses = t.maze_clear + t.stage_clear + t.no_miss;
+    let node_points = total - kills - bonuses;
+    assert!(
+        node_points > nodes * t.node,
+        "the Chain multiplies the Nodes: {node_points}"
+    );
+    assert!(
+        node_points <= nodes * t.node * u64::from(Tuning::default().maze.chain.max),
+        "no Node pays more than ×8: {node_points}"
     );
     let clock = app.world().resource::<StageClock>();
     assert_eq!(clock.progress, 1.0);
@@ -431,4 +440,75 @@ fn practice_starts_maze_1_1_with_fresh_lives_and_no_power_ups() {
     assert_eq!(s.lives, tuning.starting_lives);
     assert_eq!(s.stage, 0);
     assert_eq!(*app.world().resource::<PowerUps>(), PowerUps::default());
+}
+
+fn chain(app: &App) -> &super::chain::Chain {
+    app.world().resource::<super::chain::Chain>()
+}
+
+#[test]
+fn nodes_taken_in_a_stream_climb_the_chain_and_a_lost_life_ends_it() {
+    // 20 Nodes in a line: the 13th on scores at ×2.
+    let maze = Maze::parse(&spec(&["#", "#S....................P#", "#=#", "#C#"])).unwrap();
+    let mut tuning = tuning(true);
+    tuning.maze.hero.hit_stop_seconds = 0.0;
+    let mut app = build(tuning, 0, Some(vec![maze]));
+    run_until(&mut app, 5.0, |a| station(a).maze().nodes_out() >= 14);
+    assert_eq!(chain(&app).multiplier(), 2);
+    let node = Tuning::default().maze.score.node;
+    let log = app.world().resource::<Log>();
+    assert_eq!(log.score[..12], [node; 12]);
+    assert_eq!(log.score[12], node * 2, "the 13th Node at ×2");
+    assert!(log.sfx.contains(&crate::audio::Sfx::ChainUp));
+    app.world_mut().write_message(HeroStruck { from: None });
+    app.update();
+    app.update();
+    assert_eq!(app.world().resource::<Log>().lives_lost, 1);
+    assert_eq!(chain(&app).multiplier(), 1, "a lost life ends the Chain");
+}
+
+#[test]
+fn a_clear_ends_the_chain_and_the_next_maze_starts_at_x1() {
+    let mazes = vec![corridor("#S..............P#"), corridor("#S...P#")];
+    let mut app = build(tuning(true), 0, Some(mazes));
+    run_until(&mut app, 5.0, |a| chain(a).multiplier() == 2);
+    assert_eq!(chain(&app).multiplier(), 2);
+    // Kills keep it climbing (slice B sends them).
+    let t = Tuning::default().maze.chain;
+    app.world_mut()
+        .resource_mut::<super::chain::Chain>()
+        .on_kill(&t);
+    run_until(&mut app, 5.0, |a| {
+        matches!(station(a).phase, Phase::Flash { .. })
+    });
+    app.update();
+    assert_eq!(chain(&app).multiplier(), 1, "the clear ends it");
+    run_until(&mut app, 3.0, |a| station(a).index == 1);
+    assert_eq!(chain(&app).multiplier(), 1, "the next maze starts at ×1");
+}
+
+#[test]
+fn the_chain_breaks_on_bare_floor_when_its_window_runs_out() {
+    // Two Nodes, then 6 bare tiles (0.75 s) against a 0.5 s window.
+    let mut tuning = tuning(true);
+    tuning.maze.chain.window_seconds = 0.5;
+    let t = tuning.maze.chain.clone();
+    let mut app = build(tuning, 0, Some(vec![corridor("#S..      ..P#")]));
+    run_until(&mut app, 2.0, |a| station(a).maze().nodes_out() >= 1);
+    // Two kills (slice B sends them) put it at ×3.
+    let mut c = chain(&app).clone();
+    c.on_kill(&t);
+    c.on_kill(&t);
+    app.insert_resource(c);
+    run_until(&mut app, 2.0, |a| chain(a).multiplier() == 1);
+    assert_eq!(chain(&app).multiplier(), 1, "the window ran out");
+    assert!(
+        station(&app).maze().nodes_left > 0,
+        "it broke on the bare floor, before the far Nodes"
+    );
+    let sfx = &app.world().resource::<Log>().sfx;
+    assert!(
+        sfx.contains(&crate::audio::Sfx::ChainBreak),
+        "a break from ×3 buzzes"
+    );
 }

@@ -40,6 +40,7 @@ tuning_struct!(MazeTuning {
     skulk: SkulkTuning = SkulkTuning::default(),
     warden: WardenTuning = WardenTuning::default(),
     juice: JuiceTuning = JuiceTuning::default(),
+    chain: ChainTuning = ChainTuning::default(),
     capsule: CapsuleTuning = CapsuleTuning::default(),
     power_ups: PowerUpTuning = PowerUpTuning::default(),
     clear: ClearTuning = ClearTuning::default(),
@@ -118,6 +119,17 @@ tuning_struct!(WardenTuning {
     warn_seconds: f32 = 0.4,
     daze_seconds: f32 = 0.6,
     start_grace_seconds: f32 = 2.0,
+});
+
+tuning_struct!(ChainTuning {
+    /// Seconds a Node or a kill keeps the Chain alive.
+    window_seconds: f32 = 1.2,
+    /// Nodes taken in an unbroken Chain for each step up.
+    nodes_per_step: u32 = 12,
+    /// Steps up for each kill.
+    kill_steps: u32 = 1,
+    /// The highest multiplier.
+    max: u32 = 8,
 });
 
 tuning_struct!(CapsuleTuning {

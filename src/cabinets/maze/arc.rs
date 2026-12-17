@@ -7,6 +7,7 @@
 
 use bevy::prelude::*;
 
+use super::chain::Chain;
 use super::grid::{HunterKind, Maze, Mover, TILE, cell_center};
 use super::hunters::{Doing, HunterMode, Pack};
 use super::power::PowerUps;
@@ -151,6 +152,8 @@ pub struct Killed {
     pub at: Vec2,
     pub points: u64,
     pub counter: bool,
+    /// The Chain's multiplier it scored at.
+    pub multiplier: u32,
     /// How many died to this bolt (the pop-ups stack from 2 up).
     pub of: usize,
 }
@@ -165,6 +168,7 @@ pub(super) fn fire_arc(
     power: Res<PowerUps>,
     mut station: ResMut<Station>,
     mut arc: ResMut<Arc>,
+    mut chain: ResMut<Chain>,
     mut pack: ResMut<Pack>,
     mut freeze: ResMut<ImpactFreeze>,
     mut shake: MessageWriter<Shake>,
@@ -219,24 +223,31 @@ pub(super) fn fire_arc(
     for &i in &hit {
         let counter = is_counter(&pack, i);
         let at = pack.hunters[i].position();
-        let points = if counter {
+        let base = if counter {
             t.score.counter
         } else {
             t.score.kill
         };
+        // Scored at the Chain's multiplier, then the kill steps it up.
+        let multiplier = chain.multiplier();
+        let points = chain.points(base);
         pack.kill(i);
         score.write(ScoreGained(points));
         killed.write(Killed {
             at,
             points,
             counter,
+            multiplier,
             of: hit.len(),
         });
         sfx.write(PlaySfx(if counter {
             Sfx::WardenCounter
         } else {
-            kill_burst(1)
+            kill_burst(multiplier)
         }));
+        if chain.on_kill(&t.chain) {
+            sfx.write(PlaySfx(Sfx::ChainUp));
+        }
         let (f, s) = if counter {
             (j.counter_freeze, j.counter_shake)
         } else if hit.len() > 1 {
