@@ -143,6 +143,14 @@ impl Pressure {
     }
 }
 
+/// A closing tile shut this frame, for the view's dust or falling grating
+/// (doc: "Juice").
+#[derive(Message, Clone, Copy, Debug, PartialEq)]
+pub struct TileClosed {
+    pub cell: IVec2,
+    pub falls: bool,
+}
+
 /// The developer keys that force each step.
 const FORCE_KEYS: [KeyCode; PRESSURE_STEPS] = [KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3];
 
@@ -162,6 +170,7 @@ pub(super) fn run_pressure(
     mut sfx: MessageWriter<PlaySfx>,
     mut shake: MessageWriter<Shake>,
     mut killed: MessageWriter<Killed>,
+    mut closed: MessageWriter<TileClosed>,
     mut chain: Option<ResMut<Chain>>,
 ) {
     if station.phase != Phase::Play || pack.maze_index != station.index {
@@ -218,6 +227,7 @@ pub(super) fn run_pressure(
             Sfx::SealClang
         }));
         shake.write(Shake(t.closing.shake));
+        closed.write(TileClosed { cell, falls });
         let fell = pack.tile_closed(station.maze(), cell, falls);
         for &i in &fell {
             let base = match pack.hunters[i].kind {

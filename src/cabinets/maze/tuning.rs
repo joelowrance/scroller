@@ -30,6 +30,10 @@ tuning_struct!(MazeTuning {
     /// Debug (needs `debug_keys`): play `assets/stages/maze-gallery.ron`
     /// instead of the Stage. `?gallery` on the web URL sets it too.
     enemy_gallery: bool = false,
+    /// Debug (needs `debug_keys`): hold the game still at each Pressure
+    /// step and the first killing bolt for the browser test's screenshots
+    /// (`maze/snaps.rs`). `?snap` on the web URL sets it.
+    debug_snaps: bool = false,
     /// Tile size in pixels. The maze fills the screen, so the layout code
     /// assumes 12 ([`super::grid::TILE`]); a test holds them together.
     tile: f32 = 12.0,
@@ -103,6 +107,8 @@ tuning_struct!(JuiceTuning {
     counter_sparks: u32 = 14,
     /// Seconds a kill's score pop-up floats up for.
     pop_up_seconds: f32 = 0.6,
+    /// Added to the kit's own shake on a lost life, for the full 4 px.
+    life_lost_shake: f32 = 0.3,
 });
 
 tuning_struct!(HunterRules {
@@ -167,7 +173,7 @@ tuning_struct!(PressureTuning {
     /// The Stage song plays this much faster per step (#257 slice F2).
     tempo_step: f32 = 0.06,
     /// Seconds of the Ember flash over the bulkheads.
-    flash_seconds: f32 = 0.25,
+    flash_seconds: f32 = 0.4,
     /// The step's shake (the kit's trauma: 0.87 is about 3 px).
     shake: f32 = 0.87,
 });
@@ -219,12 +225,12 @@ tuning_struct!(StageTuning {
 tuning_struct!(ScoreTuning {
     node: u64 = 10,
     /// Hob, Skulk or Warden killed by the Arc, or by falling with the floor.
-    kill: u64 = 50,
+    kill: u64 = 30,
     /// Warden killed while flaring or charging: triple.
-    counter: u64 = 150,
+    counter: u64 = 90,
     /// A Mite killed.
     mite: u64 = 20,
-    maze_clear: u64 = 2000,
+    maze_clear: u64 = 1000,
     maxed_power_up: u64 = 1000,
     stage_clear: u64 = 3000,
     no_miss: u64 = 5000,

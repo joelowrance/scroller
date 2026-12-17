@@ -322,6 +322,7 @@ impl Tuning {
                     self.climber.debug_autopilot = on;
                     self.maze.debug_autopilot = on;
                 }
+                "snap" => self.maze.debug_snaps = value != "0" && value != "false",
                 "cabinet" => {
                     if let Ok(n @ 1..=CABINET_COUNT) = value.parse::<usize>() {
                         self.start_cabinet = Some(n - 1);
@@ -467,8 +468,9 @@ mod tests {
         assert_eq!(t.transition_time_scale, 0.1);
         // `?maze` switched the maze chase on before it became Cabinet 2;
         // old links still carry it, and it does nothing now.
-        t.apply_query("maze&autopilot");
+        t.apply_query("maze&autopilot&snap");
         assert!(t.maze.debug_autopilot);
+        assert!(t.maze.debug_snaps);
         t.apply_query("invincible=0&time_scale=oops");
         assert!(!t.invincible_hero);
         assert_eq!(t.time_scale, 8.0);

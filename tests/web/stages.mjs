@@ -8,6 +8,11 @@
 // written by the gameplay kit while debug_keys is on), so a slow browser
 // that can't keep up with the time scale doesn't fail the test.
 //
+// Cabinet 2 is also played with `snap`: the game holds still at each
+// Pressure step and at the first bolt that kills in each Stage
+// (src/cabinets/maze/snaps.rs), and this test screenshots each held frame
+// (stages-2-1-alarm.png, ... stages-2-2-arc.png) and lets it go.
+//
 // Usage: node stages.mjs <base-url> <screenshot-dir> <cabinet 1-4>
 // STAGES_QUERY adds to the URL's query, e.g. STAGES_QUERY=gallery.
 // Run by scripts/smoke-web.sh (every Cabinet with Stages) and
@@ -61,6 +66,21 @@ const read = (key) =>
 const save = () => read("save");
 const clock = () => read("debug.stage");
 const shot = (name) => page.screenshot({ path: `${out}/stages-${name}.png` });
+// Cabinet 2's held frames: each is screenshotted once, then let go.
+const SNAPS = cabinet === 2;
+const snapped = new Set();
+const serviceSnap = async () => {
+  if (!SNAPS) return;
+  const s = await read("debug.snap");
+  if (!s) return;
+  const c = await clock();
+  const name = `${cabinet}-${(c?.stage ?? 0) + 1}-${s.what}`;
+  if (!snapped.has(name)) {
+    snapped.add(name);
+    await shot(name);
+  }
+  await page.evaluate(() => localStorage.removeItem("scroller.debug.snap"));
+};
 // Waits until the game itself has scrolled `fraction` of this Cabinet's
 // Stage `stage` (0-based), however fast or slow the browser runs it.
 const reach = async (stage, fraction, timeoutMs) => {
@@ -68,6 +88,7 @@ const reach = async (stage, fraction, timeoutMs) => {
   while (Date.now() < deadline) {
     const c = await clock();
     if (c && c.cabinet === cabinet - 1 && c.stage === stage && c.progress >= fraction) return c;
+    await serviceSnap();
     await wait(100);
   }
   return null;
@@ -93,7 +114,8 @@ const startStage = async (c, s) => {
 
 try {
   // The autopilot runs Cabinet 3's Hero, whose run drives the scroll.
-  const extra = process.env.STAGES_QUERY ? `&${process.env.STAGES_QUERY}` : "";
+  const extra =
+    (process.env.STAGES_QUERY ? `&${process.env.STAGES_QUERY}` : "") + (SNAPS ? "&snap" : "");
   await page.goto(`${base}?debug&invincible&autopilot&time_scale=${SCALE}${extra}`);
   await page.waitForSelector("#loading", { state: "detached", timeout: 60_000 });
   await page.click("#game");
@@ -145,6 +167,7 @@ try {
         cleared = true;
         break;
       }
+      await serviceSnap();
       await wait(100);
     }
     if (!cleared) {
@@ -170,6 +193,13 @@ try {
   await shot(`${cabinet}-failure`).catch(() => {});
 }
 
+if (SNAPS) {
+  for (let i = 1; i <= 2; i++) {
+    for (const what of ["alarm", "lockdown", "meltdown", "arc"]) {
+      if (!snapped.has(`2-${i}-${what}`)) fail(`no held frame for Stage 2-${i} ${what}`);
+    }
+  }
+}
 await browser.close();
 if (failures.length > 0) {
   console.error(`Stage test FAILED (${failures.length} problem${failures.length === 1 ? "" : "s"}).`);
