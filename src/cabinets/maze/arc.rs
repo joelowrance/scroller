@@ -146,7 +146,8 @@ impl Arc {
     }
 }
 
-/// A hunter the Arc killed, for the view's sparks and score pop-up.
+/// A hunter the Arc killed (or that fell with the floor), for the view's
+/// sparks and score pop-up.
 #[derive(Message, Clone, Copy, Debug, PartialEq)]
 pub struct Killed {
     pub at: Vec2,
@@ -223,8 +224,11 @@ pub(super) fn fire_arc(
     for &i in &hit {
         let counter = is_counter(&pack, i);
         let at = pack.hunters[i].position();
+        let mite = pack.hunters[i].kind == HunterKind::Mite;
         let base = if counter {
             t.score.counter
+        } else if mite {
+            t.score.mite
         } else {
             t.score.kill
         };
@@ -242,6 +246,8 @@ pub(super) fn fire_arc(
         });
         sfx.write(PlaySfx(if counter {
             Sfx::WardenCounter
+        } else if mite {
+            Sfx::MiteKill
         } else {
             kill_burst(multiplier)
         }));

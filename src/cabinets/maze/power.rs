@@ -1,7 +1,7 @@
 //! The maze's Power-up capsule and the Hero's Power-ups
 //! (`docs/cabinets/2-maze.md`, "Power-ups"): Fast charge (F), Long arc (L)
 //! and the Shield (S). Each maze has one capsule, which appears on its `P`
-//! tile once half its Nodes are out, stays a while, blinks, and goes. F and
+//! tile at the ALARM step, stays a while, blinks, and goes. F and
 //! L are counted here; the Arc (#257 slice B) is what they change.
 //!
 //! The state lives in `Session.power_ups` as JSON, as in the other
@@ -100,7 +100,7 @@ pub fn chirp(letter: char) -> Sfx {
 /// A maze's capsule.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Capsule {
-    /// Not yet: under half the maze's Nodes are out.
+    /// Not yet: the maze hasn't reached ALARM.
     Waiting,
     /// On the `P` tile, for `left` more seconds.
     Out { left: f32 },
@@ -116,19 +116,18 @@ pub enum CapsuleCue {
 }
 
 impl Capsule {
-    /// Runs the capsule for `dt` seconds of a maze with `out` of `total`
-    /// Nodes out, the Hero's centre nearest `hero`.
+    /// Runs the capsule for `dt` seconds of a maze at Pressure `step`, the
+    /// Hero's centre nearest `hero`.
     pub fn tick(
         &mut self,
         dt: f32,
-        out: u32,
-        total: u32,
+        step: usize,
         hero: IVec2,
         spot: IVec2,
         seconds: f32,
     ) -> Option<CapsuleCue> {
         match *self {
-            Capsule::Waiting if out * 2 >= total => {
+            Capsule::Waiting if step >= 1 => {
                 *self = Capsule::Out { left: seconds };
                 Some(CapsuleCue::Appeared)
             }
@@ -178,15 +177,11 @@ pub(super) fn run_capsule(
     let t = &tuning.maze;
     let (_, near) = hero_cells(&station);
     let maze = station.maze();
-    let (out, total, spot, letter) = (
-        maze.nodes_out(),
-        maze.nodes_total,
-        maze.capsule_spot,
-        maze.capsule,
-    );
+    let (spot, letter) = (maze.capsule_spot, maze.capsule);
+    let step = station.pressure.step;
     let cue = station
         .capsule
-        .tick(time.delta_secs(), out, total, near, spot, t.capsule.seconds);
+        .tick(time.delta_secs(), step, near, spot, t.capsule.seconds);
     match cue {
         Some(CapsuleCue::Appeared) => {
             sfx.write(PlaySfx(Sfx::CapsuleAppear));
@@ -308,37 +303,31 @@ mod tests {
     }
 
     #[test]
-    fn the_capsule_appears_at_half_the_nodes_and_times_out() {
+    fn the_capsule_appears_at_alarm_and_times_out() {
         let (spot, away) = (IVec2::new(5, 5), IVec2::new(1, 1));
         let mut c = Capsule::Waiting;
-        assert_eq!(c.tick(0.1, 49, 100, away, spot, 10.0), None);
-        assert_eq!(
-            c.tick(0.1, 50, 100, away, spot, 10.0),
-            Some(CapsuleCue::Appeared)
-        );
+        assert_eq!(c.tick(0.1, 0, away, spot, 10.0), None);
+        assert_eq!(c.tick(0.1, 1, away, spot, 10.0), Some(CapsuleCue::Appeared));
         assert!(c.shown(2.0));
-        c.tick(8.5, 60, 100, away, spot, 10.0);
+        c.tick(8.5, 1, away, spot, 10.0);
         assert!(matches!(c, Capsule::Out { .. }));
         let blinks: Vec<bool> = (0..8)
             .map(|_| {
-                c.tick(0.0625, 60, 100, away, spot, 10.0);
+                c.tick(0.0625, 1, away, spot, 10.0);
                 c.shown(2.0)
             })
             .collect();
         assert!(blinks.contains(&true) && blinks.contains(&false), "blinks");
-        c.tick(2.0, 60, 100, away, spot, 10.0);
+        c.tick(2.0, 1, away, spot, 10.0);
         assert_eq!(c, Capsule::Gone);
-        assert_eq!(c.tick(0.1, 100, 100, spot, spot, 10.0), None, "once");
+        assert_eq!(c.tick(0.1, 3, spot, spot, 10.0), None, "once");
     }
 
     #[test]
     fn the_hero_takes_the_capsule_by_reaching_its_tile() {
         let spot = IVec2::new(5, 5);
         let mut c = Capsule::Out { left: 5.0 };
-        assert_eq!(
-            c.tick(0.1, 60, 100, spot, spot, 10.0),
-            Some(CapsuleCue::Taken)
-        );
+        assert_eq!(c.tick(0.1, 1, spot, spot, 10.0), Some(CapsuleCue::Taken));
         assert_eq!(c, Capsule::Gone);
     }
 

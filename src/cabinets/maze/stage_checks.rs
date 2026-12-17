@@ -1,5 +1,6 @@
 //! The Stage checks (`docs/cabinets/2-maze.md`, "Stage files"): the six
-//! mazes and the gallery parse, nothing is cut off, the beats are sound,
+//! mazes and the gallery parse, nothing is cut off at any Pressure step,
+//! the closing tiles are placed fairly, the beats are sound,
 //! each Stage and maze runs its length at pace, no hunter reaches the start
 //! too soon, Warden never sees the start, every hunter starts slower than
 //! the Hero, and the counts match the tables below. The autopilot's
@@ -140,8 +141,18 @@ fn the_gallery_has_one_of_each_hunter() {
     kinds.sort();
     assert_eq!(
         kinds,
-        vec![HunterKind::Hob, HunterKind::Warden, HunterKind::Skulk]
+        vec![
+            HunterKind::Hob,
+            HunterKind::Warden,
+            HunterKind::Skulk,
+            HunterKind::Mite
+        ]
     );
+    let steps: Vec<usize> = maze.closing_tiles().map(|(_, k)| k).collect();
+    for k in 1..=3 {
+        assert!(steps.contains(&k), "no closing tile for step {k}");
+        assert!(!maze.steps[k - 1].is_empty(), "step {k} sends nobody");
+    }
     assert!(maze.hunters.iter().all(|&(_, release)| release == 0.0));
 }
 
@@ -152,21 +163,56 @@ fn the_tile_size_in_tuning_is_the_grids() {
     assert_eq!(file.maze.tile, TILE);
 }
 
+/// `maze` with the closing tiles of steps up to `step` closed.
+fn closed_to(maze: &Maze, step: usize) -> Maze {
+    let mut m = maze.clone();
+    let shut: Vec<IVec2> = m
+        .closing_tiles()
+        .filter(|&(_, k)| k <= step)
+        .map(|(c, _)| c)
+        .collect();
+    for c in shut {
+        m.close(c);
+    }
+    m
+}
+
 #[test]
-fn nothing_is_cut_off() {
-    for (name, m) in all_mazes() {
-        let back = m.distances_to(m.start, Mover::Hero);
-        for cell in cells().filter(|&c| m.is_floorish(c)) {
-            assert!(
-                back[at(cell)].is_some(),
-                "{name}: no way back to the start from {cell}"
-            );
-            if m.has_node(cell) || cell == m.capsule_spot {
+fn nothing_is_cut_off_at_any_step() {
+    for (name, maze) in all_mazes() {
+        for step in 0..=3 {
+            let m = closed_to(&maze, step);
+            let back = m.distances_to(m.start, Mover::Hero);
+            for cell in cells().filter(|&c| m.is_floorish(c)) {
                 assert!(
-                    m.nearest(m.start, Mover::Hero, |c| c == cell).is_some(),
-                    "{name}: can't reach {cell}"
+                    back[at(cell)].is_some(),
+                    "{name} at step {step}: no way back to the start from {cell}"
                 );
             }
+            // Every hunter can get out of the Coil to the Hero.
+            let out = m.distances_to(m.start, Mover::Hunter);
+            assert!(
+                out[at(m.coil_door)].is_some(),
+                "{name} at step {step}: the Coil is shut in"
+            );
+        }
+    }
+}
+
+#[test]
+fn closing_tiles_stay_clear_of_the_start_the_capsule_and_the_coil_door() {
+    for (name, m) in all_mazes() {
+        for (c, _) in m.closing_tiles() {
+            assert!(!m.has_node(c), "{name}: a Node on closing tile {c}");
+            assert!(
+                c != m.start && c != m.capsule_spot,
+                "{name}: {c} closes on the start or the capsule"
+            );
+            assert!(
+                (c - m.coil_door).abs().element_sum() > 1,
+                "{name}: {c} is next to the Coil door"
+            );
+            assert!(!m.beat.contains(&c), "{name}: Warden's beat crosses {c}");
         }
     }
 }
@@ -203,11 +249,11 @@ fn every_warden_beat_is_a_closed_loop_it_can_walk() {
 /// from its Coil door after its release and doorway time, or from its
 /// beat, at its walking speed.
 fn soonest_at_start(t: &MazeTuning, maze: &Maze, kind: HunterKind, release: f32) -> f32 {
-    let speed = walk_speed(t, kind);
+    let speed = walk_speed(t, kind, 0);
     let dist = maze.distances_to(maze.start, Mover::Hunter);
     let (tiles, head) = match kind {
         HunterKind::Warden => (maze.beat.iter().filter_map(|&c| dist[at(c)]).min(), 0.0),
-        HunterKind::Hob | HunterKind::Skulk => {
+        HunterKind::Hob | HunterKind::Skulk | HunterKind::Mite => {
             (dist[at(maze.coil_door)], release + t.hunters.door_seconds)
         }
     };
@@ -247,7 +293,7 @@ fn every_hunter_in_every_maze_starts_slower_than_the_hero() {
     assert!(t.hunters.max_speed <= t.hero.speed);
     for (name, maze) in stage_mazes() {
         for &(kind, _) in &maze.hunters {
-            let speed = walk_speed(&t, kind);
+            let speed = walk_speed(&t, kind, 0);
             assert!(speed < t.hero.speed, "{name}: {kind:?} walks {speed} px/s");
         }
     }

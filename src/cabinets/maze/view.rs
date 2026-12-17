@@ -1,6 +1,7 @@
 //! Drawing the maze with slice F1's sprites (`docs/cabinets/2-maze.md`,
 //! "Screen" and "Art"): the autotiled bulkheads and the floors, Nodes and
-//! the Coil, the Hero, the hunters, the maze strip under the maze, the
+//! the Coil, the closing tiles, the Hero, the hunters, the maze strip under
+//! the maze with its Pressure lamps, the Pressure banner and flash, the
 //! clear's flash and the wipe.
 //!
 //! Each sprite file's header gives its frame order; the `frame` helpers
@@ -12,6 +13,7 @@ use super::CABINET;
 use super::chain::Chain;
 use super::grid::{self, COLS, DOWN, LEFT, Maze, RIGHT, ROWS, TILE, Tile, UP, cell_center};
 use super::hunters::{Doing, HunterMode, Pack};
+use super::pressure::{BANNERS, Closing};
 use super::station::{Phase, Station};
 use crate::flow::Screen;
 use crate::font::{Align, PixelText, text_at};
@@ -31,6 +33,18 @@ const HERO_Z: f32 = 5.0;
 const CURTAIN_Z: f32 = 8.0;
 /// `c2_hero`'s firing frames start here, one per facing.
 const FIRING_FRAMES: usize = 14;
+/// The Pressure banner sits over the maze and its hunters.
+const BANNER_Z: f32 = 7.0;
+/// The Pressure banner's Dusk band, pixels high.
+const BANNER_BAND: f32 = 22.0;
+/// The Pressure lamps' x in the strip, one per step.
+const LAMP_X: [f32; 3] = [40.0, 48.0, 56.0];
+/// The Pressure flash's Ember over the bulkheads, as an alpha.
+const PRESSURE_FLASH_ALPHA: f32 = 0.55;
+/// Closing tiles blink this many times a second.
+const BLINK_HZ: f32 = 8.0;
+/// Seconds a frame of a seal slamming or the floor falling shows.
+const CLOSE_FRAME_SECONDS: f32 = 0.06;
 /// Seconds a frame of the walk and glow cycles shows.
 const STEP_SECONDS: f32 = 0.15;
 /// Under this many Nodes left the strip's counter turns Volt and pulses
@@ -122,6 +136,27 @@ pub struct StripChainBar;
 #[derive(Component)]
 pub struct Curtain;
 
+/// A closing tile's seal or cracked floor, drawn over its floor.
+#[derive(Component)]
+pub struct ClosingView {
+    pub cell: IVec2,
+    /// The first frame of its set: the seal's corridor half (0 east-west,
+    /// 8 north-south), or 0 for Stage 2's falling floor.
+    pub base: usize,
+    pub falls: bool,
+}
+
+/// A Pressure lamp in the strip, by its step (1 to 3).
+#[derive(Component)]
+pub struct PressureLamp(pub usize);
+
+/// The Pressure banner's band and word.
+#[derive(Component)]
+pub struct BannerBand;
+
+#[derive(Component)]
+pub struct BannerWord;
+
 /// Spawns the Hero (with the kit's parts), the strip and the wipe's
 /// curtain; the maze and its hunters are drawn by [`rebuild`].
 pub fn spawn_view(commands: &mut Commands, sprites: &Sprites, station: &Station, tuning: &Tuning) {
@@ -165,6 +200,27 @@ pub fn spawn_view(commands: &mut Commands, sprites: &Sprites, station: &Station,
         text_at(PixelText::new("", color(BRIGHT)), 0.0, STRIP_Y, 1),
         DespawnOnExit(Screen::Playing),
     ));
+    for (k, x) in LAMP_X.into_iter().enumerate() {
+        commands.spawn((
+            PressureLamp(k + 1),
+            sprites.frame("c2_strip_lamp", CABINET, 0),
+            Transform::from_xyz(x, STRIP_Y, 1.0),
+            DespawnOnExit(Screen::Playing),
+        ));
+    }
+    commands.spawn((
+        BannerBand,
+        Sprite::from_color(color(BACKDROP), Vec2::new(COLS as f32 * TILE, BANNER_BAND)),
+        Transform::from_xyz(0.0, 0.0, BANNER_Z),
+        Visibility::Hidden,
+        DespawnOnExit(Screen::Playing),
+    ));
+    commands.spawn((
+        BannerWord,
+        text_at(PixelText::new("", color(WARM)), 0.0, 0.0, 2),
+        Visibility::Hidden,
+        DespawnOnExit(Screen::Playing),
+    ));
     commands.spawn((
         StripChain::default(),
         text_at(PixelText::new("", color(FILL)), CHAIN_X, STRIP_Y, 1),
@@ -201,6 +257,7 @@ pub fn bulkhead_mask(maze: &Maze, cell: IVec2) -> usize {
 enum Mark {
     Flash,
     Node(IVec2),
+    Closing(ClosingView),
 }
 
 /// Draws one maze of Stage `stage` under a root.
@@ -252,9 +309,21 @@ pub fn draw_maze(
                 part(frame("c2_coil", 0), c, 0.0);
                 part(frame("c2_coil", 1), c, 0.1);
             }
-            Tile::Floor => {
+            Tile::Floor | Tile::Closed => {
                 part(frame("c2_floor", floor), c, 0.0);
             }
+        }
+        if maze.closes_at(cell).is_some() {
+            let falls = stage >= 1;
+            let across = maze.tile(cell + UP) != Tile::Wall;
+            let base = if !falls && across { 8 } else { 0 };
+            let (name, first) = if falls {
+                ("c2_fall", 0)
+            } else {
+                ("c2_shutter", base)
+            };
+            let e = part(frame(name, first), c, 0.15);
+            marks.push((e, Mark::Closing(ClosingView { cell, base, falls })));
         }
         if maze.has_node(cell) {
             marks.push((part(frame("c2_node", 0), c, 0.2), Mark::Node(cell)));
@@ -265,6 +334,11 @@ pub fn draw_maze(
         match mark {
             Mark::Flash => e.insert((FlashPlate, Visibility::Hidden)),
             Mark::Node(at) => e.insert(NodeView(at)),
+            Mark::Closing(view) => {
+                // Stage 2's cracked floor looks like floor until it blinks.
+                let vis = shown(!view.falls);
+                e.insert((view, vis))
+            }
         };
     }
 }
@@ -296,7 +370,21 @@ pub(super) fn rebuild(
         station.index,
         session.stage,
     );
+}
+
+/// Every hunter in the pack gets a view, including the ones a Pressure
+/// step sends out mid-maze.
+pub(super) fn spawn_hunter_views(
+    mut commands: Commands,
+    sprites: Res<Sprites>,
+    pack: Res<Pack>,
+    views: Query<&HunterView>,
+) {
+    let have: Vec<usize> = views.iter().map(|v| v.0).collect();
     for (i, h) in pack.hunters.iter().enumerate() {
+        if have.contains(&i) {
+            continue;
+        }
         let at = h.position();
         commands.spawn((
             HunterView(i),
@@ -313,7 +401,7 @@ pub(super) fn rebuild(
 /// again in the Coil; otherwise its own sheet.
 fn look(mode: HunterMode, kind: grid::HunterKind, beat: usize) -> (&'static str, usize) {
     match mode {
-        HunterMode::Killed => ("c2_earth_spark", beat % 3),
+        HunterMode::Killed | HunterMode::Spent => ("c2_earth_spark", beat % 3),
         _ => (sheet(kind), 0),
     }
 }
@@ -323,6 +411,7 @@ fn sheet(kind: grid::HunterKind) -> &'static str {
         grid::HunterKind::Hob => "c2_hob",
         grid::HunterKind::Warden => "c2_warden",
         grid::HunterKind::Skulk => "c2_skulk",
+        grid::HunterKind::Mite => "c2_mite",
     }
 }
 
@@ -332,7 +421,7 @@ pub(super) fn sync_maze(
     station: Res<Station>,
     tuning: Res<Tuning>,
     mut nodes: Query<(&NodeView, &mut Sprite, &mut Visibility), Without<FlashPlate>>,
-    mut plates: Query<&mut Visibility, (With<FlashPlate>, Without<NodeView>)>,
+    mut plates: Query<(&mut Sprite, &mut Visibility), (With<FlashPlate>, Without<NodeView>)>,
 ) {
     let maze = station.maze();
     let beat = (time.elapsed_secs() / STEP_SECONDS) as usize;
@@ -340,16 +429,96 @@ pub(super) fn sync_maze(
         vis.set_if_neq(shown(maze.has_node(node.0)));
         set_frame(&mut sprite, (beat + (node.0.x + node.0.y) as usize) / 3 % 2);
     }
-    let flash = match station.phase {
+    // The clear's Foam flash, or a Pressure step's Ember one.
+    let (flash, tint) = match station.phase {
         Phase::Flash { left } => {
             let total = tuning.maze.clear.flash_seconds.max(f32::EPSILON);
-            (((1.0 - left / total) * 6.0) as u32).is_multiple_of(2)
+            let on = (((1.0 - left / total) * 6.0) as u32).is_multiple_of(2);
+            (on, color(BRIGHT))
         }
-        Phase::Done => true,
-        _ => false,
+        Phase::Done => (true, color(BRIGHT)),
+        Phase::Play if station.pressure.flash > 0.0 => {
+            let total = tuning.maze.pressure.flash_seconds.max(f32::EPSILON);
+            let alpha = PRESSURE_FLASH_ALPHA * station.pressure.flash / total;
+            (true, color(WARM).with_alpha(alpha))
+        }
+        _ => (false, color(BRIGHT)),
     };
-    for mut vis in &mut plates {
+    for (mut sprite, mut vis) in &mut plates {
+        if sprite.color != tint {
+            sprite.color = tint;
+        }
         vis.set_if_neq(shown(flash));
+    }
+}
+
+/// The frame a closing tile shows, or `None` when it is hidden (Stage 2's
+/// floor before its blink): a seal is open, blinks its Ember lamp, then
+/// slams shut; the cracked floor blinks Ember and Clay, falls, and is a
+/// hole.
+pub fn closing_frame(view: &ClosingView, state: Closing, now: f32) -> Option<usize> {
+    let blink = ((now * BLINK_HZ) as u32).is_multiple_of(2);
+    let base = view.base;
+    let frame = match (view.falls, state) {
+        (false, Closing::Open) => base,
+        (false, Closing::Warn { .. } | Closing::Held) => base + if blink { 4 } else { 0 },
+        (false, Closing::Closed { age }) => {
+            base + 1 + ((age / CLOSE_FRAME_SECONDS) as usize).min(2)
+        }
+        (true, Closing::Open) => return None,
+        (true, Closing::Warn { .. } | Closing::Held) => usize::from(!blink),
+        (true, Closing::Closed { age }) => 2 + ((age / CLOSE_FRAME_SECONDS) as usize).min(2),
+    };
+    Some(frame)
+}
+
+/// The closing tiles as the Pressure has them.
+pub(super) fn draw_closing(
+    time: Res<Time>,
+    station: Res<Station>,
+    mut views: Query<(&ClosingView, &mut Sprite, &mut Visibility)>,
+) {
+    let now = time.elapsed_secs();
+    for (view, mut sprite, mut vis) in &mut views {
+        let Some(state) = station.pressure.at(view.cell) else {
+            continue;
+        };
+        match closing_frame(view, state, now) {
+            Some(frame) => {
+                set_frame(&mut sprite, frame);
+                vis.set_if_neq(Visibility::Inherited);
+            }
+            None => {
+                vis.set_if_neq(Visibility::Hidden);
+            }
+        }
+    }
+}
+
+/// The Pressure banner (ALARM, LOCKDOWN, MELTDOWN) across the middle of the
+/// maze, and the strip's lamps, one lit per step reached.
+#[allow(clippy::type_complexity)]
+pub(super) fn draw_pressure(
+    station: Res<Station>,
+    mut band: Single<&mut Visibility, (With<BannerBand>, Without<BannerWord>)>,
+    mut word: Single<(&mut PixelText, &mut Visibility), (With<BannerWord>, Without<BannerBand>)>,
+    mut lamps: Query<(&PressureLamp, &mut Sprite)>,
+) {
+    let banner = station
+        .pressure
+        .banner
+        .filter(|_| station.phase == Phase::Play);
+    band.set_if_neq(shown(banner.is_some()));
+    let (text, vis) = &mut *word;
+    vis.set_if_neq(shown(banner.is_some()));
+    if let Some((step, _)) = banner {
+        let want = BANNERS[step - 1];
+        if text.text != want {
+            text.text = want.into();
+        }
+    }
+    for (lamp, mut sprite) in &mut lamps {
+        set_frame(&mut sprite, usize::from(station.pressure.step >= lamp.0));
     }
 }
 
@@ -408,7 +577,11 @@ pub(super) fn draw_hunters(
             drawn.0 = name;
             *sprite = sprites.frame(name, CABINET, frame);
         }
-        vis.set_if_neq(visible);
+        vis.set_if_neq(if h.mode() == HunterMode::Spent {
+            Visibility::Hidden
+        } else {
+            visible
+        });
         if name != sheet(h.kind) {
             set_frame(&mut sprite, frame);
             continue;

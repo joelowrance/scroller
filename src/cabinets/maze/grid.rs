@@ -47,7 +47,7 @@ pub fn in_bounds(cell: IVec2) -> bool {
     (0..COLS).contains(&cell.x) && (0..ROWS).contains(&cell.y)
 }
 
-fn index(cell: IVec2) -> usize {
+pub fn index(cell: IVec2) -> usize {
     (cell.y * COLS + cell.x) as usize
 }
 
@@ -63,6 +63,9 @@ pub enum Tile {
     Floor,
     Coil,
     CoilDoor,
+    /// A closing tile the station has closed (a shut seal in Stage 1, a
+    /// hole in Stage 2): a wall to everyone, drawn as itself.
+    Closed,
 }
 
 /// Who is moving, which sets where it may step.
@@ -80,6 +83,8 @@ pub enum HunterKind {
     Hob,
     Warden,
     Skulk,
+    /// The swarm: small, fast and wobbly; a killed one doesn't come back.
+    Mite,
 }
 
 impl HunterKind {
@@ -88,10 +93,34 @@ impl HunterKind {
             "hob" => Self::Hob,
             "warden" => Self::Warden,
             "skulk" => Self::Skulk,
+            "mite" => Self::Mite,
             _ => return None,
         })
     }
 }
+
+/// Hunters a Pressure step sends out, as the Stage file lists them.
+#[derive(Clone, Debug, Deserialize)]
+pub struct StepHunters {
+    pub kind: String,
+    #[serde(default = "one")]
+    pub count: u32,
+}
+
+fn one() -> u32 {
+    1
+}
+
+/// What a Pressure step (ALARM, LOCKDOWN, MELTDOWN) adds, as the Stage
+/// file writes it. Its closing tiles are the grid's digits.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct StepSpec {
+    #[serde(default)]
+    pub hunters: Vec<StepHunters>,
+}
+
+/// The Pressure steps after step 0: ALARM, LOCKDOWN and MELTDOWN.
+pub const PRESSURE_STEPS: usize = 3;
 
 /// A hunter as the Stage file lists it.
 #[derive(Clone, Debug, Deserialize)]
@@ -113,6 +142,10 @@ pub struct MazeSpec {
     /// Warden's beat, a loop of `(col, row)`, keyed by hunter kind.
     #[serde(default)]
     pub beats: BTreeMap<String, Vec<(i32, i32)>>,
+    /// What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN (up to
+    /// three; missing steps add nobody).
+    #[serde(default)]
+    pub steps: Vec<StepSpec>,
     /// The letter of the maze's Power-up capsule: F, L or S.
     pub capsule: String,
 }
@@ -147,6 +180,8 @@ pub struct Maze {
     pub name: String,
     tiles: Vec<Tile>,
     nodes: Vec<bool>,
+    /// The Pressure step (1 to 3) each closing tile closes at, 0 elsewhere.
+    closing: Vec<u8>,
     pub nodes_total: u32,
     pub nodes_left: u32,
     /// Where the Hero starts and respawns: the maze's Restart Point.
@@ -155,6 +190,9 @@ pub struct Maze {
     pub coil: Vec<IVec2>,
     pub coil_door: IVec2,
     pub hunters: Vec<(HunterKind, f32)>,
+    /// The hunters each Pressure step sends out, by step: `steps[0]` is
+    /// ALARM's.
+    pub steps: [Vec<(HunterKind, u32)>; PRESSURE_STEPS],
     /// Warden's beat, empty when the maze has no Warden.
     pub beat: Vec<IVec2>,
     pub capsule: char,
@@ -169,6 +207,7 @@ impl Maze {
             name: spec.name.clone(),
             tiles: vec![Tile::Wall; (COLS * ROWS) as usize],
             nodes: vec![false; (COLS * ROWS) as usize],
+            closing: vec![0; (COLS * ROWS) as usize],
             nodes_total: 0,
             nodes_left: 0,
             start: IVec2::ZERO,
@@ -176,6 +215,7 @@ impl Maze {
             coil: Vec::new(),
             coil_door: IVec2::ZERO,
             hunters: Vec::new(),
+            steps: Default::default(),
             beat: Vec::new(),
             capsule: 'F',
         };
@@ -218,6 +258,10 @@ impl Maze {
                         m.coil_door = at;
                         Tile::CoilDoor
                     }
+                    '1'..='3' => {
+                        m.closing[index(at)] = c as u8 - b'0';
+                        Tile::Floor
+                    }
                     other => return Err(format!("unknown tile {other:?} at {at}")),
                 };
                 m.tiles[index(at)] = tile;
@@ -243,6 +287,20 @@ impl Maze {
             let kind =
                 HunterKind::parse(&h.kind).ok_or_else(|| format!("unknown hunter {:?}", h.kind))?;
             m.hunters.push((kind, h.release_seconds));
+        }
+        if spec.steps.len() > PRESSURE_STEPS {
+            return Err(format!(
+                "{} Pressure steps, not {PRESSURE_STEPS}",
+                spec.steps.len()
+            ));
+        }
+        for (k, step) in spec.steps.iter().enumerate() {
+            for h in &step.hunters {
+                let kind = HunterKind::parse(&h.kind)
+                    .filter(|&k| k != HunterKind::Warden)
+                    .ok_or_else(|| format!("step {}: can't send out {:?}", k + 1, h.kind))?;
+                m.steps[k].push((kind, h.count));
+            }
         }
         if let Some(beat) = spec.beats.get("warden") {
             m.beat = beat.iter().map(|&(x, y)| IVec2::new(x, y)).collect();
@@ -270,9 +328,33 @@ impl Maze {
         }
     }
 
-    /// Floor of any kind a walker can stand on: not a bulkhead or the Coil.
+    /// Floor of any kind a walker can stand on: not a bulkhead, a closed
+    /// tile or the Coil.
     pub fn is_floorish(&self, cell: IVec2) -> bool {
-        !matches!(self.tile(cell), Tile::Wall | Tile::Coil | Tile::CoilDoor)
+        self.tile(cell) == Tile::Floor
+    }
+
+    /// The Pressure step (1 to 3) at which `cell` closes, if it is a
+    /// closing tile.
+    pub fn closes_at(&self, cell: IVec2) -> Option<usize> {
+        let step = if in_bounds(cell) {
+            self.closing[index(cell)]
+        } else {
+            0
+        };
+        (step > 0).then_some(step as usize)
+    }
+
+    /// Every closing tile with the step it closes at, row by row.
+    pub fn closing_tiles(&self) -> impl Iterator<Item = (IVec2, usize)> + '_ {
+        cells().filter_map(|c| self.closes_at(c).map(|k| (c, k)))
+    }
+
+    /// The station closes `cell` for good: a wall to everyone.
+    pub fn close(&mut self, cell: IVec2) {
+        if self.closes_at(cell).is_some() {
+            self.tiles[index(cell)] = Tile::Closed;
+        }
     }
 
     pub fn has_node(&self, cell: IVec2) -> bool {
@@ -303,7 +385,7 @@ impl Maze {
     pub fn can_step(&self, from: IVec2, step: IVec2, who: Mover) -> bool {
         let to = from + step;
         match self.tile(to) {
-            Tile::Wall => false,
+            Tile::Wall | Tile::Closed => false,
             Tile::Coil | Tile::CoilDoor => match who {
                 Mover::Hero => false,
                 Mover::Hunter => self.tile(from) == Tile::Coil,
@@ -432,6 +514,7 @@ pub mod tests {
             grid,
             hunters: Vec::new(),
             beats: BTreeMap::new(),
+            steps: Vec::new(),
             capsule: "F".into(),
         }
     }
@@ -470,7 +553,7 @@ pub mod tests {
         assert!(bad(&["#", "#S.#", "#=#", "#C#"]).contains("capsule"));
         assert!(bad(&["#", "#SP.#", "#.#", "#C#"]).contains("Coil"));
         assert!(bad(&["#", "#SP.X#", "#=#", "#C#"]).contains("unknown tile"));
-        for cut in ["o", "D", "a", "^", "1"] {
+        for cut in ["o", "D", "a", "^", "4"] {
             let row = format!("#SP.{cut}#");
             assert!(
                 bad(&["#", &row, "#=#", "#C#"]).contains("unknown tile"),
@@ -488,6 +571,73 @@ pub mod tests {
         assert!(Maze::parse(&warden).unwrap_err().contains("beat"));
         warden.hunters[0].kind = "ghost".into();
         assert!(Maze::parse(&warden).unwrap_err().contains("unknown hunter"));
+    }
+
+    #[test]
+    fn closing_tiles_are_floor_until_the_station_closes_them() {
+        let mut m = Maze::parse(&spec(&["#", "#S.1.2.3P#", "#=#", "#C#"])).unwrap();
+        assert_eq!(m.nodes_total, 3, "closing tiles carry no Node");
+        let one = IVec2::new(3, 1);
+        assert_eq!(m.closes_at(one), Some(1));
+        assert_eq!(m.closes_at(IVec2::new(2, 1)), None);
+        let all: Vec<_> = m.closing_tiles().map(|(_, k)| k).collect();
+        assert_eq!(all, vec![1, 2, 3]);
+        assert!(m.can_step(IVec2::new(2, 1), RIGHT, Mover::Hero));
+        m.close(one);
+        assert_eq!(m.tile(one), Tile::Closed);
+        assert!(!m.is_floorish(one));
+        for who in [Mover::Hero, Mover::Hunter, Mover::Spark] {
+            assert!(
+                !m.can_step(IVec2::new(2, 1), RIGHT, who),
+                "a wall to everyone"
+            );
+        }
+        m.close(IVec2::new(2, 1));
+        assert_eq!(
+            m.tile(IVec2::new(2, 1)),
+            Tile::Floor,
+            "only closing tiles close"
+        );
+    }
+
+    #[test]
+    fn the_steps_list_the_hunters_they_send_out() {
+        let mut s = spec(&["#", "#S..P#", "#=#", "#C#"]);
+        s.steps = vec![
+            StepSpec {
+                hunters: vec![StepHunters {
+                    kind: "mite".into(),
+                    count: 2,
+                }],
+            },
+            StepSpec::default(),
+            StepSpec {
+                hunters: vec![
+                    StepHunters {
+                        kind: "hob".into(),
+                        count: 1,
+                    },
+                    StepHunters {
+                        kind: "mite".into(),
+                        count: 3,
+                    },
+                ],
+            },
+        ];
+        let m = Maze::parse(&s).unwrap();
+        assert_eq!(m.steps[0], vec![(HunterKind::Mite, 2)]);
+        assert!(m.steps[1].is_empty());
+        assert_eq!(
+            m.steps[2],
+            vec![(HunterKind::Hob, 1), (HunterKind::Mite, 3)]
+        );
+        s.steps[1].hunters.push(StepHunters {
+            kind: "warden".into(),
+            count: 1,
+        });
+        assert!(Maze::parse(&s).unwrap_err().contains("can't send out"));
+        s.steps = vec![StepSpec::default(); 4];
+        assert!(Maze::parse(&s).unwrap_err().contains("Pressure steps"));
     }
 
     #[test]
