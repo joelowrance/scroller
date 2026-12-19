@@ -40,7 +40,7 @@ pub mod arena;
 pub mod maze;
 mod music;
 mod output;
-mod stage_music;
+pub(crate) mod stage_music;
 mod synth;
 
 use output::{Output, Play, StopHandle};

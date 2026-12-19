@@ -66,6 +66,8 @@ fn build(tuning: Tuning, stage: usize) -> App {
         .init_resource::<Controls>()
         .init_resource::<Log>()
         .init_resource::<ButtonInput<KeyCode>>()
+        .init_resource::<crate::audio::StageMusic>()
+        .init_resource::<crate::audio::MusicLayer>()
         .init_state::<Screen>()
         .add_message::<ScoreGained>()
         .add_message::<LifeLost>()
@@ -75,6 +77,7 @@ fn build(tuning: Tuning, stage: usize) -> App {
             KitPlugin,
             ArenaPlugin,
             crate::cabinets::tunneler::TunnelerPlugin,
+            crate::audio::stage_music::StageMusicPlugin,
         ))
         .add_systems(Last, collect);
     app.world_mut().spawn((GameCamera, Transform::default()));
@@ -254,4 +257,57 @@ fn the_right_stick_fires_its_way_without_a_and_the_mouse_shows_its_crosshair() {
     let (t, v) = q.single(app.world()).unwrap();
     assert_eq!(t.translation.truncate(), cursor);
     assert_eq!(*v, Visibility::Inherited);
+}
+
+fn tap(app: &mut App, key: KeyCode) {
+    app.world_mut()
+        .resource_mut::<ButtonInput<KeyCode>>()
+        .press(key);
+    app.update();
+    let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+    keys.release(key);
+    keys.clear();
+    app.update();
+}
+
+fn music(app: &App) -> (Option<crate::audio::Song>, u8) {
+    let w = app.world();
+    (
+        w.resource::<crate::audio::StageMusic>().0,
+        w.resource::<crate::audio::MusicLayer>().0,
+    )
+}
+
+#[test]
+fn the_stage_song_plays_and_each_surge_brings_in_a_layer() {
+    use crate::audio::Song;
+    use crate::audio::arena::{TOP_LAYER, surge_layer};
+    let mut app = build(tuning(false), 0);
+    app.update();
+    assert_eq!(music(&app), (Some(Song::HoldingPits), 0), "the base first");
+    let surges = sim(&app).layout().surges.len();
+    let digits = [
+        KeyCode::Digit1,
+        KeyCode::Digit2,
+        KeyCode::Digit3,
+        KeyCode::Digit4,
+    ];
+    let mut heard = Vec::new();
+    for (k, key) in digits.into_iter().take(surges).enumerate() {
+        tap(&mut app, key);
+        assert_eq!(sim(&app).wave.started, k + 1);
+        heard.push(music(&app).1);
+    }
+    let want: Vec<u8> = (1..=surges).map(|n| surge_layer(n, surges)).collect();
+    assert_eq!(heard, want);
+    // The clear keeps the top layer; the next arena starts back at the base.
+    tap(&mut app, KeyCode::KeyN);
+    assert_eq!(music(&app), (Some(Song::HoldingPits), TOP_LAYER));
+    run_until(&mut app, 3.0, |app| sim(app).index == 1);
+    app.update();
+    assert_eq!(music(&app), (Some(Song::HoldingPits), 0));
+    // Stage 2 plays its own song.
+    let mut app = build(tuning(false), 1);
+    app.update();
+    assert_eq!(music(&app), (Some(Song::RootHalls), 0));
 }

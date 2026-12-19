@@ -774,6 +774,15 @@ it.
     sting).
   - **The dart and the Breach** sit under the music at their fastest: 11
     darts a second (Rapid at its max) and a release every 0.3 s.
+- **Wired so far (#272, slices A and the audio hookup):** `arena/play.rs`
+  sends `Dart`, `DartHit`, `KillSmall`, `BreachRumble`, `BreachOpen`,
+  `SurgeHorn`, `LastSurge`, `WaveClear` and `CageClank` from the sim's
+  events; the shared audio plays the lost life and the Stage-clear sting.
+  `cue_music` sets the surge layer and the run-out, and a headless test
+  (`play_tests.rs`) checks the Stage songs, each surge's layer and the
+  reset in a new arena. Still to wire, with the slices that add their
+  events: `KillBig` and the Plodder's sounds, the Stray and Spitter and
+  Tether sounds (C1, C2), and the Blowout, Power-ups, Ward and medal (D).
 
 ## Juice
 
