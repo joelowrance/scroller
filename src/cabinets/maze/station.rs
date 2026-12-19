@@ -232,6 +232,7 @@ pub(super) fn run_hero(
     pack: Option<Res<Pack>>,
     arc: Option<Res<super::arc::Arc>>,
     power: Option<Res<super::power::PowerUps>>,
+    handicap: Option<ResMut<autopilot::Handicap>>,
     mut station: ResMut<Station>,
     mut chain: ResMut<Chain>,
     mut hero: Single<&mut Transform, With<Hero>>,
@@ -246,9 +247,25 @@ pub(super) fn run_hero(
     let auto = demo.is_some() || (tuning.debug_keys && t.debug_autopilot);
     let wish = if auto {
         let pack = pack.filter(|p| p.maze_index == station.index);
+        // A slow player looks ahead to where the Hero will be when the
+        // press lands: its last press carried on for the reaction time.
+        let runner = match handicap.as_deref() {
+            Some(h) if station.started => {
+                let mut ahead = station.runner.clone();
+                ahead.advance(
+                    station.maze(),
+                    h.planned(),
+                    h.reaction_seconds,
+                    speed,
+                    &t.hero,
+                );
+                ahead
+            }
+            _ => station.runner.clone(),
+        };
         let plan = autopilot::plan(&autopilot::View {
             maze: station.maze(),
-            runner: &station.runner,
+            runner: &runner,
             pack: pack.as_deref(),
             arc: arc.map(|a| {
                 let power = power.as_deref().copied().unwrap_or_default();
@@ -260,13 +277,18 @@ pub(super) fn run_hero(
             }),
             committed: station.auto_turned,
             hero_speed: speed,
+            lag: handicap.as_ref().map_or(0.0, |h| h.lag()),
             t,
         });
-        station.auto_fire = plan.fire.filter(|_| station.started);
         if plan.turned_to.is_some() {
             station.auto_turned = plan.turned_to;
         }
-        plan.wish
+        let (wish, fire) = match handicap {
+            Some(mut h) => h.delay(time.delta_secs(), plan.wish, plan.fire),
+            None => (plan.wish, plan.fire),
+        };
+        station.auto_fire = fire.filter(|_| station.started);
+        wish
     } else {
         wish_from(controls.direction())
     };
@@ -387,6 +409,22 @@ pub(super) fn tick_respawn(
     }
 }
 
+/// Every hunter's start grace (#269): until the Hero's first move in a maze
+/// or after a respawn, its blinking stays full, so it runs
+/// `maze.hero.grace_seconds` untouchable from that move.
+pub(super) fn hold_grace(
+    tuning: Res<Tuning>,
+    station: Res<Station>,
+    mut hero: Single<&mut Invulnerable, With<Hero>>,
+) {
+    if !station.started && station.respawn.is_none() && station.phase == Phase::Play {
+        let grace = tuning.maze.hero.grace_seconds;
+        if hero.0 < grace {
+            hero.0 = grace;
+        }
+    }
+}
+
 /// Keeps the Stage music in step with the Pressure: each step plays the
 /// Stage song `maze.pressure.tempo_step` faster, and MELTDOWN switches to
 /// the run-out song. A new maze is back at step 0, so its song is too.
@@ -459,7 +497,7 @@ mod tests {
 
     #[test]
     fn pace_is_the_greedy_tour_over_the_efficiency_plus_the_clear() {
-        let t = MazeTuning::default();
+        let t = super::super::tuning::rules();
         let maze = Maze::parse(&spec(&["#", "#S....P#", "#=#", "#C#"])).unwrap();
         // 4 tiles of 12 px at 96 px/s is 0.5 s; over 0.6 is 0.83 s; plus 3 s.
         let pace = Station::pace_seconds(&[maze], 0, &t);

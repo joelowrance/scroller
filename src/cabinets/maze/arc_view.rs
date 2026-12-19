@@ -229,15 +229,22 @@ pub(super) fn run_kill_fx(
     }
 }
 
-/// The strip's Arc pip, filling as it recharges; hidden while the maze
-/// clears.
+/// The strip's Arc pip, filling as it recharges and flashing, big and
+/// white, as it comes ready; hidden while the maze clears.
 pub(super) fn draw_pip(
     arc: Res<Arc>,
     station: Res<Station>,
-    mut pip: Single<(&mut Sprite, &mut Visibility), With<ArcPip>>,
+    mut pip: Single<(&mut Sprite, &mut Transform, &mut Visibility), With<ArcPip>>,
 ) {
-    let (sprite, vis) = &mut *pip;
+    let (sprite, transform, vis) = &mut *pip;
     set_frame(sprite, pip_frame(&arc));
+    let flash = (arc.ready_flash / super::arc::READY_FLASH_SECONDS).clamp(0.0, 1.0);
+    transform.scale = Vec3::splat(1.0 + flash);
+    sprite.color = if flash > 0.0 {
+        Color::srgb(1.0 + 2.0 * flash, 1.0 + 2.0 * flash, 1.0 + 2.0 * flash)
+    } else {
+        Color::WHITE
+    };
     vis.set_if_neq(if station.phase == Phase::Play {
         Visibility::Inherited
     } else {

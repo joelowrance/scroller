@@ -8,7 +8,7 @@
 use bevy::prelude::*;
 
 use super::chain::Chain;
-use super::grid::{HunterKind, Maze, Mover, TILE, cell_center};
+use super::grid::{HunterKind, Maze, Mover, STEPS, TILE, cell_center};
 use super::hunters::{Doing, HunterMode, Pack};
 use super::power::PowerUps;
 use super::station::{Phase, Station, hero_cells, wish_from};
@@ -31,13 +31,26 @@ pub fn recharge_seconds(power: PowerUps, t: &MazeTuning) -> f32 {
 }
 
 /// The way the Arc fires from `from`: the way pressed if that way is open
-/// there, otherwise the way the Hero faces.
-pub fn aim(maze: &Maze, from: IVec2, wish: IVec2, facing: IVec2) -> IVec2 {
+/// there. Otherwise auto-aim (#269): with no way pressed (or a wall
+/// pressed), it fires the way the Hero faces if a hunter is in that line, and
+/// otherwise down any other corridor from `from` with a hunter in it,
+/// before falling back to the way the Hero faces. `lined_up` says whether
+/// a bolt along a way would strike anyone.
+pub fn auto_aim(
+    maze: &Maze,
+    from: IVec2,
+    wish: IVec2,
+    facing: IVec2,
+    lined_up: impl Fn(IVec2) -> bool,
+) -> IVec2 {
     if wish != IVec2::ZERO && maze.can_step(from, wish, Mover::Hero) {
-        wish
-    } else {
-        facing
+        return wish;
     }
+    std::iter::once(facing)
+        .chain(STEPS.into_iter().filter(|&s| s != facing))
+        .filter(|&s| s != IVec2::ZERO && maze.can_step(from, s, Mover::Hero))
+        .find(|&s| lined_up(s))
+        .unwrap_or(facing)
 }
 
 /// The tiles the bolt crosses beyond the Hero's own, along `way`, up to
@@ -53,11 +66,12 @@ pub fn reach(maze: &Maze, from: IVec2, way: IVec2, range: u32) -> Vec<IVec2> {
     cells
 }
 
-/// The hunters out in the maze whose hitbox the bolt crosses: the bolt runs
-/// along the centre line of the Hero's tile `from`, from that tile to the
-/// far edge of the last tile it reached.
-pub fn struck(pack: &Pack, from: IVec2, way: IVec2, tiles: usize, t: &MazeTuning) -> Vec<usize> {
-    let half = Vec2::from(t.hunters.hitbox) / 2.0;
+/// The hunters out in the maze the bolt reaches: any whose centre is on
+/// the tiles it crosses (forgiving: the whole tile, not the hunter's small
+/// contact hitbox), from the Hero's tile `from` to the far edge of the last
+/// tile it reached.
+pub fn struck(pack: &Pack, from: IVec2, way: IVec2, tiles: usize, _t: &MazeTuning) -> Vec<usize> {
+    let half = Vec2::splat(TILE / 2.0);
     let origin = cell_center(from);
     // Rows count down the screen, so a step's y is flipped in world space.
     let dir = Vec2::new(way.x as f32, -way.y as f32);
@@ -105,7 +119,12 @@ pub struct Arc {
     pub bolt: Option<Bolt>,
     /// Bumped every time it fires, so the view knows a new bolt is out.
     pub shots: u32,
+    /// Seconds left of the pip's flash as it comes ready again.
+    pub ready_flash: f32,
 }
+
+/// Seconds the Arc pip flashes as the Arc comes ready (#269).
+pub const READY_FLASH_SECONDS: f32 = 0.25;
 
 impl Arc {
     pub fn is_ready(&self) -> bool {
@@ -138,11 +157,16 @@ impl Arc {
                 self.bolt = None;
             }
         }
+        self.ready_flash = (self.ready_flash - dt).max(0.0);
         if self.recharge <= 0.0 {
             return false;
         }
         self.recharge = (self.recharge - dt).max(0.0);
-        self.recharge == 0.0
+        let ready = self.recharge == 0.0;
+        if ready {
+            self.ready_flash = READY_FLASH_SECONDS;
+        }
+        ready
     }
 }
 
@@ -197,15 +221,17 @@ pub(super) fn fire_arc(
     let t = &tuning.maze;
     let (_, from) = hero_cells(&station);
     let maze = station.maze();
+    let range = range_tiles(*power, t);
     let way = auto.unwrap_or_else(|| {
-        aim(
+        auto_aim(
             maze,
             from,
             wish_from(controls.direction()),
             station.runner.facing,
+            |w| !struck(&pack, from, w, reach(maze, from, w, range).len(), t).is_empty(),
         )
     });
-    let cells = reach(maze, from, way, range_tiles(*power, t));
+    let cells = reach(maze, from, way, range);
     let hit = struck(&pack, from, way, cells.len(), t);
     let full = recharge_seconds(*power, t);
     arc.recharge = full;
@@ -304,7 +330,7 @@ mod tests {
     use super::*;
 
     fn t() -> MazeTuning {
-        MazeTuning::default()
+        super::super::tuning::rules()
     }
 
     /// A corridor along row 1 from the start at (1, 1), a side corridor
@@ -330,14 +356,68 @@ mod tests {
     fn it_fires_the_way_pressed_if_open_else_the_way_faced() {
         let m = maze();
         let junction = IVec2::new(4, 1);
-        assert_eq!(aim(&m, junction, DOWN, RIGHT), DOWN, "down the side way");
-        assert_eq!(aim(&m, junction, LEFT, RIGHT), LEFT, "back behind");
         assert_eq!(
-            aim(&m, IVec2::new(2, 1), DOWN, RIGHT),
+            auto_aim(&m, junction, DOWN, RIGHT, |_| false),
+            DOWN,
+            "down the side way"
+        );
+        assert_eq!(
+            auto_aim(&m, junction, LEFT, RIGHT, |_| false),
+            LEFT,
+            "back behind"
+        );
+        assert_eq!(
+            auto_aim(&m, IVec2::new(2, 1), DOWN, RIGHT, |_| false),
             RIGHT,
             "a wall there"
         );
-        assert_eq!(aim(&m, junction, IVec2::ZERO, UP), UP, "nothing pressed");
+        assert_eq!(
+            auto_aim(&m, junction, IVec2::ZERO, UP, |_| false),
+            UP,
+            "nothing pressed"
+        );
+    }
+
+    #[test]
+    fn with_nothing_pressed_it_auto_aims_down_a_corridor_with_a_hunter_in_it() {
+        let m = maze();
+        let junction = IVec2::new(4, 1);
+        let only = |way: IVec2| move |w: IVec2| w == way;
+        assert_eq!(
+            auto_aim(&m, junction, DOWN, RIGHT, only(LEFT)),
+            DOWN,
+            "pressed"
+        );
+        assert_eq!(auto_aim(&m, junction, IVec2::ZERO, RIGHT, only(DOWN)), DOWN);
+        assert_eq!(auto_aim(&m, junction, IVec2::ZERO, RIGHT, only(LEFT)), LEFT);
+        assert_eq!(
+            auto_aim(&m, junction, IVec2::ZERO, RIGHT, |_| true),
+            RIGHT,
+            "the way faced first"
+        );
+        assert_eq!(
+            auto_aim(&m, junction, IVec2::ZERO, RIGHT, |_| false),
+            RIGHT,
+            "nobody lined up"
+        );
+        assert_eq!(
+            auto_aim(&m, junction, IVec2::ZERO, RIGHT, only(UP)),
+            RIGHT,
+            "a wall"
+        );
+    }
+
+    #[test]
+    fn it_flashes_as_it_comes_ready() {
+        let mut arc = Arc {
+            recharge: 0.1,
+            recharge_full: 0.6,
+            ..Arc::default()
+        };
+        assert!(arc.tick(0.2));
+        assert_eq!(arc.ready_flash, READY_FLASH_SECONDS);
+        arc.tick(READY_FLASH_SECONDS);
+        assert_eq!(arc.ready_flash, 0.0);
     }
 
     #[test]
@@ -374,13 +454,14 @@ mod tests {
             struck(&hob_at(&m, IVec2::new(4, 2)), from, LEFT, 0, &t()).is_empty(),
             "behind the bolt"
         );
-        // Most of the way into the row from the side corridor: its hitbox
-        // crosses the bolt's line; just over half way, it doesn't yet.
+        // Over half way into the row from the side corridor: its centre is
+        // on the bolt's tile, so it is struck (forgiving, #269); under half
+        // way, it isn't yet.
         let mut pack = hob_at(&m, IVec2::new(4, 2));
         pack.hunters[0].target = Some(IVec2::new(4, 1));
-        pack.hunters[0].progress = 0.8;
-        assert_eq!(struck(&pack, from, RIGHT, tiles, &t()), vec![0]);
         pack.hunters[0].progress = 0.6;
+        assert_eq!(struck(&pack, from, RIGHT, tiles, &t()), vec![0]);
+        pack.hunters[0].progress = 0.4;
         assert!(struck(&pack, from, RIGHT, tiles, &t()).is_empty());
         // One in the Coil, or already killed, isn't struck.
         let mut pack = hob_at(&m, IVec2::new(5, 1));
@@ -452,6 +533,7 @@ mod tests {
                 left: 0.12,
             }),
             shots: 1,
+            ready_flash: 0.0,
         };
         assert!(!arc.is_ready());
         assert!(!arc.tick(0.1));

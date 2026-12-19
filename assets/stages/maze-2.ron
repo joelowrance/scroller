@@ -41,22 +41,21 @@
                 ],
             },
             hunters: [
-                (kind: "hob", release_seconds: 1.5),
-                (kind: "skulk", release_seconds: 3.0),
+                (kind: "hob", release_seconds: 3.0),
                 (kind: "warden"),
             ],
             // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN. Its
             // closing tiles are the grid's 1, 2 and 3.
             steps: [
-                (hunters: [(kind: "mite", count: 3)]),
+                (hunters: [(kind: "skulk", count: 1)]),
+                (hunters: []),
                 (hunters: [(kind: "hob", count: 1)]),
-                (hunters: [(kind: "mite", count: 4)]),
             ],
             capsule: "S",
         ),
         (
-            // Bulkheads: tall bands of corridor. It opens with two Mites, and
-            // Warden stands still on the top-right loop until ALARM.
+            // Bulkheads: tall bands of corridor. Warden stands still on the
+            // top-right loop until ALARM.
             name: "BULKHEADS",
             grid: [
                 "##########################",
@@ -85,22 +84,17 @@
                 ],
             },
             hunters: [
-                (kind: "hob", release_seconds: 1.5),
-                (kind: "skulk", release_seconds: 2.5),
-                (kind: "mite", release_seconds: 4.0),
-                (kind: "mite", release_seconds: 4.0),
+                (kind: "hob", release_seconds: 3.0),
                 (kind: "warden"),
             ],
             // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN. Its
             // closing tiles are the grid's 1, 2 and 3.
             steps: [
                 (hunters: []),
-                (hunters: [(kind: "mite", count: 3)]),
-                (hunters: [(kind: "skulk", count: 1), (kind: "mite", count: 3)]),
+                (hunters: [(kind: "skulk", count: 1)]),
+                (hunters: [(kind: "hob", count: 1)]),
             ],
             warden_wakes_at: Some(1),
-            // The lights fail at MELTDOWN.
-            blackout: true,
             capsule: "L",
         ),
         (
@@ -134,18 +128,15 @@
                 ],
             },
             hunters: [
-                (kind: "hob", release_seconds: 1.5),
-                (kind: "skulk", release_seconds: 2.5),
+                (kind: "hob", release_seconds: 3.0),
                 (kind: "warden"),
-                (kind: "mite", release_seconds: 4.0),
-                (kind: "mite", release_seconds: 4.0),
             ],
             // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN. Its
             // closing tiles are the grid's 1, 2 and 3.
             steps: [
-                (hunters: [(kind: "mite", count: 3)]),
-                (hunters: [(kind: "hob", count: 1), (kind: "skulk", count: 1)]),
-                (hunters: [(kind: "mite", count: 5)]),
+                (hunters: []),
+                (hunters: [(kind: "mite", count: 2)]),
+                (hunters: []),
             ],
             // The lights fail at MELTDOWN.
             blackout: true,

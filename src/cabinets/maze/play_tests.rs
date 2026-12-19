@@ -14,7 +14,7 @@ use crate::audio::PlaySfx;
 use crate::display::GameCamera;
 use crate::flow::Paused;
 use crate::input::{Button, Controls};
-use crate::kit::{Hero, HeroStruck, KitPlugin, StageClock};
+use crate::kit::{Hero, HeroStruck, Invulnerable, KitPlugin, StageClock};
 use crate::sprites::Sprites;
 
 pub(super) const DT: f32 = 1.0 / 60.0;
@@ -43,11 +43,20 @@ fn collect(
     log.score.extend(score.read().map(|s| s.0));
 }
 
+/// The shipped tuning, with the debug keys on (the Stage checks).
 pub(super) fn tuning(autopilot: bool) -> Tuning {
     let mut t = Tuning {
         debug_keys: true,
         ..Tuning::default()
     };
+    t.maze.debug_autopilot = autopilot;
+    t
+}
+
+/// [`tuning`] at the rule tests' numbers ([`super::tuning::rules`]).
+pub(super) fn rules(autopilot: bool) -> Tuning {
+    let mut t = tuning(autopilot);
+    t.maze = super::tuning::rules();
     t.maze.debug_autopilot = autopilot;
     t
 }
@@ -117,13 +126,36 @@ fn press(app: &mut App, buttons: &[Button]) {
 
 #[test]
 fn cabinet_2_is_the_maze_chase() {
-    let app = build(tuning(false), 0, None);
+    let app = build(rules(false), 0, None);
     assert_eq!(station(&app).maze().name, "INTAKE");
+}
+
+/// Every hunter's start grace (#269): the Hero blinks, untouchable, until
+/// its first move and for `grace_seconds` after it.
+#[test]
+fn the_hero_is_untouchable_for_the_grace_after_its_first_move() {
+    let mut app = build(tuning(false), 0, None);
+    let grace = Tuning::default().maze.hero.grace_seconds;
+    run_until(&mut app, 3.0, |_| false);
+    let blinking = |app: &mut App| {
+        let mut q = app
+            .world_mut()
+            .query_filtered::<&Invulnerable, With<Hero>>();
+        q.single(app.world()).unwrap().0
+    };
+    assert!(blinking(&mut app) >= grace - 0.05, "full while it stands");
+    press(&mut app, &[Button::Up]);
+    app.update();
+    press(&mut app, &[]);
+    run_until(&mut app, grace - 0.5, |_| false);
+    assert!(blinking(&mut app) > 0.0, "still blinking");
+    run_until(&mut app, 0.6, |_| false);
+    assert_eq!(blinking(&mut app), 0.0, "over");
 }
 
 #[test]
 fn nothing_moves_until_the_first_press_then_the_hero_keeps_running() {
-    let mut app = build(tuning(false), 0, None);
+    let mut app = build(rules(false), 0, None);
     let start = super::grid::cell_center(station(&app).maze().start);
     run_until(&mut app, 2.0, |_| false);
     assert_eq!(hero_at(&mut app), start);
@@ -134,7 +166,7 @@ fn nothing_moves_until_the_first_press_then_the_hero_keeps_running() {
     run_until(&mut app, 1.0, |_| false);
     assert!(station(&app).started);
     let moved = hero_at(&mut app).y - start.y;
-    let speed = Tuning::default().maze.hero.speed;
+    let speed = rules(false).maze.hero.speed;
     assert!(
         (moved - speed).abs() <= 5.0,
         "about {speed} px up the spine in a second, ran {moved}"
@@ -150,7 +182,7 @@ fn nothing_moves_until_the_first_press_then_the_hero_keeps_running() {
 fn the_autopilot_clears_maze_1_1_and_the_stage() {
     // Invincible, as `stages-web.sh` plays it: this checks the Stage's flow
     // and its score, not the dodging (the Stage checks hold that).
-    let mut tuning = tuning(true);
+    let mut tuning = rules(true);
     tuning.invincible_hero = true;
     // Maze 1-1 as a Stage of its own.
     let mut app = build(tuning, 0, Some(vec![stage(0)[0].clone()]));
@@ -159,7 +191,7 @@ fn the_autopilot_clears_maze_1_1_and_the_stage() {
     let log = app.world().resource::<Log>();
     assert_eq!(log.cleared, 1, "no Stage clear in {seconds:.0} s");
     assert!(seconds > 10.0, "implausibly quick: {seconds:.1} s");
-    let t = &Tuning::default().maze.score;
+    let t = &rules(false).maze.score;
     // The autopilot fires the Arc, and each kill scores at the Chain's
     // multiplier.
     assert!(!log.killed.is_empty(), "it fired and killed");
@@ -181,7 +213,7 @@ fn the_autopilot_clears_maze_1_1_and_the_stage() {
         "the Chain multiplies the Nodes: {node_points}"
     );
     assert!(
-        node_points <= nodes * t.node * u64::from(Tuning::default().maze.chain.max),
+        node_points <= nodes * t.node * u64::from(rules(false).maze.chain.max),
         "no Node pays more than ×8: {node_points}"
     );
     let clock = app.world().resource::<StageClock>();
@@ -192,7 +224,7 @@ fn the_autopilot_clears_maze_1_1_and_the_stage() {
 #[test]
 fn a_clear_flashes_wipes_to_the_next_maze_and_the_last_clears_the_stage() {
     let mazes = vec![corridor("#S..P#"), corridor("#S...P#")];
-    let mut app = build(tuning(true), 0, Some(mazes));
+    let mut app = build(rules(true), 0, Some(mazes));
     run_until(&mut app, 5.0, |a| {
         matches!(station(a).phase, Phase::Flash { .. })
     });
@@ -200,7 +232,7 @@ fn a_clear_flashes_wipes_to_the_next_maze_and_the_last_clears_the_stage() {
     let flash = run_until(&mut app, 5.0, |a| {
         matches!(station(a).phase, Phase::Wipe { .. })
     });
-    let t = Tuning::default().maze.clear;
+    let t = rules(false).maze.clear;
     assert!(
         (flash - t.flash_seconds).abs() < 0.05,
         "flashed {flash:.2} s"
@@ -219,7 +251,7 @@ fn a_clear_flashes_wipes_to_the_next_maze_and_the_last_clears_the_stage() {
 #[test]
 fn a_lost_life_puts_the_hero_back_at_the_start_and_keeps_the_nodes_out() {
     let maze = Maze::parse(&spec(&["#", "#S.........P#", "#=#", "#C#"])).unwrap();
-    let mut tuning = tuning(true);
+    let mut tuning = rules(true);
     tuning.maze.hero.hit_stop_seconds = 0.0;
     let mut app = build(tuning, 0, Some(vec![maze]));
     run_until(&mut app, 0.7, |_| false);
@@ -234,7 +266,7 @@ fn a_lost_life_puts_the_hero_back_at_the_start_and_keeps_the_nodes_out() {
     assert!(s.respawn.is_some() && !s.started);
     assert_eq!(s.maze().nodes_out(), out, "Nodes put out stay out");
     let respawn = run_until(&mut app, 3.0, |a| station(a).respawn.is_none());
-    let delay = Tuning::default().maze.hero.respawn_delay_seconds;
+    let delay = rules(false).maze.hero.respawn_delay_seconds;
     assert!(
         (respawn - delay).abs() < 0.05,
         "respawned after {respawn:.2} s"
@@ -244,7 +276,7 @@ fn a_lost_life_puts_the_hero_back_at_the_start_and_keeps_the_nodes_out() {
     run_until(&mut app, 5.0, |a| a.world().resource::<Log>().cleared > 0);
     let log = app.world().resource::<Log>();
     assert_eq!(log.cleared, 1);
-    let t = &Tuning::default().maze.score;
+    let t = &rules(false).maze.score;
     assert!(
         !log.score.contains(&t.no_miss),
         "no no-miss bonus after a lost life"
@@ -254,7 +286,7 @@ fn a_lost_life_puts_the_hero_back_at_the_start_and_keeps_the_nodes_out() {
 #[test]
 fn the_bulkheads_flash_foam_when_a_maze_clears() {
     let mazes = vec![corridor("#S..P#"), corridor("#S...P#")];
-    let mut app = build(tuning(true), 0, Some(mazes));
+    let mut app = build(rules(true), 0, Some(mazes));
     app.update();
     let lit = |app: &mut App| {
         let mut q = app
@@ -283,7 +315,7 @@ fn the_bulkheads_flash_foam_when_a_maze_clears() {
 fn nodes_click_up_the_scale_the_clear_sounds_and_the_maze_has_its_music() {
     use crate::audio::Sfx;
     use crate::audio::maze::MazeMusic;
-    let mut app = build(tuning(true), 0, Some(vec![stage(0)[0].clone()]));
+    let mut app = build(rules(true), 0, Some(vec![stage(0)[0].clone()]));
     assert!(app.world().get_resource::<MazeMusic>().is_some());
     run_until(&mut app, 120.0, |a| a.world().resource::<Log>().cleared > 0);
     let sfx = &app.world().resource::<Log>().sfx;
@@ -312,7 +344,7 @@ fn the_music_climbs_with_the_pressure_and_runs_out_at_meltdown() {
     };
     let near = |a: f32, b: f32| (a - b).abs() < 1e-4;
     // Stage 2's first two mazes, so the second shows the reset.
-    let mut app = build(tuning(true), 1, Some(stage(1)[..2].to_vec()));
+    let mut app = build(rules(true), 1, Some(stage(1)[..2].to_vec()));
     app.update();
     assert_eq!(music(&app), (false, 1.0));
     let mut heard = Vec::new();
@@ -346,7 +378,7 @@ fn ambush() -> Maze {
 #[test]
 fn hunters_wait_for_the_first_move_then_a_touch_costs_a_life_and_sends_them_home() {
     use super::hunters::{Doing, Pack};
-    let mut tuning = tuning(false);
+    let mut tuning = rules(false);
     tuning.maze.hero.hit_stop_seconds = 0.0;
     let mut app = build(tuning, 0, Some(vec![ambush()]));
     run_until(&mut app, 3.0, |_| false);
@@ -382,7 +414,7 @@ fn hunters_wait_for_the_first_move_then_a_touch_costs_a_life_and_sends_them_home
 
 #[test]
 fn an_invincible_hero_and_a_demo_are_never_caught() {
-    let mut tuning = tuning(false);
+    let mut tuning = rules(false);
     tuning.invincible_hero = true;
     let mut app = build(tuning, 0, Some(vec![ambush()]));
     press(&mut app, &[Button::Right]);
@@ -395,7 +427,7 @@ fn an_invincible_hero_and_a_demo_are_never_caught() {
 /// Attract Mode's demo of this Cabinet, as `demo::start` sets it up: no
 /// debug keys, and the autopilot on because a [`crate::demo::Demo`] is.
 fn demo_app() -> App {
-    let tuning = Tuning::default();
+    let tuning = rules(false);
     let session = Session::new_demo(CABINET, &tuning);
     let mut app = build_session(tuning, session, None);
     app.insert_resource(crate::demo::Demo::default());
@@ -407,7 +439,7 @@ fn the_demo_plays_maze_1_1_for_20_seconds_untouched_and_fires_the_arc() {
     use super::hunters::{HunterMode, Pack};
     let mut app = demo_app();
     assert_eq!(station(&app).maze().name, "INTAKE");
-    let t = Tuning::default().maze;
+    let t = rules(false).maze;
     let mut touched = 0;
     let mut out = false;
     let mut seconds = 0.0;
@@ -446,7 +478,7 @@ fn the_demo_plays_maze_1_1_for_20_seconds_untouched_and_fires_the_arc() {
 #[test]
 fn practice_starts_maze_1_1_with_fresh_lives_and_no_power_ups() {
     use super::power::PowerUps;
-    let mut tuning = tuning(false);
+    let mut tuning = rules(false);
     tuning.debug_keys = false;
     let app = build_session(
         tuning.clone(),
@@ -470,12 +502,12 @@ fn chain(app: &App) -> &super::chain::Chain {
 fn nodes_taken_in_a_stream_climb_the_chain_and_a_lost_life_ends_it() {
     // 20 Nodes in a line: the 13th on scores at ×2.
     let maze = Maze::parse(&spec(&["#", "#S....................P#", "#=#", "#C#"])).unwrap();
-    let mut tuning = tuning(true);
+    let mut tuning = rules(true);
     tuning.maze.hero.hit_stop_seconds = 0.0;
     let mut app = build(tuning, 0, Some(vec![maze]));
     run_until(&mut app, 5.0, |a| station(a).maze().nodes_out() >= 14);
     assert_eq!(chain(&app).multiplier(), 2);
-    let node = Tuning::default().maze.score.node;
+    let node = rules(false).maze.score.node;
     let log = app.world().resource::<Log>();
     assert_eq!(log.score[..12], [node; 12]);
     assert_eq!(log.score[12], node * 2, "the 13th Node at ×2");
@@ -490,11 +522,11 @@ fn nodes_taken_in_a_stream_climb_the_chain_and_a_lost_life_ends_it() {
 #[test]
 fn a_clear_ends_the_chain_and_the_next_maze_starts_at_x1() {
     let mazes = vec![corridor("#S..............P#"), corridor("#S...P#")];
-    let mut app = build(tuning(true), 0, Some(mazes));
+    let mut app = build(rules(true), 0, Some(mazes));
     run_until(&mut app, 5.0, |a| chain(a).multiplier() == 2);
     assert_eq!(chain(&app).multiplier(), 2);
     // Kills keep it climbing (slice B sends them).
-    let t = Tuning::default().maze.chain;
+    let t = rules(false).maze.chain;
     app.world_mut()
         .resource_mut::<super::chain::Chain>()
         .on_kill(&t);
@@ -510,7 +542,7 @@ fn a_clear_ends_the_chain_and_the_next_maze_starts_at_x1() {
 #[test]
 fn the_chain_breaks_on_bare_floor_when_its_window_runs_out() {
     // Two Nodes, then 6 bare tiles (0.75 s) against a 0.5 s window.
-    let mut tuning = tuning(true);
+    let mut tuning = rules(true);
     tuning.maze.chain.window_seconds = 0.5;
     let t = tuning.maze.chain.clone();
     let mut app = build(tuning, 0, Some(vec![corridor("#S..      ..P#")]));
@@ -544,7 +576,7 @@ fn meltdown_in_a_blackout_maze_puts_the_lights_out_and_a_lost_life_keeps_them_ou
     ]))
     .unwrap();
     maze.blackout = true;
-    let mut tuning = tuning(false);
+    let mut tuning = rules(false);
     tuning.maze.hero.hit_stop_seconds = 0.0;
     let mut app = build(tuning, 1, Some(vec![maze]));
     let shown = |app: &mut App| {
@@ -588,7 +620,7 @@ fn meltdown_in_a_blackout_maze_puts_the_lights_out_and_a_lost_life_keeps_them_ou
 
 #[test]
 fn a_pressure_step_flashes_the_bulkheads_ember() {
-    let mut app = build(tuning(true), 0, None);
+    let mut app = build(rules(true), 0, None);
     run_until(&mut app, 1.0, |a| station(a).started);
     app.world_mut()
         .resource_mut::<ButtonInput<KeyCode>>()

@@ -118,6 +118,9 @@ pub struct View<'a> {
     /// The cell it last turned round to head for (from [`Plan::turned_to`]).
     pub committed: Option<IVec2>,
     pub hero_speed: f32,
+    /// Seconds its presses land late ([`Handicap`]): added to every margin,
+    /// as a slow player keeps further from the hunters. 0 for the demo.
+    pub lag: f32,
     pub t: &'a MazeTuning,
 }
 
@@ -268,11 +271,14 @@ fn danger(v: &View) -> Danger {
                     // Down its lane at the charge speed, after the flare.
                     let (mut at, mut when) = match h.doing {
                         Doing::Flare { left, .. } => (h.cell, left),
-                        _ => (h.cell, -h.progress * TILE / v.t.warden.charge_speed),
+                        _ => (
+                            h.cell,
+                            -h.progress * TILE / super::hunters::charge_speed(v.t),
+                        ),
                     };
                     while v.maze.can_step(at, way, Mover::Hunter) {
                         at += way;
-                        when += TILE / v.t.warden.charge_speed;
+                        when += TILE / super::hunters::charge_speed(v.t);
                         // The Hero has to be across the lane, not just in
                         // it, before the charge comes through.
                         let i = index(at);
@@ -438,7 +444,7 @@ fn search(v: &View, d: &Danger, seeds: &[Seed], strict: bool) -> Search {
             return d.at(to).is_infinite();
         }
         ways.iter().any(|&(j, k)| {
-            d.at(j) - (when + k as f32 * tile) > SPARE + EXIT_SPARE_PER_TILE * k as f32
+            d.at(j) - (when + k as f32 * tile) > SPARE + v.lag + EXIT_SPARE_PER_TILE * k as f32
         })
     };
     let mut s = Search {
@@ -451,7 +457,7 @@ fn search(v: &View, d: &Danger, seeds: &[Seed], strict: bool) -> Search {
     let mut heap = BinaryHeap::new();
     for seed in seeds {
         let i = index(seed.cell);
-        if !in_bounds(seed.cell) || d.at(seed.cell) <= seed.when + SPARE * 0.5 {
+        if !in_bounds(seed.cell) || d.at(seed.cell) <= seed.when + (SPARE + v.lag) * 0.5 {
             continue;
         }
         if seed.cost < s.cost[i] {
@@ -484,7 +490,7 @@ fn search(v: &View, d: &Danger, seeds: &[Seed], strict: bool) -> Search {
             }
             let spare = d.at(to) - when;
             if strict {
-                if spare <= SPARE || !way_out(to, when) {
+                if spare <= SPARE + v.lag || !way_out(to, when) {
                     continue;
                 }
             } else if spare <= 0.05 {
@@ -1151,6 +1157,81 @@ fn escape(v: &View, d: &Danger) -> IVec2 {
         })
 }
 
+/// A human-play proxy for the Stage checks (#269): the autopilot's presses
+/// reach the Hero `reaction_seconds` late, and a `fumble` share of its
+/// turns a further `fumble_seconds` late, so it overshoots junctions and
+/// reacts slowly, as a so-so player does. A Stage check inserts it; the
+/// game never does.
+#[derive(bevy::prelude::Resource, Clone, Debug)]
+pub struct Handicap {
+    pub reaction_seconds: f32,
+    pub fumble: f32,
+    pub fumble_seconds: f32,
+    clock: f32,
+    /// Presses on their way: when each lands, the way, and the Arc's way.
+    queue: VecDeque<(f32, IVec2, Option<IVec2>)>,
+    /// The way last pressed (as planned) and the way held now (as landed).
+    planned: IVec2,
+    held: IVec2,
+    dice: super::hunters::Dice,
+}
+
+impl Handicap {
+    /// The bad autopilot: a quarter-second reaction, and one turn in four a
+    /// further 0.15 s late.
+    #[cfg(test)]
+    pub fn bad() -> Self {
+        Self {
+            reaction_seconds: 0.25,
+            fumble: 0.25,
+            fumble_seconds: 0.15,
+            clock: 0.0,
+            queue: VecDeque::new(),
+            planned: IVec2::ZERO,
+            held: IVec2::ZERO,
+            dice: super::hunters::Dice::new(0xBAD),
+        }
+    }
+
+    /// The way last planned, which will be held once it lands.
+    pub fn planned(&self) -> IVec2 {
+        self.planned
+    }
+
+    /// How late a press can land: the reaction and a fumble.
+    pub fn lag(&self) -> f32 {
+        self.reaction_seconds + self.fumble_seconds
+    }
+
+    /// This frame's plan goes in; out comes the press that lands now, and
+    /// the way to fire if a shot lands now.
+    pub fn delay(&mut self, dt: f32, wish: IVec2, fire: Option<IVec2>) -> (IVec2, Option<IVec2>) {
+        self.clock += dt;
+        if wish != self.planned || fire.is_some() {
+            let mut lands = self.clock + self.reaction_seconds;
+            if wish != self.planned && self.dice.next() < self.fumble {
+                lands += self.fumble_seconds;
+            }
+            // In order: a fumbled turn holds up what comes after it.
+            if let Some(&(last, _, _)) = self.queue.back() {
+                lands = lands.max(last);
+            }
+            self.queue.push_back((lands, wish, fire));
+            self.planned = wish;
+        }
+        let mut shot = None;
+        while let Some(&(lands, way, fire)) = self.queue.front() {
+            if lands > self.clock {
+                break;
+            }
+            self.held = way;
+            shot = fire.or(shot);
+            self.queue.pop_front();
+        }
+        (self.held, shot)
+    }
+}
+
 /// The autopilot with no hunters about (the tests' small mazes):
 /// `committed` carries its turn from frame to frame, as the station does.
 #[cfg(test)]
@@ -1163,6 +1244,7 @@ pub fn wish(maze: &Maze, runner: &Runner, committed: &mut Option<IVec2>) -> IVec
         arc: None,
         committed: *committed,
         hero_speed: t.hero.speed,
+        lag: 0.0,
         t: &t,
     });
     if plan.turned_to.is_some() {
@@ -1176,6 +1258,31 @@ mod tests {
     use super::super::grid::tests::spec;
     use super::super::tuning::HeroTuning;
     use super::*;
+
+    #[test]
+    fn the_handicap_lands_presses_late() {
+        let mut h = Handicap::bad();
+        h.fumble = 0.0;
+        let dt = 1.0 / 60.0;
+        let mut landed = None;
+        for f in 0..60 {
+            let (way, _) = h.delay(dt, super::super::grid::UP, None);
+            if way != IVec2::ZERO && landed.is_none() {
+                landed = Some(f as f32 * dt);
+            }
+        }
+        let at = landed.expect("it lands");
+        assert!((at - 0.25).abs() < 0.02, "landed at {at:.3} s");
+        // A shot lands late too, once.
+        let mut h = Handicap::bad();
+        let shots = (0..60)
+            .filter(|&f| {
+                let fire = (f == 0).then_some(super::super::grid::LEFT);
+                h.delay(dt, IVec2::ZERO, fire).1.is_some()
+            })
+            .count();
+        assert_eq!(shots, 1);
+    }
 
     #[test]
     fn the_autopilot_puts_out_every_node_of_a_maze() {

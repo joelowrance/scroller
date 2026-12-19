@@ -42,6 +42,7 @@ fn build(maze: Maze, power: PowerUps) -> App {
         debug_keys: true,
         ..Tuning::default()
     };
+    tuning.maze = super::tuning::rules();
     tuning.maze.hero.hit_stop_seconds = 0.0;
     let mut session = Session::new_run(&tuning);
     session.cabinet = CABINET;

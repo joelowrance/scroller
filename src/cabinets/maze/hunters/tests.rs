@@ -8,7 +8,7 @@ use super::*;
 const DT: f32 = 1.0 / 60.0;
 
 fn t() -> MazeTuning {
-    MazeTuning::default()
+    super::super::tuning::rules()
 }
 
 fn hero_at(cell: IVec2) -> HeroSeen {
@@ -110,9 +110,9 @@ fn a_hunter_waits_out_its_release_clock_then_stands_in_the_door_then_steps_out()
 
 #[test]
 fn every_hunter_starts_slower_than_the_hero_and_none_walks_faster() {
-    let tuning = t();
-    assert!(tuning.hunters.max_speed <= tuning.hero.speed);
-    for kind in [HunterKind::Hob, HunterKind::Warden, HunterKind::Skulk] {
+    let tuning = MazeTuning::default();
+    assert!(tuning.hunters.max_speed < tuning.hero.speed);
+    for kind in ALL_KINDS {
         let speed = walk_speed(&tuning, kind, 0);
         assert!(speed < tuning.hero.speed, "{kind:?} at {speed}");
         for step in 0..=3 {
@@ -127,30 +127,62 @@ fn every_hunter_starts_slower_than_the_hero_and_none_walks_faster() {
     );
 }
 
-/// The doc's ramp ("Why it's fun", rule 1, and "Pressure"): the Hero
-/// outruns every hunter at step 0; at MELTDOWN Hob and Skulk are at its
-/// speed and Mites are faster.
+/// The doc's ramp ("Why it's fun", rule 1, and "Pressure"): every hunter
+/// speeds up with the Pressure, and none is ever as fast as the Hero.
 #[test]
 fn the_ramp_holds() {
     let t = t();
-    let hero = t.hero.speed;
     let at = |kind, step| walk_speed(&t, kind, step);
-    for kind in [HunterKind::Hob, HunterKind::Skulk, HunterKind::Warden] {
-        assert!(at(kind, 0) < hero, "{kind:?} at step 0");
+    for kind in ALL_KINDS {
         for step in 1..=3 {
             assert!(at(kind, step) >= at(kind, step - 1), "{kind:?} speeds up");
         }
     }
-    for kind in [HunterKind::Hob, HunterKind::Skulk] {
+}
+
+const ALL_KINDS: [HunterKind; 4] = [
+    HunterKind::Hob,
+    HunterKind::Skulk,
+    HunterKind::Warden,
+    HunterKind::Mite,
+];
+
+/// #269's hard rule: no hunter is ever faster than the Hero, at any
+/// Pressure step, Warden's charge included. Held on the raw numbers (each
+/// base speed times the top factor), not only through the cap, in the
+/// defaults and in `assets/tuning.ron`.
+#[test]
+fn no_hunter_is_ever_faster_than_the_hero() {
+    let file = crate::tuning::Tuning::parse(include_str!("../../../../assets/tuning.ron"))
+        .unwrap()
+        .maze;
+    for t in [MazeTuning::default(), file] {
+        let top = t.pressure.speed_factors.iter().copied().fold(0.0, f32::max);
+        let fastest = [
+            t.hob.speed,
+            t.skulk.speed,
+            t.warden.speed,
+            t.mite.speed,
+            t.warden.charge_speed,
+        ]
+        .into_iter()
+        .fold(0.0, f32::max);
         assert!(
-            (at(kind, 3) - hero).abs() < 0.5,
-            "{kind:?} at MELTDOWN: {}",
-            at(kind, 3)
+            fastest * top < t.hero.speed,
+            "{fastest} px/s × {top} is not below the Hero's {}",
+            t.hero.speed
         );
+        assert!(t.hunters.max_speed < t.hero.speed);
+        for kind in ALL_KINDS {
+            for step in 0..=3 {
+                assert!(
+                    walk_speed(&t, kind, step) < t.hero.speed,
+                    "{kind:?} at {step}"
+                );
+            }
+        }
+        assert!(super::charge_speed(&t) < t.hero.speed);
     }
-    assert!(at(HunterKind::Mite, 0) < hero, "Mites start slower");
-    assert!(at(HunterKind::Mite, 2) > hero, "faster from LOCKDOWN");
-    assert!((at(HunterKind::Mite, 3) - 112.0).abs() < 0.5);
 }
 
 #[test]
@@ -590,4 +622,79 @@ fn a_sleeping_warden_stands_on_its_beat_until_its_step() {
     assert!(!pack.asleep(0, &maze));
     run(&mut pack, &maze, IVec2::new(1, 4), 1.0);
     assert_ne!(pack.hunters[0].cell, home);
+}
+
+/// Two Hobs out on the ring, both heading for the Hero at the bottom left:
+/// A along the top side, B along the bottom, nearer.
+fn two_hobs() -> (Maze, Pack) {
+    let maze = Maze::parse(&with_hunters(&RING, &[("hob", 0.0), ("hob", 0.0)])).unwrap();
+    let mut pack = Pack::new(&maze, 0);
+    for (h, cell) in pack
+        .hunters
+        .iter_mut()
+        .zip([IVec2::new(6, 3), IVec2::new(8, 7)])
+    {
+        h.cell = cell;
+        h.heading = LEFT;
+        h.doing = Doing::Walk;
+    }
+    (maze, pack)
+}
+
+fn path(maze: &Maze, from: IVec2, to: IVec2) -> u32 {
+    maze.distances_to(to, Mover::Hunter)[super::super::grid::index(from)].unwrap()
+}
+
+/// #269: one hunter hunts the Hero; the other keeps out of its way.
+#[test]
+fn only_the_nearest_hunter_chases_and_the_other_keeps_away() {
+    let (maze, mut pack) = two_hobs();
+    let hero = IVec2::new(1, 7);
+    let keep = t().hunters.keep_away_tiles;
+    let mut caught = false;
+    for _ in 0..(3.0 / DT) as usize {
+        pack.step(&maze, &hero_at(hero), DT, &t());
+        assert_eq!(pack.chaser, Some(1), "B, the nearer, chases");
+        let a = pack.hunters[0].cell;
+        assert!(path(&maze, a, hero) > keep, "A came within {keep} at {a}");
+        caught |= pack.touching(cell_center(hero), &t()) == Some(1);
+    }
+    assert!(caught, "B reaches the Hero");
+}
+
+#[test]
+fn a_killed_chaser_hands_over_to_the_next_nearest() {
+    let (maze, mut pack) = two_hobs();
+    let hero = hero_at(IVec2::new(1, 7));
+    pack.step(&maze, &hero, DT, &t());
+    assert_eq!(pack.chaser, Some(1));
+    pack.kill(1);
+    pack.step(&maze, &hero, DT, &t());
+    assert_eq!(pack.chaser, Some(0));
+    pack.reset(&maze, &t());
+    assert_eq!(pack.chaser, None, "a lost life clears it");
+}
+
+#[test]
+fn a_patroller_near_the_hero_turns_back_rather_than_close_its_way() {
+    let (maze, mut pack) = two_hobs();
+    // The Hero on the top side, A two tiles right of it heading at it; B
+    // is the chaser.
+    let hero = IVec2::new(4, 3);
+    pack.hunters[0].cell = IVec2::new(6, 3);
+    pack.chaser = Some(1);
+    run(&mut pack, &maze, hero, 0.6);
+    assert_eq!(pack.hunters[0].heading, RIGHT, "turned back");
+    assert!(path(&maze, pack.hunters[0].cell, hero) > 2);
+}
+
+#[test]
+fn warden_is_never_the_chaser() {
+    let mut s = with_hunters(&RING, &[("warden", 0.0)]);
+    s.beats
+        .insert("warden".into(), vec![(9, 3), (10, 3), (11, 3), (12, 3)]);
+    let maze = Maze::parse(&s).unwrap();
+    let mut pack = Pack::new(&maze, 0);
+    run(&mut pack, &maze, IVec2::new(1, 7), 1.0);
+    assert_eq!(pack.chaser, None);
 }

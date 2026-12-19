@@ -62,24 +62,24 @@ const TABLES: [[Row; 3]; 2] = {
         [
             Row {
                 name: "INTAKE",
-                hunters: &[(Hob, 1.5)],
-                steps: [&[(Mite, 2)], &[(Hob, 1)], &[(Mite, 3)]],
+                hunters: &[(Hob, 3.0)],
+                steps: [&[], &[(Hob, 1)], &[]],
                 wakes: None,
                 nodes: 140,
                 capsule: 'F',
             },
             Row {
                 name: "VALVE DECK",
-                hunters: &[(Hob, 1.5), (Skulk, 4.0)],
-                steps: [&[(Mite, 3)], &[(Hob, 1)], &[(Mite, 3)]],
+                hunters: &[(Hob, 3.0), (Skulk, 8.0)],
+                steps: [&[], &[], &[(Hob, 1)]],
                 wakes: None,
                 nodes: 140,
                 capsule: 'S',
             },
             Row {
                 name: "PUMP GALLERY",
-                hunters: &[(Hob, 1.5), (Skulk, 3.0), (Warden, 0.0)],
-                steps: [&[(Mite, 3)], &[(Skulk, 1)], &[(Mite, 4)]],
+                hunters: &[(Hob, 3.0), (Warden, 0.0)],
+                steps: [&[], &[(Skulk, 1)], &[]],
                 wakes: None,
                 nodes: 140,
                 capsule: 'L',
@@ -88,36 +88,24 @@ const TABLES: [[Row; 3]; 2] = {
         [
             Row {
                 name: "SETTLING TANKS",
-                hunters: &[(Hob, 1.5), (Skulk, 3.0), (Warden, 0.0)],
-                steps: [&[(Mite, 3)], &[(Hob, 1)], &[(Mite, 4)]],
+                hunters: &[(Hob, 3.0), (Warden, 0.0)],
+                steps: [&[(Skulk, 1)], &[], &[(Hob, 1)]],
                 wakes: None,
                 nodes: 125,
                 capsule: 'S',
             },
             Row {
                 name: "BULKHEADS",
-                hunters: &[
-                    (Hob, 1.5),
-                    (Skulk, 2.5),
-                    (Mite, 4.0),
-                    (Mite, 4.0),
-                    (Warden, 0.0),
-                ],
-                steps: [&[], &[(Mite, 3)], &[(Skulk, 1), (Mite, 3)]],
+                hunters: &[(Hob, 3.0), (Warden, 0.0)],
+                steps: [&[], &[(Skulk, 1)], &[(Hob, 1)]],
                 wakes: Some(1),
                 nodes: 130,
                 capsule: 'L',
             },
             Row {
                 name: "SUMP FLOOR",
-                hunters: &[
-                    (Hob, 1.5),
-                    (Skulk, 2.5),
-                    (Warden, 0.0),
-                    (Mite, 4.0),
-                    (Mite, 4.0),
-                ],
-                steps: [&[(Mite, 3)], &[(Hob, 1), (Skulk, 1)], &[(Mite, 5)]],
+                hunters: &[(Hob, 3.0), (Warden, 0.0)],
+                steps: [&[], &[(Mite, 2)], &[]],
                 wakes: None,
                 nodes: 140,
                 capsule: 'F',
@@ -125,6 +113,34 @@ const TABLES: [[Row; 3]; 2] = {
         ],
     ]
 };
+
+/// The most hunters a maze opens with, and the most it has by MELTDOWN
+/// (#269: fewer hunters).
+const MAX_OPENING: usize = 2;
+const MAX_HUNTERS: usize = 4;
+
+#[test]
+fn few_hunters_and_mites_only_in_the_last_maze() {
+    for (i, (name, maze)) in stage_mazes().into_iter().enumerate() {
+        let opening = maze.hunters.len();
+        let all = opening
+            + maze
+                .steps
+                .iter()
+                .flatten()
+                .map(|&(_, n)| n as usize)
+                .sum::<usize>();
+        assert!(opening <= MAX_OPENING, "{name}: opens with {opening}");
+        assert!(all <= MAX_HUNTERS, "{name}: {all} hunters by MELTDOWN");
+        let mites = maze.hunters.iter().any(|&(k, _)| k == HunterKind::Mite)
+            || maze
+                .steps
+                .iter()
+                .flatten()
+                .any(|&(k, _)| k == HunterKind::Mite);
+        assert_eq!(mites, i == 5, "{name}: Mites only in 2-3");
+    }
+}
 
 #[test]
 fn both_stage_files_parse_into_three_mazes_each() {
@@ -157,10 +173,10 @@ fn each_maze_matches_the_table() {
 }
 
 #[test]
-fn the_blackout_is_stage_2s_last_two_mazes() {
+fn the_blackout_is_stage_2s_last_maze_only() {
     let flags = |s| stage(s).iter().map(|m| m.blackout).collect::<Vec<_>>();
     assert_eq!(flags(0), vec![false, false, false]);
-    assert_eq!(flags(1), vec![false, true, true]);
+    assert_eq!(flags(1), vec![false, false, true]);
 }
 
 #[test]
@@ -441,7 +457,7 @@ fn warden_never_sees_the_start() {
 #[test]
 fn every_hunter_in_every_maze_starts_slower_than_the_hero() {
     let t = MazeTuning::default();
-    assert!(t.hunters.max_speed <= t.hero.speed);
+    assert!(t.hunters.max_speed < t.hero.speed);
     for (name, maze) in stage_mazes() {
         for &(kind, _) in &maze.hunters {
             let speed = walk_speed(&t, kind, 0);
@@ -544,10 +560,23 @@ fn single_threaded(app: &mut bevy::app::App) {
 /// `?autopilot` plays it, with lives to spare so a lost life is
 /// counted rather than ending the Run.
 pub fn play_stage(s: usize, limit: f32) -> Played {
+    play_stage_with(s, limit, None)
+}
+
+/// [`play_stage`], with the autopilot slowed by `handicap` (#269: the bad
+/// autopilot, a human-play proxy).
+pub fn play_stage_with(
+    s: usize,
+    limit: f32,
+    handicap: Option<super::autopilot::Handicap>,
+) -> Played {
     use super::hunters::Pack;
     use super::play_tests::{DT, Log, build, station, tuning};
     let mut app = build(tuning(true), s, None);
     single_threaded(&mut app);
+    if let Some(h) = handicap {
+        app.insert_resource(h);
+    }
     app.world_mut().resource_mut::<crate::run::Session>().lives = 99;
     let mut played = Played::default();
     let (mut lost, mut maze, mut since) = (0, 0, 0.0);
@@ -647,6 +676,22 @@ fn the_autopilot_clears_stage_2_without_losing_a_life() {
     assert_in_band(1, &p);
 }
 
+/// #269's human-play proxy: the bad autopilot (a quarter-second reaction
+/// and fumbled turns) clears Stage 1 losing at most 2 lives.
+pub const BAD_AUTOPILOT_MAX_LOSSES: usize = 2;
+
+#[test]
+fn the_bad_autopilot_clears_stage_1_losing_at_most_2_lives() {
+    let p = play_stage_with(0, 600.0, Some(super::autopilot::Handicap::bad()));
+    assert!(p.cleared, "not cleared in {:.0} s", p.seconds);
+    assert!(
+        p.losses.len() <= BAD_AUTOPILOT_MAX_LOSSES,
+        "lost {} lives: {:#?}",
+        p.losses.len(),
+        p.losses
+    );
+}
+
 /// A perfect Stage's score from the Stage files and tuning ("Scoring"):
 /// every Node, each maze's taken in one unbroken Chain, every clear, and
 /// the Stage clear and no-miss bonuses, with no kills. `stage_report`
@@ -705,6 +750,16 @@ fn stage_report() {
             p.worst_ms
         );
         for l in &p.losses {
+            println!("    {l}");
+        }
+        let bad = play_stage_with(s, 600.0, Some(super::autopilot::Handicap::bad()));
+        println!(
+            "  bad autopilot: cleared {} in {:.1} s, {} lives lost",
+            bad.cleared,
+            bad.seconds,
+            bad.losses.len()
+        );
+        for l in &bad.losses {
             println!("    {l}");
         }
     }

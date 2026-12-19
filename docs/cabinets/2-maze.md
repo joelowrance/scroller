@@ -24,6 +24,39 @@ theirs.
 - Sprite sizes are given here so the sprite files can match them. The sizes
   live in the sprite files, not in tuning.
 
+## What changes in #269, and why
+
+The playtests of 2026-12-18 and 2026-12-19, after #257: "ok thats fucking
+impossible", then "its still impossible, enemies move faster than you do
+and box you in". Everything was too hard: the speed, the number of hunters
+and the Arc. #269 halves the difficulty, to be tuned back up only if a
+human playtest asks. Its hard rules:
+
+- **No hunter is ever faster than the Hero,** at any Pressure step, Mites
+  and Warden's charge included. A test holds every base speed times the top
+  Pressure factor below the Hero's speed.
+- **Hunters don't box the Hero in.** Only one hunter at a time, the
+  chaser, hunts the Hero; the others patrol the maze's corners and turn
+  away from the Hero when it comes near (see [the Coil and the
+  hunters](#the-coil-and-the-hunters)). A deliberately bad autopilot (a
+  quarter-second reaction, fumbled turns) must clear Stage 1 losing at most
+  2 lives.
+
+| Was (#257) | Now (#269) |
+|---|---|
+| Hero 96 px/s (8 tiles a second) | **64 px/s** (about 5.3), easy to steer |
+| Hob and Skulk 72, Warden 60 (charging 180), Mites 84 | **Hob and Skulk 42, Warden 36 (charging 54), Mites 50**, all capped at 58 |
+| Pressure speed factors 1.0 / 1.1 / 1.2 / 1.33 | **1.0 / 1.05 / 1.1 / 1.15** |
+| Up to 5 hunters at the start and 11 by MELTDOWN; Mites everywhere | **At most 2 at the start and 4 by MELTDOWN; Mites only in 2-3** |
+| Hunters leave the Coil 0.3 s apart, the first at 1.5 s | **1.0 s apart, the first at 3 s** |
+| Only Warden had a start grace | **The Hero blinks, untouchable, for 2 s** from its first move in a maze and after each respawn |
+| 6×6 hitboxes | **4×4** (Mites 3×3), smaller than the sprites |
+| The Arc: 8 tiles, 1.2 s recharge | **10 tiles, 0.6 s**, with a flash of the pip and a blip as it comes ready, and auto-aim |
+| Blackout in 2-2 and 2-3, radius 5 tiles | **2-3 only, radius 7** |
+
+The Run's extra lives are the kit's (`first_extra_life`, `extra_life_every`
+in `tuning.ron`), so a good Stage of this Cabinet earns one.
+
 ## What changes in #257, and why
 
 The playtest of 2026-12-14: "I don't like GROUND FAULT. The premise is fine,
@@ -102,11 +135,11 @@ without reading anything:
 
 ## Why it's fun (the rules behind every number)
 
-1. **You start fast and the station catches up.** At the start of a maze
-   the Hero outruns every hunter. By MELTDOWN, the last Pressure step,
-   nothing that chases is slower than the Hero, and the Mites are faster.
-   Running stops being enough, so the player has to fight.
-2. **The Arc is always nearly ready.** It recharges in 1.2 s, so the
+1. **The Hero always outruns them.** No hunter is ever as fast as the
+   Hero, at any Pressure step (#269). The Pressure makes them quicker and
+   more numerous, so running gets harder, but a clean pair of heels always
+   works.
+2. **The Arc is always nearly ready.** It recharges in 0.6 s, so the
    choice between running and turning to fire comes up every few seconds.
    It fires in a straight line, so lining a hunter up is the skill: lure
    them into a corridor, turn, fire.
@@ -241,17 +274,19 @@ with an Orchid visor, facing the way it runs.
 
 | Property | Value | Key |
 |---|---|---|
-| Run speed | 96 px/s (8 tiles a second) | `maze.hero.speed: 96.0` |
+| Run speed | 64 px/s (about 5.3 tiles a second) | `maze.hero.speed: 64.0` |
 | Turn buffer | a perpendicular press is held 0.25 s and taken at the next tile centre where that way is open | `turn_buffer_seconds: 0.25` |
 | Corner grace | a turn pressed up to 4 px past a tile centre snaps back and turns | `corner_grace: 4.0` |
-| Hitbox | 6×6, centred | `hitbox: (6.0, 6.0)` |
+| Hitbox | 4×4, centred, smaller than the sprite | `hitbox: (4.0, 4.0)` |
 | Hit-stop on losing a life | 0.15 s | `hit_stop_seconds: 0.15` |
 | Respawn | at the maze's start, 0.6 s after the hit | `respawn_delay_seconds: 0.6` |
+| Grace | blinking and untouchable for 2 s from its first move in a maze and after a respawn | `grace_seconds: 2.0` |
 
 - **Movement is on the grid,** as before: the Hero runs along tile centres,
   one axis at a time, keeps running the last way pressed until a wall or a
-  seal stops it, and reverses instantly. At 8 tiles a second the turn
-  buffer covers two tiles, so a turn pressed a little early is still taken.
+  seal stops it, and reverses instantly. At 5.3 tiles a second the turn
+  buffer covers more than a tile, so a turn pressed a little early is still
+  taken.
 - **Before the first press of each maze, and after a respawn,** nothing
   moves until the first press.
 - A Node is put out when the Hero's centre reaches its tile's centre.
@@ -262,21 +297,25 @@ The Hero's one weapon: a bolt from the Hero's lance straight down the
 corridor.
 
 - **Press A or B** and the Arc fires at once along **the way the player is
-  pressing**, or, with no direction held, the way the Hero faces. So a
-  player running away presses back and A together and fires behind, and a
-  player at a junction can fire down the side corridor without turning.
-  If the pressed way is a wall right there, it fires the way the Hero
-  faces.
+  pressing**. So a player running away presses back and A together and
+  fires behind, and a player at a junction can fire down the side corridor
+  without turning.
+- **Auto-aim** (#269): with no direction held, or a wall pressed, it fires
+  the way the Hero faces if a hunter is in that line within range;
+  otherwise down any other open corridor from the Hero's tile with a hunter
+  in it; otherwise the way the Hero faces.
 - **It is instant.** The Arc runs from the Hero's tile along open floor up
-  to **8 tiles** (`maze.arc.range_tiles: 8`), stopping at a bulkhead, a
-  seal, a hole or the Coil's door. Every hunter whose hitbox it crosses is
-  killed. It goes through every hunter in its line, so a corridor full of
+  to **10 tiles** (`maze.arc.range_tiles: 10`), stopping at a bulkhead, a
+  seal, a hole or the Coil's door. Every hunter whose centre is on a tile
+  it crosses is killed (forgiving: the whole tile, not the small contact
+  hitbox). It goes through every hunter in its line, so a corridor full of
   Mites dies to one shot.
 - **The bolt shows for 0.12 s** (`bolt_seconds: 0.12`): a jagged Foam core
   with Ember edges, tile by tile, ending in a spark where it stopped. In a
   Blackout it lights its corridor for 0.3 s (`blackout_light_seconds:
   0.3`).
-- **It recharges in 1.2 s** (`recharge_seconds: 1.2`), shown by the Arc pip.
+- **It recharges in 0.6 s** (`recharge_seconds: 0.6`), shown by the Arc pip,
+  which flashes big and white for 0.25 s with a blip as it comes ready.
   A press while it recharges does nothing but a dry click, and costs
   nothing. There is no ammunition.
 - **It can't be fired** before the first press of a maze, during the
@@ -286,8 +325,8 @@ corridor.
   Scoring) and has its own bigger burst.
 
 Why a line and not a blast: the maze is corridors, and a line makes the
-player choose where to stand and when to turn. The range is two thirds of
-the maze's short side, so a hunter has to be close and lined up.
+player choose where to stand and when to turn. The range is over half the
+maze's short side, so a hunter has to be lined up, but not close.
 
 ## The maze
 
@@ -346,24 +385,40 @@ Hunters start in it and step out on release clocks (seconds after the
 Hero's first move, from the Stage file), and the hunters each Pressure step
 adds step out from it too. Warden is the exception: it starts on the first
 tile of its beat. Before stepping out, a hunter stands in the doorway for
-0.3 s (`maze.hunters.door_seconds: 0.3`). Hunters released together leave
-one by one, 0.3 s apart. The Hero can't enter the Coil.
+1.0 s (`maze.hunters.door_seconds: 1.0`). Hunters released together leave
+one by one, 1.0 s apart. The Hero can't enter the Coil.
 
 Hunters are the Static's machines: low, round-backed crawlers, Volt veins
 over a Dusk body, a 1 px Foam outline and Foam eyes, 12×12 (Mites 8×8).
 Each has its own shape so they can be told apart without colour.
 
+**One chaser, the rest patrol** (#269). Only one hunter at a time hunts
+the Hero by its own rule below: **the chaser**. It is the walking hunter
+nearest the Hero by path when there is no chaser (Warden never is), and it
+stays the chaser until it is killed or a life is lost; then the nearest
+takes over. Every other Hob, Skulk or Mite **patrols**: it walks to its
+corner of the maze (the floor tile nearest it, a different one each, in
+turn), then to the next corner, never stepping within 5 tiles of the Hero
+by path (`maze.hunters.keep_away_tiles: 5`). If the Hero comes within that
+of a patroller, it takes the way that gets furthest from the Hero, turning
+straight back if it must. So two hunters never close in from both sides,
+and the way the Hero isn't being chased from is always open. Warden keeps
+its beat and its flared, slower-than-the-Hero charge.
+
 **Rules every hunter keeps:**
 
 - It moves along tile centres and chooses a direction at each centre.
-- It never reverses, except at a dead end or when a seal shuts in its face.
+- It never reverses, except at a dead end, when a seal shuts in its face,
+  or, as a patroller, to turn away from the Hero.
 - Seals and holes are walls, and the Coil door only lets it out.
 - "Shortest path" means through the maze as it is now, with ties broken
   up, left, down, right.
 - Its speed is its base speed × the current Pressure step's factor (see
-  [Pressure](#pressure)), capped at the Hero's base speed, 96 px/s
-  (`maze.hunters.max_speed: 96.0`), for every hunter but Mites and
-  Warden's charge.
+  [Pressure](#pressure)), capped at 58 px/s (`maze.hunters.max_speed:
+  58.0`), below the Hero's 64, for every hunter, Mites and Warden's charge
+  included. The base speeds are set so the cap is a backstop: the fastest
+  base speed times the top factor is already below the Hero's (a test
+  holds it).
 
 **Killed** (by the Arc, or by falling), a hunter bursts into Volt sparks
 and becomes a spark (`c2_earth_spark`) that runs back into the Coil along
@@ -374,18 +429,18 @@ doesn't come back; its step's Mites are spent.
 
 | Hunter | Its rule | Speed at step 0 | First seen |
 |---|---|---|---|
-| **Hob** | chases the Hero by the shortest path | 72 px/s | 1-1 |
-| **Skulk** | heads for the tile 4 ahead of the Hero, to cut it off | 72 | 1-2 |
-| **Warden** | patrols a beat, and charges down straight lines | 60, charging 180 | 1-3 |
-| **Mite** | swarms: fast, wobbly, and mostly from a Pressure step | 84 | 1-1 (ALARM) |
+| **Hob** | chases the Hero by the shortest path | 42 px/s | 1-1 |
+| **Skulk** | heads for the tile 4 ahead of the Hero, to cut it off | 42 | 1-2 |
+| **Warden** | patrols a beat, and charges down straight lines | 36, charging 54 | 1-3 |
+| **Mite** | swarms: wobbly, from a Pressure step | 50 | 2-3 (LOCKDOWN) |
 
-**Hob: the chaser.** At each tile centre it takes the step that shortens
+**Hob: the tracker.** As the chaser, at each tile centre it takes the step that shortens
 its path to the Hero. It's the hunter that is always behind you, which is
 why the Arc fires backwards. (Its trail-following from #233 is cut: at
 these speeds following the exact route reads the same as chasing, and it
 let a Hero circle forever.)
 
-**Skulk: the cutter.** At each tile centre it takes the step that shortens
+**Skulk: the cutter.** As the chaser, at each tile centre it takes the step that shortens
 its path to the tile 4 ahead of the Hero along the Hero's heading (the
 furthest open tile short of that, if a wall comes first;
 `maze.skulk.lead_tiles: 4`). Within 3 tiles of the Hero (`close_tiles: 3`)
@@ -394,10 +449,12 @@ you see it in front of you, where the Arc is already pointing. (Its ducts
 are cut with the ducts.)
 
 **Warden: the charger.** As in #233, at its new speeds: it walks its
-**beat**, a loop of tiles from the Stage file, at 60 px/s. When the Hero is
+**beat**, a loop of tiles from the Stage file, at 36 px/s. When the Hero is
 in a straight, clear line from it within 10 tiles (`warden.sight_tiles:
 10`), it stops, its eye flares Foam for 0.4 s (`warden.warn_seconds: 0.4`),
-and it charges along that line at 180 px/s (`warden.charge_speed: 180.0`)
+and it charges along that line at 54 px/s (`warden.charge_speed: 54.0`,
+not raised by the Pressure, and slower than the Hero, so the flare and a
+corner always beat it)
 until it hits a wall or a seal. It never turns while charging. It stands
 dazed for 0.6 s (`warden.daze_seconds: 0.6`), then walks back to its beat
 and can charge again on the way. Turning a corner beats it; so does firing
@@ -406,10 +463,9 @@ Hero's first move and for 2.0 s after it (`warden.start_grace_seconds:
 2.0`) it doesn't charge, and its beat never sees the start (see the Stage
 checks).
 
-**Mite: the swarm.** Small (8×8, hitbox 4×4) and fast: 84 px/s at step 0,
-so faster than the Hero from LOCKDOWN on. Mites mostly come out at
-Pressure steps, in groups of 2–5; 2-2 and 2-3 also open with two, released
-4 s in. At each tile centre a Mite takes the step that
+**Mite: the swarm.** Small (8×8, hitbox 3×3): 50 px/s at step 0, the
+quickest hunter but still slower than the Hero. Since #269 they are only
+in 2-3, two of them from LOCKDOWN. At each tile centre a Mite takes the step that
 shortens its path to the Hero, except that 30% of the time
 (`maze.mite.wobble: 0.3`) it takes the second-best open way instead, from
 the Stage's seeded random stream. So a swarm spreads through the maze and
@@ -428,12 +484,12 @@ Each maze runs through four Pressure steps, counted in Nodes put out:
 | Step | Starts at | Banner | Speed factor | What happens |
 |---|---|---|---|---|
 | 0 | the first move | — | 1.0 | the maze's opening hunters come out |
-| 1 | 25% of the maze's Nodes out | **ALARM** | 1.1 | the step's hunters come out; its closing tiles close |
-| 2 | 50% | **LOCKDOWN** | 1.2 | the same, more |
-| 3 | 75% | **MELTDOWN** | 1.33 | the same, and in Stage 2 the lights fail (see [Blackout](#blackout)) |
+| 1 | 25% of the maze's Nodes out | **ALARM** | 1.05 | the step's hunters come out; its closing tiles close |
+| 2 | 50% | **LOCKDOWN** | 1.1 | the same, more |
+| 3 | 75% | **MELTDOWN** | 1.15 | the same, and in 2-3 the lights fail (see [Blackout](#blackout)) |
 
 Keys: `maze.pressure.thresholds: [0.25, 0.5, 0.75]`, `speed_factors: [1.0,
-1.1, 1.2, 1.33]`, `banner_seconds: 1.0`.
+1.05, 1.1, 1.15]`, `banner_seconds: 1.0`.
 
 - **A step is announced and then happens:** the klaxon and banner, a short
   Ember flash over the bulkheads and a 3 px shake for 0.25 s, all at once.
@@ -441,11 +497,11 @@ Keys: `maze.pressure.thresholds: [0.25, 0.5, 0.75]`, `speed_factors: [1.0,
   once. Its closing tiles blink for `closing.warn_seconds` and then close.
 - **What each step adds is in the Stage file** per maze: which hunters come
   out (Hob, Skulk or Mites) and which closing tiles it uses (`1`, `2`,
-  `3`). At step 3 every chaser is at the Hero's speed (Hob and Skulk 72 ×
-  1.33 = 96) and Mites are at 112 px/s.
+  `3`). At step 3 Hob and Skulk walk 42 × 1.15 ≈ 48 px/s and Mites 57.5,
+  all slower than the Hero's 64.
 - **The Pressure stays after a lost life,** since it is counted in Nodes
   out. The hunters that come back after a respawn are the opening hunters
-  plus every step's so far, less the Mites already killed, released 0.3 s
+  plus every step's so far, less the Mites already killed, released 1.0 s
   apart from the first move.
 - **The music climbs with it:** see [Sound and music](#sound-and-music).
 
@@ -455,11 +511,11 @@ price of points, not a clock.
 
 ### Blackout
 
-Stage 2's MELTDOWN, in mazes 2-2 and 2-3, kills the lights as well: the
-station is dying.
+Stage 2's last maze, 2-3, kills the lights at MELTDOWN as well: the
+station is dying. (2-2 had one too until #269.)
 
-- Everything further than 5 tiles from the Hero (`maze.blackout.
-  radius_tiles: 5`) goes to Dusk with a soft 1-tile edge. The bulkheads
+- Everything further than 7 tiles from the Hero (`maze.blackout.
+  radius_tiles: 7`) goes to Dusk with a soft 1-tile edge. The bulkheads
   near the edge show only their lit Steel rims.
 - **Still visible everywhere:** Nodes (as faint Volt specks), hunters' Foam
   eyes, Warden's flare, Mites' eyes, kill sparks and the Arc, which lights
@@ -525,10 +581,10 @@ the order S, L, F.
 2. Every hunter goes back where it started: Hob, Skulk and the step
    hunters to the Coil, Warden to the first tile of its beat. Killed Mites
    stay killed.
-3. After 0.6 s the Hero stands at the maze's start and blinks for
-   `kit.invulnerable_seconds`. Nothing moves until the Hero's first move;
-   then the hunters come out again, 0.3 s apart, and Warden's grace starts
-   again.
+3. After 0.6 s the Hero stands at the maze's start, blinking. Nothing
+   moves until the Hero's first move; it then blinks, untouchable, for
+   `maze.hero.grace_seconds` (2.0), the hunters come out again, 1.0 s
+   apart, and Warden's grace starts again.
 4. Nodes put out stay out. The Pressure step, its closed tiles and a
    Blackout stay. A capsule on the floor stays. The Arc is ready.
 
@@ -548,16 +604,17 @@ only Restart Point.
 ## Stage 1: The Pumphall
 
 The upper decks: lit, clean, Steel-edged bulkheads. Closing tiles are
-seals. Each maze adds one hunter.
+seals. Each maze adds one hunter. Since #269 no maze opens with more than
+two hunters or has more than four by MELTDOWN.
 
 | Maze | Name | Opening hunters (release s) | ALARM | LOCKDOWN | MELTDOWN | New | Nodes | Est. time |
 |---|---|---|---|---|---|---|---|---|
-| 1-1 | INTAKE | Hob (1.5) | 2 Mites | Hob | 3 Mites, seals | the Arc, the Chain, Pressure, Mites | ~140 | 0:39 |
-| 1-2 | VALVE DECK | Hob (1.5), Skulk (4) | 3 Mites, seals | Hob | 3 Mites, seals | Skulk; seals at every step | ~140 | 0:37 |
-| 1-3 | PUMP GALLERY | Hob (1.5), Skulk (3), Warden (beat) | 3 Mites, seals | Skulk, seals | 4 Mites, seals | Warden | ~140 | 0:39 |
+| 1-1 | INTAKE | Hob (3) | — | Hob | seals | the Arc, the Chain, Pressure | ~140 | 1:01 |
+| 1-2 | VALVE DECK | Hob (3), Skulk (8) | seals | — | Hob, seals | Skulk; seals at every step | ~140 | 0:58 |
+| 1-3 | PUMP GALLERY | Hob (3), Warden (beat) | seals | Skulk, seals | seals | Warden | ~140 | 1:01 |
 
-With about 3 s a maze for the clear and the wipe, Stage 1 is about 2:03
-at pace (the autopilot clears it in about 2:10).
+With about 3 s a maze for the clear and the wipe, Stage 1 is about 3:00
+at pace (the autopilot clears it in about 2:04).
 
 - **1-1 INTAKE.** The start is at the bottom middle, facing a straight run
   of Nodes up to a cross corridor; the Coil is at the top middle. The Hero
@@ -566,7 +623,7 @@ at pace (the autopilot clears it in about 2:10).
   Arc has a target. Its MELTDOWN seals shut the middle's links on row 8,
   so the spine is reached only from the top and bottom and the last Nodes
   are fought for in a smaller maze.
-- **1-2 VALVE DECK.** Skulk comes out 4 s in, on the far side, so it is
+- **1-2 VALVE DECK.** Skulk comes out 8 s in, on the far side, so it is
   seen coming round to meet the Hero. A seal closes at every step (the
   middle connector, then a top-left link, then a bottom-right one), so
   routes get longer and more crowded.
@@ -584,24 +641,23 @@ mazes open harder.
 
 | Maze | Name | Opening hunters (release s) | ALARM | LOCKDOWN | MELTDOWN | New | Nodes | Est. time |
 |---|---|---|---|---|---|---|---|---|
-| 2-1 | SETTLING TANKS | Hob (1.5), Skulk (3), Warden (beat) | 3 Mites, floor | Hob, floor | 4 Mites, floor | the floor falls; hunters fall with it | ~125 | 0:38 |
-| 2-2 | BULKHEADS | Hob (1.5), Skulk (2.5), 2 Mites (4) | Warden's beat wakes, floor | 3 Mites, floor | Skulk, 3 Mites, floor, Blackout | the Blackout | ~130 | 0:35 |
-| 2-3 | SUMP FLOOR | Hob (1.5), Skulk (2.5), Warden (beat), 2 Mites (4) | 3 Mites, floor | Hob, Skulk, floor | 5 Mites, floor, Blackout | everything | ~140 | 0:41 |
+| 2-1 | SETTLING TANKS | Hob (3), Warden (beat) | Skulk, floor | floor | Hob, floor | the floor falls; hunters fall with it | ~125 | 1:00 |
+| 2-2 | BULKHEADS | Hob (3), Warden (beat) | Warden's beat wakes, floor | Skulk, floor | Hob, floor | a sleeping Warden | ~130 | 0:56 |
+| 2-3 | SUMP FLOOR | Hob (3), Warden (beat) | floor | 2 Mites, floor | floor, Blackout | Mites, the Blackout | ~140 | 1:04 |
 
 "Warden's beat wakes" means 2-2's Warden stands still on its beat, eye
-dark, until ALARM. With the clears, Stage 2 is about 2:03 at pace (the
-autopilot clears it in about 2:15).
+dark, until ALARM. With the clears, Stage 2 is about 3:00 at pace (the
+autopilot clears it in about 2:00).
 
 - **2-1 SETTLING TANKS.** Its ALARM floor falls along a corridor the
   opening hunters use, so a hunter is likely to fall in the first time the
   player sees it, which teaches the trick.
-- **2-2 BULKHEADS.** Opens with Mites, so the swarm is there from the
-  start. Its MELTDOWN Blackout comes with the floor falling, so the maze
-  goes dark as it shrinks.
+- **2-2 BULKHEADS.** Warden sleeps on its beat until ALARM, then Skulk and
+  Hob join it as the floor falls.
 - **2-3 SUMP FLOOR.** Faint Volt cracks spread across the floor as the
-  Node count falls (looks only), setting up the 2 → 3 Transition. Every
-  step drops floor, and the last Nodes are fought for in the dark on what
-  is left of the Sump.
+  Node count falls (looks only), setting up the 2 → 3 Transition. Two
+  Mites come out at LOCKDOWN, every step drops floor, and the last Nodes
+  are fought for in the dark on what is left of the Sump.
 
 ## Stage files
 
@@ -617,16 +673,16 @@ autopilot clears it in about 2:15).
                 // ... 18 rows of 26 characters
             ],
             // Opening hunters: kind and release seconds after the first move.
-            hunters: [(kind: "hob", release_seconds: 1.5)],
+            hunters: [(kind: "hob", release_seconds: 3.0)],
             // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN.
             steps: [
-                (hunters: [(kind: "mite", count: 2)]),
+                (hunters: []),
                 (hunters: [(kind: "hob", count: 1)]),
-                (hunters: [(kind: "mite", count: 3)]),
+                (hunters: []),
             ],
             beats: {},                // Warden: {"warden": [(col, row), ...]}
             warden_wakes_at: None,    // Some(1): stands still until that step
-            blackout: false,          // Stage 2's last two mazes
+            blackout: false,          // Stage 2's last maze
             capsule: "F",
         ),
     ],
@@ -669,15 +725,23 @@ developer keys (see Building it).
   door, after its release and doorway time, at its step-0 speed, or from
   its beat. Warden never sees the start: no tile of a beat has a clear
   straight line to the start within `sight_tiles`.
-- **The ramp holds:** at step 0 every hunter but Mites is slower than the
-  Hero; at step 3, Hob and Skulk are at the Hero's speed, and Mites are
-  faster. (A unit test checks the speed factors and the cap against these
-  words.)
+- **No hunter is ever faster than the Hero** (#269): every base speed,
+  Warden's charge included, times the top Pressure factor is below the
+  Hero's speed, in the defaults and in `tuning.ron`. Every hunter speeds up
+  with each step.
+- **Few hunters:** at most 2 open a maze and at most 4 by MELTDOWN, and
+  Mites are only in 2-3.
 - **Every maze has a line:** a straight of 6 or more tiles where the Arc
   can reach that the opening hunters walk through.
 - The Node counts are within 10% of the tables above; the capsules, the
   hunters per step and the Blackout flags match exactly.
 - The autopilot clears both Stages without losing a life.
+- **The bad autopilot** (#269, a human-play proxy): the autopilot with its
+  presses landing 0.25 s late and one turn in four a further 0.15 s late
+  clears Stage 1 losing at most 2 lives. Like a careful slow player, it
+  plans from where the Hero will be when its press lands, and keeps that
+  much further from the hunters. At #269 it clears Stage 1 losing none and
+  Stage 2 losing 5 (`stage_report` prints both).
 
 ## Scoring
 
@@ -848,29 +912,30 @@ three counts the Save already keeps for Cabinet 2 (F, L, S).
 
 ## The `tuning.ron` section
 
-Replaces #233's section. Values are first guesses for the slices to tune.
+Replaces #233's section. #269 halved the difficulty; tune up from here
+only if a human playtest asks.
 
 ```ron
 maze: (
     debug_autopilot: false,
     enemy_gallery: false,
     tile: 12.0,
-    hero: (speed: 96.0, turn_buffer_seconds: 0.25, corner_grace: 4.0,
-           hitbox: (6.0, 6.0), hit_stop_seconds: 0.15,
-           respawn_delay_seconds: 0.6),
-    arc: (range_tiles: 8, recharge_seconds: 1.2, bolt_seconds: 0.12,
+    hero: (speed: 64.0, turn_buffer_seconds: 0.25, corner_grace: 4.0,
+           hitbox: (4.0, 4.0), hit_stop_seconds: 0.15,
+           respawn_delay_seconds: 0.6, grace_seconds: 2.0),
+    arc: (range_tiles: 10, recharge_seconds: 0.6, bolt_seconds: 0.12,
           blackout_light_seconds: 0.3),
-    hunters: (door_seconds: 0.3, hitbox: (6.0, 6.0), max_speed: 96.0,
-              spark_speed: 240.0, reform_seconds: 2.0),
-    hob: (speed: 72.0),
-    skulk: (speed: 72.0, lead_tiles: 4, close_tiles: 3),
-    warden: (speed: 60.0, charge_speed: 180.0, sight_tiles: 10,
+    hunters: (door_seconds: 1.0, hitbox: (4.0, 4.0), max_speed: 58.0,
+              spark_speed: 240.0, reform_seconds: 2.0, keep_away_tiles: 5),
+    hob: (speed: 42.0),
+    skulk: (speed: 42.0, lead_tiles: 4, close_tiles: 3),
+    warden: (speed: 36.0, charge_speed: 54.0, sight_tiles: 10,
              warn_seconds: 0.4, daze_seconds: 0.6, start_grace_seconds: 2.0),
-    mite: (speed: 84.0, hitbox: (4.0, 4.0), wobble: 0.3),
-    pressure: (thresholds: [0.25, 0.5, 0.75], speed_factors: [1.0, 1.1, 1.2, 1.33],
+    mite: (speed: 50.0, hitbox: (3.0, 3.0), wobble: 0.3),
+    pressure: (thresholds: [0.25, 0.5, 0.75], speed_factors: [1.0, 1.05, 1.1, 1.15],
                banner_seconds: 1.0, tempo_step: 0.06),
     closing: (warn_seconds: 1.0),
-    blackout: (radius_tiles: 5),
+    blackout: (radius_tiles: 7),
     chain: (window_seconds: 1.2, nodes_per_step: 12, kill_steps: 1, max: 8),
     juice: (kill_freeze: 0.04, multi_kill_freeze: 0.08, counter_freeze: 0.1,
             kill_shake: 0.5, multi_kill_shake: 0.7, counter_shake: 0.85,
@@ -882,8 +947,8 @@ maze: (
                 shield_blink_seconds: 1.0),
     clear: (flash_seconds: 1.0, wipe_seconds: 0.6),
     stage: (reference_efficiency: (0.6, 0.55), per_maze_seconds: 3.0,
-            min_seconds: 120.0, max_seconds: 150.0,
-            maze_min_seconds: 30.0, maze_max_seconds: 45.0,
+            min_seconds: 165.0, max_seconds: 200.0,
+            maze_min_seconds: 50.0, maze_max_seconds: 70.0,
             safe_start_seconds: 2.0),
     score: (node: 10, kill: 30, mite: 20, counter: 90, maxed_power_up: 1000,
             maze_clear: 1000, stage_clear: 3000, no_miss: 5000),
@@ -893,6 +958,64 @@ maze: (
 Cut keys: `slam`, `lockdown`, `duct`, `latch`, `surge`, `hob.scent_seconds`,
 `skulk`'s duct timings, `hunters.last_nodes` and `last_nodes_factor`,
 `power_ups.fleet_*` and `long_surge_*`.
+
+## Decisions and reasons (#269, second PR: no boxing in)
+
+- **One sticky chaser, picked by path.** Re-picking the nearest hunter
+  every step would hand the chase back and forth, which looks like two
+  hunters closing in. So the chaser keeps the job until it dies or a life
+  is lost.
+- **Patrollers go to corners, not at random.** The autopilot's play-outs
+  run the real pack, so a patrol it can foresee keeps its checks honest,
+  and corner to corner reads as a beat to the player.
+- **Patrollers turn away rather than stop.** One standing in a corridor
+  would still close it. Turning straight back is allowed for this one
+  reason.
+- **The bad autopilot looks ahead.** Delaying the perfect autopilot's
+  presses by 0.25 s made it dither (it replans every frame from where the
+  Hero is, and its presses land after the Hero has moved on), so it lost
+  lives a person wouldn't. A slow player anticipates instead, so it plans
+  from where its last press will have carried the Hero and adds its lag to
+  every margin. Without the fumbles, at 0.25 s it loses one life in
+  Stage 1.
+- **Stage 2 is still hard for a slow player:** the bad autopilot loses 5
+  lives there, mostly to Hob and Skulk in 2-1 and 2-2. It is reported,
+  not checked, as #269 asks; the next playtest decides.
+
+## Decisions and reasons (#269, first PR: the numbers)
+
+- **The rule tests run at the #257 numbers.** The hunters', the Arc's and
+  the station's unit tests time things to the frame (a hunter steps out
+  0.3 s after its release, Hob walks 72 px/s). They now use
+  `maze::tuning::rules()`, a fixed copy of those numbers, so they keep
+  testing the rules while the balance moves. The shipped numbers are held
+  by the Stage checks, the autopilot's play-throughs and
+  `no_hunter_is_ever_faster_than_the_hero`.
+- **The cap covers everything.** `hunters.max_speed` (58) now caps Mites
+  and Warden's charge too, but the base speeds are set so it never bites:
+  the test checks the raw numbers, so a later retune can't hide behind the
+  cap.
+- **Warden's charge is slow, not cut.** At 54 px/s it is still half as fast
+  again as Warden walks, and it still has its flare, so it reads as a
+  charge, but the Hero always outruns it.
+- **The grace is the Hero's blinking.** "The start grace for every hunter"
+  is done on the Hero's side: it blinks, untouchable, for 2 s from its
+  first move in a maze and after a respawn, held full while it stands so
+  waiting doesn't use it up. One rule covers both the maze start and the
+  respawn.
+- **The Arc strikes a whole tile.** Smaller contact hitboxes would also
+  have made the bolt narrower, so the bolt now strikes any hunter whose
+  centre is on a tile it crosses: forgiving both ways.
+- **Auto-aim only looks along corridors from the Hero's tile.** It never
+  fires round a corner, so lining up still matters; it only saves a player
+  who forgot to press the way.
+- **The Stage runs longer.** The layouts are unchanged, so a Hero a third
+  slower takes about 3:00 a Stage at pace (the autopilot about 2:00). The
+  length bands moved to match (`stage.min_seconds` 165 to `max_seconds`
+  200, 50 to 70 a maze).
+- **Mazes kept their shapes.** Only the hunters, release clocks and the
+  Blackout flag changed in the Stage files. 1-1 no longer teaches Mites;
+  2-3 does, with two.
 
 ## Decisions and reasons (#257)
 
