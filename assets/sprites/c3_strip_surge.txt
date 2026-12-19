@@ -1,0 +1,14 @@
+# The arena strip's surge pip (docs/cabinets/3-arena.md), 4x4: 0 Ice (the
+# surge is to come), 1 Foam (it has come).
+# Drawn by scripts/art/c3_arena_actors.py.
+# Format: see README.md in this folder.
+
+.77.
+7777
+7777
+.77.
+
+.55.
+5555
+5555
+.55.

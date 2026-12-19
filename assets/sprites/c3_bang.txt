@@ -1,0 +1,18 @@
+# The "!" over a Stray (docs/cabinets/3-arena.md), 6x6 with an Umber edge:
+# 0 Sprout, 1 Ice (a Reeler is after it).
+# Drawn by scripts/art/c3_arena_actors.py.
+# Format: see README.md in this folder.
+
+.1441.
+.1441.
+.1441.
+..11..
+.1441.
+.1441.
+
+.1771.
+.1771.
+.1771.
+..11..
+.1771.
+.1771.

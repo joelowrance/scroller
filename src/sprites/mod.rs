@@ -18,6 +18,8 @@ use bevy::image::ImageSampler;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
+#[cfg(test)]
+mod arena_art_tests;
 mod debug;
 #[cfg(test)]
 mod maze_art_tests;
