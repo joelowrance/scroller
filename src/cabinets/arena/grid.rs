@@ -102,11 +102,16 @@ impl Tile {
     }
 }
 
-/// An enemy kind, as the Stage file names it. Slice C2 adds the rest.
+/// An enemy kind, as the Stage file names it. Tethers stand on `t` tiles
+/// rather than coming in a surge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     Lurcher,
+    Skitter,
+    Spitter,
+    Plodder,
+    Tether,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -207,11 +212,9 @@ pub struct Layout {
     /// Where the Strays start (slice C1).
     #[allow(dead_code)]
     pub strays: Vec<IVec2>,
-    /// Where the Tether pylons stand (slice C2).
-    #[allow(dead_code)]
+    /// Where the Tether pylons stand.
     pub tethers: Vec<IVec2>,
-    // Read by slices C2 (Tethers) and D (capsule carriers).
-    #[allow(dead_code)]
+    /// The pylons wired together, by their index in `tethers`.
     pub tether_pairs: Vec<(usize, usize)>,
     pub surges: Vec<SurgeSpec>,
     #[allow(dead_code)]
@@ -299,6 +302,14 @@ impl Layout {
             if let Some(b) = s.breaches.iter().find(|&&b| b >= layout.breaches.len()) {
                 return Err(format!("surge {i} names Breach {b}, which isn't there"));
             }
+            if s.enemies.iter().any(|e| e.kind == Kind::Tether) {
+                return Err(format!("surge {i} lists Tethers, which stand on `t` tiles"));
+            }
+        }
+        for &(a, b) in &layout.tether_pairs {
+            if a == b || a.max(b) >= layout.tethers.len() {
+                return Err(format!("Tether pair ({a}, {b}) doesn't name two `t` tiles"));
+            }
         }
         Ok(layout)
     }
@@ -330,9 +341,9 @@ impl Layout {
         self.pad.contains(&cell_of(p))
     }
 
-    /// Enemies in the whole wave.
+    /// Enemies in the whole wave: the surges' and the Tethers.
     pub fn enemy_total(&self) -> u32 {
-        self.surges.iter().map(SurgeSpec::count).sum()
+        self.surges.iter().map(SurgeSpec::count).sum::<u32>() + self.tethers.len() as u32
     }
 
     /// Whether a box (centre and half size) overlaps anything that blocks.
@@ -580,7 +591,7 @@ pub(crate) mod tests {
         assert_eq!(a.tethers, vec![IVec2::new(7, 4)]);
         assert_eq!(a.tile(IVec2::new(4, 3)), Tile::Cover);
         assert_eq!(a.tile(IVec2::new(-1, 3)), Tile::Rock, "off the grid");
-        assert_eq!(a.enemy_total(), 3);
+        assert_eq!(a.enemy_total(), 4, "the surge's three and the Tether");
     }
 
     #[test]

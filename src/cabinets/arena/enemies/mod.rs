@@ -2,7 +2,8 @@
 //! "Enemies"): what every enemy has, each kind's numbers, and the rules
 //! they all keep (steering by shortest path, keeping apart, never faster
 //! than their speed). Each kind's own rule lives in its own file; slice A
-//! has the Lurcher, and slices C1 and C2 add the rest.
+//! has the Lurcher, slice C2 the Skitter, Spitter, Plodder and Tether, and
+//! slice C1 the Reeler.
 
 use bevy::math::{IVec2, Vec2};
 
@@ -10,38 +11,116 @@ use super::grid::{Kind, Layout, cell_center, cell_of};
 use super::tuning::ArenaTuning;
 
 pub mod lurcher;
+pub mod plodder;
+pub mod skitter;
+pub mod spitter;
+pub mod tether;
 
 impl Kind {
     /// Base speed in pixels per second, before the Stage's factor.
     pub fn speed(self, t: &ArenaTuning) -> f32 {
         match self {
             Kind::Lurcher => t.lurcher.speed,
+            Kind::Skitter => t.skitter.speed,
+            Kind::Spitter => t.spitter.speed,
+            Kind::Plodder => t.plodder.speed,
+            Kind::Tether => 0.0,
         }
     }
 
     pub fn hp(self, t: &ArenaTuning) -> u32 {
         match self {
             Kind::Lurcher => t.lurcher.hp,
+            Kind::Skitter => t.skitter.hp,
+            Kind::Spitter => t.spitter.hp,
+            Kind::Plodder => t.plodder.hp,
+            Kind::Tether => t.tether.hp,
         }
     }
 
     pub fn score(self, t: &ArenaTuning) -> u64 {
         match self {
             Kind::Lurcher => t.lurcher.score,
+            Kind::Skitter => t.skitter.score,
+            Kind::Spitter => t.spitter.score,
+            Kind::Plodder => t.plodder.score,
+            Kind::Tether => t.tether.score,
         }
     }
 
     /// The sprite's size in pixels (the doc's Art table).
     pub fn size(self) -> Vec2 {
         match self {
-            Kind::Lurcher => Vec2::new(12.0, 12.0),
+            Kind::Lurcher | Kind::Tether => Vec2::new(12.0, 12.0),
+            Kind::Skitter => Vec2::new(10.0, 10.0),
+            Kind::Spitter => Vec2::new(14.0, 14.0),
+            Kind::Plodder => Vec2::new(20.0, 20.0),
         }
+    }
+
+    /// A big one: its kill freezes and shakes (the doc's Juice table).
+    pub fn big(self) -> bool {
+        matches!(self, Kind::Plodder | Kind::Tether)
     }
 
     /// What a dart or the Hero has to touch: a third smaller each way than
     /// the sprite.
     pub fn hitbox(self) -> Vec2 {
         self.size() * (2.0 / 3.0)
+    }
+}
+
+/// What an enemy of a kind with a rule of its own is in the middle of.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Mind {
+    /// Nothing to remember (the Lurcher).
+    #[default]
+    Plain,
+    Skitter(skitter::Skitter),
+    Spitter(spitter::Spitter),
+    /// A pylon, by its index in the arena's `t` tiles.
+    Tether(usize),
+}
+
+impl Mind {
+    fn of(kind: Kind) -> Self {
+        match kind {
+            Kind::Skitter => Mind::Skitter(skitter::Skitter::default()),
+            Kind::Spitter => Mind::Spitter(spitter::Spitter::default()),
+            Kind::Tether => Mind::Tether(0),
+            Kind::Lurcher | Kind::Plodder => Mind::Plain,
+        }
+    }
+}
+
+/// The Stage's seeded random stream (xorshift), so a Stage plays the same
+/// way for the same inputs, and the Stage checks are repeatable.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rng(u32);
+
+impl Rng {
+    /// A stream seeded from `text` (the Stage's arena names).
+    pub fn seeded(text: &str) -> Self {
+        // FNV-1a, never zero (xorshift sticks at zero).
+        let hash = text.bytes().fold(0x811c_9dc5_u32, |h, b| {
+            (h ^ b as u32).wrapping_mul(0x0100_0193)
+        });
+        Self(hash.max(1))
+    }
+
+    /// The next number, from 0 up to 1.
+    pub fn next(&mut self) -> f32 {
+        let mut x = self.0;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        self.0 = x;
+        (x >> 8) as f32 / (1u32 << 24) as f32
+    }
+
+    /// The next number from -1 up to 1.
+    pub fn signed(&mut self) -> f32 {
+        self.next() * 2.0 - 1.0
     }
 }
 
@@ -69,6 +148,8 @@ pub struct Enemy {
     pub flash: f32,
     /// Seconds since it came out, for its walk frames.
     pub age: f32,
+    /// Its own rule's state.
+    pub mind: Mind,
 }
 
 impl Enemy {
@@ -86,7 +167,19 @@ impl Enemy {
             facing: (to - from).try_normalize().unwrap_or(Vec2::NEG_Y),
             flash: 0.0,
             age: 0.0,
+            mind: Mind::of(kind),
         }
+    }
+
+    /// Standing dazed (a Skitter just split from a Plodder): it can be shot
+    /// but can't hurt the Hero yet.
+    pub fn dazed(&self) -> bool {
+        matches!(self.mind, Mind::Skitter(s) if s.dazed)
+    }
+
+    /// It can hurt the Hero by touch: out of its Breach and not dazed.
+    pub fn harmful(&self) -> bool {
+        self.is_out() && !self.dazed()
     }
 
     /// Out of its Breach: it can be hit and can hurt the Hero.
@@ -223,6 +316,19 @@ mod tests {
     #[test]
     fn hitboxes_are_a_third_smaller_than_the_sprite() {
         assert_eq!(Kind::Lurcher.hitbox(), Vec2::splat(8.0));
+        assert!((Kind::Plodder.hitbox() - Vec2::splat(40.0 / 3.0)).length() < 1e-4);
+    }
+
+    #[test]
+    fn the_random_stream_is_seeded_and_in_range() {
+        let mut a = Rng::seeded("WRECK FLOOR");
+        let mut b = Rng::seeded("WRECK FLOOR");
+        let mut c = Rng::seeded("SORTING PIT");
+        let xs: Vec<f32> = (0..100).map(|_| a.next()).collect();
+        assert!(xs.iter().all(|x| (0.0..1.0).contains(x)));
+        assert_eq!(xs, (0..100).map(|_| b.next()).collect::<Vec<_>>());
+        assert_ne!(xs[..4], (0..4).map(|_| c.next()).collect::<Vec<_>>()[..]);
+        assert!(xs.iter().any(|&x| x < 0.2) && xs.iter().any(|&x| x > 0.8));
     }
 
     #[test]
@@ -269,3 +375,6 @@ mod tests {
         assert!(way.x.abs() > 0.5, "steps off to the side: {way}");
     }
 }
+
+#[cfg(test)]
+mod sim_tests;

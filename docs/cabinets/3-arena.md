@@ -1012,3 +1012,47 @@ any of them on #272.
 - **The HUD and the Stage Card still say UNDERFIELD under `?arena`;** the
   name changes in `CABINETS` in step 4, as GROUND FAULT's did.
 
+
+## Decisions in slice C2
+
+Made while building the Skitter, Spitter, Plodder and Tether (#272, slice
+C2); the user can override any of them on #272.
+
+- **Tethers stand from the arena's first step,** before the first press,
+  with their HP and score from the tuning. They belong to no surge, so they
+  never hold up the next one. They count in the strip's enemy counter and
+  toward the clear. A lost life doesn't send them back, and touching a
+  pylon costs a life, as with any enemy.
+- **Every pair's wire keeps one clock,** and each cycle runs off, then
+  warning, then live: 1.0 s off, 0.8 s flickering, 1.2 s live. The first
+  live wire always follows a full warning. The clock runs only while the
+  wave runs, so it stops before the first press and through the respawn
+  delay, and a lost life doesn't reset it. A wire is 2 px thick to touch
+  (a new key, `tether.wire_width: 2.0`). Once a pair is broken, its wire
+  makes no more sounds.
+- **The Spitter backs straight off** when the Hero is closer than its band
+  with a clear line, sliding along walls. Once it starts to swell it always
+  spits, at where the Hero is at that moment. A glob passes through the
+  Hero during its grace. Globs vanish at a lost life and at the wave
+  clear.
+- **The Plodder's split Skitters keep its surge and Breach,** land 5 px
+  either side of it (on its spot if that's in a wall), and while dazed they
+  can be shot but can't hurt the Hero. The counter counts a Plodder as
+  one, and its split adds two.
+- **The Skitter's wobble comes from the Stage's random stream:** an
+  xorshift seeded from the Stage's arena names, so a Stage plays the same
+  way for the same inputs.
+- **`Sim::damage` is the one way an enemy dies** (darts now, the Blowout in
+  slice C1), so the Plodder always splits and every kill scores the same
+  way.
+- **Drawn with slice F's sprites:**
+  - the Skitter's dash frames while it dashes, and its pause frame while
+    paused or dazed;
+  - the Spitter's two swell frames over its swell, and its spit frame for
+    0.15 s after;
+  - the Plodder's cracked frames from 3 hits left;
+  - a Tether's cap frame follows its wire's state; a pylon is never
+    mirrored;
+  - `c3_glob` for the globs;
+  - `c3_wire` tiled every 4 px from pylon to pylon: the two dotted frames
+    blink while the wire warns, and the live frame shows while it's live.
