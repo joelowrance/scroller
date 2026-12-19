@@ -11,6 +11,11 @@
 //!
 //! A looping song is rendered to exactly its length in rows, with release
 //! tails wrapped to the start, so the buffer loops without a click.
+//!
+//! A channel can sit on a **layer** above 0. Layer `n` of a song is every
+//! channel on layers 0 to `n` mixed ([`SongDef::render_layers`]), all at one
+//! shared scale, so bringing in a layer only adds to what is playing. A song
+//! with no layers renders as before.
 
 use std::collections::HashMap;
 
@@ -55,6 +60,8 @@ pub struct Drum {
 pub struct Channel {
     pub instrument: Instrument,
     pub kit: HashMap<String, Drum>,
+    /// The layer the channel comes in on (0, the default, always plays).
+    pub layer: u8,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -171,11 +178,26 @@ impl SongDef {
         Ok(events)
     }
 
-    /// Renders the whole song to mono samples.
+    /// The song's top layer: 0 for a song with no layers.
+    pub fn top_layer(&self) -> u8 {
+        self.channels.iter().map(|c| c.layer).max().unwrap_or(0)
+    }
+
+    /// Renders the whole song, every layer, to mono samples.
+    #[cfg(test)]
     pub fn render(&self) -> Result<Vec<f32>, String> {
+        Ok(self.render_layers()?.pop().expect("a song has a layer 0"))
+    }
+
+    /// Renders each layer of the song, 0 to [`SongDef::top_layer`]: entry
+    /// `n` mixes every channel on layers 0 to `n`. All of them are the same
+    /// length and share one scale (the full mix's), so a swap from one to
+    /// the next at the same sample only adds the new channels.
+    pub fn render_layers(&self) -> Result<Vec<Vec<f32>>, String> {
         let spr = self.samples_per_row();
         let row_seconds = spr as f32 / synth::SAMPLE_RATE as f32;
-        let mut tones = Vec::new();
+        let top = self.top_layer() as usize;
+        let mut tones: Vec<Vec<(usize, Tone)>> = vec![Vec::new(); top + 1];
         for (c, channel) in self.channels.iter().enumerate() {
             for event in self.events(c)? {
                 let tone = match &event.sound {
@@ -187,7 +209,7 @@ impl SongDef {
                         tone_for(&drum.instrument, drum.freq, drum.gate)
                     }
                 };
-                tones.push((event.row * spr, tone));
+                tones[channel.layer as usize].push((event.row * spr, tone));
             }
         }
         let mut len = self.rows()? * spr;
@@ -195,15 +217,27 @@ impl SongDef {
             // A one-shot song lets its last notes ring out.
             len = tones
                 .iter()
+                .flatten()
                 .map(|(at, t)| at + t.len())
                 .fold(len, usize::max);
         }
-        let mut out = vec![0.0; len];
-        for (at, tone) in &tones {
-            tone.mix_into(&mut out, *at, self.looping);
+        let mut layers: Vec<Vec<f32>> = Vec::with_capacity(top + 1);
+        for stem in &tones {
+            let mut out = layers.last().cloned().unwrap_or_else(|| vec![0.0; len]);
+            for (at, tone) in stem {
+                tone.mix_into(&mut out, *at, self.looping);
+            }
+            layers.push(out);
         }
-        synth::normalize(&mut out);
-        Ok(out)
+        // One scale for every layer: the one the full mix needs.
+        let peak = layers[top].iter().fold(0.0f32, |m, s| m.max(s.abs()));
+        if peak > synth::MAX_PEAK {
+            let k = synth::MAX_PEAK / peak;
+            for s in layers.iter_mut().flatten() {
+                *s *= k;
+            }
+        }
+        Ok(layers)
     }
 }
 
@@ -317,6 +351,62 @@ mod tests {
         s.patterns.insert("c".into(), vec!["C4".into()]);
         s.order = vec!["c".into()];
         assert!(s.rows().is_err());
+    }
+
+    fn layered() -> SongDef {
+        ron::from_str(
+            r#"(
+                bpm: 120, rows_per_beat: 4,
+                channels: [
+                    (instrument: (wave: Triangle, volume: 0.6)),
+                    (instrument: (wave: Square(duty: 0.5), volume: 0.6), layer: 1),
+                    (instrument: (wave: Square(duty: 0.25), volume: 0.6), layer: 2),
+                ],
+                patterns: {
+                    "a": ["C3 - - - G3 - - -", "E4 - G4 - E4 - G4 -", "C5 - - - - - - -"],
+                },
+                order: ["a"],
+            )"#,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn a_song_without_layers_has_one() {
+        let s = song(true);
+        assert_eq!(s.top_layer(), 0);
+        let layers = s.render_layers().unwrap();
+        assert_eq!(layers.len(), 1);
+        assert_eq!(layers[0], s.render().unwrap());
+    }
+
+    #[test]
+    fn each_layer_adds_its_channels_at_one_scale() {
+        let s = layered();
+        assert_eq!(s.top_layer(), 2);
+        let layers = s.render_layers().unwrap();
+        assert_eq!(layers.len(), 3);
+        assert_eq!(layers[2], s.render().unwrap());
+        assert!(layers.iter().all(|l| l.len() == layers[0].len()));
+        // Three loud channels clip together, so the full mix is scaled down,
+        // and every layer by the same amount.
+        let peak = |l: &[f32]| l.iter().fold(0.0f32, |m, x| m.max(x.abs()));
+        assert!(peak(&layers[2]) <= synth::MAX_PEAK + 1e-6);
+        let alone: SongDef = SongDef {
+            channels: vec![s.channels[0].clone()],
+            patterns: [("a".to_string(), vec![s.patterns["a"][0].clone()])].into(),
+            ..s.clone()
+        };
+        let base = alone.render().unwrap();
+        let k = peak(&layers[0]) / peak(&base);
+        assert!(k < 1.0, "{k}");
+        for (got, raw) in layers[0].iter().zip(&base) {
+            assert!((got - raw * k).abs() < 1e-5);
+        }
+        // Each layer is louder than the one under it.
+        let energy = |l: &[f32]| l.iter().map(|x| x * x).sum::<f32>();
+        assert!(energy(&layers[0]) < energy(&layers[1]));
+        assert!(energy(&layers[1]) < energy(&layers[2]));
     }
 
     #[test]

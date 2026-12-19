@@ -13,6 +13,9 @@
 //! - A Cabinet can speed the Stage song up with [`MusicTempo`] (the maze's
 //!   Pressure does): the playing song is swapped for itself rendered at the
 //!   new tempo, at the same place, so the pitch stays.
+//! - A Cabinet can bring in a Stage song's layers with [`MusicLayer`] (the
+//!   arena's surges do): the playing song is swapped for its mix with more
+//!   channels, at the same place.
 //! - A Cabinet Transition can set [`TransitionMusic`] the same way; without
 //!   it, the Transition opens with the Stage-clear sting.
 //! - Lost lives and extra lives make their sounds here, for every Cabinet.
@@ -33,6 +36,7 @@ use crate::input::Controls;
 use crate::run::Session;
 use crate::storage::{self, AUDIO_KEY};
 
+pub mod arena;
 pub mod maze;
 mod music;
 mod output;
@@ -295,6 +299,58 @@ sfx_list! {
     PowerUpCharge,
     /// Long arc's chirp (L).
     PowerUpReach,
+    // Cabinet 3, the arena (docs/cabinets/3-arena.md, "Sound and music"). The
+    // lost life, the Ward (WardBreak), the Power-ups (Spread PowerUpGun,
+    // Rapid PowerUpCharge, Ward PowerUpWard), the medal and the Stage-clear
+    // sting reuse the sounds above; `audio/arena.rs` has the helpers.
+    /// A dart; up to 11 a second with Rapid at its max, so a soft tick.
+    Dart,
+    /// A dart hit an enemy without killing it.
+    DartHit,
+    /// A Lurcher, Skitter, Reeler or Spitter killed.
+    KillSmall,
+    /// A Plodder or a Tether pylon killed.
+    KillBig,
+    /// The Blowout goes off.
+    Blowout,
+    /// B with the Blowout meter not full.
+    BlowoutDry,
+    /// The Blowout meter is full again.
+    BlowoutReady,
+    /// A Breach glows (its 1.0 s warning).
+    BreachRumble,
+    /// A Breach lets an enemy out; about every 0.3 s while a surge does.
+    BreachOpen,
+    /// A surge is announced.
+    SurgeHorn,
+    /// The LAST SURGE is announced (with its banner).
+    LastSurge,
+    /// A Stray saved: the chime climbs with each Stray saved in the wave
+    /// (see `arena::stray_chime`).
+    StraySaved1,
+    StraySaved2,
+    StraySaved3,
+    StraySaved4,
+    /// A Reeler hooks a Stray.
+    StrayHooked,
+    /// A Stray is dragged into a Breach.
+    StrayLost,
+    /// A Spitter swells before it spits (0.6 s).
+    SpitterSwell,
+    /// A Spitter spits a glob.
+    SpitterSpit,
+    /// A Tether wire flickers before it goes live (0.8 s).
+    TetherFlicker,
+    /// A Tether wire is live (1.2 s).
+    TetherLive,
+    /// A dart hit a Plodder without killing it.
+    PlodderHit,
+    /// A Plodder splits into dazed Skitters.
+    PlodderSplit,
+    /// The cage starts its ride.
+    CageClank,
+    /// The wave is cleared: the "CLEAR" sting.
+    WaveClear,
 }
 
 impl Sfx {
@@ -344,10 +400,16 @@ pub enum Song {
     Sumps,
     /// The Sumps' run-out: a maze's MELTDOWN.
     SumpsRun,
+    /// Cabinet 3's arena, Stage 1 (the Holding Pits), in layers.
+    HoldingPits,
+    /// Cabinet 3's arena, Stage 2 (the Root Halls), in layers.
+    RootHalls,
+    /// The Root Halls' run-out: arena 2-5's LAST SURGE.
+    RootHallsRun,
 }
 
 impl Song {
-    pub const ALL: [Song; 19] = [
+    pub const ALL: [Song; 22] = [
         Song::Title,
         Song::LowTide,
         Song::Foundry,
@@ -367,6 +429,9 @@ impl Song {
         Song::PumphallRun,
         Song::Sumps,
         Song::SumpsRun,
+        Song::HoldingPits,
+        Song::RootHalls,
+        Song::RootHallsRun,
     ];
 }
 
@@ -403,6 +468,17 @@ impl Default for MusicTempo {
     }
 }
 
+/// Which of the Stage song's layers play: 0, the default, is the song's
+/// base, and each layer above adds channels (`music.rs`). A Cabinet sets it
+/// during a Stage (the arena's surges, `arena::surge_layer`); it goes back
+/// to 0 when the Stage ends. A song without that many layers plays its top
+/// one. Every layer is rendered at start-up, so a change never stalls.
+///
+/// A change while the song plays swaps in the new mix at the same place, as
+/// a [`MusicTempo`] change does.
+#[derive(Resource, Default, Clone, Copy, PartialEq, Eq, Debug)]
+pub struct MusicLayer(pub u8);
+
 /// Tempos are kept to a thousandth, so each rendering can be looked up.
 fn tempo_key(tempo: f32) -> u32 {
     (tempo.clamp(0.5, 2.0) * 1000.0).round() as u32
@@ -415,9 +491,12 @@ pub struct TransitionMusic(pub Option<Song>);
 
 /// The song that should be playing now, worked out every frame by
 /// [`choose_music`] so no schedule ordering can overwrite a Cabinet's choice.
-/// With the song, its tempo ([`tempo_key`]).
+/// With the song, its tempo ([`tempo_key`]) and its layer ([`MusicLayer`]).
 #[derive(Resource, Default, Clone, Copy, PartialEq, Eq, Debug)]
-struct WantedMusic(Option<(Song, u32)>);
+struct WantedMusic(Option<Rendering>);
+
+/// A song at a tempo ([`tempo_key`]) and a layer ([`MusicLayer`]).
+type Rendering = (Song, u32, u8);
 
 /// The song each screen outside a Stage plays. The Stage Card's depends on
 /// why it is showing.
@@ -464,12 +543,14 @@ impl AudioSettings {
 #[derive(Resource)]
 pub struct AudioBank {
     sfx: HashMap<Sfx, Arc<[f32]>>,
-    /// Each song with whether it loops.
+    /// Each song at its written tempo and layer 0, with whether it loops.
     songs: HashMap<Song, (Arc<[f32]>, bool)>,
     /// The note data, to render a song at another tempo.
     defs: HashMap<Song, music::SongDef>,
-    /// The songs rendered at other tempos so far, by [`tempo_key`].
-    tempos: HashMap<(Song, u32), Arc<[f32]>>,
+    /// The songs rendered at other tempos and layers so far: every layer
+    /// above 0 at the written tempo from start-up, and every layer of a
+    /// tempo the first time it is asked for.
+    renderings: HashMap<Rendering, Arc<[f32]>>,
 }
 
 impl AudioBank {
@@ -487,52 +568,59 @@ impl AudioBank {
         let defs: HashMap<Song, music::SongDef> =
             ron::from_str(MUSIC_RON).map_err(|e| format!("assets/audio/music.ron: {e}"))?;
         let mut songs = HashMap::new();
+        let mut renderings = HashMap::new();
         for id in Song::ALL {
             let def = defs
                 .get(&id)
                 .ok_or_else(|| format!("assets/audio/music.ron: no {id:?}"))?;
-            let samples = def
-                .render()
-                .map_err(|e| format!("assets/audio/music.ron: {id:?}: {e}"))?;
-            songs.insert(id, (samples.into(), def.looping));
+            let mut layers = def
+                .render_layers()
+                .map_err(|e| format!("assets/audio/music.ron: {id:?}: {e}"))?
+                .into_iter();
+            let base = layers.next().expect("a song has a layer 0");
+            songs.insert(id, (base.into(), def.looping));
+            for (layer, samples) in (1..).zip(layers) {
+                renderings.insert((id, 1000, layer), samples.into());
+            }
         }
         Ok(Self {
             sfx,
             songs,
             defs,
-            tempos: HashMap::new(),
+            renderings,
         })
     }
 
     /// Renders `song` at `tempo` now, if it isn't already, so playing it
     /// later doesn't stall a frame. A Cabinet calls this as its Stage starts.
     pub fn prepare(&mut self, song: Song, tempo: f32) {
-        self.song_at(song, tempo_key(tempo));
+        self.song_at(song, tempo_key(tempo), 0);
     }
 
-    /// The song's buffer at a tempo ([`tempo_key`]), rendering it the first
+    /// The song's buffer at a tempo ([`tempo_key`]) and a layer (its top
+    /// one if it has fewer), rendering every layer of that tempo the first
     /// time.
-    fn song_at(&mut self, song: Song, key: u32) -> Arc<[f32]> {
-        if key == 1000 {
+    fn song_at(&mut self, song: Song, key: u32, layer: u8) -> Arc<[f32]> {
+        let layer = layer.min(self.defs[&song].top_layer());
+        if (key, layer) == (1000, 0) {
             return self.songs[&song].0.clone();
         }
-        let defs = &self.defs;
-        self.tempos
-            .entry((song, key))
-            .or_insert_with(|| {
-                let samples = defs[&song]
-                    .at_tempo(key as f32 / 1000.0)
-                    .render()
-                    .expect("a song that renders renders at any tempo");
-                samples.into()
-            })
-            .clone()
+        if !self.renderings.contains_key(&(song, key, layer)) {
+            let layers = self.defs[&song]
+                .at_tempo(key as f32 / 1000.0)
+                .render_layers()
+                .expect("a song that renders renders at any tempo");
+            for (n, samples) in (0..).zip(layers) {
+                self.renderings.insert((song, key, n), samples.into());
+            }
+        }
+        self.renderings[&(song, key, layer)].clone()
     }
 }
 
 /// The song playing now and how to stop it.
 #[derive(Resource, Default)]
-struct NowPlaying(Option<((Song, u32), StopHandle)>);
+struct NowPlaying(Option<(Rendering, StopHandle)>);
 
 /// Opens the sound device on the first input. On the desktop there is no
 /// autoplay rule, so it opens straight away.
@@ -574,18 +662,20 @@ fn choose_music(
     card: Option<Res<CardReason>>,
     transition: Res<TransitionMusic>,
     tempo: Res<MusicTempo>,
+    layer: Res<MusicLayer>,
     mut wanted: ResMut<WantedMusic>,
 ) {
-    let (song, tempo) = match screen.get() {
-        Screen::Playing => (stage.0, tempo.0),
-        Screen::CabinetTransition if transition.0.is_some() => (transition.0, 1.0),
-        other => (song_for_screen(*other, card.map(|c| *c)), 1.0),
+    let (song, tempo, layer) = match screen.get() {
+        Screen::Playing => (stage.0, tempo.0, layer.0),
+        Screen::CabinetTransition if transition.0.is_some() => (transition.0, 1.0, 0),
+        other => (song_for_screen(*other, card.map(|c| *c)), 1.0, 0),
     };
-    wanted.set_if_neq(WantedMusic(song.map(|s| (s, tempo_key(tempo)))));
+    wanted.set_if_neq(WantedMusic(song.map(|s| (s, tempo_key(tempo), layer))));
 }
 
-fn reset_music_tempo(mut tempo: ResMut<MusicTempo>) {
+fn reset_music_tempo(mut tempo: ResMut<MusicTempo>, mut layer: ResMut<MusicLayer>) {
     *tempo = MusicTempo::default();
+    *layer = MusicLayer::default();
 }
 
 fn clear_stage_music(mut stage: ResMut<StageMusic>) {
@@ -606,27 +696,29 @@ fn play_music(
     if playing == music.0 {
         return;
     }
-    // The same song at a new tempo carries on from where it is.
-    if let (Some((was, stop)), Some((song, key))) = (&mut now.0, music.0)
+    // The same song at a new tempo or layer carries on from where it is.
+    if let (Some((was, stop)), Some((song, key, layer))) = (&mut now.0, music.0)
         && was.0 == song
     {
-        output.retempo(stop, &bank.song_at(song, key));
-        *was = (song, key);
+        output.retempo(stop, &bank.song_at(song, key, layer));
+        *was = (song, key, layer);
         return;
     }
     if let Some((_, stop)) = now.0.take() {
         stop.stop();
     }
-    if let Some((song, key)) = music.0 {
+    if let Some((song, key, layer)) = music.0 {
         let looping = bank.songs[&song].1;
-        let samples = bank.song_at(song, key);
+        let samples = bank.song_at(song, key, layer);
         let play = Play {
             looping,
             pausable: true,
             gain: MUSIC_GAIN,
         };
         // Without a device yet, `now` stays empty and this retries next frame.
-        now.0 = output.play(&samples, play).map(|stop| ((song, key), stop));
+        now.0 = output
+            .play(&samples, play)
+            .map(|stop| ((song, key, layer), stop));
     }
 }
 
@@ -687,6 +779,7 @@ impl Plugin for AudioPlugin {
             .init_resource::<TransitionMusic>()
             .init_resource::<WantedMusic>()
             .init_resource::<MusicTempo>()
+            .init_resource::<MusicLayer>()
             .init_resource::<NowPlaying>()
             .add_message::<PlaySfx>()
             .add_systems(
@@ -729,13 +822,52 @@ mod tests {
     }
 
     #[test]
+    fn the_arena_songs_have_their_layers_and_the_others_none() {
+        let mut bank = AudioBank::render().unwrap();
+        for id in Song::ALL {
+            let top = bank.defs[&id].top_layer();
+            let layered = matches!(id, Song::HoldingPits | Song::RootHalls);
+            assert_eq!(top, if layered { arena::TOP_LAYER } else { 0 }, "{id:?}");
+            // Every layer is ready from start-up, the same length as the base.
+            let base = bank.songs[&id].0.clone();
+            for layer in 1..=top {
+                let samples = bank.renderings[&(id, 1000, layer)].clone();
+                assert_eq!(samples.len(), base.len(), "{id:?} layer {layer}");
+            }
+            // A layer the song doesn't have plays its top one.
+            let over = bank.song_at(id, 1000, arena::TOP_LAYER + 2);
+            let want = bank.song_at(id, 1000, top);
+            assert!(Arc::ptr_eq(&over, &want), "{id:?}");
+        }
+        // Each layer adds to the one under it: louder, and the base is the
+        // same samples underneath (one shared scale).
+        let rms = |s: &[f32]| (s.iter().map(|x| x * x).sum::<f32>() / s.len() as f32).sqrt();
+        for id in [Song::HoldingPits, Song::RootHalls] {
+            let levels: Vec<f32> = (0..=arena::TOP_LAYER)
+                .map(|l| rms(&bank.song_at(id, 1000, l)))
+                .collect();
+            assert!(levels.windows(2).all(|w| w[0] < w[1]), "{id:?}: {levels:?}");
+        }
+        // Another tempo renders every layer too.
+        let fast = bank.song_at(Song::RootHalls, 1100, 2);
+        let base = bank.song_at(Song::RootHalls, 1100, 0);
+        assert_eq!(fast.len(), base.len());
+        assert!(!Arc::ptr_eq(&fast, &base));
+    }
+
+    #[test]
     fn no_rendered_buffer_clips() {
         let bank = AudioBank::render().unwrap();
         let buffers = bank
             .sfx
             .iter()
             .map(|(id, s)| (format!("{id:?}"), s))
-            .chain(bank.songs.iter().map(|(id, (s, _))| (format!("{id:?}"), s)));
+            .chain(bank.songs.iter().map(|(id, (s, _))| (format!("{id:?}"), s)))
+            .chain(
+                bank.renderings
+                    .iter()
+                    .map(|((id, _, layer), s)| (format!("{id:?} layer {layer}"), s)),
+            );
         for (name, samples) in buffers {
             let peak = samples.iter().fold(0.0f32, |m, s| m.max(s.abs()));
             assert!(peak <= synth::MAX_PEAK, "{name} peaks at {peak}");
@@ -800,6 +932,10 @@ mod tests {
         assert_eq!(defs[&Song::PumphallRun].bpm, 150.0);
         assert_eq!(defs[&Song::Sumps].bpm, 144.0);
         assert_eq!(defs[&Song::SumpsRun].bpm, 144.0);
+        // docs/cabinets/3-arena.md (#272): Stage 2 faster than Stage 1.
+        assert_eq!(defs[&Song::HoldingPits].bpm, 128.0);
+        assert_eq!(defs[&Song::RootHalls].bpm, 156.0);
+        assert_eq!(defs[&Song::RootHallsRun].bpm, 156.0);
     }
 
     /// Writes every sound to `target/audio-preview/*.wav` for listening:
@@ -881,6 +1017,9 @@ mod tests {
             Song::Crown,
             Song::Pumphall,
             Song::Sumps,
+            // The arena's at their base layer, before the first surge.
+            Song::HoldingPits,
+            Song::RootHalls,
         ]
         .iter()
         .map(|id| levels(&bank.songs[id].0, MUSIC_GAIN).1)
@@ -897,7 +1036,7 @@ mod tests {
     /// The sounds sent on a beat while something lasts, and the beat (from
     /// each sender: the side shooter's fire rate, the climber's steps and
     /// rungs, the doc comments on [`Sfx`]).
-    const REPEATED: [(Sfx, f32); 19] = [
+    const REPEATED: [(Sfx, f32); 21] = [
         (Sfx::Shot, 0.1),
         (Sfx::Bomblet, 0.5),
         (Sfx::Footstep, 0.25),
@@ -919,6 +1058,10 @@ mod tests {
         (Sfx::NodeClick10, 12.0 / 96.0),
         // The Arc at Fast charge's max recharge.
         (Sfx::ArcCrack, 0.7),
+        // The arena's darts at Rapid's max: 7 + 2 × 2 a second (#272).
+        (Sfx::Dart, 1.0 / 11.0),
+        // A Breach releasing a surge, one every 0.3 s.
+        (Sfx::BreachOpen, 0.3),
     ];
 
     /// Prints every sound's and song's level as the mix hears it, for the
@@ -985,6 +1128,7 @@ mod tests {
             .init_resource::<TransitionMusic>()
             .init_resource::<WantedMusic>()
             .init_resource::<MusicTempo>()
+            .init_resource::<MusicLayer>()
             .add_systems(
                 OnExit(Screen::Playing),
                 (clear_stage_music, reset_music_tempo),
@@ -999,7 +1143,17 @@ mod tests {
     }
 
     fn wanted_at(app: &App) -> Option<(Song, u32)> {
-        app.world().resource::<WantedMusic>().0
+        app.world()
+            .resource::<WantedMusic>()
+            .0
+            .map(|(song, tempo, _)| (song, tempo))
+    }
+
+    fn wanted_layer(app: &App) -> Option<(Song, u8)> {
+        app.world()
+            .resource::<WantedMusic>()
+            .0
+            .map(|(song, _, layer)| (song, layer))
     }
 
     fn go(app: &mut App, screen: Screen) {
@@ -1045,19 +1199,39 @@ mod tests {
     }
 
     #[test]
+    fn the_stage_song_takes_the_layer_and_it_resets_when_the_stage_ends() {
+        let mut app = music_app();
+        app.update();
+        // The layer only touches a Stage's song.
+        app.insert_resource(MusicLayer(2));
+        app.update();
+        assert_eq!(wanted_layer(&app), Some((Song::Title, 0)));
+        go(&mut app, Screen::Playing);
+        app.insert_resource(StageMusic(Some(Song::HoldingPits)));
+        app.update();
+        assert_eq!(wanted_layer(&app), Some((Song::HoldingPits, 2)));
+        app.insert_resource(MusicLayer(3));
+        app.update();
+        assert_eq!(wanted_layer(&app), Some((Song::HoldingPits, 3)));
+        go(&mut app, Screen::StageCard);
+        assert_eq!(*app.world().resource::<MusicLayer>(), MusicLayer(0));
+        assert_eq!(wanted_layer(&app), None);
+    }
+
+    #[test]
     fn a_song_at_another_tempo_is_the_same_rows_shorter_and_is_kept() {
         let defs: HashMap<Song, music::SongDef> = ron::from_str(MUSIC_RON).unwrap();
         let mut bank = AudioBank::render().unwrap();
-        let base = bank.song_at(Song::Sumps, 1000);
+        let base = bank.song_at(Song::Sumps, 1000, 0);
         assert!(Arc::ptr_eq(&base, &bank.songs[&Song::Sumps].0));
         bank.prepare(Song::Sumps, 1.12);
-        let fast = bank.song_at(Song::Sumps, 1120);
+        let fast = bank.song_at(Song::Sumps, 1120, 0);
         let def = defs[&Song::Sumps].at_tempo(1.12);
         assert_eq!(fast.len(), def.rows().unwrap() * def.samples_per_row());
         let ratio = base.len() as f32 / fast.len() as f32;
         assert!((ratio - 1.12).abs() < 0.001, "{ratio}");
         // Rendered once, then kept.
-        assert!(Arc::ptr_eq(&fast, &bank.song_at(Song::Sumps, 1120)));
+        assert!(Arc::ptr_eq(&fast, &bank.song_at(Song::Sumps, 1120, 0)));
         let peak = fast.iter().fold(0.0f32, |m, s| m.max(s.abs()));
         assert!(peak <= synth::MAX_PEAK);
     }

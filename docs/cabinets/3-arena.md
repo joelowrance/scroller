@@ -741,6 +741,39 @@ it.
   maxed medal, Ward break, life lost and the "CLEAR" sting. Where a
   Cabinet 1 or 2 effect fits (life lost, Ward break, Power-ups, stage
   clear) it's reused.
+- **As built (#272, slice G):**
+  - **The songs:** `HoldingPits` (D minor, 128 BPM, about 64 s a loop),
+    `RootHalls` (G major, 156 BPM, about 52 s) and Stage 2's run-out
+    `RootHallsRun` (156 BPM, 8 bars climbing a step a bar), in
+    `assets/audio/music.ron`.
+  - **The layers:** a song's channels can sit on layers, and
+    `audio::MusicLayer` picks how many play. All of them are rendered at
+    start-up at one shared scale, and the swap happens at the same place
+    in the song, as the Pressure's tempo swap does, so a layer only adds.
+    Layer 0 is the bass, kick, hat and lead; 1 adds the arpeggio; 2 the
+    snare and toms; 3, the top, a high riff. `audio::arena::surge_layer`
+    maps the wave's surges onto them: the base before the first surge, one
+    layer more for each surge, and the top for the LAST SURGE, so a wave of
+    two surges goes 1 then 3 and one of four goes 1, 2, 2, 3. A new arena
+    starts back at the base. A lost life and the clear keep the layer.
+    GROUND FAULT's Pressure speeds its song up instead. Layers suit the
+    arena better, because the surges come every few seconds, and a tempo
+    change that often would wobble.
+  - **The run-out:** the arena inserts `audio::arena::ArenaMusic` with its
+    Stage, so Cabinet 3 plays these songs while UNDERFIELD still exists,
+    and sets `audio::RunOutCue` from `audio::arena::run_out`.
+  - **Reused effects:** Spread chirps as `PowerUpGun`, Rapid as
+    `PowerUpCharge` and Ward as `PowerUpWard`, plus `Medal`, `WardBreak`,
+    the shared lost life and the Stage-clear sting. Every other effect is
+    new: `Dart`, `DartHit`, `KillSmall`, `KillBig`, `Blowout`,
+    `BlowoutDry`, `BlowoutReady`, `BreachRumble`, `BreachOpen`,
+    `SurgeHorn`, `LastSurge`, `StraySaved1`–`4` (see
+    `audio::arena::stray_chime`), `StrayHooked`, `StrayLost`,
+    `SpitterSwell`, `SpitterSpit`, `TetherFlicker`, `TetherLive`,
+    `PlodderHit`, `PlodderSplit`, `CageClank` and `WaveClear` (the "CLEAR"
+    sting).
+  - **The dart and the Breach** sit under the music at their fastest: 11
+    darts a second (Rapid at its max) and a release every 0.3 s.
 
 ## Juice
 

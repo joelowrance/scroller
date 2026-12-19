@@ -906,4 +906,231 @@
         (at: 0.08, wave: Square(duty: 0.25), freq: 2217, gate: 0.10, volume: 0.25,
          vibrato: (depth: 0.2, rate: 12.0), env: (release: 0.08)),                    // C#7
     ],
+
+    // ---------------------------------------------------------------- Cabinet 3: the arena
+    // BREACH LINE (docs/cabinets/3-arena.md, "Sound and music"). The lost
+    // life, the Ward (WardBreak), the Power-up chirps (Spread PowerUpGun,
+    // Rapid PowerUpCharge, Ward PowerUpWard), the medal and the Stage-clear
+    // sting reuse the sounds above.
+    //
+    // A dart: a short soft tick, up to 11 a second with Rapid at its max.
+    Dart: [
+        (wave: Triangle, freq: 1400, gate: 0.02, slide: -7,
+         env: (decay: 0.02, sustain: 0.0, release: 0.005), volume: 0.07),
+    ],
+    // A dart hits without killing.
+    DartHit: [
+        (wave: Noise, freq: 6000, gate: 0.03,
+         env: (decay: 0.03, sustain: 0.0, release: 0.01), volume: 0.12),
+        (wave: Square(duty: 0.25), freq: 880, gate: 0.03, slide: -5,
+         env: (decay: 0.03, sustain: 0.0, release: 0.01), volume: 0.06),           // A5
+    ],
+    // A small kill (Lurcher, Skitter, Reeler, Spitter): a pop and a zap up.
+    KillSmall: [
+        (wave: Noise, freq: 8000, gate: 0.08, slide: -12,
+         env: (decay: 0.08, sustain: 0.0, release: 0.02), volume: 0.24),
+        (wave: Square(duty: 0.125), freq: 523, gate: 0.12, slide: 12,
+         vibrato: (depth: 2.0, rate: 36.0),
+         env: (decay: 0.12, sustain: 0.1, release: 0.02), volume: 0.13),          // C5
+        (wave: Triangle, freq: 130, gate: 0.05, slide: -12,
+         env: (decay: 0.05, sustain: 0.0, release: 0.01), volume: 0.22),
+    ],
+    // A big kill (Plodder, Tether pylon): a heavy burst and a second crack.
+    KillBig: [
+        (wave: Noise, freq: 5000, gate: 0.30, slide: -24,
+         env: (decay: 0.30, sustain: 0.0, release: 0.04), volume: 0.32),
+        (wave: Square(duty: 0.25), freq: 196, gate: 0.32, slide: 17,
+         vibrato: (depth: 2.0, rate: 28.0),
+         env: (decay: 0.32, sustain: 0.1, release: 0.04), volume: 0.15),          // G3
+        (wave: Triangle, freq: 80, gate: 0.30, slide: -12,
+         env: (decay: 0.30, sustain: 0.0, release: 0.03), volume: 0.42),
+        (at: 0.10, wave: Noise, freq: 9000, gate: 0.10, slide: -12,
+         env: (decay: 0.10, sustain: 0.0, release: 0.02), volume: 0.18),
+    ],
+    // The Blowout: a rising whoosh as the ring grows, over a low thump.
+    Blowout: [
+        (wave: Noise, freq: 2500, gate: 0.35, slide: 14,
+         env: (attack: 0.02, decay: 0.33, sustain: 0.0, release: 0.05), volume: 0.30),
+        (wave: Triangle, freq: 60, gate: 0.30, slide: 12,
+         env: (decay: 0.30, sustain: 0.0, release: 0.04), volume: 0.42),
+        (wave: Square(duty: 0.5), freq: 220, gate: 0.25, slide: 24,
+         vibrato: (depth: 1.0, rate: 30.0),
+         env: (decay: 0.25, sustain: 0.0, release: 0.03), volume: 0.10),          // A3
+    ],
+    // B with the meter not full: a dry double click.
+    BlowoutDry: [
+        (wave: Noise, freq: 1800, gate: 0.015,
+         env: (decay: 0.015, sustain: 0.0, release: 0.005), volume: 0.09),
+        (at: 0.05, wave: Noise, freq: 1400, gate: 0.015,
+         env: (decay: 0.015, sustain: 0.0, release: 0.005), volume: 0.07),
+    ],
+    // The Blowout meter is full: a quiet two-note blip.
+    BlowoutReady: [
+        (wave: Triangle, freq: 1047, gate: 0.04,
+         env: (decay: 0.04, sustain: 0.0, release: 0.02), volume: 0.10),          // C6
+        (at: 0.05, wave: Triangle, freq: 1568, gate: 0.06,
+         env: (decay: 0.06, sustain: 0.0, release: 0.03), volume: 0.10),          // G6
+    ],
+    // A Breach glows for its 1.0 s warning: a rumble that swells.
+    BreachRumble: [
+        (wave: Noise, freq: 400, gate: 0.90,
+         vibrato: (depth: 2.0, rate: 9.0),
+         env: (attack: 0.30, release: 0.10), volume: 0.14),
+        (wave: Triangle, freq: 55, gate: 0.90,
+         vibrato: (depth: 1.0, rate: 7.0),
+         env: (attack: 0.40, release: 0.10), volume: 0.21),                       // A1
+    ],
+    // A Breach lets an enemy out; about every 0.3 s while a surge comes out.
+    BreachOpen: [
+        (wave: Noise, freq: 2500, gate: 0.07, slide: -12,
+         env: (decay: 0.07, sustain: 0.0, release: 0.01), volume: 0.10),
+        (wave: Triangle, freq: 110, gate: 0.07, slide: -12,
+         env: (decay: 0.07, sustain: 0.0, release: 0.01), volume: 0.14),
+    ],
+    // A surge is announced: a short low horn, D and A.
+    SurgeHorn: [
+        (wave: Square(duty: 0.5), freq: 147, gate: 0.35,
+         vibrato: (depth: 0.15, rate: 6.0),
+         env: (attack: 0.03, decay: 0.10, sustain: 0.7, release: 0.08), volume: 0.13), // D3
+        (wave: Square(duty: 0.25), freq: 220, gate: 0.35,
+         env: (attack: 0.03, decay: 0.10, sustain: 0.7, release: 0.08), volume: 0.08), // A3
+        (wave: Triangle, freq: 73, gate: 0.35,
+         env: (attack: 0.03, release: 0.08), volume: 0.30),                          // D2
+    ],
+    // The LAST SURGE: the horn climbing three steps to a held chord.
+    LastSurge: [
+        (at: 0.00, wave: Square(duty: 0.5), freq: 294, gate: 0.14,
+         env: (attack: 0.01, release: 0.03), volume: 0.12),                       // D4
+        (at: 0.00, wave: Square(duty: 0.25), freq: 440, gate: 0.14,
+         env: (attack: 0.01, release: 0.03), volume: 0.07),                       // A4
+        (at: 0.17, wave: Square(duty: 0.5), freq: 349, gate: 0.14,
+         env: (attack: 0.01, release: 0.03), volume: 0.12),                       // F4
+        (at: 0.17, wave: Square(duty: 0.25), freq: 523, gate: 0.14,
+         env: (attack: 0.01, release: 0.03), volume: 0.07),                       // C5
+        (at: 0.34, wave: Square(duty: 0.5), freq: 440, gate: 0.45,
+         vibrato: (depth: 0.3, rate: 10.0),
+         env: (decay: 0.45, sustain: 0.5, release: 0.10), volume: 0.12),          // A4
+        (at: 0.34, wave: Square(duty: 0.25), freq: 659, gate: 0.45,
+         env: (decay: 0.45, sustain: 0.5, release: 0.10), volume: 0.07),          // E5
+        (at: 0.34, wave: Triangle, freq: 73, gate: 0.50, slide: -5,
+         env: (decay: 0.50, sustain: 0.0, release: 0.08), volume: 0.40),          // D2
+        (at: 0.34, wave: Noise, freq: 1500, gate: 0.40, slide: -12,
+         env: (decay: 0.40, sustain: 0.0, release: 0.05), volume: 0.12),
+    ],
+    // A Stray saved: a two-note chime, a step higher for each Stray saved in
+    // the wave (D5, F5, A5, D6; see arena::stray_chime).
+    StraySaved1: [
+        (wave: Square(duty: 0.25), freq: 587, gate: 0.05, volume: 0.18),           // D5
+        (at: 0.06, wave: Triangle, freq: 1175, gate: 0.20,
+         env: (decay: 0.20, sustain: 0.2, release: 0.10), volume: 0.25),          // D6
+    ],
+    StraySaved2: [
+        (wave: Square(duty: 0.25), freq: 698, gate: 0.05, volume: 0.18),           // F5
+        (at: 0.06, wave: Triangle, freq: 1397, gate: 0.20,
+         env: (decay: 0.20, sustain: 0.2, release: 0.10), volume: 0.25),          // F6
+    ],
+    StraySaved3: [
+        (wave: Square(duty: 0.25), freq: 880, gate: 0.05, volume: 0.18),           // A5
+        (at: 0.06, wave: Triangle, freq: 1760, gate: 0.20,
+         env: (decay: 0.20, sustain: 0.2, release: 0.10), volume: 0.25),          // A6
+    ],
+    StraySaved4: [
+        (wave: Square(duty: 0.25), freq: 1175, gate: 0.05, volume: 0.25),          // D6
+        (at: 0.06, wave: Triangle, freq: 2349, gate: 0.25,
+         vibrato: (depth: 0.2, rate: 8.0),
+         env: (decay: 0.25, sustain: 0.3, release: 0.12), volume: 0.25),          // D7
+    ],
+    // A Reeler hooks a Stray: a warning yelp, up then down.
+    StrayHooked: [
+        (wave: Square(duty: 0.25), freq: 880, gate: 0.10, slide: 7,
+         vibrato: (depth: 0.5, rate: 20.0),
+         env: (release: 0.02), volume: 0.13),
+        (at: 0.12, wave: Square(duty: 0.25), freq: 1319, gate: 0.14, slide: -7,
+         vibrato: (depth: 0.5, rate: 20.0),
+         env: (release: 0.03), volume: 0.13),
+    ],
+    // A Stray dragged into a Breach: a falling tone.
+    StrayLost: [
+        (wave: Square(duty: 0.5), freq: 660, gate: 0.60, slide: -24,
+         vibrato: (depth: 0.4, rate: 7.0),
+         env: (decay: 0.60, sustain: 0.3, release: 0.08), volume: 0.11),
+        (wave: Triangle, freq: 330, gate: 0.60, slide: -24,
+         env: (decay: 0.60, sustain: 0.3, release: 0.08), volume: 0.20),
+    ],
+    // A Spitter swells for its 0.6 s warning: a wobbling rise.
+    SpitterSwell: [
+        (wave: Square(duty: 0.125), freq: 200, gate: 0.55, slide: 12,
+         vibrato: (depth: 1.0, rate: 14.0),
+         env: (attack: 0.40, release: 0.04), volume: 0.08),
+    ],
+    // A Spitter spits a glob.
+    SpitterSpit: [
+        (wave: Noise, freq: 3000, gate: 0.06, slide: -12,
+         env: (decay: 0.06, sustain: 0.0, release: 0.01), volume: 0.14),
+        (wave: Square(duty: 0.5), freq: 330, gate: 0.07, slide: -12,
+         env: (decay: 0.07, sustain: 0.0, release: 0.01), volume: 0.08),
+    ],
+    // A Tether pair's 0.8 s warning: the wire flickers in four buzzes.
+    TetherFlicker: [
+        (at: 0.00, wave: Square(duty: 0.125), freq: 120, gate: 0.05, volume: 0.08),
+        (at: 0.20, wave: Square(duty: 0.125), freq: 120, gate: 0.05, volume: 0.08),
+        (at: 0.40, wave: Square(duty: 0.125), freq: 120, gate: 0.05, volume: 0.08),
+        (at: 0.60, wave: Square(duty: 0.125), freq: 120, gate: 0.05, volume: 0.08),
+    ],
+    // A Tether wire goes live for 1.2 s: a crackle over a hum.
+    TetherLive: [
+        (wave: Noise, freq: 7000, gate: 1.10,
+         vibrato: (depth: 6.0, rate: 25.0),
+         env: (attack: 0.02, release: 0.08), volume: 0.08),
+        (wave: Square(duty: 0.125), freq: 60, gate: 1.10,
+         vibrato: (depth: 0.5, rate: 50.0),
+         env: (attack: 0.02, release: 0.08), volume: 0.06),
+    ],
+    // A dart hits a Plodder: a dull thunk.
+    PlodderHit: [
+        (wave: Triangle, freq: 150, gate: 0.06, slide: -7,
+         env: (decay: 0.06, sustain: 0.0, release: 0.01), volume: 0.28),
+        (wave: Noise, freq: 2000, gate: 0.03,
+         env: (decay: 0.03, sustain: 0.0, release: 0.01), volume: 0.10),
+    ],
+    // A Plodder splits into Skitters: a crack and three ticks scattering.
+    PlodderSplit: [
+        (wave: Noise, freq: 6000, gate: 0.15, slide: -12,
+         env: (decay: 0.15, sustain: 0.0, release: 0.02), volume: 0.26),
+        (wave: Square(duty: 0.25), freq: 330, gate: 0.15, slide: -12,
+         env: (decay: 0.15, sustain: 0.0, release: 0.02), volume: 0.12),
+        (at: 0.12, wave: Square(duty: 0.25), freq: 1319, gate: 0.02,
+         env: (decay: 0.02, sustain: 0.0, release: 0.01), volume: 0.07),
+        (at: 0.18, wave: Square(duty: 0.25), freq: 1568, gate: 0.02,
+         env: (decay: 0.02, sustain: 0.0, release: 0.01), volume: 0.07),
+        (at: 0.24, wave: Square(duty: 0.25), freq: 1760, gate: 0.02,
+         env: (decay: 0.02, sustain: 0.0, release: 0.01), volume: 0.07),
+    ],
+    // The cage starts its ride: two iron clanks.
+    CageClank: [
+        (wave: Noise, freq: 4000, gate: 0.04,
+         env: (decay: 0.04, sustain: 0.0, release: 0.01), volume: 0.15),
+        (wave: Square(duty: 0.5), freq: 311, gate: 0.20,
+         env: (decay: 0.20, sustain: 0.0, release: 0.03), volume: 0.10),
+        (wave: Square(duty: 0.5), freq: 466, gate: 0.20,
+         env: (decay: 0.20, sustain: 0.0, release: 0.03), volume: 0.07),
+        (at: 0.25, wave: Noise, freq: 3000, gate: 0.04,
+         env: (decay: 0.04, sustain: 0.0, release: 0.01), volume: 0.13),
+        (at: 0.25, wave: Square(duty: 0.5), freq: 233, gate: 0.25,
+         env: (decay: 0.25, sustain: 0.0, release: 0.03), volume: 0.10),
+        (at: 0.25, wave: Square(duty: 0.5), freq: 349, gate: 0.25,
+         env: (decay: 0.25, sustain: 0.0, release: 0.03), volume: 0.07),
+    ],
+    // The wave is cleared: the "CLEAR" sting, a quick climb to a held A6.
+    WaveClear: [
+        (at: 0.00, wave: Square(duty: 0.25), freq: 587, gate: 0.06, volume: 0.18),   // D5
+        (at: 0.07, wave: Square(duty: 0.25), freq: 880, gate: 0.06, volume: 0.18),   // A5
+        (at: 0.14, wave: Square(duty: 0.25), freq: 1175, gate: 0.06, volume: 0.18),  // D6
+        (at: 0.21, wave: Square(duty: 0.25), freq: 1397, gate: 0.06, volume: 0.18),  // F6
+        (at: 0.28, wave: Square(duty: 0.25), freq: 1760, gate: 0.45, volume: 0.18,
+         vibrato: (depth: 0.2, rate: 8.0),
+         env: (decay: 0.45, sustain: 0.5, release: 0.20)),                          // A6
+        (at: 0.28, wave: Triangle, freq: 147, gate: 0.40,
+         env: (decay: 0.40, sustain: 0.2, release: 0.10), volume: 0.30),           // D3
+    ],
 }

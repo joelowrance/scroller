@@ -1753,4 +1753,462 @@
         },
         order: ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"],
     ),
+
+    // ---------------------------------------------------------------- Cabinet 3: the arena
+    // "HoldingPits": original. Stage 1 of BREACH LINE, the Holding Pits. D
+    // minor, 128 BPM, driving and low: a broad square lead over a pumping
+    // triangle bass, kick and hat. About 64 s a loop. Layers come in with the
+    // surges (MusicLayer, audio/arena.rs): 1 the arpeggio, 2 the snare and
+    // toms, 3 (the LAST SURGE) a stabbing high riff.
+    HoldingPits: (
+        bpm: 128,
+        rows_per_beat: 4,
+        channels: [
+            // Bass: driving eighths, low
+            (instrument: (wave: Triangle, volume: 0.40,
+                          env: (decay: 0.06, sustain: 0.5, release: 0.01))),
+            // Drums: kick and hat
+            (kit: {
+                "k": (freq: 140, gate: 0.09, instrument: (wave: Triangle, volume: 0.36, slide: -24,
+                      env: (decay: 0.09, sustain: 0.0, release: 0.01))),
+                "h": (freq: 14000, gate: 0.02, instrument: (wave: Noise, volume: 0.08,
+                      env: (decay: 0.02, sustain: 0.0, release: 0.01))),
+            }),
+            // Lead: low, broad square
+            (instrument: (wave: Square(duty: 0.5), volume: 0.13,
+                          env: (attack: 0.006, decay: 0.12, sustain: 0.6, release: 0.05),
+                          vibrato: (depth: 0.1, rate: 5.0))),
+            // Layer 1, the first surge: the arpeggio
+            (instrument: (wave: Square(duty: 0.125), volume: 0.06,
+                          env: (decay: 0.05, sustain: 0.2, release: 0.02)), layer: 1),
+            // Layer 2, the next surge: snare and toms
+            (kit: {
+                "s": (freq: 4200, gate: 0.10, instrument: (wave: Noise, volume: 0.20,
+                      env: (decay: 0.10, sustain: 0.0, release: 0.02))),
+                "t": (freq: 220, gate: 0.10, instrument: (wave: Triangle, volume: 0.26, slide: -12,
+                      env: (decay: 0.10, sustain: 0.0, release: 0.01))),
+                "u": (freq: 160, gate: 0.10, instrument: (wave: Triangle, volume: 0.28, slide: -12,
+                      env: (decay: 0.10, sustain: 0.0, release: 0.01))),
+            }, layer: 2),
+            // Layer 3, the LAST SURGE: a stabbing high riff
+            (instrument: (wave: Square(duty: 0.25), volume: 0.09,
+                          env: (decay: 0.06, sustain: 0.3, release: 0.02)), layer: 3),
+        ],
+        patterns: {
+            "intro": [ // Dm
+                "D2 . D2 D3 . D2 A2 . D2 . D2 D3 . D2 A2 D3",
+                "k . h . k . h . k . h k k . h h",
+                ". . . . . . . . . . . . . . . .",
+                "D4 F4 A4 D5 A4 F4 D4 F4 A4 D5 A4 F4 D4 F4 A4 F4",
+                ". . . . s . . . . . . . s . . .",
+                ". . . . . . . . . . . . . . . .",
+            ],
+            "intro2": [ // Dm
+                "D2 . D2 D3 . D2 A2 . D2 . D2 D3 . D2 A2 D3",
+                "k . h . k . h . k . h k k . h h",
+                ". . . . . . . . . . . . . . . .",
+                "D4 F4 A4 D5 A4 F4 D4 F4 A4 D5 A4 F4 D4 F4 A4 F4",
+                ". . . . s . . . s . t t u u u u",
+                "D6 . D6 A5 . D6 . F5 D6 . A5 . F5 . A5 .",
+            ],
+            "a1": [ // Dm
+                "D2 . D2 D3 . D2 A2 . D2 . D2 D3 . D2 A2 D3",
+                "k . h . k . h . k . h k k . h h",
+                "D4 - - - F4 - A4 - G4 - - - F4 - - -",
+                "D4 F4 A4 D5 A4 F4 D4 F4 A4 D5 A4 F4 D4 F4 A4 F4",
+                ". . . . s . . . . . . . s . . .",
+                "D6 . D6 A5 . D6 . F5 D6 . A5 . F5 . A5 .",
+            ],
+            "a2": [ // Dm
+                "D2 . D2 D3 . D2 A2 . D2 . D2 D3 . D2 A2 D3",
+                "k . h . k . h . k . h k k . h h",
+                "E4 - F4 - D4 - - - - - - - . . . .",
+                "D4 F4 A4 D5 A4 F4 D4 F4 A4 D5 A4 F4 D4 F4 A4 F4",
+                ". . . . s . . . . . . . s . . .",
+                "D6 . D6 A5 . D6 . F5 D6 . A5 . F5 . A5 .",
+            ],
+            "a3": [ // Bb
+                "Bb1 . Bb1 Bb2 . Bb1 F2 . Bb1 . Bb1 Bb2 . Bb1 F2 Bb2",
+                "k . h . k . h . k . h k k . h h",
+                "F4 - - - Bb4 - - - A4 - - - G4 - - -",
+                "Bb4 D5 F5 Bb5 F5 D5 Bb4 D5 F5 Bb5 F5 D5 Bb4 D5 F5 D5",
+                ". . . . s . . . . . . . s . . .",
+                "Bb6 . Bb6 F6 . Bb6 . D6 Bb6 . F6 . D6 . F6 .",
+            ],
+            "a4": [ // C
+                "C2 . C2 C3 . C2 G2 . C2 . C2 C3 . C2 G2 C3",
+                "k . h . k . h . k . h k k . h h",
+                "E4 - - - G4 - - - C5 - - - - - . .",
+                "C4 E4 G4 C5 G4 E4 C4 E4 G4 C5 G4 E4 C4 E4 G4 E4",
+                ". . . . s . . . . . . . s . . .",
+                "C6 . C6 G5 . C6 . E5 C6 . G5 . E5 . G5 .",
+            ],
+            "a5": [ // Dm
+                "D2 . D2 D3 . D2 A2 . D2 . D2 D3 . D2 A2 D3",
+                "k . h . k . h . k . h k k . h h",
+                "A4 - - - F4 - D4 - F4 - - - A4 - - -",
+                "D4 F4 A4 D5 A4 F4 D4 F4 A4 D5 A4 F4 D4 F4 A4 F4",
+                ". . . . s . . . . . . . s . . .",
+                "D6 . D6 A5 . D6 . F5 D6 . A5 . F5 . A5 .",
+            ],
+            "a6": [ // Dm
+                "D2 . D2 D3 . D2 A2 . D2 . D2 D3 . D2 A2 D3",
+                "k . h . k . h . k . h k k . h h",
+                "G4 - A4 - F4 - - - - - - - . . . .",
+                "D4 F4 A4 D5 A4 F4 D4 F4 A4 D5 A4 F4 D4 F4 A4 F4",
+                ". . . . s . . . . . . . s . . .",
+                "D6 . D6 A5 . D6 . F5 D6 . A5 . F5 . A5 .",
+            ],
+            "a7": [ // Gm
+                "G1 . G1 G2 . G1 D2 . G1 . G1 G2 . G1 D2 G2",
+                "k . h . k . h . k . h k k . h h",
+                "Bb4 - - - A4 - - - G4 - - - D4 - - -",
+                "G4 Bb4 D5 G5 D5 Bb4 G4 Bb4 D5 G5 D5 Bb4 G4 Bb4 D5 Bb4",
+                ". . . . s . . . . . . . s . . .",
+                "G6 . G6 D6 . G6 . Bb5 G6 . D6 . Bb5 . D6 .",
+            ],
+            "a8": [ // A
+                "A1 . A1 A2 . A1 E2 . A1 . A1 A2 . A1 E2 A2",
+                "k . h . k . h . k . h k k . h h",
+                "C#4 - - - E4 - - - A4 - - - - - . .",
+                "A4 C#5 E5 A5 E5 C#5 A4 C#5 E5 A5 E5 C#5 A4 C#5 E5 C#5",
+                ". . . . s . . . s . t t u u u u",
+                "A6 . A6 E6 . A6 . C#6 A6 . E6 . C#6 . E6 .",
+            ],
+            "b1": [ // Bb
+                "Bb1 . Bb1 Bb2 . Bb1 F2 . Bb1 . Bb1 Bb2 . Bb1 F2 Bb2",
+                "k . h . k . h . k . h k k . h h",
+                "D5 - - - - - C5 - Bb4 - - - - - - -",
+                "Bb4 D5 F5 Bb5 F5 D5 Bb4 D5 F5 Bb5 F5 D5 Bb4 D5 F5 D5",
+                ". . . . s . . . . . . . s . . .",
+                "Bb6 . Bb6 F6 . Bb6 . D6 Bb6 . F6 . D6 . F6 .",
+            ],
+            "b2": [ // C
+                "C2 . C2 C3 . C2 G2 . C2 . C2 C3 . C2 G2 C3",
+                "k . h . k . h . k . h k k . h h",
+                "C5 - - - - - Bb4 - G4 - - - - - - -",
+                "C4 E4 G4 C5 G4 E4 C4 E4 G4 C5 G4 E4 C4 E4 G4 E4",
+                ". . . . s . . . . . . . s . . .",
+                "C6 . C6 G5 . C6 . E5 C6 . G5 . E5 . G5 .",
+            ],
+            "b3": [ // Dm
+                "D2 . D2 D3 . D2 A2 . D2 . D2 D3 . D2 A2 D3",
+                "k . h . k . h . k . h k k . h h",
+                "A4 - - - D5 - - - C5 - - - A4 - - -",
+                "D4 F4 A4 D5 A4 F4 D4 F4 A4 D5 A4 F4 D4 F4 A4 F4",
+                ". . . . s . . . . . . . s . . .",
+                "D6 . D6 A5 . D6 . F5 D6 . A5 . F5 . A5 .",
+            ],
+            "b4": [ // Dm
+                "D2 . D2 D3 . D2 A2 . D2 . D2 D3 . D2 A2 D3",
+                "k . h . k . h . k . h k k . h h",
+                "F4 - - - - - - - . . . . . . . .",
+                "D4 F4 A4 D5 A4 F4 D4 F4 A4 D5 A4 F4 D4 F4 A4 F4",
+                ". . . . s . . . . . . . s . . .",
+                "D6 . D6 A5 . D6 . F5 D6 . A5 . F5 . A5 .",
+            ],
+            "b5": [ // Gm
+                "G1 . G1 G2 . G1 D2 . G1 . G1 G2 . G1 D2 G2",
+                "k . h . k . h . k . h k k . h h",
+                "G4 - - - Bb4 - - - D5 - - - Bb4 - - -",
+                "G4 Bb4 D5 G5 D5 Bb4 G4 Bb4 D5 G5 D5 Bb4 G4 Bb4 D5 Bb4",
+                ". . . . s . . . . . . . s . . .",
+                "G6 . G6 D6 . G6 . Bb5 G6 . D6 . Bb5 . D6 .",
+            ],
+            "b6": [ // Bb
+                "Bb1 . Bb1 Bb2 . Bb1 F2 . Bb1 . Bb1 Bb2 . Bb1 F2 Bb2",
+                "k . h . k . h . k . h k k . h h",
+                "F4 - - - Bb4 - - - D5 - - - - - - -",
+                "Bb4 D5 F5 Bb5 F5 D5 Bb4 D5 F5 Bb5 F5 D5 Bb4 D5 F5 D5",
+                ". . . . s . . . . . . . s . . .",
+                "Bb6 . Bb6 F6 . Bb6 . D6 Bb6 . F6 . D6 . F6 .",
+            ],
+            "b7": [ // A
+                "A1 . A1 A2 . A1 E2 . A1 . A1 A2 . A1 E2 A2",
+                "k . h . k . h . k . h k k . h h",
+                "E5 - - - - - - - C#5 - - - A4 - - -",
+                "A4 C#5 E5 A5 E5 C#5 A4 C#5 E5 A5 E5 C#5 A4 C#5 E5 C#5",
+                ". . . . s . . . . . . . s . . .",
+                "A6 . A6 E6 . A6 . C#6 A6 . E6 . C#6 . E6 .",
+            ],
+            "b8": [ // A
+                "A1 . A1 A2 . A1 E2 . A1 . A1 A2 . A1 E2 A2",
+                "k . h . k . h . k . h k k . h h",
+                "E4 - - - - - - - . . . . . . . .",
+                "A4 C#5 E5 A5 E5 C#5 A4 C#5 E5 A5 E5 C#5 A4 C#5 E5 C#5",
+                ". . . . s . . . s . t t u u u u",
+                "A6 . A6 E6 . A6 . C#6 A6 . E6 . C#6 . E6 .",
+            ],
+        },
+        order: ["intro", "intro2", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8"],
+    ),
+
+    // "RootHalls": original. Stage 2 of BREACH LINE, the Root Halls. G major,
+    // 156 BPM, faster and brighter: a bright square lead over pumping
+    // sixteenths. About 52 s a loop. The same layers as HoldingPits, the top
+    // one a running counter-riff; arena 2-5's LAST SURGE switches to
+    // RootHallsRun.
+    RootHalls: (
+        bpm: 156,
+        rows_per_beat: 4,
+        channels: [
+            // Bass: pumping sixteenths
+            (instrument: (wave: Triangle, volume: 0.40,
+                          env: (decay: 0.06, sustain: 0.5, release: 0.01))),
+            // Drums: kick and hat
+            (kit: {
+                "k": (freq: 150, gate: 0.09, instrument: (wave: Triangle, volume: 0.36, slide: -24,
+                      env: (decay: 0.09, sustain: 0.0, release: 0.01))),
+                "h": (freq: 14000, gate: 0.02, instrument: (wave: Noise, volume: 0.08,
+                      env: (decay: 0.02, sustain: 0.0, release: 0.01))),
+            }),
+            // Lead: bright square
+            (instrument: (wave: Square(duty: 0.25), volume: 0.12,
+                          env: (attack: 0.004, decay: 0.08, sustain: 0.55, release: 0.04),
+                          vibrato: (depth: 0.12, rate: 6.0))),
+            // Layer 1, the first surge: the arpeggio
+            (instrument: (wave: Square(duty: 0.125), volume: 0.06,
+                          env: (decay: 0.05, sustain: 0.2, release: 0.02)), layer: 1),
+            // Layer 2, the next surge: snare and toms
+            (kit: {
+                "s": (freq: 4200, gate: 0.10, instrument: (wave: Noise, volume: 0.20,
+                      env: (decay: 0.10, sustain: 0.0, release: 0.02))),
+                "t": (freq: 220, gate: 0.10, instrument: (wave: Triangle, volume: 0.26, slide: -12,
+                      env: (decay: 0.10, sustain: 0.0, release: 0.01))),
+                "u": (freq: 160, gate: 0.10, instrument: (wave: Triangle, volume: 0.28, slide: -12,
+                      env: (decay: 0.10, sustain: 0.0, release: 0.01))),
+            }, layer: 2),
+            // Layer 3, the LAST SURGE: a running counter-riff
+            (instrument: (wave: Square(duty: 0.25), volume: 0.09,
+                          env: (decay: 0.06, sustain: 0.3, release: 0.02)), layer: 3),
+        ],
+        patterns: {
+            "intro": [ // G
+                "G1 G1 G2 G1 D2 G1 G2 G1 G1 G1 G2 G1 D2 G1 G2 D2",
+                "k . h . k . h h k . h . k h h h",
+                ". . . . . . . . . . . . . . . .",
+                "G4 B4 D5 G5 D5 B4 G4 B4 D5 G5 D5 B4 G4 B4 D5 B4",
+                ". . . . s . . . . . . . s . . .",
+                ". . . . . . . . . . . . . . . .",
+            ],
+            "intro2": [ // D
+                "D2 D2 D3 D2 A2 D2 D3 D2 D2 D2 D3 D2 A2 D2 D3 A2",
+                "k . h . k . h h k . h . k h h h",
+                ". . . . . . . . . . . . . . . .",
+                "D4 F#4 A4 D5 A4 F#4 D4 F#4 A4 D5 A4 F#4 D4 F#4 A4 F#4",
+                ". . . . s . . . s . t t u u u u",
+                "D5 F#5 A5 D6 A5 F#5 A5 D6 D5 F#5 A5 D6 A5 D6 A5 F#5",
+            ],
+            "a1": [ // G
+                "G1 G1 G2 G1 D2 G1 G2 G1 G1 G1 G2 G1 D2 G1 G2 D2",
+                "k . h . k . h h k . h . k h h h",
+                "B4 - D5 - G5 - - - F#5 - G5 - A5 - - -",
+                "G4 B4 D5 G5 D5 B4 G4 B4 D5 G5 D5 B4 G4 B4 D5 B4",
+                ". . . . s . . . . . . . s . . .",
+                "G5 B5 D6 G6 D6 B5 D6 G6 G5 B5 D6 G6 D6 G6 D6 B5",
+            ],
+            "a2": [ // D
+                "D2 D2 D3 D2 A2 D2 D3 D2 D2 D2 D3 D2 A2 D2 D3 A2",
+                "k . h . k . h h k . h . k h h h",
+                "F#5 - - - A5 - - - D5 - - - - - - -",
+                "D4 F#4 A4 D5 A4 F#4 D4 F#4 A4 D5 A4 F#4 D4 F#4 A4 F#4",
+                ". . . . s . . . . . . . s . . .",
+                "D5 F#5 A5 D6 A5 F#5 A5 D6 D5 F#5 A5 D6 A5 D6 A5 F#5",
+            ],
+            "a3": [ // Em
+                "E2 E2 E3 E2 B2 E2 E3 E2 E2 E2 E3 E2 B2 E2 E3 B2",
+                "k . h . k . h h k . h . k h h h",
+                "E5 - G5 - B5 - - - A5 - G5 - E5 - - -",
+                "E4 G4 B4 E5 B4 G4 E4 G4 B4 E5 B4 G4 E4 G4 B4 G4",
+                ". . . . s . . . . . . . s . . .",
+                "E5 G5 B5 E6 B5 G5 B5 E6 E5 G5 B5 E6 B5 E6 B5 G5",
+            ],
+            "a4": [ // C
+                "C2 C2 C3 C2 G2 C2 C3 C2 C2 C2 C3 C2 G2 C2 C3 G2",
+                "k . h . k . h h k . h . k h h h",
+                "G5 - - - E5 - - - C5 - - - - - . .",
+                "C4 E4 G4 C5 G4 E4 C4 E4 G4 C5 G4 E4 C4 E4 G4 E4",
+                ". . . . s . . . . . . . s . . .",
+                "C5 E5 G5 C6 G5 E5 G5 C6 C5 E5 G5 C6 G5 C6 G5 E5",
+            ],
+            "a5": [ // G
+                "G1 G1 G2 G1 D2 G1 G2 G1 G1 G1 G2 G1 D2 G1 G2 D2",
+                "k . h . k . h h k . h . k h h h",
+                "D5 - G5 - B5 - - - A5 - B5 - D6 - - -",
+                "G4 B4 D5 G5 D5 B4 G4 B4 D5 G5 D5 B4 G4 B4 D5 B4",
+                ". . . . s . . . . . . . s . . .",
+                "G5 B5 D6 G6 D6 B5 D6 G6 G5 B5 D6 G6 D6 G6 D6 B5",
+            ],
+            "a6": [ // D
+                "D2 D2 D3 D2 A2 D2 D3 D2 D2 D2 D3 D2 A2 D2 D3 A2",
+                "k . h . k . h h k . h . k h h h",
+                "C6 - - - A5 - - - F#5 - - - - - - -",
+                "D4 F#4 A4 D5 A4 F#4 D4 F#4 A4 D5 A4 F#4 D4 F#4 A4 F#4",
+                ". . . . s . . . . . . . s . . .",
+                "D5 F#5 A5 D6 A5 F#5 A5 D6 D5 F#5 A5 D6 A5 D6 A5 F#5",
+            ],
+            "a7": [ // C
+                "C2 C2 C3 C2 G2 C2 C3 C2 C2 C2 C3 C2 G2 C2 C3 G2",
+                "k . h . k . h h k . h . k h h h",
+                "E5 - G5 - C6 - - - B5 - - - A5 - - -",
+                "C4 E4 G4 C5 G4 E4 C4 E4 G4 C5 G4 E4 C4 E4 G4 E4",
+                ". . . . s . . . . . . . s . . .",
+                "C5 E5 G5 C6 G5 E5 G5 C6 C5 E5 G5 C6 G5 C6 G5 E5",
+            ],
+            "a8": [ // D
+                "D2 D2 D3 D2 A2 D2 D3 D2 D2 D2 D3 D2 A2 D2 D3 A2",
+                "k . h . k . h h k . h . k h h h",
+                "A5 - - - F#5 - - - D5 - - - - - . .",
+                "D4 F#4 A4 D5 A4 F#4 D4 F#4 A4 D5 A4 F#4 D4 F#4 A4 F#4",
+                ". . . . s . . . s . t t u u u u",
+                "D5 F#5 A5 D6 A5 F#5 A5 D6 D5 F#5 A5 D6 A5 D6 A5 F#5",
+            ],
+            "b1": [ // Em
+                "E2 E2 E3 E2 B2 E2 E3 E2 E2 E2 E3 E2 B2 E2 E3 B2",
+                "k . h . k . h h k . h . k h h h",
+                "B5 - - - - - A5 - G5 - - - - - - -",
+                "E4 G4 B4 E5 B4 G4 E4 G4 B4 E5 B4 G4 E4 G4 B4 G4",
+                ". . . . s . . . . . . . s . . .",
+                "E5 G5 B5 E6 B5 G5 B5 E6 E5 G5 B5 E6 B5 E6 B5 G5",
+            ],
+            "b2": [ // C
+                "C2 C2 C3 C2 G2 C2 C3 C2 C2 C2 C3 C2 G2 C2 C3 G2",
+                "k . h . k . h h k . h . k h h h",
+                "G5 - - - - - E5 - C5 - - - - - - -",
+                "C4 E4 G4 C5 G4 E4 C4 E4 G4 C5 G4 E4 C4 E4 G4 E4",
+                ". . . . s . . . . . . . s . . .",
+                "C5 E5 G5 C6 G5 E5 G5 C6 C5 E5 G5 C6 G5 C6 G5 E5",
+            ],
+            "b3": [ // G
+                "G1 G1 G2 G1 D2 G1 G2 G1 G1 G1 G2 G1 D2 G1 G2 D2",
+                "k . h . k . h h k . h . k h h h",
+                "D5 - - - G5 - - - B5 - - - D6 - - -",
+                "G4 B4 D5 G5 D5 B4 G4 B4 D5 G5 D5 B4 G4 B4 D5 B4",
+                ". . . . s . . . . . . . s . . .",
+                "G5 B5 D6 G6 D6 B5 D6 G6 G5 B5 D6 G6 D6 G6 D6 B5",
+            ],
+            "b4": [ // D
+                "D2 D2 D3 D2 A2 D2 D3 D2 D2 D2 D3 D2 A2 D2 D3 A2",
+                "k . h . k . h h k . h . k h h h",
+                "C6 - - - B5 - - - A5 - - - - - - -",
+                "D4 F#4 A4 D5 A4 F#4 D4 F#4 A4 D5 A4 F#4 D4 F#4 A4 F#4",
+                ". . . . s . . . . . . . s . . .",
+                "D5 F#5 A5 D6 A5 F#5 A5 D6 D5 F#5 A5 D6 A5 D6 A5 F#5",
+            ],
+            "b5": [ // Am
+                "A1 A1 A2 A1 E2 A1 A2 A1 A1 A1 A2 A1 E2 A1 A2 E2",
+                "k . h . k . h h k . h . k h h h",
+                "C6 - - - A5 - - - E5 - - - A5 - - -",
+                "A4 C5 E5 A5 E5 C5 A4 C5 E5 A5 E5 C5 A4 C5 E5 C5",
+                ". . . . s . . . . . . . s . . .",
+                "A5 C6 E6 A6 E6 C6 E6 A6 A5 C6 E6 A6 E6 A6 E6 C6",
+            ],
+            "b6": [ // C
+                "C2 C2 C3 C2 G2 C2 C3 C2 C2 C2 C3 C2 G2 C2 C3 G2",
+                "k . h . k . h h k . h . k h h h",
+                "G5 - - - E5 - - - C5 - - - E5 - - -",
+                "C4 E4 G4 C5 G4 E4 C4 E4 G4 C5 G4 E4 C4 E4 G4 E4",
+                ". . . . s . . . . . . . s . . .",
+                "C5 E5 G5 C6 G5 E5 G5 C6 C5 E5 G5 C6 G5 C6 G5 E5",
+            ],
+            "b7": [ // D
+                "D2 D2 D3 D2 A2 D2 D3 D2 D2 D2 D3 D2 A2 D2 D3 A2",
+                "k . h . k . h h k . h . k h h h",
+                "F#5 - - - A5 - - - D6 - - - - - - -",
+                "D4 F#4 A4 D5 A4 F#4 D4 F#4 A4 D5 A4 F#4 D4 F#4 A4 F#4",
+                ". . . . s . . . . . . . s . . .",
+                "D5 F#5 A5 D6 A5 F#5 A5 D6 D5 F#5 A5 D6 A5 D6 A5 F#5",
+            ],
+            "b8": [ // D
+                "D2 D2 D3 D2 A2 D2 D3 D2 D2 D2 D3 D2 A2 D2 D3 A2",
+                "k . h . k . h h k . h . k h h h",
+                "A5 - - - - - - - . . . . . . . .",
+                "D4 F#4 A4 D5 A4 F#4 D4 F#4 A4 D5 A4 F#4 D4 F#4 A4 F#4",
+                ". . . . s . . . s . t t u u u u",
+                "D5 F#5 A5 D6 A5 F#5 A5 D6 D5 F#5 A5 D6 A5 D6 A5 F#5",
+            ],
+        },
+        order: ["intro", "intro2", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8"],
+    ),
+
+    // RootHalls' run-out, from arena 2-5's LAST SURGE: original. 156 BPM, 8
+    // bars climbing a step a bar, E minor up to E major, the arpeggio leaping
+    // octaves and the snare doubled. No layers: it is all of them.
+    RootHallsRun: (
+        bpm: 156,
+        rows_per_beat: 4,
+        channels: [
+            // Lead: driving square
+            (instrument: (wave: Square(duty: 0.25), volume: 0.11,
+                          env: (decay: 0.06, sustain: 0.4, release: 0.02))),
+            // Arpeggio, leaping octaves
+            (instrument: (wave: Square(duty: 0.125), volume: 0.06,
+                          env: (decay: 0.05, sustain: 0.2, release: 0.02))),
+            // Bass: pumping sixteenths
+            (instrument: (wave: Triangle, volume: 0.38,
+                          env: (decay: 0.05, sustain: 0.4, release: 0.01))),
+            // Drums: the snare doubled, toms rolling into each fourth bar
+            (kit: {
+                "k": (freq: 150, gate: 0.08, instrument: (wave: Triangle, volume: 0.34, slide: -24,
+                      env: (decay: 0.08, sustain: 0.0, release: 0.01))),
+                "s": (freq: 4500, gate: 0.09, instrument: (wave: Noise, volume: 0.20,
+                      env: (decay: 0.09, sustain: 0.0, release: 0.02))),
+                "h": (freq: 15000, gate: 0.02, instrument: (wave: Noise, volume: 0.08,
+                      env: (decay: 0.02, sustain: 0.0, release: 0.01))),
+                "t": (freq: 220, gate: 0.10, instrument: (wave: Triangle, volume: 0.26, slide: -12,
+                      env: (decay: 0.10, sustain: 0.0, release: 0.01))),
+            }),
+        ],
+        patterns: {
+            "r1": [ // Em
+                "E5 . G5 . B5 . E6 . B5 . G5 . B5 . E6 .",
+                "E4 E5 G4 E5 B4 E5 G4 E5 E4 E5 G4 E5 B4 E5 G4 E5",
+                "E2 E2 E3 E2 B2 E2 E3 E2 E2 E2 E3 E2 B2 E2 E3 B2",
+                "k . h . s . h k k . h . s . s s",
+            ],
+            "r2": [ // F#m
+                "F#5 . A5 . C#6 . F#6 . C#6 . A5 . C#6 . F#6 .",
+                "F#4 F#5 A4 F#5 C#5 F#5 A4 F#5 F#4 F#5 A4 F#5 C#5 F#5 A4 F#5",
+                "F#1 F#1 F#2 F#1 C#2 F#1 F#2 F#1 F#1 F#1 F#2 F#1 C#2 F#1 F#2 C#2",
+                "k . h . s . h k k . h . s . s s",
+            ],
+            "r3": [ // G
+                "G5 . B5 . D6 . G6 . D6 . B5 . D6 . G6 .",
+                "G4 G5 B4 G5 D5 G5 B4 G5 G4 G5 B4 G5 D5 G5 B4 G5",
+                "G1 G1 G2 G1 D2 G1 G2 G1 G1 G1 G2 G1 D2 G1 G2 D2",
+                "k . h . s . h k k . h . s . s s",
+            ],
+            "r4": [ // A
+                "A5 . C#6 . E6 . A6 . E6 . C#6 . E6 . A6 .",
+                "A4 A5 C#5 A5 E5 A5 C#5 A5 A4 A5 C#5 A5 E5 A5 C#5 A5",
+                "A1 A1 A2 A1 E2 A1 A2 A1 A1 A1 A2 A1 E2 A1 A2 E2",
+                "k . s . s . s s t t t t s s s s",
+            ],
+            "r5": [ // Bm
+                "B5 . D6 . F#6 . B6 . F#6 . D6 . F#6 . B6 .",
+                "B4 B5 D5 B5 F#5 B5 D5 B5 B4 B5 D5 B5 F#5 B5 D5 B5",
+                "B1 B1 B2 B1 F#2 B1 B2 B1 B1 B1 B2 B1 F#2 B1 B2 F#2",
+                "k . h . s . h k k . h . s . s s",
+            ],
+            "r6": [ // C
+                "C5 . E5 . G5 . C6 . G5 . E5 . G5 . C6 .",
+                "C4 C5 E4 C5 G4 C5 E4 C5 C4 C5 E4 C5 G4 C5 E4 C5",
+                "C2 C2 C3 C2 G2 C2 C3 C2 C2 C2 C3 C2 G2 C2 C3 G2",
+                "k . h . s . h k k . h . s . s s",
+            ],
+            "r7": [ // D
+                "D5 . F#5 . A5 . D6 . A5 . F#5 . A5 . D6 .",
+                "D4 D5 F#4 D5 A4 D5 F#4 D5 D4 D5 F#4 D5 A4 D5 F#4 D5",
+                "D2 D2 D3 D2 A2 D2 D3 D2 D2 D2 D3 D2 A2 D2 D3 A2",
+                "k . h . s . h k k . h . s . s s",
+            ],
+            "r8": [ // E
+                "E5 . Ab5 . B5 . E6 . B5 . Ab5 . B5 . E6 .",
+                "E4 E5 Ab4 E5 B4 E5 Ab4 E5 E4 E5 Ab4 E5 B4 E5 Ab4 E5",
+                "E2 E2 E3 E2 B2 E2 E3 E2 E2 E2 E3 E2 B2 E2 E3 B2",
+                "k . s . s . s s t t t t s s s s",
+            ],
+        },
+        order: ["r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8"],
+    ),
 }
