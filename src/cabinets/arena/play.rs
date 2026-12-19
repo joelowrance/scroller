@@ -68,13 +68,15 @@ pub(super) fn drive_timeline(
     driven.0 = (arena.0.mark() - stage.cursor.position).max(0.0);
 }
 
-/// The controls as the sim takes them.
-pub fn input_from(controls: &Controls) -> Input {
+/// The controls as the sim takes them, for a Hero at `hero`: the right
+/// stick or the mouse aims (under [`FreeAim`](crate::input::FreeAim),
+/// which the arena holds while its Stage runs).
+pub fn input_from(controls: &Controls, hero: Vec2) -> Input {
     Input {
         stick: controls.direction(),
         fire: controls.held(Button::A),
         blowout: controls.held(Button::B),
-        aim: None,
+        aim: controls.aim_from(hero),
     }
 }
 
@@ -194,7 +196,7 @@ pub(super) fn run_arena(
     let input = if auto {
         autopilot::input(sim, &t)
     } else {
-        input_from(&controls)
+        input_from(&controls, sim.hero.pos)
     };
     let events = sim.step(input, time.delta_secs(), &t);
     hero.translation.x = sim.hero.pos.x;

@@ -991,6 +991,13 @@ any of them on #272.
   small kill, Breach rumble and open, surge horn, LAST SURGE stinger, wave
   clear, cage clank) and cues the music: `ArenaMusic` while the Stage
   runs, a layer per surge, and Stage 2's run-out.
+- **The right stick and the mouse reach the sim through `Input.aim`**
+  (slice B's `Aim`). The arena holds `FreeAim` while its Stage runs. The
+  stick fires its way with the 6° assist whatever A does. The mouse turns
+  the Hero to the cursor, and A (its left button) fires that way with no
+  assist. The Ember crosshair shows at the cursor while the mouse owns the
+  aim. The aim assist also needs a clear line to the enemy, so it never
+  bends a dart into a wall.
 - **The stand-in autopilot fires through the aim,** as a right stick
   would; slice E replaces it with the doc's.
 - **The HUD and the Stage Card still say UNDERFIELD under `?arena`;** the

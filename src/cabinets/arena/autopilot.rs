@@ -27,7 +27,7 @@ pub fn input(sim: &Sim, t: &ArenaTuning) -> Input {
         .iter()
         .filter(|e| e.is_out() && layout.clear_line(hero, e.pos, dart))
         .min_by(|a, b| a.pos.distance(hero).total_cmp(&b.pos.distance(hero)));
-    let aim = target.map(|e| e.pos - hero);
+    let aim = target.map(|e| super::sim::Aim::Stick(e.pos - hero));
     let goal = match sim.phase {
         Phase::Play => pad + Vec2::Y * POST_ABOVE_PAD,
         _ => pad,

@@ -62,7 +62,6 @@ const ALL: [Button; 7] = [
 pub struct FreeAim;
 
 /// Which way the player is aiming, from [`Controls::aim_from`].
-#[allow(dead_code, reason = "the arena (#272, slice A) reads the aim")]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Aim {
     /// The right stick is past half-way: aim and fire this way (unit length).
@@ -72,7 +71,6 @@ pub enum Aim {
     Mouse(Vec2),
 }
 
-#[allow(dead_code, reason = "the arena (#272, slice A) reads the aim")]
 impl Aim {
     /// The aim's direction, unit length.
     pub fn direction(self) -> Vec2 {
@@ -108,6 +106,15 @@ impl Controls {
         }
     }
 
+    /// These controls with the right stick at `aim` and the mouse's cursor
+    /// at `cursor`, for tests.
+    #[cfg(test)]
+    pub fn aiming(mut self, aim: Option<Vec2>, cursor: Option<Vec2>) -> Self {
+        self.aim = aim;
+        self.cursor = cursor;
+        self
+    }
+
     /// Replaces the device state with scripted buttons (Attract Mode's demo),
     /// with no aim from the right stick or the mouse.
     pub fn script(&mut self, buttons: &[Button]) {
@@ -119,15 +126,15 @@ impl Controls {
 
     /// The right stick's direction (x right, y up, unit length) while it is
     /// pushed past half-way, under [`FreeAim`] only. The arena fires a stream
-    /// this way whatever A does.
-    #[allow(dead_code, reason = "the arena (#272, slice A) reads the aim")]
+    /// this way whatever A does. The arena reads it through
+    /// [`Self::aim_from`]; the tests read it here.
+    #[cfg(test)]
     pub fn aim(&self) -> Option<Vec2> {
         self.aim
     }
 
     /// Where the mouse cursor is, in game coordinates, while the mouse owns
     /// the aim (under [`FreeAim`] only). The crosshair is drawn here.
-    #[allow(dead_code, reason = "the arena (#272, slice A) reads the aim")]
     pub fn cursor(&self) -> Option<Vec2> {
         self.cursor
     }
@@ -135,7 +142,6 @@ impl Controls {
     /// The aim for a Hero at `hero`: the right stick first, then the mouse.
     /// `None` when neither is aiming (or the cursor sits on the Hero), so
     /// the Hero's facing and A decide.
-    #[allow(dead_code, reason = "the arena (#272, slice A) reads the aim")]
     pub fn aim_from(&self, hero: Vec2) -> Option<Aim> {
         if let Some(stick) = self.aim {
             return Some(Aim::Stick(stick));

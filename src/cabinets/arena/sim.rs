@@ -17,6 +17,7 @@ use bevy::math::Vec2;
 use super::enemies::{self, Enemy, Flow};
 use super::grid::{Kind, Layout};
 use super::tuning::ArenaTuning;
+pub use crate::input::Aim;
 
 /// The longest slice of time one internal step covers, so fast darts and a
 /// sped-up debug clock never skip through a wall or an enemy.
@@ -35,8 +36,9 @@ pub struct Input {
     pub fire: bool,
     /// B is held (the Blowout, slice C1).
     pub blowout: bool,
-    /// The right stick or the mouse's aim, when one is out (slice B).
-    pub aim: Option<Vec2>,
+    /// The right stick's or the mouse's aim, when one is out
+    /// ([`Controls::aim_from`](crate::input::Controls::aim_from)).
+    pub aim: Option<Aim>,
 }
 
 impl Input {
@@ -450,15 +452,29 @@ impl Sim {
         self.hero.pos = layout.slide(self.hero.pos, half, way * t.hero.speed * h);
     }
 
-    /// Darts: the right stick fires its way; otherwise A fires the way the
-    /// Hero faces, and holding A keeps that aim.
+    /// Darts: the right stick fires its way whatever A does; the mouse aims
+    /// at its cursor and A (its left button) fires that way, with no assist;
+    /// otherwise A fires the way the Hero faces, and holding A keeps that
+    /// aim.
     fn fire(&mut self, input: Input, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) {
         let hero = &mut self.hero;
         hero.cooldown = (hero.cooldown - h).max(0.0);
-        let (dir, assist) = match input.aim.and_then(|a| a.try_normalize()) {
-            Some(aim) => {
+        let aim = input.aim.and_then(|a| {
+            let d = a.direction().try_normalize()?;
+            Some(match a {
+                Aim::Stick(_) => Aim::Stick(d),
+                Aim::Mouse(_) => Aim::Mouse(d),
+            })
+        });
+        let (dir, assist) = match aim {
+            Some(Aim::Stick(d)) => {
                 hero.lock = None;
-                (Some(aim), t.aim.stick_assist_degrees)
+                (Some(d), t.aim.stick_assist_degrees)
+            }
+            Some(Aim::Mouse(d)) => {
+                hero.lock = None;
+                hero.aiming = d;
+                (input.fire.then_some(d), 0.0)
             }
             None if input.fire => (
                 Some(*hero.lock.get_or_insert(hero.facing)),
@@ -469,14 +485,27 @@ impl Sim {
                 (None, 0.0)
             }
         };
-        hero.aiming = dir.unwrap_or(hero.facing);
+        hero.aiming = match aim {
+            Some(Aim::Mouse(d)) => d,
+            _ => dir.unwrap_or(hero.facing),
+        };
         let Some(dir) = dir else { return };
         if hero.cooldown > 0.0 {
             return;
         }
         hero.cooldown = 1.0 / t.dart.rate;
         let at = hero.pos;
-        let dir = assisted(&self.enemies, at, dir, assist, t.aim.assist_range);
+        let layout = &self.arenas[self.index];
+        let half = Vec2::new(t.dart.hitbox.0, t.dart.hitbox.1) / 2.0;
+        let dir = assisted(
+            layout,
+            &self.enemies,
+            at,
+            dir,
+            assist,
+            t.aim.assist_range,
+            half,
+        );
         self.darts.push(Dart {
             pos: at,
             vel: dir * t.dart.speed,
@@ -734,8 +763,21 @@ impl Sim {
 }
 
 /// The aim assist: a dart fired within `degrees` of an enemy that's within
-/// `range` goes straight at the nearest such enemy instead.
-pub fn assisted(enemies: &[Enemy], from: Vec2, dir: Vec2, degrees: f32, range: f32) -> Vec2 {
+/// `range`, with nothing in the way, goes straight at the nearest such
+/// enemy instead (`dart` is a dart's half size, for the clear line). No
+/// assist at all for 0°.
+pub fn assisted(
+    layout: &Layout,
+    enemies: &[Enemy],
+    from: Vec2,
+    dir: Vec2,
+    degrees: f32,
+    range: f32,
+    dart: Vec2,
+) -> Vec2 {
+    if degrees <= 0.0 {
+        return dir;
+    }
     let cos = degrees.to_radians().cos();
     enemies
         .iter()
@@ -743,7 +785,11 @@ pub fn assisted(enemies: &[Enemy], from: Vec2, dir: Vec2, degrees: f32, range: f
         .filter_map(|e| {
             let to = e.pos - from;
             let d = to.length();
-            (d > 0.0 && d <= range && to.dot(dir) / d >= cos).then_some((d, to / d))
+            (d > 0.0
+                && d <= range
+                && to.dot(dir) / d >= cos
+                && layout.clear_line(from, e.pos, dart))
+            .then_some((d, to / d))
         })
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map_or(dir, |(_, way)| way)

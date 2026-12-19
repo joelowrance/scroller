@@ -231,3 +231,27 @@ fn the_n_key_clears_the_wave_and_the_cage_rides_on() {
         "the clear bonus, 18 s under par"
     );
 }
+
+#[test]
+fn the_right_stick_fires_its_way_without_a_and_the_mouse_shows_its_crosshair() {
+    let mut app = build(tuning(false), 0);
+    assert!(app.world().contains_resource::<crate::input::FreeAim>());
+    let way = Vec2::new(-1.0, 1.0).normalize();
+    app.insert_resource(Controls::default().aiming(Some(way), None));
+    app.update();
+    let darts = &sim(&app).darts;
+    assert_eq!(darts.len(), 1, "a dart with A not held");
+    assert!((darts[0].vel.normalize() - way).length() < 1e-4);
+    // The mouse: the Hero faces the cursor, and the crosshair sits on it.
+    let cursor = Vec2::new(40.0, 0.0);
+    app.insert_resource(Controls::default().aiming(None, Some(cursor)));
+    app.update();
+    let hero = sim(&app).hero.pos;
+    assert!((sim(&app).hero.aiming - (cursor - hero).normalize()).length() < 1e-4);
+    let mut q = app
+        .world_mut()
+        .query_filtered::<(&Transform, &Visibility), With<view::Crosshair>>();
+    let (t, v) = q.single(app.world()).unwrap();
+    assert_eq!(t.translation.truncate(), cursor);
+    assert_eq!(*v, Visibility::Inherited);
+}

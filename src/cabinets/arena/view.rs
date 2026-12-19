@@ -32,6 +32,9 @@ const HERO_Z: f32 = 5.0;
 const BANNER_Z: f32 = 7.0;
 const CURTAIN_Z: f32 = 8.0;
 const POP_UP_Z: f32 = 9.0;
+const CROSSHAIR_Z: f32 = 9.5;
+/// The mouse's crosshair: each arm's length, pixels.
+const CROSSHAIR: f32 = 5.0;
 /// The LAST SURGE banner's Umber band, pixels high.
 const BANNER_BAND: f32 = 22.0;
 /// The first surge pip's x in the strip, and the gap between pips.
@@ -151,6 +154,10 @@ pub struct PadArrow;
 #[derive(Component)]
 pub struct Curtain;
 
+/// The mouse's Ember crosshair, shown while the mouse owns the aim.
+#[derive(Component)]
+pub struct Crosshair;
+
 /// Spawns the Hero (with the kit's parts), the strip, the banners and the
 /// ride's curtain; the arena itself is drawn by [`rebuild`].
 pub fn spawn_view(commands: &mut Commands, sim: &Sim, tuning: &Tuning) {
@@ -245,6 +252,18 @@ pub fn spawn_view(commands: &mut Commands, sim: &Sim, tuning: &Tuning) {
         Visibility::Hidden,
         DespawnOnExit(Screen::Playing),
     ));
+    commands
+        .spawn((
+            Crosshair,
+            Sprite::from_color(color(WARM), Vec2::new(CROSSHAIR, 1.0)),
+            Transform::from_xyz(0.0, 0.0, CROSSHAIR_Z),
+            Visibility::Hidden,
+            DespawnOnExit(Screen::Playing),
+        ))
+        .with_child((
+            Sprite::from_color(color(WARM), Vec2::new(1.0, CROSSHAIR)),
+            Transform::from_xyz(0.0, 0.0, 0.01),
+        ));
     commands.spawn((
         Curtain,
         Sprite::from_color(color(BACKDROP), Vec2::ZERO),
@@ -732,5 +751,21 @@ pub(super) fn draw_curtain(
     };
     sprite.custom_size = Some(Vec2::new(COLS as f32 * TILE, (upper - lower).max(0.0)));
     transform.translation.y = (upper + lower) / 2.0;
+    vis.set_if_neq(Visibility::Inherited);
+}
+
+/// The Ember crosshair at the mouse cursor while the mouse owns the aim; it
+/// hides when keys or a pad take the aim back.
+pub(super) fn draw_crosshair(
+    controls: Res<crate::input::Controls>,
+    mut crosshair: Single<(&mut Transform, &mut Visibility), With<Crosshair>>,
+) {
+    let (t, vis) = &mut *crosshair;
+    let Some(at) = controls.cursor() else {
+        vis.set_if_neq(Visibility::Hidden);
+        return;
+    };
+    t.translation.x = at.x.round();
+    t.translation.y = at.y.round();
     vis.set_if_neq(Visibility::Inherited);
 }

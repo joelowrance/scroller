@@ -5,7 +5,7 @@ use bevy::math::{IVec2, Vec2};
 use super::enemies::Enemy;
 use super::grid::tests::{ONE_SURGE, arena, spec};
 use super::grid::{Kind, Layout, cell_center};
-use super::sim::{Event, Input, Phase, Sim};
+use super::sim::{Aim, Event, Input, Phase, Sim};
 use super::tuning::ArenaTuning;
 
 const DT: f32 = 1.0 / 60.0;
@@ -177,7 +177,7 @@ fn the_right_stick_aims_any_angle_without_a() {
     let mut s = quiet(arena(&[], ONE_SURGE));
     let way = Vec2::new(1.0, 2.0);
     let input = Input {
-        aim: Some(way),
+        aim: Some(Aim::Stick(way)),
         ..Input::default()
     };
     let events = run(&mut s, input, DT);
@@ -185,6 +185,37 @@ fn the_right_stick_aims_any_angle_without_a() {
         at: s.hero.pos,
         dir: way.normalize()
     }));
+    assert_eq!(s.hero.aiming, way.normalize());
+}
+
+#[test]
+fn the_mouse_aims_at_its_cursor_and_a_fires_that_way_unassisted() {
+    let mut s = quiet(arena(&[], ONE_SURGE));
+    let hero = s.hero.pos;
+    // An enemy 10° off the cursor's line would pull a key or stick dart.
+    lurcher_at(
+        &mut s,
+        1,
+        hero + Vec2::from_angle(100f32.to_radians()) * 80.0,
+    );
+    let way = Vec2::Y;
+    let aiming = Input {
+        aim: Some(Aim::Mouse(way)),
+        ..Input::default()
+    };
+    // Aiming alone turns the Hero but doesn't fire.
+    let events = run(&mut s, aiming, 0.2);
+    assert!(!events.iter().any(|e| matches!(e, Event::Fired { .. })));
+    assert_eq!(s.hero.aiming, way);
+    let firing = Input {
+        fire: true,
+        ..aiming
+    };
+    let events = run(&mut s, firing, DT);
+    assert!(
+        events.contains(&Event::Fired { at: hero, dir: way }),
+        "{events:?}"
+    );
 }
 
 #[test]
@@ -205,6 +236,17 @@ fn the_aim_assist_bends_a_dart_onto_an_enemy_it_nearly_points_at() {
         &mut s,
         1,
         hero + Vec2::from_angle(115f32.to_radians()) * 80.0,
+    );
+    let events = run(&mut s, fire(), DT);
+    assert!(matches!(events.first(), Some(Event::Fired { dir, .. }) if *dir == Vec2::Y));
+    // 10° off but behind cover: not pulled into the wall.
+    let mut rows = vec![""; 16];
+    rows[12] = "   oooooooooooooooooo";
+    let mut s = quiet(arena(&rows, ONE_SURGE));
+    lurcher_at(
+        &mut s,
+        1,
+        hero + Vec2::from_angle(100f32.to_radians()) * 80.0,
     );
     let events = run(&mut s, fire(), DT);
     assert!(matches!(events.first(), Some(Event::Fired { dir, .. }) if *dir == Vec2::Y));
@@ -509,4 +551,25 @@ fn developer_keys_start_a_surge_now() {
     }));
     s.force_surge(3, &t);
     assert_eq!(s.wave.started, 3, "only as many as the wave has");
+}
+
+#[test]
+fn enemies_sent_back_together_keep_their_order_at_the_front_of_the_queue() {
+    let t = t();
+    let mut s = quiet(arena(&[], ONE_SURGE));
+    let pad = s.layout().pad_center();
+    lurcher_at(&mut s, 1, pad + Vec2::new(-20.0, 20.0));
+    lurcher_at(&mut s, 2, pad + Vec2::new(20.0, 20.0));
+    s.enemies[1].surge = 1;
+    s.wave.breaches[0].queue.push_back(super::sim::Queued {
+        kind: Kind::Lurcher,
+        surge: 2,
+    });
+    s.restart(&t);
+    let surges: Vec<usize> = s.wave.breaches[0].queue.iter().map(|q| q.surge).collect();
+    assert_eq!(
+        surges,
+        vec![0, 1, 2],
+        "first out, first back; the queue after them"
+    );
 }

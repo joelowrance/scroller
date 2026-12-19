@@ -91,6 +91,7 @@ fn spawn_stage(
     commands.insert_resource(view::Juice::default());
     commands.insert_resource(Misses::default());
     commands.insert_resource(crate::audio::arena::ArenaMusic);
+    commands.insert_resource(crate::input::FreeAim);
     commands.insert_resource(crate::audio::RunOutCue::default());
 }
 
@@ -149,6 +150,7 @@ fn end_stage(mut commands: Commands) {
     commands.remove_resource::<Misses>();
     commands.remove_resource::<DrivenScroll>();
     commands.remove_resource::<crate::audio::arena::ArenaMusic>();
+    commands.remove_resource::<crate::input::FreeAim>();
     commands.remove_resource::<crate::audio::RunOutCue>();
 }
 
@@ -201,6 +203,7 @@ impl Plugin for ArenaPlugin {
                     view::run_pop_ups,
                     view::draw_banners,
                     view::draw_curtain,
+                    view::draw_crosshair,
                 )
                     .chain()
                     .after(KitSet::Effects)
