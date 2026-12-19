@@ -1,7 +1,7 @@
-//! Drawing the arena (`docs/cabinets/3-arena.md`, "Screen" and
-//! "Palette"), with placeholder boxes in the palette's roles until slice
-//! F's sprites: the tiles, the cage and its lamp, the Breaches glowing, the
-//! Hero with its visor on the aim, the enemies, the darts, the arena strip
+//! Drawing the arena (`docs/cabinets/3-arena.md`, "Screen", "Palette" and
+//! "Art") with slice F's sprites: the tiles, the cage and its lamp, the
+//! Breaches glowing, the Hero facing its aim, the enemies, the darts, the
+//! Wren's wreck burning, the arena strip
 //! (name, surge pips, enemy counter), score pop-ups, the surge's wall
 //! flash and LAST SURGE banner, "CLEAR" with the arrow over the pad, and
 //! the cage ride's wipe.
@@ -9,16 +9,15 @@
 use bevy::prelude::*;
 
 use super::CABINET;
-use super::grid::{self, COLS, ROWS, TILE, Tile, cell_center};
+use super::grid::{self, COLS, Kind, ROWS, TILE, Tile, cell_center};
 use super::play::{Arena, Happened};
 use super::sim::{Event, Phase, Sim};
 use crate::flow::Screen;
 use crate::font::{Align, PixelText, text_at};
 use crate::kit::{Hero, HitStop, Hitbox, Invulnerable, Layer};
 use crate::run::Session;
-use crate::sprites::palette::{
-    ACCENT, BACKDROP, BRIGHT, DANGER, EXTRA, FILL, PALETTES, SHADE, WARM,
-};
+use crate::sprites::Sprites;
+use crate::sprites::palette::{BACKDROP, BRIGHT, DANGER, FILL, PALETTES, WARM};
 use crate::tuning::Tuning;
 
 /// The arena strip's centre line, under the arena.
@@ -26,7 +25,6 @@ const STRIP_Y: f32 = -114.0;
 const ARENA_Z: f32 = 1.0;
 const CAGE_Z: f32 = 1.5;
 const ENEMY_Z: f32 = 4.0;
-const EYE_Z: f32 = 4.3;
 const DART_Z: f32 = 4.5;
 const HERO_Z: f32 = 5.0;
 const BANNER_Z: f32 = 7.0;
@@ -55,6 +53,29 @@ const ARROW_BOB: f32 = 2.0;
 const ARROW_HZ: f32 = 3.0;
 /// The cage's frame, pixels square.
 const CAGE: f32 = 24.0;
+/// Walk cycles (the Hero's step, enemies' walk) run this many frames a
+/// second; the darts shimmer and the wreck's fire flickers at their own.
+const WALK_FPS: f32 = 8.0;
+const SHIMMER_FPS: f32 = 12.0;
+const FLAME_FPS: f32 = 10.0;
+/// `c3_floor` and `c3_flame`'s frame counts, and the Lurcher's walk.
+const FLOOR_FRAMES: usize = 6;
+const FLAME_FRAMES: usize = 3;
+const WALK_FRAMES: usize = 4;
+/// Where `c3_flame` burns on the wreck's tail, from the wreck's middle.
+const FLAME_AT: Vec2 = Vec2::new(-16.0, 1.0);
+/// `c3_cage`'s frames: shut and riding (lamp Sprout), open while the wave
+/// runs (lamp Ice), open once it's clear (lamp Sprout).
+const CAGE_RIDING: usize = 1;
+const CAGE_WAVE: usize = 2;
+const CAGE_CLEAR: usize = 3;
+/// `c3_breach`'s frames: shut, glowing (two, blinking), open.
+const BREACH_SHUT: usize = 0;
+const BREACH_GLOW: usize = 1;
+const BREACH_OPEN: usize = 3;
+/// `c3_cover`'s frames: Stage 1's two spoil heaps, then Stage 2's crate
+/// and Iron root.
+const COVER_STAGE_2: usize = 2;
 
 fn color(role: u8) -> Color {
     PALETTES[CABINET].color(role)
@@ -70,6 +91,66 @@ fn shown(on: bool) -> Visibility {
 
 fn blink_on(elapsed: f32) -> bool {
     ((elapsed * BLINK_HZ * 2.0) as u32).is_multiple_of(2)
+}
+
+/// Frame `n` of a cycle of `frames` running at `fps`.
+fn cycle(elapsed: f32, fps: f32, frames: usize) -> usize {
+    (elapsed * fps) as usize % frames
+}
+
+fn set_frame(sprite: &mut Sprite, frame: usize) {
+    if let Some(atlas) = sprite.texture_atlas.as_mut()
+        && atlas.index != frame
+    {
+        atlas.index = frame;
+    }
+}
+
+/// The sprite each kind of enemy is drawn with.
+fn enemy_sprite(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Lurcher => "c3_lurcher",
+    }
+}
+
+/// `c3_hero_top`'s facing for an aim (y up): 0 north, then clockwise in
+/// eighths.
+pub(super) fn hero_facing(aim: Vec2) -> usize {
+    let eighths = aim.x.atan2(aim.y) / std::f32::consts::FRAC_PI_4;
+    (eighths.round() as i32).rem_euclid(8) as usize
+}
+
+/// A rock tile's frame in `c3_rock`: the mask of its neighbours that
+/// aren't rock (N=1 E=2 S=4 W=8). Wall Breaches count as rock, and so does
+/// everything off the grid, so the pit's edge has no lit rim.
+pub(super) fn rock_mask(is_rock: impl Fn(IVec2) -> bool, cell: IVec2) -> usize {
+    [grid::UP, grid::RIGHT_WAY, grid::DOWN, grid::LEFT_WAY]
+        .iter()
+        .enumerate()
+        .filter(|(_, way)| !is_rock(cell + **way))
+        .map(|(bit, _)| 1 << bit)
+        .sum()
+}
+
+/// Each floor tile's frame in `c3_floor`, picked by position, never the
+/// same three in a row along a row or a column.
+pub(super) fn floor_frames() -> Vec<usize> {
+    let at = |x: i32, y: i32| (y * COLS + x) as usize;
+    let mut picks = vec![0; (COLS * ROWS) as usize];
+    for cell in grid::cells() {
+        let (x, y) = (cell.x, cell.y);
+        let mut pick = ((x * 7 + y * 13 + x * y * 3) as usize) % FLOOR_FRAMES;
+        for _ in 0..FLOOR_FRAMES {
+            let row = x >= 2 && picks[at(x - 1, y)] == pick && picks[at(x - 2, y)] == pick;
+            let col = y >= 2 && picks[at(x, y - 1)] == pick && picks[at(x, y - 2)] == pick;
+            if !row && !col {
+                break;
+            }
+            pick = (pick + 1) % FLOOR_FRAMES;
+        }
+        picks[at(x, y)] = pick;
+    }
+    picks
 }
 
 /// The timers the view's juice runs on.
@@ -90,34 +171,37 @@ pub struct Juice {
 #[derive(Component)]
 pub struct ArenaRoot(pub usize);
 
-/// A rock tile, which flashes Ice as a surge is announced.
+/// A rock tile by its `c3_rock` frame, which flashes Ice as a surge is
+/// announced.
 #[derive(Component)]
-pub struct RockView;
+pub struct RockView(pub usize);
 
 /// A Breach's crack, by its index.
 #[derive(Component)]
 pub struct BreachView(pub usize);
 
-/// The cage's lamp: Ice while the wave runs, Sprout once it's clear.
+/// The cage: its lamp Ice while the wave runs, Sprout once it's clear, and
+/// its gate shut for the ride.
 #[derive(Component)]
-pub struct LampView;
+pub struct CageView;
+
+/// The Wren's wreck, and the fire on its tail.
+#[derive(Component)]
+pub struct WreckView;
+
+#[derive(Component)]
+pub struct FlameView;
 
 #[derive(Component)]
 pub struct HeroBody;
 
-#[derive(Component)]
-pub struct HeroVisor;
-
-/// An enemy, by its id in the sim, with its hull.
+/// An enemy, by its id in the sim.
 #[derive(Component)]
 pub struct EnemyView {
     pub id: u32,
-    body: Entity,
+    /// Drawn as its white silhouette while it flashes from a hit.
+    flashing: bool,
 }
-
-/// An enemy's eyes, by its id, drawn over its hull.
-#[derive(Component)]
-pub struct EnemyEye(pub u32);
 
 #[derive(Component)]
 pub struct DartView;
@@ -160,7 +244,7 @@ pub struct Crosshair;
 
 /// Spawns the Hero (with the kit's parts), the strip, the banners and the
 /// ride's curtain; the arena itself is drawn by [`rebuild`].
-pub fn spawn_view(commands: &mut Commands, sim: &Sim, tuning: &Tuning) {
+pub fn spawn_view(commands: &mut Commands, sprites: &Sprites, sim: &Sim, tuning: &Tuning) {
     let t = &tuning.arena.hero;
     let at = sim.hero.pos;
     commands
@@ -176,17 +260,10 @@ pub fn spawn_view(commands: &mut Commands, sim: &Sim, tuning: &Tuning) {
         .with_children(|hero| {
             hero.spawn((
                 HeroBody,
-                Sprite::from_color(color(BRIGHT), Vec2::splat(10.0)),
+                sprites.frame("c3_hero_top", CABINET, hero_facing(sim.hero.aiming) * 2),
                 Transform::default(),
                 Visibility::Inherited,
-            ))
-            .with_children(|body| {
-                body.spawn((
-                    HeroVisor,
-                    Sprite::from_color(color(ACCENT), Vec2::new(4.0, 4.0)),
-                    Transform::from_xyz(0.0, 3.0, 0.1),
-                ));
-            });
+            ));
         });
 
     let screen = DespawnOnExit(Screen::Playing);
@@ -228,23 +305,12 @@ pub fn spawn_view(commands: &mut Commands, sim: &Sim, tuning: &Tuning) {
         Visibility::Hidden,
         screen.clone(),
     ));
-    // The enemy counter's icon: a small enemy hull with an Ice eye.
-    commands
-        .spawn((
-            Sprite::from_color(color(BRIGHT), Vec2::splat(6.0)),
-            Transform::from_xyz(COUNTER_ICON_X, STRIP_Y, 10.0),
-            DespawnOnExit(Screen::Playing),
-        ))
-        .with_children(|icon| {
-            icon.spawn((
-                Sprite::from_color(color(FILL), Vec2::splat(4.0)),
-                Transform::from_xyz(0.0, 0.0, 0.1),
-            ));
-            icon.spawn((
-                Sprite::from_color(color(DANGER), Vec2::new(2.0, 1.0)),
-                Transform::from_xyz(0.0, 0.5, 0.2),
-            ));
-        });
+    // The enemy counter's icon: a small enemy hull with Ice eyes.
+    commands.spawn((
+        sprites.sprite("c3_strip_enemy", CABINET),
+        Transform::from_xyz(COUNTER_ICON_X, STRIP_Y, 10.0),
+        DespawnOnExit(Screen::Playing),
+    ));
     commands.spawn((
         BannerBand,
         Sprite::from_color(color(BACKDROP), Vec2::new(COLS as f32 * TILE, BANNER_BAND)),
@@ -273,93 +339,71 @@ pub fn spawn_view(commands: &mut Commands, sim: &Sim, tuning: &Tuning) {
     ));
 }
 
-/// Draws an arena's tiles and its cage as children of `root`.
-fn draw_layout(commands: &mut Commands, sim: &Sim, root: Entity) {
+/// Draws an arena's tiles, the wreck and the cage as children of `root`.
+fn draw_layout(commands: &mut Commands, sprites: &Sprites, sim: &Sim, stage: usize, root: Entity) {
     let layout = sim.layout();
     let mut part = |sprite: Sprite, at: Vec2, z: f32| -> Entity {
         commands
             .spawn((sprite, Transform::from_xyz(at.x, at.y, z), ChildOf(root)))
             .id()
     };
-    let solid = |role: u8, size: Vec2| Sprite::from_color(color(role), size);
+    let frame = |name: &str, f: usize| sprites.frame(name, CABINET, f);
+    let is_rock = |cell: IVec2| matches!(layout.tile(cell), Tile::Rock | Tile::WallBreach);
     let breach_of = |cell: IVec2| layout.breaches.iter().position(|b| b.tiles.contains(&cell));
+    let floors = floor_frames();
     let mut rocks = Vec::new();
     let mut cracks = Vec::new();
+    let mut wreck: Option<(Vec2, Vec2)> = None;
     for cell in grid::cells() {
         let c = cell_center(cell);
         let tile = layout.tile(cell);
-        // Bark grit scattered over the floor.
-        let grit = (cell.x * 7 + cell.y * 13) % 5 == 0;
+        let floor = frame("c3_floor", floors[(cell.y * COLS + cell.x) as usize]);
         match tile {
-            Tile::Floor | Tile::Pad if grit => {
-                let off = Vec2::new(
-                    ((cell.x * 5) % 7) as f32 - 3.0,
-                    ((cell.y * 3) % 7) as f32 - 3.0,
-                );
-                part(solid(SHADE, Vec2::splat(2.0)), c + off, 0.0);
+            Tile::Rock | Tile::WallBreach => {
+                let mask = rock_mask(is_rock, cell);
+                rocks.push((part(frame("c3_rock", mask), c, 0.0), mask));
             }
-            Tile::Rock => {
-                rocks.push(part(solid(SHADE, Vec2::splat(TILE)), c, 0.0));
-                // Ochre lit edges on the top and left, where the rock
-                // meets the open.
-                if layout.tile(cell + grid::UP) != Tile::Rock && cell.y > 0 {
-                    part(
-                        solid(FILL, Vec2::new(TILE, 1.0)),
-                        c + Vec2::new(0.0, 5.5),
-                        0.1,
-                    );
-                }
-                if layout.tile(cell + grid::LEFT_WAY) != Tile::Rock && cell.x > 0 {
-                    part(
-                        solid(FILL, Vec2::new(1.0, TILE)),
-                        c + Vec2::new(-5.5, 0.0),
-                        0.1,
-                    );
-                }
+            _ => {
+                part(floor, c, 0.0);
             }
+        }
+        match tile {
             Tile::Cover => {
-                part(solid(SHADE, Vec2::splat(TILE)), c, 0.0);
-                part(
-                    solid(FILL, Vec2::splat(TILE - 2.0)),
-                    c + Vec2::new(-1.0, 1.0),
-                    0.1,
-                );
+                let heap = ((cell.x + cell.y) % 2) as usize;
+                let f = if stage == 0 { heap } else { COVER_STAGE_2 + heap };
+                part(frame("c3_cover", f), c, 0.1);
             }
             Tile::Wreck => {
-                part(solid(EXTRA, Vec2::splat(TILE)), c, 0.0);
-                if (cell.x + cell.y) % 2 == 0 {
-                    part(solid(WARM, Vec2::new(3.0, 4.0)), c, 0.1);
-                }
+                let (lo, hi) = wreck.unwrap_or((c, c));
+                wreck = Some((lo.min(c), hi.max(c)));
             }
             Tile::WallBreach | Tile::FloorBreach => {
-                let base = if tile == Tile::WallBreach {
-                    SHADE
-                } else {
-                    BACKDROP
-                };
-                part(solid(base, Vec2::splat(TILE)), c, 0.0);
                 if let Some(b) = breach_of(cell) {
-                    cracks.push((part(solid(BACKDROP, Vec2::splat(8.0)), c, 0.1), b));
+                    cracks.push((part(frame("c3_breach", BREACH_SHUT), c, 0.2), b));
                 }
             }
             _ => {}
         }
     }
-    let pad = layout.pad_center();
-    part(solid(EXTRA, Vec2::splat(CAGE)), pad, CAGE_Z - ARENA_Z);
-    part(
-        solid(BACKDROP, Vec2::splat(CAGE - 4.0)),
-        pad,
-        CAGE_Z - ARENA_Z + 0.05,
+    let wreck = wreck.map(|(lo, hi)| {
+        let middle = ((lo + hi) / 2.0).round();
+        (
+            part(frame("c3_wreck_top", 0), middle, 0.3),
+            part(frame("c3_flame", 0), middle + FLAME_AT, 0.4),
+        )
+    });
+    let cage = part(
+        frame("c3_cage", CAGE_WAVE),
+        layout.pad_center(),
+        CAGE_Z - ARENA_Z,
     );
-    let lamp = part(
-        solid(DANGER, Vec2::splat(4.0)),
-        pad + Vec2::new(0.0, CAGE / 2.0 - 2.0),
-        CAGE_Z - ARENA_Z + 0.1,
-    );
-    commands.entity(lamp).insert(LampView);
-    for e in rocks {
-        commands.entity(e).insert(RockView);
+    commands.entity(cage).insert(CageView);
+    if let Some((w, f)) = wreck {
+        commands.entity(w).insert(WreckView);
+        commands.entity(f).insert(FlameView);
+    }
+    for (e, mask) in rocks {
+        commands.entity(e).insert(RockView(mask));
     }
     for (e, b) in cracks {
         commands.entity(e).insert(BreachView(b));
@@ -370,10 +414,12 @@ fn draw_layout(commands: &mut Commands, sim: &Sim, root: Entity) {
 /// Stage start and half way through each ride).
 pub(super) fn rebuild(
     mut commands: Commands,
+    sprites: Res<Sprites>,
+    session: Res<Session>,
     arena: Res<Arena>,
     roots: Query<(Entity, &ArenaRoot)>,
     pips: Query<Entity, With<SurgePip>>,
-    enemies: Query<Entity, Or<(With<EnemyView>, With<EnemyEye>)>>,
+    enemies: Query<Entity, With<EnemyView>>,
 ) {
     let sim = &arena.0;
     if roots.iter().any(|(_, r)| r.0 == sim.index) {
@@ -393,167 +439,178 @@ pub(super) fn rebuild(
             DespawnOnExit(Screen::Playing),
         ))
         .id();
-    draw_layout(&mut commands, sim, root);
+    draw_layout(&mut commands, &sprites, sim, session.stage, root);
     for k in 0..sim.layout().surges.len() {
         commands.spawn((
             SurgePip(k),
-            Sprite::from_color(color(DANGER), Vec2::splat(4.0)),
+            sprites.frame("c3_strip_surge", CABINET, 0),
             Transform::from_xyz(PIP_X + PIP_GAP * k as f32, STRIP_Y, 10.0),
             DespawnOnExit(Screen::Playing),
         ));
     }
 }
 
-/// The walls flash Ice for a surge, Breaches glow while they warn, and the
-/// cage's lamp turns Sprout at the clear.
+/// The walls flash Ice for a surge, Breaches glow while they warn and
+/// open while they let enemies out, the cage's lamp turns Sprout at the
+/// clear and its gate shuts for the ride, and the wreck burns.
+#[allow(clippy::type_complexity)]
 pub(super) fn draw_arena(
+    sprites: Res<Sprites>,
     arena: Res<Arena>,
     mut juice: ResMut<Juice>,
-    mut rocks: Query<&mut Sprite, (With<RockView>, Without<BreachView>, Without<LampView>)>,
-    mut cracks: Query<(&BreachView, &mut Sprite), (Without<RockView>, Without<LampView>)>,
-    mut lamps: Query<&mut Sprite, (With<LampView>, Without<RockView>, Without<BreachView>)>,
+    mut rocks: Query<(&RockView, &mut Sprite), Without<BreachView>>,
+    mut cracks: Query<(&BreachView, &mut Sprite), Without<RockView>>,
+    mut others: Query<
+        (&mut Sprite, Has<CageView>, Has<WreckView>),
+        (
+            Or<(With<CageView>, With<WreckView>, With<FlameView>)>,
+            Without<RockView>,
+            Without<BreachView>,
+        ),
+    >,
     fresh: Query<(), Added<RockView>>,
 ) {
     let sim = &arena.0;
     let lit = juice.wall_flash > 0.0;
     if lit != juice.walls_lit || !fresh.is_empty() {
         juice.walls_lit = lit;
-        let c = color(if lit { DANGER } else { SHADE });
-        for mut s in &mut rocks {
-            s.color = c;
+        for (rock, mut s) in &mut rocks {
+            *s = if lit {
+                sprites.shadow("c3_rock", rock.0, color(DANGER))
+            } else {
+                sprites.frame("c3_rock", CABINET, rock.0)
+            };
         }
     }
     let blink = blink_on(juice.elapsed);
     for (b, mut s) in &mut cracks {
-        let state = sim.wave.breaches.get(b.0);
-        let role = match state {
-            Some(st) if st.glowing() => {
-                if blink {
-                    DANGER
-                } else {
-                    BRIGHT
-                }
-            }
-            Some(st) if !st.queue.is_empty() => DANGER,
-            _ => BACKDROP,
+        let frame = match sim.wave.breaches.get(b.0) {
+            Some(st) if st.glowing() => BREACH_GLOW + usize::from(!blink),
+            Some(st) if !st.queue.is_empty() => BREACH_OPEN,
+            _ => BREACH_SHUT,
         };
-        s.color = color(role);
+        set_frame(&mut s, frame);
     }
-    let clear = !matches!(sim.phase, Phase::Play);
-    for mut s in &mut lamps {
-        s.color = color(if clear { ACCENT } else { DANGER });
+    let cage = match sim.phase {
+        Phase::Play => CAGE_WAVE,
+        Phase::Ride { .. } => CAGE_RIDING,
+        _ => CAGE_CLEAR,
+    };
+    let flame = cycle(juice.elapsed, FLAME_FPS, FLAME_FRAMES);
+    for (mut s, is_cage, is_wreck) in &mut others {
+        let frame = if is_cage {
+            cage
+        } else if is_wreck {
+            flame % 2
+        } else {
+            flame
+        };
+        set_frame(&mut s, frame);
     }
 }
 
-/// The Hero's visor faces the aim; the Hero is hidden while it waits to
-/// respawn and while it rides the cage.
+/// The Hero faces its aim and steps while it moves; it's hidden while it
+/// waits to respawn and while it rides the cage.
 pub(super) fn draw_hero(
     arena: Res<Arena>,
-    mut body: Query<&mut Visibility, With<HeroBody>>,
-    mut visor: Query<&mut Transform, With<HeroVisor>>,
+    juice: Res<Juice>,
+    mut body: Query<(&mut Visibility, &mut Sprite), With<HeroBody>>,
 ) {
     let sim = &arena.0;
-    for mut v in &mut body {
+    let step = sim.hero.moving && cycle(juice.elapsed, WALK_FPS, 2) == 1;
+    let frame = hero_facing(sim.hero.aiming) * 2 + usize::from(step);
+    for (mut v, mut s) in &mut body {
         v.set_if_neq(shown(sim.hero_shown()));
-    }
-    for mut t in &mut visor {
-        let at = sim.hero.aiming * 3.0;
-        t.translation.x = at.x.round();
-        t.translation.y = at.y.round();
+        set_frame(&mut s, frame);
     }
 }
 
-/// Enemies: a Foam outline, an Ochre hull and Ice eyes looking where it
-/// heads; white for a moment when hit, and growing as it climbs out.
+/// Enemies walk facing the way they head (their sprites face right, so
+/// they're mirrored heading left), show white for a moment when hit, and
+/// grow as they climb out.
 pub(super) fn draw_enemies(
     mut commands: Commands,
+    sprites: Res<Sprites>,
     tuning: Res<Tuning>,
     arena: Res<Arena>,
-    mut views: Query<(Entity, &EnemyView, &mut Transform), Without<EnemyEye>>,
-    mut eyes: Query<(Entity, &EnemyEye, &mut Transform), Without<EnemyView>>,
-    mut bodies: Query<&mut Sprite, (Without<EnemyView>, Without<EnemyEye>)>,
+    juice: Res<Juice>,
+    mut views: Query<(Entity, &mut EnemyView, &mut Transform, &mut Sprite)>,
 ) {
     let sim = &arena.0;
     let t = &tuning.arena;
-    let alive = |id: u32| sim.enemies.iter().any(|x| x.id == id);
-    for (e, view, _) in &views {
-        if !alive(view.id) {
-            commands.entity(e).despawn();
-        }
-    }
-    for (e, eye, _) in &eyes {
-        if !alive(eye.0) {
+    for (e, view, ..) in &views {
+        if !sim.enemies.iter().any(|x| x.id == view.id) {
             commands.entity(e).despawn();
         }
     }
     for enemy in &sim.enemies {
         let grown = 1.0 - enemy.emerge / t.breach.emerge_seconds.max(1e-6) * 0.6;
         let at = enemy.pos.round().extend(ENEMY_Z);
-        let look = (enemy.pos + enemy.facing * 2.0 * grown).round();
-        if let Some((_, view, mut transform)) = views.iter_mut().find(|v| v.1.id == enemy.id) {
+        let name = enemy_sprite(enemy.kind);
+        // Each enemy's walk starts at its own point in the cycle.
+        let frame = cycle(juice.elapsed, WALK_FPS, WALK_FRAMES) + enemy.id as usize;
+        let frame = frame % WALK_FRAMES;
+        let flashing = enemy.flash > 0.0;
+        let left = enemy.facing.x < 0.0;
+        if let Some((_, mut view, mut transform, mut s)) =
+            views.iter_mut().find(|v| v.1.id == enemy.id)
+        {
             transform.translation = at;
             transform.scale = Vec3::splat(grown);
-            if let Ok(mut s) = bodies.get_mut(view.body) {
-                s.color = color(if enemy.flash > 0.0 { BRIGHT } else { FILL });
+            if flashing != view.flashing {
+                view.flashing = flashing;
+                *s = if flashing {
+                    sprites.shadow(name, frame, color(BRIGHT))
+                } else {
+                    sprites.frame(name, CABINET, frame)
+                };
             }
-            if let Some((_, _, mut eye)) = eyes.iter_mut().find(|v| v.1.0 == enemy.id) {
-                eye.translation = look.extend(EYE_Z);
-            }
+            set_frame(&mut s, frame);
+            s.flip_x = left;
             continue;
         }
-        let size = enemy.kind.size();
-        let body = commands
-            .spawn((
-                Sprite::from_color(color(FILL), size - Vec2::splat(2.0)),
-                Transform::from_xyz(0.0, 0.0, 0.1),
-            ))
-            .id();
-        commands
-            .spawn((
-                EnemyView { id: enemy.id, body },
-                Sprite::from_color(color(BRIGHT), size),
-                Transform::from_translation(at).with_scale(Vec3::splat(grown)),
-                DespawnOnExit(Screen::Playing),
-            ))
-            .add_child(body);
+        let mut sprite = sprites.frame(name, CABINET, frame);
+        sprite.flip_x = left;
         commands.spawn((
-            EnemyEye(enemy.id),
-            Sprite::from_color(color(DANGER), Vec2::new(4.0, 2.0)),
-            Transform::from_translation(look.extend(EYE_Z)),
+            EnemyView {
+                id: enemy.id,
+                flashing: false,
+            },
+            sprite,
+            Transform::from_translation(at).with_scale(Vec3::splat(grown)),
             DespawnOnExit(Screen::Playing),
         ));
     }
 }
 
-/// Darts: Ember with a Foam core.
+/// Darts: Ember with a Foam core, shimmering.
 pub(super) fn draw_darts(
     mut commands: Commands,
+    sprites: Res<Sprites>,
     arena: Res<Arena>,
-    mut views: Query<(Entity, &mut Transform), With<DartView>>,
+    juice: Res<Juice>,
+    mut views: Query<(Entity, &mut Transform, &mut Sprite), With<DartView>>,
 ) {
     let darts = &arena.0.darts;
+    let shimmer = cycle(juice.elapsed, SHIMMER_FPS, 2);
     let mut have = 0;
-    for (i, (e, mut t)) in views.iter_mut().enumerate() {
+    for (i, (e, mut t, mut s)) in views.iter_mut().enumerate() {
         match darts.get(i) {
             Some(d) => {
                 t.translation = d.pos.round().extend(DART_Z);
+                set_frame(&mut s, (shimmer + i) % 2);
                 have += 1;
             }
             None => commands.entity(e).despawn(),
         }
     }
     for d in darts.iter().skip(have) {
-        commands
-            .spawn((
-                DartView,
-                Sprite::from_color(color(WARM), Vec2::splat(4.0)),
-                Transform::from_translation(d.pos.round().extend(DART_Z)),
-                DespawnOnExit(Screen::Playing),
-            ))
-            .with_child((
-                Sprite::from_color(color(BRIGHT), Vec2::splat(2.0)),
-                Transform::from_xyz(0.0, 0.0, 0.1),
-            ));
+        commands.spawn((
+            DartView,
+            sprites.frame("c3_dart", CABINET, shimmer),
+            Transform::from_translation(d.pos.round().extend(DART_Z)),
+            DespawnOnExit(Screen::Playing),
+        ));
     }
 }
 
@@ -590,11 +647,7 @@ pub(super) fn draw_strip(
     }
     vis.set_if_neq(shown(!near || blink_on(juice.elapsed)));
     for (pip, mut s) in &mut pips {
-        s.color = color(if pip.0 < sim.wave.started {
-            BRIGHT
-        } else {
-            DANGER
-        });
+        set_frame(&mut s, usize::from(pip.0 < sim.wave.started));
     }
 }
 

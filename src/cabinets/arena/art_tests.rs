@@ -1,8 +1,11 @@
 //! BREACH LINE's sprite files (#272 slice F): the sizes and frame counts in
-//! `docs/cabinets/3-arena.md` ("Art") and its palette rules. They live here
-//! until `src/cabinets/arena/` takes them over.
+//! `docs/cabinets/3-arena.md` ("Art") and its palette rules, and the frame
+//! picks the view makes from them.
 
-use super::{is_background, sprite_text};
+use super::grid::{self, COLS, ROWS};
+use super::view::{floor_frames, hero_facing, rock_mask};
+use crate::sprites::{is_background, sprite_text};
+use bevy::prelude::*;
 
 /// Every sprite the arena draws: name, width, height, frames.
 const SPRITES: &[(&str, usize, usize, usize)] = &[
@@ -299,4 +302,48 @@ fn the_blowout_ring_grows_to_its_radius() {
 fn live_wire_segments_join() {
     let live = &frames("c3_wire")[2];
     assert!(live.iter().any(|r| r.iter().all(|&c| c != '.')), "unbroken");
+}
+
+/// The view picks a `c3_hero_top` facing for every aim, matching the
+/// frame order the art test above checks.
+#[test]
+fn the_view_turns_the_aim_into_a_facing() {
+    for (i, &(x, y)) in FACINGS.iter().enumerate() {
+        // FACINGS is in screen space (y down); the sim's aim is y up.
+        let aim = Vec2::new(x, -y).normalize();
+        assert_eq!(hero_facing(aim), i, "aim {aim}");
+        let nudged = Vec2::from_angle(0.3).rotate(aim);
+        assert_eq!(hero_facing(nudged), i, "nudged aim {nudged}");
+    }
+}
+
+/// A rock tile's mask has a bit for each side that isn't rock, and the
+/// pit's edge (off the grid) counts as rock.
+#[test]
+fn rock_masks_mark_the_open_sides() {
+    let inside = |c: IVec2| c.x <= 2 || c.y <= 2 || c.x >= COLS || c.y >= ROWS;
+    assert_eq!(rock_mask(inside, IVec2::new(2, 5)), 2, "the open is east");
+    assert_eq!(rock_mask(inside, IVec2::new(5, 2)), 4, "the open is south");
+    assert_eq!(rock_mask(inside, IVec2::new(2, 2)), 0, "a corner in the rock");
+    assert_eq!(rock_mask(|_| false, IVec2::new(5, 5)), 15, "a lone pillar");
+    assert_eq!(rock_mask(|c| c == grid::UP, IVec2::ZERO), 14, "rock above");
+}
+
+/// Floor tiles never repeat the same frame three in a row, either way.
+#[test]
+fn floor_frames_never_run_three_alike() {
+    let picks = floor_frames();
+    let at = |x: i32, y: i32| picks[(y * COLS + x) as usize];
+    let count = frames("c3_floor").len();
+    for y in 0..ROWS {
+        for x in 0..COLS {
+            assert!(at(x, y) < count);
+            if x >= 2 {
+                assert!(!(at(x, y) == at(x - 1, y) && at(x, y) == at(x - 2, y)));
+            }
+            if y >= 2 {
+                assert!(!(at(x, y) == at(x, y - 1) && at(x, y) == at(x, y - 2)));
+            }
+        }
+    }
 }

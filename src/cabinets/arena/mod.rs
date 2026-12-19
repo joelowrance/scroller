@@ -10,7 +10,7 @@
 //! - `enemies/`: what every enemy has, and each kind's rule.
 //! - `play.rs`: the Bevy side: feeding the sim the controls, and turning
 //!   its events into score, sounds, the kit's lost lives and juice.
-//! - `view.rs`: drawing it all (placeholder boxes until slice F's art),
+//! - `view.rs`: drawing it all with slice F's sprites,
 //!   the arena strip, pop-ups and banners.
 //! - `autopilot.rs`: a stand-in that plays for `?autopilot`, the demo and
 //!   the tests (slice E replaces it).
@@ -77,6 +77,7 @@ pub struct ArenasOverride(pub Vec<Layout>);
 fn spawn_stage(
     mut commands: Commands,
     tuning: Res<Tuning>,
+    sprites: Res<crate::sprites::Sprites>,
     session: Res<Session>,
     over: Option<Res<ArenasOverride>>,
 ) {
@@ -86,7 +87,7 @@ fn spawn_stage(
     commands.insert_resource(StageRun::new(play::timeline(&arenas)));
     commands.insert_resource(DrivenScroll(0.0));
     let arena = Arena(sim::Sim::new(arenas, factor));
-    view::spawn_view(&mut commands, &arena.0, &tuning);
+    view::spawn_view(&mut commands, &sprites, &arena.0, &tuning);
     commands.insert_resource(arena);
     commands.insert_resource(view::Juice::default());
     commands.insert_resource(Misses::default());
@@ -236,6 +237,8 @@ impl Plugin for ArenaPlugin {
     }
 }
 
+#[cfg(test)]
+mod art_tests;
 #[cfg(test)]
 mod play_tests;
 #[cfg(test)]
