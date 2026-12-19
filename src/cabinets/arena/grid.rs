@@ -311,6 +311,15 @@ impl Layout {
                 return Err(format!("Tether pair ({a}, {b}) doesn't name two `t` tiles"));
             }
         }
+        if let Some(c) = layout.carrier {
+            let count = layout.surges.get(c.surge).map_or(0, SurgeSpec::count);
+            if c.index as u32 >= count {
+                return Err(format!(
+                    "the carrier is enemy {} of surge {}, which has {count}",
+                    c.index, c.surge
+                ));
+            }
+        }
         Ok(layout)
     }
 
@@ -622,6 +631,14 @@ pub(crate) mod tests {
         assert!(Layout::from_spec(&s).unwrap_err().contains("Breach 3"));
         let s = spec(&[], "");
         assert!(Layout::from_spec(&s).unwrap_err().contains("no surges"));
+        for (surge, index) in [(0, 3), (1, 0)] {
+            let mut s = spec(&[], ONE_SURGE);
+            s.carrier = Some(Carrier { surge, index });
+            assert!(
+                Layout::from_spec(&s).unwrap_err().contains("carrier"),
+                "carrier {surge}:{index}"
+            );
+        }
     }
 
     #[test]

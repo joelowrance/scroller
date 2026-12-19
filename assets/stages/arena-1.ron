@@ -3,7 +3,8 @@
 // Cabinet plays end to end. Slice E draws all five to the doc's beats.
 // Tiles: ' ' floor, '#' rock, 'o' cover, 'w' the Wren's wreck, 'C' cage pad,
 // 'B' Breach (adjacent Bs are one), 's' Stray, 't' Tether. Breaches are
-// numbered by reading order of their first tile.
+// numbered by reading order of their first tile. `carrier` marks one enemy
+// of a surge (its index in the surge's release order) to drop a capsule.
 (
     arenas: [
         (
@@ -33,6 +34,9 @@
                 (enemies: [(kind: lurcher, count: 3)], breaches: [0]),
                 (enemies: [(kind: lurcher, count: 4)], breaches: [0]),
             ],
+            // The second surge's first Lurcher carries a capsule (slice D;
+            // slice E places the carriers for good).
+            carrier: Some((surge: 1, index: 0)),
         ),
         (
             name: "SORTING PIT",

@@ -150,6 +150,8 @@ pub struct Enemy {
     pub age: f32,
     /// Its own rule's state.
     pub mind: Mind,
+    /// It drops a capsule when it dies (the Stage file's carrier).
+    pub carrier: bool,
 }
 
 impl Enemy {
@@ -168,6 +170,7 @@ impl Enemy {
             flash: 0.0,
             age: 0.0,
             mind: Mind::of(kind),
+            carrier: false,
         }
     }
 

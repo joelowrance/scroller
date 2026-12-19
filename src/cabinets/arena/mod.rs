@@ -10,6 +10,8 @@
 //! - `enemies/`: what every enemy has, and each kind's rule.
 //! - `play.rs`: the Bevy side: feeding the sim the controls, and turning
 //!   its events into score, sounds, the kit's lost lives and juice.
+//! - `power_ups.rs`: Spread, Rapid and the Ward, and the capsules, as plain
+//!   data the sim steps; `power_view.rs` draws them.
 //! - `view.rs`: drawing it all with slice F's sprites,
 //!   the arena strip, pop-ups and banners.
 //! - `autopilot.rs`: a stand-in that plays for `?autopilot`, the demo and
@@ -36,6 +38,8 @@ pub mod autopilot;
 pub mod enemies;
 pub mod grid;
 pub mod play;
+pub mod power_ups;
+pub mod power_view;
 pub mod sim;
 pub mod tuning;
 pub mod view;
@@ -86,7 +90,8 @@ fn spawn_stage(
     let factor = t.stage.speed_factor(session.stage);
     commands.insert_resource(StageRun::new(play::timeline(&arenas)));
     commands.insert_resource(DrivenScroll(0.0));
-    let arena = Arena(sim::Sim::new(arenas, factor));
+    let power = power_ups::PowerUps::from_session(&session.power_ups, &t.power_ups);
+    let arena = Arena(sim::Sim::new(arenas, factor).with_power(power));
     view::spawn_view(&mut commands, &sprites, &arena.0, &tuning);
     commands.insert_resource(arena);
     commands.insert_resource(view::Juice::default());
@@ -178,7 +183,7 @@ impl Plugin for ArenaPlugin {
                 Update,
                 (
                     play::run_arena.after(KitSet::Timeline).before(KitSet::Move),
-                    (play::after_restart, play::hold_grace)
+                    (play::after_restart, play::hold_grace, play::save_power_ups)
                         .chain()
                         .after(KitSet::Resolve)
                         .before(KitSet::Effects),
@@ -218,6 +223,20 @@ impl Plugin for ArenaPlugin {
             .add_systems(
                 Update,
                 (
+                    power_view::draw_capsules,
+                    power_view::draw_carriers,
+                    power_view::draw_ward,
+                    power_view::medal_pop_ups,
+                )
+                    .after(view::draw_enemies)
+                    .run_if(cabinet_is(CABINET))
+                    .run_if(resource_exists::<Arena>)
+                    .run_if(resource_exists::<view::Juice>)
+                    .run_if(in_state(Screen::Playing)),
+            )
+            .add_systems(
+                Update,
+                (
                     count_misses,
                     stage_bonus
                         .after(KitSet::Timeline)
@@ -243,6 +262,8 @@ impl Plugin for ArenaPlugin {
 mod art_tests;
 #[cfg(test)]
 mod play_tests;
+#[cfg(test)]
+mod power_tests;
 #[cfg(test)]
 mod sim_tests;
 #[cfg(test)]

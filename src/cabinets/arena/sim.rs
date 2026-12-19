@@ -18,6 +18,7 @@ use super::enemies::spitter::{self, Act};
 use super::enemies::tether::{self, Wire, WireState};
 use super::enemies::{self, Enemy, Flow, Rng, plodder, skitter};
 use super::grid::{Kind, Layout};
+use super::power_ups::{Capsule, Collected, PowerUps};
 use super::tuning::ArenaTuning;
 pub use crate::input::Aim;
 
@@ -110,6 +111,20 @@ pub enum Event {
     },
     /// Something touched the Hero outside its grace.
     HeroHit,
+    /// The Ward took a hit instead of the Hero, and broke.
+    WardBroke,
+    /// A capsule dropped (from a carrier, or ALL SAFE).
+    CapsuleDropped {
+        at: Vec2,
+        letter: char,
+    },
+    /// The Hero took a capsule: its Power-up, or the medal's `points` when
+    /// that one was already at its max (0 otherwise).
+    CapsuleTaken {
+        at: Vec2,
+        letter: char,
+        points: u64,
+    },
     /// An enemy near the pad went back to its Breach for the respawn.
     PuffedBack {
         at: Vec2,
@@ -194,6 +209,8 @@ pub struct Glob {
 pub struct Queued {
     pub kind: Kind,
     pub surge: usize,
+    /// It drops a capsule when it dies.
+    pub carrier: bool,
 }
 
 /// A Breach in play.
@@ -268,6 +285,13 @@ pub struct Sim {
     pub globs: Vec<Glob>,
     /// Seconds the wave has run, for the par bonus.
     pub wave_seconds: f32,
+    /// The Hero's Power-ups, carried from arena to arena (and, through the
+    /// Save, from Stage 1 to Stage 2).
+    pub power: PowerUps,
+    /// Capsules on the floor.
+    pub capsules: Vec<Capsule>,
+    /// Where the next capsule's letter starts looking in the cycle.
+    next_letter: usize,
     next_id: u32,
     flow: Flow,
     rng: Rng,
@@ -297,6 +321,9 @@ impl Sim {
             darts: Vec::new(),
             globs: Vec::new(),
             wave_seconds: 0.0,
+            power: PowerUps::default(),
+            capsules: Vec::new(),
+            next_letter: 0,
             next_id: 0,
             flow: Flow::default(),
             rng: Rng::seeded(&names),
@@ -321,6 +348,12 @@ impl Sim {
     /// The wires still strung, and where they are in their cycle.
     pub fn wires(&self) -> (Vec<Wire>, WireState) {
         (tether::wires(self.layout(), &self.enemies), self.wire_state)
+    }
+
+    /// The same Stage, starting with these Power-ups (from the Save).
+    pub fn with_power(mut self, power: PowerUps) -> Self {
+        self.power = power;
+        self
     }
 
     pub fn layout(&self) -> &Layout {
@@ -425,14 +458,17 @@ impl Sim {
                 self.move_enemies(h, t, events);
                 self.move_darts(h, t, events);
                 self.move_globs(h, t, events);
+                self.run_capsules(h, t, events);
                 self.touch_hero(t, events);
                 self.check_clear(t, events);
             }
             Phase::Clear { banner } => {
                 self.move_darts(h, t, events);
+                self.run_capsules(h, t, events);
                 let banner = banner - h;
                 if banner <= 0.0 && self.layout().on_pad(self.hero.pos) {
                     self.darts.clear();
+                    self.capsules.clear();
                     self.phase = Phase::Ride {
                         left: t.clear.ride_seconds,
                         swapped: false,
@@ -510,6 +546,7 @@ impl Sim {
             self.wave.breaches[e.breach].queue.push_front(Queued {
                 kind: e.kind,
                 surge: e.surge,
+                carrier: e.carrier,
             });
         }
         for b in &mut self.wave.breaches {
@@ -569,7 +606,7 @@ impl Sim {
         if hero.cooldown > 0.0 {
             return;
         }
-        hero.cooldown = 1.0 / t.dart.rate;
+        hero.cooldown = 1.0 / self.power.rate(t);
         let at = hero.pos;
         let layout = &self.arenas[self.index];
         let half = Vec2::new(t.dart.hitbox.0, t.dart.hitbox.1) / 2.0;
@@ -582,10 +619,12 @@ impl Sim {
             t.aim.assist_range,
             half,
         );
-        self.darts.push(Dart {
-            pos: at,
-            vel: dir * t.dart.speed,
-        });
+        for way in self.power.spread(dir, &t.power_ups) {
+            self.darts.push(Dart {
+                pos: at,
+                vel: way * t.dart.speed,
+            });
+        }
         events.push(Event::Fired { at, dir });
     }
 
@@ -596,10 +635,16 @@ impl Sim {
         let surges = &self.arenas[self.index].surges;
         let Some(surge) = surges.get(k) else { return };
         let last = k + 1 == surges.len();
-        for (kind, b) in surge.releases() {
-            self.wave.breaches[b]
-                .queue
-                .push_back(Queued { kind, surge: k });
+        let carrier = self.arenas[self.index]
+            .carrier
+            .filter(|c| c.surge == k)
+            .map(|c| c.index);
+        for (i, (kind, b)) in surge.releases().into_iter().enumerate() {
+            self.wave.breaches[b].queue.push_back(Queued {
+                kind,
+                surge: k,
+                carrier: carrier == Some(i),
+            });
         }
         for &b in &surge.breaches {
             let state = &mut self.wave.breaches[b];
@@ -698,6 +743,7 @@ impl Sim {
         self.next_id += 1;
         enemy.breach = b;
         enemy.surge = next.surge;
+        enemy.carrier = next.carrier;
         self.enemies.push(enemy);
         events.push(Event::Released { breach: b });
     }
@@ -803,6 +849,9 @@ impl Sim {
             at: e.pos,
             score: e.kind.score(t),
         });
+        if e.carrier {
+            self.drop_capsule(e.pos, t, events);
+        }
         if e.kind == Kind::Plodder {
             let ids = [self.next_id, self.next_id + 1];
             self.next_id += 2;
@@ -839,6 +888,7 @@ impl Sim {
         let half = spitter::glob_half();
         let hero = Vec2::new(t.hero.hitbox.0, t.hero.hitbox.1) / 2.0 + half;
         let open = self.hero.grace <= 0.0;
+        let mut hurt = false;
         self.globs.retain_mut(|g| {
             g.pos += g.vel * h;
             if layout.box_blocked(g.pos, half) {
@@ -846,15 +896,18 @@ impl Sim {
                 return false;
             }
             let d = (g.pos - self.hero.pos).abs();
-            if open && d.x < hero.x && d.y < hero.y {
-                events.push(Event::HeroHit);
+            if open && !hurt && d.x < hero.x && d.y < hero.y {
+                hurt = true;
                 return false;
             }
             true
         });
+        if hurt {
+            self.hurt_hero(t, events);
+        }
     }
 
-    fn touch_hero(&self, t: &ArenaTuning, events: &mut Vec<Event>) {
+    fn touch_hero(&mut self, t: &ArenaTuning, events: &mut Vec<Event>) {
         if self.hero.grace > 0.0 {
             return;
         }
@@ -868,8 +921,59 @@ impl Sim {
                 .iter()
                 .any(|w| w.touches(self.hero.pos, half, t.tether.wire_width));
         if touched || wired {
+            self.hurt_hero(t, events);
+        }
+    }
+
+    /// Something hurt the Hero outside its grace: the Ward takes it and
+    /// breaks, with a short blink, or the Hero is hit. Every hazard (an
+    /// enemy, a glob, a live wire) comes through here.
+    pub fn hurt_hero(&mut self, t: &ArenaTuning, events: &mut Vec<Event>) {
+        if std::mem::take(&mut self.power.ward) {
+            self.hero.grace = t.power_ups.ward_blink_seconds;
+            events.push(Event::WardBroke);
+        } else {
             events.push(Event::HeroHit);
         }
+    }
+
+    /// Drops a capsule at `at` with the next letter in the cycle: where a
+    /// carrier died, or where an ALL SAFE wave's last Stray was saved.
+    pub fn drop_capsule(&mut self, at: Vec2, t: &ArenaTuning, events: &mut Vec<Event>) {
+        let (letter, next) = self.power.next_letter(self.next_letter, &t.power_ups);
+        self.next_letter = next;
+        self.capsules.push(Capsule {
+            id: self.next_id,
+            pos: at,
+            letter,
+            left: t.capsule.seconds,
+        });
+        self.next_id += 1;
+        events.push(Event::CapsuleDropped { at, letter });
+    }
+
+    /// Capsules time out, or the Hero walks over them: its Power-up, or the
+    /// medal's points if that one is already at its max.
+    fn run_capsules(&mut self, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) {
+        let half = Vec2::new(t.hero.body.0, t.hero.body.1) / 2.0;
+        let hero = self.hero.pos;
+        let power = &mut self.power;
+        self.capsules.retain_mut(|c| {
+            if c.touches(hero, half) {
+                let points = match power.collect(c.letter, &t.power_ups) {
+                    Collected::Upgraded => 0,
+                    Collected::Maxed => t.score.maxed_power_up,
+                };
+                events.push(Event::CapsuleTaken {
+                    at: c.pos,
+                    letter: c.letter,
+                    points,
+                });
+                return false;
+            }
+            c.left -= h;
+            c.left > 0.0
+        });
     }
 
     fn check_clear(&mut self, t: &ArenaTuning, events: &mut Vec<Event>) {
