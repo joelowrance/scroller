@@ -8,6 +8,14 @@
 //! | B      | `;`, X               | East or West            |
 //! | Start  | Enter, Escape        | Start                   |
 //!
+//! While the arena (Cabinet 3) holds the [`FreeAim`] resource, two extras
+//! also count: a gamepad's right stick aims ([`Controls::aim`]), and the
+//! mouse aims at its cursor ([`Controls::cursor`]), with the left button as
+//! A and the right as B. Other Cabinets never see either. The mouse owns the
+//! aim from when it moves (or clicks) over the canvas until the A key or
+//! any pad input takes it back; the direction keys don't, so WASD and the
+//! mouse play together.
+//!
 //! A pad is trusted only once it shows signs of life. A paired controller
 //! that is switched off, or a pedal or throttle resting at one end, can
 //! report a direction held from the moment it connects and never change
@@ -17,10 +25,15 @@
 //! its rest, and a button only once it has been seen released. On each
 //! axis, a held key wins over the pads, and whenever a key goes down or a
 //! direction key is held the sticks and D-pads re-rest, so a pad that goes stuck later still can't
-//! drag the Hero once the key is let go.
+//! drag the Hero once the key is let go. The right stick follows the same
+//! rules: it aims only once it has moved from its rest, and keys re-rest it.
 
+use bevy::ecs::system::SystemParam;
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
+use bevy::window::PrimaryWindow;
+
+use crate::display::{HALF_H, HALF_W, canvas_scale};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Button {
@@ -43,6 +56,32 @@ const ALL: [Button; 7] = [
     Button::Start,
 ];
 
+/// Present while a Cabinet aims freely (the arena): the right stick and the
+/// mouse count only then.
+#[derive(Resource, Default)]
+pub struct FreeAim;
+
+/// Which way the player is aiming, from [`Controls::aim_from`].
+#[allow(dead_code, reason = "the arena (#272, slice A) reads the aim")]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Aim {
+    /// The right stick is past half-way: aim and fire this way (unit length).
+    Stick(Vec2),
+    /// The mouse owns the aim: this way, from the Hero to the cursor (unit
+    /// length). The left button fires.
+    Mouse(Vec2),
+}
+
+#[allow(dead_code, reason = "the arena (#272, slice A) reads the aim")]
+impl Aim {
+    /// The aim's direction, unit length.
+    pub fn direction(self) -> Vec2 {
+        match self {
+            Aim::Stick(d) | Aim::Mouse(d) => d,
+        }
+    }
+}
+
 /// This frame's state of every [`Button`], merged across all devices.
 #[derive(Resource, Default)]
 pub struct Controls {
@@ -53,6 +92,10 @@ pub struct Controls {
     fresh: bool,
     /// The devices' state last frame.
     raw: u8,
+    /// The right stick's direction, unit length, while it is past half-way.
+    aim: Option<Vec2>,
+    /// The mouse cursor in game coordinates, while the mouse owns the aim.
+    cursor: Option<Vec2>,
 }
 
 impl Controls {
@@ -61,16 +104,44 @@ impl Controls {
     pub fn pressing(buttons: &[Button]) -> Self {
         Self {
             held: buttons.iter().fold(0, |held, b| held | bit(*b)),
-            previous: 0,
-            fresh: false,
-            raw: 0,
+            ..default()
         }
     }
 
-    /// Replaces the device state with scripted buttons (Attract Mode's demo).
+    /// Replaces the device state with scripted buttons (Attract Mode's demo),
+    /// with no aim from the right stick or the mouse.
     pub fn script(&mut self, buttons: &[Button]) {
         self.previous = self.held;
         self.held = buttons.iter().fold(0, |held, b| held | bit(*b));
+        self.aim = None;
+        self.cursor = None;
+    }
+
+    /// The right stick's direction (x right, y up, unit length) while it is
+    /// pushed past half-way, under [`FreeAim`] only. The arena fires a stream
+    /// this way whatever A does.
+    #[allow(dead_code, reason = "the arena (#272, slice A) reads the aim")]
+    pub fn aim(&self) -> Option<Vec2> {
+        self.aim
+    }
+
+    /// Where the mouse cursor is, in game coordinates, while the mouse owns
+    /// the aim (under [`FreeAim`] only). The crosshair is drawn here.
+    #[allow(dead_code, reason = "the arena (#272, slice A) reads the aim")]
+    pub fn cursor(&self) -> Option<Vec2> {
+        self.cursor
+    }
+
+    /// The aim for a Hero at `hero`: the right stick first, then the mouse.
+    /// `None` when neither is aiming (or the cursor sits on the Hero), so
+    /// the Hero's facing and A decide.
+    #[allow(dead_code, reason = "the arena (#272, slice A) reads the aim")]
+    pub fn aim_from(&self, hero: Vec2) -> Option<Aim> {
+        if let Some(stick) = self.aim {
+            return Some(Aim::Stick(stick));
+        }
+        let to_cursor = (self.cursor? - hero).try_normalize()?;
+        Some(Aim::Mouse(to_cursor))
     }
 
     /// Whether a real device button went down this frame, even while a demo
@@ -173,6 +244,9 @@ pub struct PadTrust {
     stick_live: bool,
     /// Buttons seen released at least once.
     released: u8,
+    /// The right stick's rest, and whether it has moved away from it.
+    aim_rest: Vec2,
+    aim_live: bool,
 }
 
 impl PadTrust {
@@ -182,19 +256,24 @@ impl PadTrust {
             stick_rest: stick,
             stick_live: false,
             released: !buttons,
+            aim_rest: Vec2::ZERO,
+            aim_live: false,
         }
+    }
+
+    fn settled(&self) -> bool {
+        self.age >= PAD_SETTLE_SECONDS
     }
 
     /// The buttons this pad holds this frame, `dt` seconds after the last
     /// read, leaving out a stick and buttons that haven't changed since the
     /// pad settled.
     fn held(&mut self, stick: Vec2, buttons: u8, dt: f32) -> u8 {
-        if self.age < PAD_SETTLE_SECONDS {
+        if !self.settled() {
             self.age += dt;
-            *self = Self {
-                age: self.age,
-                ..Self::first_seen(stick, buttons)
-            };
+            self.stick_rest = stick;
+            self.stick_live = false;
+            self.released = !buttons;
             return 0;
         }
         self.released |= !buttons;
@@ -207,16 +286,30 @@ impl PadTrust {
         (buttons & self.released) | stick
     }
 
+    /// The right stick's aim this frame: its direction once it is past
+    /// [`STICK_THRESHOLD`], leaving out a stick that hasn't moved from its
+    /// rest. Whatever it reports while the pad settles is that rest.
+    fn aim(&mut self, right: Vec2) -> Option<Vec2> {
+        if !self.settled() {
+            self.aim_rest = right;
+            return None;
+        }
+        self.aim_live |= right.distance(self.aim_rest) > STICK_WAKE;
+        (self.aim_live && right.length() > STICK_THRESHOLD).then(|| right.normalize())
+    }
+
     /// The player is using the keyboard: whatever the stick and
     /// D-pad report now is their rest, so a pad that went stuck after
     /// settling (#90) can't steer once the key is let go. A real stick
     /// wakes again by moving, a D-pad by being released.
-    fn rest_directions(&mut self, stick: Vec2, buttons: u8) {
-        if self.age < PAD_SETTLE_SECONDS {
+    fn rest_directions(&mut self, stick: Vec2, right: Vec2, buttons: u8) {
+        if !self.settled() {
             return;
         }
         self.stick_rest = stick;
         self.stick_live = false;
+        self.aim_rest = right;
+        self.aim_live = false;
         self.released &= !(buttons & DIRECTIONS);
     }
 }
@@ -240,12 +333,106 @@ fn merge(keys: u8, pads: u8) -> u8 {
     keys | pads
 }
 
+/// Where a cursor at `cursor` (window coordinates, from the top left) is on
+/// the canvas, in game coordinates, or `None` when it's on the black bars.
+/// The canvas sits in the middle of a window of `size`, `scale` times
+/// bigger (see [`canvas_scale`]).
+fn canvas_point(cursor: Vec2, size: Vec2, scale: f32) -> Option<Vec2> {
+    let at = Vec2::new(cursor.x - size.x / 2.0, size.y / 2.0 - cursor.y) / scale;
+    (at.x.abs() <= HALF_W && at.y.abs() <= HALF_H).then_some(at)
+}
+
+/// Whether the mouse owns the aim.
+#[derive(Default)]
+pub struct MouseAim {
+    /// Where the cursor was on the canvas last frame.
+    last: Option<Vec2>,
+    owns: bool,
+}
+
+impl MouseAim {
+    /// The cursor this frame, if the mouse owns the aim. `at` is the cursor
+    /// on the canvas (`None` off it). Moving or clicking over the canvas
+    /// takes the aim; `take_back` (the A key or any pad input) hands it back
+    /// until the mouse moves again; leaving the canvas drops it.
+    fn update(&mut self, at: Option<Vec2>, clicked: bool, take_back: bool) -> Option<Vec2> {
+        let moved = at != self.last;
+        self.last = at;
+        if take_back {
+            self.owns = false;
+        }
+        if moved || clicked {
+            self.owns = true;
+        }
+        if at.is_none() {
+            self.owns = false;
+        }
+        at.filter(|_| self.owns)
+    }
+}
+
+/// The mouse, for [`FreeAim`]: the cursor on the canvas and its buttons.
+#[derive(SystemParam)]
+pub struct Pointer<'w, 's> {
+    free_aim: Option<Res<'w, FreeAim>>,
+    buttons: Option<Res<'w, ButtonInput<MouseButton>>>,
+    window: Query<'w, 's, &'static Window, With<PrimaryWindow>>,
+    state: Local<'s, MouseAim>,
+}
+
+impl Pointer<'_, '_> {
+    /// The cursor on the canvas, in game coordinates.
+    fn on_canvas(&self) -> Option<Vec2> {
+        let window = self.window.single().ok()?;
+        canvas_point(
+            window.cursor_position()?,
+            window.size(),
+            canvas_scale(window),
+        )
+    }
+
+    /// The mouse buttons held as [`Button`] bits: left is A, right is B. A
+    /// click that went down and up within one frame still counts.
+    fn held(&self) -> u8 {
+        let Some(mouse) = &self.buttons else {
+            return 0;
+        };
+        let mut held = 0;
+        for (button, mouse_button) in [
+            (Button::A, MouseButton::Left),
+            (Button::B, MouseButton::Right),
+        ] {
+            if mouse.pressed(mouse_button) || mouse.just_pressed(mouse_button) {
+                held |= bit(button);
+            }
+        }
+        held
+    }
+
+    /// This frame's cursor (while the mouse owns the aim) and button bits,
+    /// both empty unless a Cabinet asked for [`FreeAim`].
+    fn read(&mut self, take_back: bool) -> (Option<Vec2>, u8) {
+        let at = self.on_canvas();
+        let held = if at.is_some() { self.held() } else { 0 };
+        let clicked = self
+            .buttons
+            .as_ref()
+            .is_some_and(|b| b.any_just_pressed([MouseButton::Left, MouseButton::Right]));
+        let cursor = self.state.update(at, clicked && at.is_some(), take_back);
+        if self.free_aim.is_none() {
+            return (None, 0);
+        }
+        (cursor, held)
+    }
+}
+
 pub fn read_controls(
     time: Res<Time<Real>>,
     keyboard: Res<ButtonInput<KeyCode>>,
     gamepads: Query<(Entity, &Gamepad)>,
     mut trust: Local<HashMap<Entity, PadTrust>>,
     mut last_keys: Local<u8>,
+    mut pointer: Pointer,
     mut controls: ResMut<Controls>,
 ) {
     let mut keys = 0;
@@ -260,25 +447,34 @@ pub fn read_controls(
     // use. (Not any key held, so firing with Space while steering with a
     // stick still works.)
     let typing = keys & !*last_keys != 0 || keys & DIRECTIONS != 0;
+    // The A key going down takes the aim back from the mouse.
+    let a_key = keys & !*last_keys & bit(Button::A) != 0;
     *last_keys = keys;
     trust.retain(|entity, _| gamepads.contains(*entity));
     let mut pads = 0;
+    let mut aim: Option<Vec2> = None;
     for (entity, pad) in &gamepads {
-        let (stick, buttons) = (pad.left_stick(), pad_buttons(pad));
+        let (stick, right, buttons) = (pad.left_stick(), pad.right_stick(), pad_buttons(pad));
         let pad = trust
             .entry(entity)
             .or_insert_with(|| PadTrust::first_seen(stick, buttons));
         if typing {
-            pad.rest_directions(stick, buttons);
+            pad.rest_directions(stick, right, buttons);
         }
         pads |= pad.held(stick, buttons, time.delta_secs());
+        // With two pads aiming, the first one wins.
+        aim = aim.or(pad.aim(right));
     }
-    let held = merge(keys, pads);
+    let (cursor, mouse) = pointer.read(a_key || pads != 0 || aim.is_some());
+    let aim = aim.filter(|_| pointer.free_aim.is_some());
+    let held = merge(keys, pads) | mouse;
     // Compared with the last device read, not a scripted frame.
     controls.fresh = held & !controls.raw != 0;
     controls.raw = held;
     controls.previous = controls.held;
     controls.held = held;
+    controls.aim = aim;
+    controls.cursor = cursor;
 }
 
 pub struct InputPlugin;
@@ -524,5 +720,235 @@ mod tests {
         press_key(&mut app, KeyCode::ArrowLeft, true);
         app.update();
         assert_eq!(direction(&app), Vec2::NEG_X);
+    }
+
+    #[test]
+    fn the_right_stick_aims_past_half_way_once_settled() {
+        let mut pad = settled(Vec2::ZERO, 0);
+        assert_eq!(pad.aim(Vec2::new(0.4, 0.0)), None, "under half-way");
+        let aim = pad.aim(Vec2::new(0.6, 0.6)).unwrap();
+        assert!((aim - Vec2::new(1.0, 1.0).normalize()).length() < 1e-5);
+        assert_eq!(
+            pad.aim(Vec2::new(-0.2, -0.9)),
+            Some(Vec2::new(-0.2, -0.9).normalize())
+        );
+    }
+
+    #[test]
+    fn a_right_stick_stuck_since_connect_is_ignored_until_it_moves() {
+        let stuck = Vec2::new(0.0, -1.0);
+        let mut pad = PadTrust::first_seen(Vec2::ZERO, 0);
+        assert_eq!(pad.aim(Vec2::ZERO), None);
+        assert_eq!(pad.aim(stuck), None, "stuck while settling");
+        assert_eq!(pad.held(Vec2::ZERO, 0, PAD_SETTLE_SECONDS), 0);
+        assert_eq!(pad.aim(stuck), None, "still stuck");
+        assert_eq!(pad.aim(Vec2::ZERO), None, "moved back to the middle");
+        assert_eq!(pad.aim(stuck), Some(Vec2::NEG_Y), "now a live stick");
+    }
+
+    #[test]
+    fn keys_re_rest_the_right_stick() {
+        let mut pad = settled(Vec2::ZERO, 0);
+        let stuck = Vec2::new(1.0, 0.0);
+        assert_eq!(pad.aim(stuck), Some(Vec2::X));
+        pad.rest_directions(Vec2::ZERO, stuck, 0);
+        assert_eq!(pad.aim(stuck), None, "the key made it the rest");
+        assert_eq!(
+            pad.aim(Vec2::new(0.0, 1.0)),
+            Some(Vec2::Y),
+            "moved: live again"
+        );
+    }
+
+    #[test]
+    fn the_cursor_maps_onto_the_letterboxed_canvas() {
+        // 3x: the canvas fills 960x720 exactly.
+        let size = Vec2::new(960.0, 720.0);
+        assert_eq!(
+            canvas_point(Vec2::new(480.0, 360.0), size, 3.0),
+            Some(Vec2::ZERO)
+        );
+        assert_eq!(
+            canvas_point(Vec2::ZERO, size, 3.0),
+            Some(Vec2::new(-HALF_W, HALF_H))
+        );
+        assert_eq!(
+            canvas_point(Vec2::new(960.0, 720.0), size, 3.0),
+            Some(Vec2::new(HALF_W, -HALF_H))
+        );
+        assert_eq!(
+            canvas_point(Vec2::new(540.0, 300.0), size, 3.0),
+            Some(Vec2::new(20.0, 20.0))
+        );
+        // A wider window: 120 px black bars each side.
+        let wide = Vec2::new(1200.0, 720.0);
+        assert_eq!(
+            canvas_point(Vec2::new(50.0, 360.0), wide, 3.0),
+            None,
+            "on a bar"
+        );
+        assert_eq!(
+            canvas_point(Vec2::new(120.0, 360.0), wide, 3.0),
+            Some(Vec2::new(-HALF_W, 0.0))
+        );
+    }
+
+    #[test]
+    fn the_mouse_owns_the_aim_from_a_move_until_taken_back() {
+        let mut mouse = MouseAim::default();
+        let (here, there) = (Vec2::new(10.0, 5.0), Vec2::new(11.0, 5.0));
+        assert_eq!(
+            mouse.update(Some(here), false, false),
+            Some(here),
+            "moved onto the canvas"
+        );
+        assert_eq!(mouse.update(Some(here), false, false), Some(here), "still");
+        assert_eq!(mouse.update(Some(here), false, true), None, "taken back");
+        assert_eq!(
+            mouse.update(Some(here), false, false),
+            None,
+            "stays back while still"
+        );
+        assert_eq!(
+            mouse.update(Some(there), false, false),
+            Some(there),
+            "moved again"
+        );
+        assert_eq!(mouse.update(Some(there), false, true), None);
+        assert_eq!(
+            mouse.update(Some(there), true, false),
+            Some(there),
+            "a click takes it too"
+        );
+        assert_eq!(mouse.update(None, false, false), None, "left the canvas");
+        assert_eq!(mouse.update(None, false, false), None);
+    }
+
+    #[test]
+    fn aim_from_prefers_the_stick_then_the_cursor() {
+        let hero = Vec2::new(10.0, 10.0);
+        let mut c = Controls::default();
+        assert_eq!(c.aim_from(hero), None);
+        c.cursor = Some(Vec2::new(10.0, 40.0));
+        assert_eq!(c.aim_from(hero), Some(Aim::Mouse(Vec2::Y)));
+        c.cursor = Some(hero);
+        assert_eq!(
+            c.aim_from(hero),
+            None,
+            "the cursor on the Hero aims nowhere"
+        );
+        c.aim = Some(Vec2::NEG_X);
+        assert_eq!(c.aim_from(hero), Some(Aim::Stick(Vec2::NEG_X)));
+        c.script(&[]);
+        assert_eq!(c.aim_from(hero), None, "a demo has no aim");
+    }
+
+    fn set_right_stick(app: &mut App, pad: Entity, at: Vec2) {
+        let mut e = app.world_mut().entity_mut(pad);
+        let mut gamepad = e.get_mut::<Gamepad>().unwrap();
+        gamepad.analog_mut().set(GamepadAxis::RightStickX, at.x);
+        gamepad.analog_mut().set(GamepadAxis::RightStickY, at.y);
+    }
+
+    fn aim(app: &App) -> Option<Vec2> {
+        app.world().resource::<Controls>().aim()
+    }
+
+    #[test]
+    fn the_right_stick_aims_only_under_free_aim() {
+        let (mut app, pad) = app_with_pad(Gamepad::default());
+        set_right_stick(&mut app, pad, Vec2::new(0.0, 1.0));
+        app.update();
+        assert_eq!(aim(&app), None, "another Cabinet");
+        assert_eq!(
+            direction(&app),
+            Vec2::ZERO,
+            "the right stick never moves the Hero"
+        );
+        app.insert_resource(FreeAim);
+        app.update();
+        assert_eq!(aim(&app), Some(Vec2::Y));
+        set_right_stick(&mut app, pad, Vec2::new(0.3, 0.0));
+        app.update();
+        assert_eq!(aim(&app), None, "under half-way");
+    }
+
+    /// The App with a 960x720 window and the mouse over the canvas at
+    /// `cursor` (window coordinates).
+    fn app_with_mouse(cursor: Vec2) -> (App, Entity) {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, bevy::input::InputPlugin, InputPlugin));
+        let mut window = Window {
+            resolution: (960, 720).into(),
+            ..default()
+        };
+        window.set_cursor_position(Some(cursor));
+        let entity = app.world_mut().spawn((window, PrimaryWindow)).id();
+        app.update();
+        (app, entity)
+    }
+
+    fn click(app: &mut App, button: MouseButton, down: bool) {
+        let mut mouse = app.world_mut().resource_mut::<ButtonInput<MouseButton>>();
+        if down {
+            mouse.press(button);
+        } else {
+            mouse.release(button);
+        }
+    }
+
+    #[test]
+    fn the_mouse_aims_and_fires_only_under_free_aim() {
+        let (mut app, window) = app_with_mouse(Vec2::new(540.0, 300.0));
+        click(&mut app, MouseButton::Left, true);
+        app.update();
+        let controls = app.world().resource::<Controls>();
+        assert_eq!(controls.cursor(), None, "another Cabinet");
+        assert!(
+            !controls.held(Button::A),
+            "a click is not A outside the arena"
+        );
+        app.insert_resource(FreeAim);
+        app.update();
+        let controls = app.world().resource::<Controls>();
+        assert_eq!(controls.cursor(), Some(Vec2::new(20.0, 20.0)));
+        assert!(controls.held(Button::A));
+        click(&mut app, MouseButton::Left, false);
+        click(&mut app, MouseButton::Right, true);
+        app.update();
+        let controls = app.world().resource::<Controls>();
+        assert!(controls.held(Button::B) && !controls.held(Button::A));
+        // Off the canvas, the mouse neither aims nor presses.
+        let mut w = app.world_mut().get_mut::<Window>(window).unwrap();
+        w.resolution.set(1200.0, 720.0);
+        w.set_cursor_position(Some(Vec2::new(50.0, 360.0)));
+        app.update();
+        let controls = app.world().resource::<Controls>();
+        assert_eq!(controls.cursor(), None);
+        assert!(!controls.held(Button::B));
+    }
+
+    #[test]
+    fn the_a_key_takes_the_aim_back_but_direction_keys_do_not() {
+        let (mut app, window) = app_with_mouse(Vec2::new(480.0, 360.0));
+        app.insert_resource(FreeAim);
+        let mut w = app.world_mut().get_mut::<Window>(window).unwrap();
+        w.set_cursor_position(Some(Vec2::new(540.0, 300.0)));
+        app.update();
+        let cursor = |app: &App| app.world().resource::<Controls>().cursor();
+        assert_eq!(cursor(&app), Some(Vec2::new(20.0, 20.0)), "moved");
+        press_key(&mut app, KeyCode::KeyD, true);
+        app.update();
+        assert!(cursor(&app).is_some(), "WASD and the mouse play together");
+        press_key(&mut app, KeyCode::Space, true);
+        app.update();
+        assert_eq!(cursor(&app), None, "the A key takes it back");
+        press_key(&mut app, KeyCode::Space, false);
+        app.update();
+        assert_eq!(cursor(&app), None, "until the mouse moves");
+        let mut w = app.world_mut().get_mut::<Window>(window).unwrap();
+        w.set_cursor_position(Some(Vec2::new(543.0, 300.0)));
+        app.update();
+        assert_eq!(cursor(&app), Some(Vec2::new(21.0, 20.0)));
     }
 }
