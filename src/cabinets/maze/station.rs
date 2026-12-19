@@ -387,6 +387,22 @@ pub(super) fn tick_respawn(
     }
 }
 
+/// Every hunter's start grace (#269): until the Hero's first move in a maze
+/// or after a respawn, its blinking stays full, so it runs
+/// `maze.hero.grace_seconds` untouchable from that move.
+pub(super) fn hold_grace(
+    tuning: Res<Tuning>,
+    station: Res<Station>,
+    mut hero: Single<&mut Invulnerable, With<Hero>>,
+) {
+    if !station.started && station.respawn.is_none() && station.phase == Phase::Play {
+        let grace = tuning.maze.hero.grace_seconds;
+        if hero.0 < grace {
+            hero.0 = grace;
+        }
+    }
+}
+
 /// Keeps the Stage music in step with the Pressure: each step plays the
 /// Stage song `maze.pressure.tempo_step` faster, and MELTDOWN switches to
 /// the run-out song. A new maze is back at step 0, so its song is too.
@@ -459,7 +475,7 @@ mod tests {
 
     #[test]
     fn pace_is_the_greedy_tour_over_the_efficiency_plus_the_clear() {
-        let t = MazeTuning::default();
+        let t = super::super::tuning::rules();
         let maze = Maze::parse(&spec(&["#", "#S....P#", "#=#", "#C#"])).unwrap();
         // 4 tiles of 12 px at 96 px/s is 0.5 s; over 0.6 is 0.83 s; plus 3 s.
         let pace = Station::pace_seconds(&[maze], 0, &t);

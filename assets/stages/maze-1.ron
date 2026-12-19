@@ -34,14 +34,14 @@
                 "##########################",
             ],
             hunters: [
-                (kind: "hob", release_seconds: 1.5),
+                (kind: "hob", release_seconds: 3.0),
             ],
             // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN. Its
             // closing tiles are the grid's 1, 2 and 3.
             steps: [
-                (hunters: [(kind: "mite", count: 2)]),
+                (hunters: []),
                 (hunters: [(kind: "hob", count: 1)]),
-                (hunters: [(kind: "mite", count: 3)]),
+                (hunters: []),
             ],
             capsule: "F",
         ),
@@ -71,15 +71,15 @@
                 "##########################",
             ],
             hunters: [
-                (kind: "hob", release_seconds: 1.5),
-                (kind: "skulk", release_seconds: 4.0),
+                (kind: "hob", release_seconds: 3.0),
+                (kind: "skulk", release_seconds: 8.0),
             ],
             // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN. Its
             // closing tiles are the grid's 1, 2 and 3.
             steps: [
-                (hunters: [(kind: "mite", count: 3)]),
+                (hunters: []),
+                (hunters: []),
                 (hunters: [(kind: "hob", count: 1)]),
-                (hunters: [(kind: "mite", count: 3)]),
             ],
             capsule: "S",
         ),
@@ -118,16 +118,15 @@
                 ],
             },
             hunters: [
-                (kind: "hob", release_seconds: 1.5),
-                (kind: "skulk", release_seconds: 3.0),
+                (kind: "hob", release_seconds: 3.0),
                 (kind: "warden"),
             ],
             // What each Pressure step adds: ALARM, LOCKDOWN, MELTDOWN. Its
             // closing tiles are the grid's 1, 2 and 3.
             steps: [
-                (hunters: [(kind: "mite", count: 3)]),
+                (hunters: []),
                 (hunters: [(kind: "skulk", count: 1)]),
-                (hunters: [(kind: "mite", count: 4)]),
+                (hunters: []),
             ],
             capsule: "L",
         ),

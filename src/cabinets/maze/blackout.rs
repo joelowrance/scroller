@@ -254,7 +254,7 @@ mod tests {
 
     #[test]
     fn it_is_lit_round_the_hero_with_a_soft_edge_and_dark_past_it() {
-        let t = MazeTuning::default();
+        let t = super::super::tuning::rules();
         let hero = Vec2::ZERO;
         let at = |tiles: f32| darkness(Vec2::new(tiles * TILE, 0.0), hero, &[], &t);
         assert_eq!(at(0.0), 0.0);

@@ -157,17 +157,23 @@ pub struct HeroSeen {
 }
 
 /// A walking hunter's speed at Pressure `step` (0 to 3): its own times the
-/// step's factor, capped at `maze.hunters.max_speed`, the Hero's base
-/// speed, for every hunter but Mites (doc: "The Coil and the hunters").
+/// step's factor, capped at `maze.hunters.max_speed`, which is below the
+/// Hero's speed (doc: "The Coil and the hunters").
 pub fn walk_speed(t: &MazeTuning, kind: HunterKind, step: usize) -> f32 {
     let factors = &t.pressure.speed_factors;
     let factor = factors[step.min(factors.len() - 1)];
-    match kind {
-        HunterKind::Hob => (t.hob.speed * factor).min(t.hunters.max_speed),
-        HunterKind::Warden => (t.warden.speed * factor).min(t.hunters.max_speed),
-        HunterKind::Skulk => (t.skulk.speed * factor).min(t.hunters.max_speed),
-        HunterKind::Mite => t.mite.speed * factor,
-    }
+    let base = match kind {
+        HunterKind::Hob => t.hob.speed,
+        HunterKind::Warden => t.warden.speed,
+        HunterKind::Skulk => t.skulk.speed,
+        HunterKind::Mite => t.mite.speed,
+    };
+    (base * factor).min(t.hunters.max_speed)
+}
+
+/// Warden's charge speed, under the same cap.
+pub fn charge_speed(t: &MazeTuning) -> f32 {
+    t.warden.charge_speed.min(t.hunters.max_speed)
 }
 
 /// A hunter's hitbox: a Mite's is smaller.
@@ -510,7 +516,7 @@ impl Pack {
         }
         let h = &self.hunters[i];
         let speed = match h.doing {
-            Doing::Charge { .. } => t.warden.charge_speed,
+            Doing::Charge { .. } => charge_speed(t),
             Doing::Spark => t.hunters.spark_speed,
             _ => self.speed(t, h.kind),
         };

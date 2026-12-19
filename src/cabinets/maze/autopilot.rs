@@ -268,11 +268,14 @@ fn danger(v: &View) -> Danger {
                     // Down its lane at the charge speed, after the flare.
                     let (mut at, mut when) = match h.doing {
                         Doing::Flare { left, .. } => (h.cell, left),
-                        _ => (h.cell, -h.progress * TILE / v.t.warden.charge_speed),
+                        _ => (
+                            h.cell,
+                            -h.progress * TILE / super::hunters::charge_speed(v.t),
+                        ),
                     };
                     while v.maze.can_step(at, way, Mover::Hunter) {
                         at += way;
-                        when += TILE / v.t.warden.charge_speed;
+                        when += TILE / super::hunters::charge_speed(v.t);
                         // The Hero has to be across the lane, not just in
                         // it, before the charge comes through.
                         let i = index(at);

@@ -225,6 +225,7 @@ impl Plugin for MazePlugin {
             (
                 (
                     station::tick_respawn,
+                    station::hold_grace,
                     chain::run_chain,
                     station::run_hero,
                     pressure::run_pressure,
