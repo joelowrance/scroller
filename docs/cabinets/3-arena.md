@@ -281,8 +281,11 @@ stick idle, A works as above.
 **The mouse** (desktop and web, its own slice, the first thing cut if it
 causes trouble): once the mouse moves over the canvas, the aim points from
 the Hero to the cursor, drawn as a small Ember crosshair; the left button
-fires and the right button sets off the Blowout. Any key or pad input
-takes the aim back, and the crosshair hides until the mouse moves again. No aim assist.
+fires and the right button sets off the Blowout. The A key or any pad
+input takes the aim back, and the crosshair hides until the mouse moves
+again. The direction keys don't, so WASD and the mouse play together, as
+on any desktop twin-stick (decided in slice B). The mouse also lets go
+when the cursor leaves the canvas. No aim assist.
 
 **Why this aim, and not firing the way the Hero moves.** Firing always the
 way you move means you can't run from what you're shooting, which turns a
