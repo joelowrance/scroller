@@ -247,7 +247,10 @@ fn rock_edges_face_the_floor() {
 fn lamps_and_warnings_show_their_colours() {
     let cage = frames("c3_cage");
     assert!(!has(&cage[0], ICE) && !has(&cage[0], SPROUT), "lamp off");
-    assert!(has(&cage[1], SPROUT), "shut cage rides with the lamp Sprout");
+    assert!(
+        has(&cage[1], SPROUT),
+        "shut cage rides with the lamp Sprout"
+    );
     assert!(has(&cage[2], ICE), "the lamp is Ice while the wave runs");
     assert!(has(&cage[3], SPROUT), "the lamp is Sprout once it's clear");
     let breach = frames("c3_breach");
@@ -255,7 +258,10 @@ fn lamps_and_warnings_show_their_colours() {
         assert!(has(frame, ICE), "c3_breach frame {i} glows Ice");
     }
     let bang = frames("c3_bang");
-    assert!(has(&bang[0], SPROUT) && has(&bang[1], ICE), "the \"!\" colours");
+    assert!(
+        has(&bang[0], SPROUT) && has(&bang[1], ICE),
+        "the \"!\" colours"
+    );
     let pip = frames("c3_strip_surge");
     assert!(has(&pip[0], ICE) && has(&pip[1], FOAM), "surge pips");
     for (i, frame) in frames("c3_stray").iter().enumerate() {
@@ -275,9 +281,10 @@ fn the_blowout_ring_grows_to_its_radius() {
             .iter()
             .enumerate()
             .flat_map(|(y, row)| {
-                row.iter().enumerate().filter(|(_, c)| **c != '.').map(
-                    move |(x, _)| (x as f32 + 0.5 - 56.0).hypot(y as f32 + 0.5 - 56.0),
-                )
+                row.iter()
+                    .enumerate()
+                    .filter(|(_, c)| **c != '.')
+                    .map(move |(x, _)| (x as f32 + 0.5 - 56.0).hypot(y as f32 + 0.5 - 56.0))
             })
             .fold(0.0, f32::max);
         assert!(reach > last, "frame {i} grows");

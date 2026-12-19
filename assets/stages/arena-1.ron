@@ -1,0 +1,67 @@
+// BREACH LINE, Stage 1: the Holding Pits (docs/cabinets/3-arena.md).
+// Provisional (#272 slice A): arenas 1-1 and 1-2 with Lurchers only, so the
+// Cabinet plays end to end. Slice E draws all five to the doc's beats.
+// Tiles: ' ' floor, '#' rock, 'o' cover, 'w' the Wren's wreck, 'C' cage pad,
+// 'B' Breach (adjacent Bs are one), 's' Stray, 't' Tether. Breaches are
+// numbered by reading order of their first tile.
+(
+    arenas: [
+        (
+            name: "WRECK FLOOR",
+            par: 18.0,
+            grid: [
+                "############BB############",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#                   www  #",
+                "#                   www  #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#         s              #",
+                "#           CC           #",
+                "##########################",
+            ],
+            surges: [
+                (enemies: [(kind: lurcher, count: 3)], breaches: [0]),
+                (enemies: [(kind: lurcher, count: 4)], breaches: [0]),
+            ],
+        ),
+        (
+            name: "SORTING PIT",
+            par: 22.0,
+            grid: [
+                "######BB##########BB######",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#      oo        oo      #",
+                "#      oo        oo      #",
+                "#                        #",
+                "B                        B",
+                "B                        B",
+                "#                        #",
+                "#                        #",
+                "#      oo        oo      #",
+                "#      oo        oo      #",
+                "#  s                  s  #",
+                "#                        #",
+                "#                        #",
+                "#           CC           #",
+                "##########################",
+            ],
+            surges: [
+                (enemies: [(kind: lurcher, count: 3)], breaches: [0, 1]),
+                (enemies: [(kind: lurcher, count: 4)], breaches: [2, 3]),
+                (enemies: [(kind: lurcher, count: 5)], breaches: [0, 1, 2, 3]),
+            ],
+        ),
+    ],
+)

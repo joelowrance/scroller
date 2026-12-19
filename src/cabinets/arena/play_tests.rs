@@ -1,0 +1,233 @@
+//! BREACH LINE running in a headless App: the `?arena` switch, the
+//! autopilot playing a Stage through its clears and cage rides, a lost
+//! life and the respawn, the developer keys, and the bonuses.
+
+use std::time::Duration;
+
+use bevy::state::app::StatesPlugin;
+use bevy::time::TimeUpdateStrategy;
+
+use super::play::Arena;
+use super::sim::Phase;
+use super::*;
+use crate::audio::PlaySfx;
+use crate::display::GameCamera;
+use crate::flow::Paused;
+use crate::input::Controls;
+use crate::kit::{Hero, Invulnerable, KitPlugin};
+use crate::sprites::Sprites;
+
+const DT: f32 = 1.0 / 60.0;
+
+#[derive(Resource, Default)]
+struct Log {
+    lives_lost: usize,
+    cleared: usize,
+    score: Vec<u64>,
+    sfx: Vec<crate::audio::Sfx>,
+}
+
+fn collect(
+    mut log: ResMut<Log>,
+    mut lost: MessageReader<LifeLost>,
+    mut cleared: MessageReader<StageCleared>,
+    mut score: MessageReader<ScoreGained>,
+    mut sfx: MessageReader<PlaySfx>,
+) {
+    log.sfx.extend(sfx.read().map(|s| s.0));
+    log.lives_lost += lost.read().count();
+    log.cleared += cleared.read().count();
+    log.score.extend(score.read().map(|s| s.0));
+}
+
+fn tuning(autopilot: bool) -> Tuning {
+    let mut t = Tuning {
+        debug_keys: true,
+        ..Tuning::default()
+    };
+    t.arena.enabled = true;
+    t.arena.debug_autopilot = autopilot;
+    t
+}
+
+fn build(tuning: Tuning, stage: usize) -> App {
+    let mut session = Session::new_run(&tuning);
+    session.cabinet = CABINET;
+    session.stage = stage;
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, StatesPlugin))
+        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(
+            DT,
+        )))
+        .insert_resource(tuning)
+        .insert_resource(session)
+        .init_resource::<Paused>()
+        .init_resource::<Sprites>()
+        .init_resource::<Controls>()
+        .init_resource::<Log>()
+        .init_resource::<ButtonInput<KeyCode>>()
+        .init_state::<Screen>()
+        .add_message::<ScoreGained>()
+        .add_message::<LifeLost>()
+        .add_message::<StageCleared>()
+        .add_message::<PlaySfx>()
+        .add_plugins((
+            KitPlugin,
+            ArenaPlugin,
+            crate::cabinets::tunneler::TunnelerPlugin,
+        ))
+        .add_systems(Last, collect);
+    app.world_mut().spawn((GameCamera, Transform::default()));
+    app.world_mut()
+        .resource_mut::<NextState<Screen>>()
+        .set(Screen::Playing);
+    app.update();
+    app
+}
+
+fn run_until(app: &mut App, limit: f32, done: impl Fn(&App) -> bool) -> f32 {
+    let mut t = 0.0;
+    while t < limit && !done(app) {
+        app.update();
+        t += DT;
+    }
+    t
+}
+
+fn sim(app: &App) -> &sim::Sim {
+    &app.world().resource::<Arena>().0
+}
+
+fn log(app: &App) -> &Log {
+    app.world().resource::<Log>()
+}
+
+fn hero_at(app: &mut App) -> Vec2 {
+    let mut q = app.world_mut().query_filtered::<&Transform, With<Hero>>();
+    q.single(app.world()).unwrap().translation.truncate()
+}
+
+#[test]
+fn cabinet_3_is_the_arena_only_with_the_switch() {
+    let app = build(tuning(false), 0);
+    assert_eq!(sim(&app).layout().name, "WRECK FLOOR");
+    assert!(
+        !app.world()
+            .contains_resource::<crate::cabinets::tunneler::underground::Underground>()
+    );
+    let mut off = tuning(false);
+    off.arena.enabled = false;
+    let app = build(off, 0);
+    assert!(!app.world().contains_resource::<Arena>());
+    assert!(
+        app.world()
+            .contains_resource::<crate::cabinets::tunneler::underground::Underground>()
+    );
+}
+
+#[test]
+fn the_autopilot_plays_both_stages_through_their_rides_to_the_clear() {
+    for stage in 0..2 {
+        let mut app = build(tuning(true), stage);
+        let total: u32 = super::stage(stage).iter().map(|a| a.enemy_total()).sum();
+        let seconds = run_until(&mut app, 180.0, |app| log(app).cleared > 0);
+        let log = log(&app);
+        assert_eq!(
+            log.cleared,
+            1,
+            "Stage {} cleared in {seconds:.0} s",
+            stage + 1
+        );
+        assert_eq!(log.lives_lost, 0, "Stage {}", stage + 1);
+        let t = Tuning::default().arena;
+        let kills = log.score.iter().filter(|&&s| s == t.lurcher.score).count() as u32;
+        assert_eq!(kills, total, "every Lurcher scored");
+        assert!(
+            log.score.contains(&stage_bonus_points(&t, 0)),
+            "the Stage clear and no-miss bonus"
+        );
+        assert!(seconds < 90.0, "{seconds}");
+        use crate::audio::Sfx;
+        for want in [
+            Sfx::Dart,
+            Sfx::KillSmall,
+            Sfx::BreachRumble,
+            Sfx::BreachOpen,
+            Sfx::SurgeHorn,
+            Sfx::LastSurge,
+            Sfx::WaveClear,
+        ] {
+            assert!(log.sfx.contains(&want), "{want:?}");
+        }
+    }
+}
+
+#[test]
+fn a_touch_costs_a_life_and_the_hero_comes_back_on_the_pad_blinking() {
+    let t = Tuning::default().arena;
+    let mut app = build(tuning(false), 0);
+    app.world_mut()
+        .resource_mut::<Controls>()
+        .script(&[crate::input::Button::Up]);
+    run_until(&mut app, 0.1, |_| false);
+    app.world_mut().resource_mut::<Controls>().script(&[]);
+    // Put a Lurcher on the Hero, near the pad, once its grace is over.
+    run_until(&mut app, t.hero.grace_seconds + 0.1, |_| false);
+    {
+        let mut arena = app.world_mut().resource_mut::<Arena>();
+        let at = arena.0.hero.pos;
+        let mut e = enemies::Enemy::new(99, grid::Kind::Lurcher, at, at, &t);
+        e.emerge = 0.0;
+        arena.0.enemies.push(e);
+    }
+    run_until(&mut app, 1.0, |app| log(app).lives_lost > 0);
+    assert_eq!(log(&app).lives_lost, 1);
+    run_until(&mut app, 0.5, |_| false);
+    let pad = sim(&app).layout().pad_center();
+    assert_eq!(hero_at(&mut app), pad);
+    assert!(
+        sim(&app).enemies.iter().all(|e| e.id != 99),
+        "cleared off the pad"
+    );
+    let mut q = app
+        .world_mut()
+        .query_filtered::<&Invulnerable, With<Hero>>();
+    assert!(q.single(app.world()).unwrap().0 > 0.0, "blinking");
+    // The Stage clear pays no no-miss bonus now.
+    app.world_mut()
+        .resource_mut::<ButtonInput<KeyCode>>()
+        .press(KeyCode::KeyN);
+    run_until(&mut app, DT, |_| false);
+    app.world_mut()
+        .resource_mut::<ButtonInput<KeyCode>>()
+        .release(KeyCode::KeyN);
+    assert!(matches!(sim(&app).phase, Phase::Clear { .. }));
+}
+
+#[test]
+fn the_n_key_clears_the_wave_and_the_cage_rides_on() {
+    let mut app = build(tuning(false), 0);
+    app.world_mut()
+        .resource_mut::<ButtonInput<KeyCode>>()
+        .press(KeyCode::KeyN);
+    app.update();
+    app.world_mut()
+        .resource_mut::<ButtonInput<KeyCode>>()
+        .release(KeyCode::KeyN);
+    assert!(matches!(sim(&app).phase, Phase::Clear { .. }));
+    // The Hero is standing on the pad: after the banner the cage takes it.
+    run_until(&mut app, 3.0, |app| {
+        sim(app).index == 1 && sim(app).phase == Phase::Play
+    });
+    assert_eq!(sim(&app).index, 1);
+    assert_eq!(sim(&app).layout().name, "SORTING PIT");
+    assert_eq!(hero_at(&mut app), sim(&app).layout().pad_center());
+    let sfx = &log(&app).sfx;
+    for want in [crate::audio::Sfx::WaveClear, crate::audio::Sfx::CageClank] {
+        assert!(sfx.contains(&want), "{want:?} in {sfx:?}");
+    }
+    assert!(
+        log(&app).score.contains(&1900),
+        "the clear bonus, 18 s under par"
+    );
+}

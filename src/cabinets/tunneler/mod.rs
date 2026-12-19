@@ -166,7 +166,9 @@ impl Plugin for TunnelerPlugin {
             .add_message::<underground::CaveInFell>()
             .add_systems(
                 OnEnter(Screen::Playing),
-                spawn_stage.run_if(cabinet_is(CABINET)),
+                spawn_stage
+                    .run_if(cabinet_is(CABINET))
+                    .run_if(super::arena::tunneler_on),
             )
             .add_systems(
                 Update,

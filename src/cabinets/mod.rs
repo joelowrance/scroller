@@ -12,6 +12,7 @@ use bevy::prelude::*;
 use crate::run::Session;
 use crate::sprites::palette::{ACCENT, BACKDROP, PALETTES};
 
+pub mod arena;
 pub mod climber;
 pub mod maze;
 pub mod on_foot;
@@ -101,6 +102,7 @@ impl Plugin for CabinetsPlugin {
                 side_shooter::SideShooterPlugin,
                 maze::MazePlugin,
                 tunneler::TunnelerPlugin,
+                arena::ArenaPlugin,
                 climber::ClimberPlugin,
             ));
     }
