@@ -2,7 +2,9 @@
 //! hunters"), as plain data so every rule is unit-tested: the [`Pack`] of a
 //! maze's hunters, their release from the Coil, the rules every hunter
 //! keeps, and each one's own rule (Hob chases, Skulk cuts ahead, Warden
-//! charges, Mites swarm). A killed hunter runs home as a spark and forms
+//! charges, Mites swarm). Only one hunter at a time hunts the Hero by its
+//! rule, the chaser; the others patrol the maze's corners and turn away
+//! from the Hero when it is near, so they never box it in (#269). A killed hunter runs home as a spark and forms
 //! again; a killed Mite is spent. Pressure (`pressure.rs`) speeds the pack
 //! up and sends more hunters out of the Coil. `play.rs` runs the pack.
 
@@ -68,6 +70,9 @@ pub struct Hunter {
     /// Sent out by a Pressure step (1 to 3), or 0 for the maze's opening
     /// hunters.
     pub from_step: usize,
+    /// The maze corner (0 to 3) it patrols toward while it isn't the
+    /// chaser.
+    pub corner: usize,
 }
 
 impl Hunter {
@@ -91,6 +96,7 @@ impl Hunter {
             heading: IVec2::ZERO,
             doing,
             from_step: 0,
+            corner: nth % 4,
         }
     }
 
@@ -261,6 +267,29 @@ pub struct Pack {
     /// Mites don't wobble: the autopilot's play-outs, which can't know the
     /// dice ahead, play every Mite as coming straight for the Hero.
     pub steady: bool,
+    /// The one hunter that hunts the Hero by its rule (#269). It stays the
+    /// chaser until it is killed or the pack resets; then the nearest
+    /// walking hunter takes over. Warden is never the chaser: it keeps its
+    /// beat and its telegraphed charge.
+    pub chaser: Option<usize>,
+}
+
+/// The floor cell nearest each corner of the maze, the patrollers' goals:
+/// top left, top right, bottom right, bottom left.
+pub fn corners(maze: &Maze) -> [IVec2; 4] {
+    use super::grid::{COLS, ROWS, cells};
+    let ends = [
+        IVec2::new(0, 0),
+        IVec2::new(COLS - 1, 0),
+        IVec2::new(COLS - 1, ROWS - 1),
+        IVec2::new(0, ROWS - 1),
+    ];
+    ends.map(|end| {
+        cells()
+            .filter(|&c| maze.is_floorish(c))
+            .min_by_key(|&c| (c - end).abs().element_sum())
+            .unwrap_or(maze.start)
+    })
 }
 
 impl Pack {
@@ -272,7 +301,29 @@ impl Pack {
             step: 0,
             dice: Dice::new(0x5EED + maze_index as u32),
             steady: false,
+            chaser: None,
         }
+    }
+
+    /// Hunter `i` can be the chaser: out in the maze, walking, not Warden.
+    fn can_chase(&self, i: usize) -> bool {
+        let h = &self.hunters[i];
+        h.kind != HunterKind::Warden && h.doing == Doing::Walk
+    }
+
+    /// Keeps one chaser: the one there is, while it can chase, or else the
+    /// walking hunter nearest the Hero by path.
+    fn pick_chaser(&mut self, maze: &Maze, hero: &HeroSeen) {
+        if self
+            .chaser
+            .is_some_and(|i| i < self.hunters.len() && self.can_chase(i))
+        {
+            return;
+        }
+        let dist = maze.distances_to(hero.cell, Mover::Hunter);
+        self.chaser = (0..self.hunters.len())
+            .filter(|&i| self.can_chase(i))
+            .min_by_key(|&i| dist[super::grid::index(self.hunters[i].cell)].unwrap_or(u32::MAX));
     }
 
     /// Whether hunter `i` is a Warden still asleep on its beat: the maze
@@ -336,8 +387,9 @@ impl Pack {
             .take(opening)
             .map(|h| h.doing == Doing::Spent)
             .collect();
-        let (step, dice) = (self.step, self.dice);
+        let (step, dice, steady) = (self.step, self.dice, self.steady);
         *self = fresh;
+        self.steady = steady;
         for (h, spent) in self.hunters.iter_mut().zip(spent) {
             if spent {
                 h.doing = Doing::Spent;
@@ -425,6 +477,7 @@ impl Pack {
     /// One frame of the hunters, once the Hero has moved.
     pub fn step(&mut self, maze: &Maze, hero: &HeroSeen, dt: f32, t: &MazeTuning) -> Vec<Cue> {
         self.clock += dt;
+        self.pick_chaser(maze, hero);
         let mut cues = Vec::new();
         for i in 0..self.hunters.len() {
             self.tick(i, maze, hero, dt, t, &mut cues);
@@ -550,6 +603,47 @@ impl Pack {
         }
     }
 
+    /// A hunter that isn't the chaser (#269): within
+    /// `hunters.keep_away_tiles` of the Hero by path it takes the way that
+    /// gets furthest from it, turning back if it must, so it never closes
+    /// the Hero's way out; otherwise it walks to its corner of the maze, and
+    /// on to the next corner once there.
+    fn patrol(&mut self, i: usize, maze: &Maze, hero: &HeroSeen, t: &MazeTuning) -> Option<IVec2> {
+        let (cell, heading, corner) = {
+            let h = &self.hunters[i];
+            (h.cell, h.heading, h.corner)
+        };
+        let back = (heading != IVec2::ZERO).then_some(-heading);
+        let open = |s: IVec2| maze.can_step(cell, s, Mover::Hunter);
+        let dist = maze.distances_to(hero.cell, Mover::Hunter);
+        let far = |c: IVec2| dist[super::grid::index(c)].unwrap_or(u32::MAX);
+        if far(cell) <= t.hunters.keep_away_tiles {
+            // Away from the Hero: straight on or a turn first, back last.
+            return STEPS
+                .into_iter()
+                .filter(|&s| open(s))
+                .max_by_key(|&s| (far(cell + s), Some(s) != back));
+        }
+        let goals = corners(maze);
+        let mut corner = corner % 4;
+        if (goals[corner] - cell).abs().element_sum() <= 1 {
+            corner = (corner + 1) % 4;
+            self.hunters[i].corner = corner;
+        }
+        // Toward the corner, but never into the Hero's keep-away.
+        let near = |s: IVec2| far(cell + s) <= t.hunters.keep_away_tiles;
+        maze.step_toward(cell, goals[corner], Mover::Hunter, back)
+            .filter(|&s| !near(s))
+            .or_else(|| {
+                STEPS
+                    .into_iter()
+                    .find(|&s| Some(s) != back && open(s) && !near(s))
+            })
+            .or_else(|| back.filter(|&b| open(b) && !near(b)))
+            .or_else(|| STEPS.into_iter().find(|&s| Some(s) != back && open(s)))
+            .or_else(|| back.filter(|&b| open(b)))
+    }
+
     /// The way a hunter at a centre goes next, or `None` to stand. It never
     /// turns straight back unless it must.
     fn decide(
@@ -608,6 +702,11 @@ impl Pack {
                     }
                 };
                 maze.step_toward(h.cell, goal, Mover::Hunter, None)
+            }
+            (HunterKind::Hob | HunterKind::Skulk | HunterKind::Mite, Doing::Walk)
+                if self.chaser != Some(i) =>
+            {
+                self.patrol(i, maze, hero, t)
             }
             (HunterKind::Skulk, Doing::Walk) => {
                 // Heads the Hero off, or chases it once close.

@@ -128,6 +128,9 @@ tuning_struct!(HunterRules {
     spark_speed: f32 = 240.0,
     /// Seconds a killed hunter takes to form again in the Coil.
     reform_seconds: f32 = 2.0,
+    /// A hunter that isn't the chaser turns away from the Hero within this
+    /// many tiles of it by path (#269: no boxing in).
+    keep_away_tiles: u32 = 5,
 });
 
 tuning_struct!(HobTuning { speed: f32 = 42.0 });
