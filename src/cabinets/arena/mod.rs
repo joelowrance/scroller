@@ -199,6 +199,8 @@ impl Plugin for ArenaPlugin {
                     view::draw_hero,
                     view::draw_enemies,
                     view::draw_darts,
+                    view::draw_globs,
+                    view::draw_wires,
                     view::draw_strip,
                     view::spawn_pop_ups,
                     view::run_pop_ups,

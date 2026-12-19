@@ -198,6 +198,8 @@ tuning_struct!(TetherTuning {
     cycle_seconds: f32 = 3.0,
     warn_seconds: f32 = 0.8,
     live_seconds: f32 = 1.2,
+    /// How thick a live wire is to touch, pixels.
+    wire_width: f32 = 2.0,
 });
 
 tuning_struct!(CapsuleTuning {

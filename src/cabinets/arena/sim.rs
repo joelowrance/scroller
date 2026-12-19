@@ -14,7 +14,9 @@ use std::collections::VecDeque;
 
 use bevy::math::Vec2;
 
-use super::enemies::{self, Enemy, Flow};
+use super::enemies::spitter::{self, Act};
+use super::enemies::tether::{self, Wire, WireState};
+use super::enemies::{self, Enemy, Flow, Rng, plodder, skitter};
 use super::grid::{Kind, Layout};
 use super::tuning::ArenaTuning;
 pub use crate::input::Aim;
@@ -73,6 +75,27 @@ pub enum Event {
     /// A dart hit an enemy without killing it.
     DartHit {
         id: u32,
+        kind: Kind,
+        at: Vec2,
+    },
+    /// A Spitter starts to swell: it spits in a moment.
+    Swelled {
+        id: u32,
+    },
+    /// A Spitter spat a glob.
+    Spat {
+        at: Vec2,
+    },
+    /// A glob hit a wall or cover.
+    GlobSpent {
+        at: Vec2,
+    },
+    /// The Tethers' wires start to flicker.
+    WiresWarned,
+    /// The Tethers' wires go live.
+    WiresLive,
+    /// A Plodder burst into two Skitters.
+    Split {
         at: Vec2,
     },
     /// A dart hit a wall or cover.
@@ -157,6 +180,15 @@ pub struct Dart {
     pub vel: Vec2,
 }
 
+/// A Spitter's glob in the air.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Glob {
+    pub pos: Vec2,
+    pub vel: Vec2,
+    /// The Spitter that spat it.
+    pub owner: u32,
+}
+
 /// An enemy waiting in a Breach to come out.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Queued {
@@ -191,6 +223,8 @@ pub struct Wave {
     /// Seconds since the last surge was announced.
     pub clock: f32,
     pub breaches: Vec<BreachState>,
+    /// Seconds the Tethers' wires have cycled.
+    pub tether_clock: f32,
 }
 
 impl Wave {
@@ -199,6 +233,7 @@ impl Wave {
             started: 0,
             clock: 0.0,
             breaches: vec![BreachState::default(); layout.breaches.len()],
+            tether_clock: 0.0,
         }
     }
 
@@ -230,17 +265,24 @@ pub struct Sim {
     pub wave: Wave,
     pub enemies: Vec<Enemy>,
     pub darts: Vec<Dart>,
+    pub globs: Vec<Glob>,
     /// Seconds the wave has run, for the par bonus.
     pub wave_seconds: f32,
     next_id: u32,
     flow: Flow,
+    rng: Rng,
+    /// The Tethers' wires' state this step.
+    wire_state: WireState,
+    /// The arena's pylons haven't taken their places yet.
+    tethers_due: bool,
 }
 
 impl Sim {
     pub fn new(arenas: Vec<Layout>, speed_factor: f32) -> Self {
         let wave = Wave::new(&arenas[0]);
         let hero = Hero::at(arenas[0].pad_center());
-        Self {
+        let names: String = arenas.iter().map(|a| a.name.as_str()).collect();
+        let mut sim = Self {
             arenas,
             index: 0,
             speed_factor,
@@ -253,10 +295,32 @@ impl Sim {
             wave,
             enemies: Vec::new(),
             darts: Vec::new(),
+            globs: Vec::new(),
             wave_seconds: 0.0,
             next_id: 0,
             flow: Flow::default(),
+            rng: Rng::seeded(&names),
+            wire_state: WireState::Off,
+            tethers_due: true,
+        };
+        sim.tethers_due = true;
+        sim
+    }
+
+    /// The arena's Tether pylons take their places for the wave, at the
+    /// first step in it (so before the first press, and with the tuning).
+    fn stand_tethers(&mut self, t: &ArenaTuning) {
+        if !std::mem::take(&mut self.tethers_due) {
+            return;
         }
+        let pylons = tether::stand(&self.arenas[self.index], self.next_id, t);
+        self.next_id += pylons.len() as u32;
+        self.enemies.extend(pylons);
+    }
+
+    /// The wires still strung, and where they are in their cycle.
+    pub fn wires(&self) -> (Vec<Wire>, WireState) {
+        (tether::wires(self.layout(), &self.enemies), self.wire_state)
     }
 
     pub fn layout(&self) -> &Layout {
@@ -279,7 +343,12 @@ impl Sim {
             .iter()
             .map(|s| s.count())
             .sum();
-        self.enemies.len() as u32 + self.wave.queued().count() as u32 + later
+        let due = if self.tethers_due {
+            self.layout().tethers.len() as u32
+        } else {
+            0
+        };
+        self.enemies.len() as u32 + self.wave.queued().count() as u32 + later + due
     }
 
     /// Where the kit's timeline should be: one unit per arena, crept up as
@@ -322,6 +391,7 @@ impl Sim {
     }
 
     fn tick(&mut self, input: Input, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) {
+        self.stand_tethers(t);
         if self.run_ride(h, t, events) {
             return;
         }
@@ -351,8 +421,10 @@ impl Sim {
             Phase::Play => {
                 self.wave_seconds += h;
                 self.run_wave(h, t, events);
-                self.move_enemies(h, t);
+                self.run_wires(h, t, events);
+                self.move_enemies(h, t, events);
                 self.move_darts(h, t, events);
+                self.move_globs(h, t, events);
                 self.touch_hero(t, events);
                 self.check_clear(t, events);
             }
@@ -410,6 +482,9 @@ impl Sim {
         self.wave = Wave::new(self.layout());
         self.enemies.clear();
         self.darts.clear();
+        self.globs.clear();
+        self.wire_state = WireState::Off;
+        self.tethers_due = true;
         self.wave_seconds = 0.0;
     }
 
@@ -422,12 +497,13 @@ impl Sim {
         let pad = self.layout().pad_center();
         self.hero = Hero::at(pad);
         self.darts.clear();
+        self.globs.clear();
         self.respawn = Some(t.hero.respawn_delay_seconds);
         self.started = false;
         self.respawned = true;
         let (near, far): (Vec<Enemy>, Vec<Enemy>) = std::mem::take(&mut self.enemies)
             .into_iter()
-            .partition(|e| e.pos.distance(pad) < t.respawn.clear_radius);
+            .partition(|e| e.kind != Kind::Tether && e.pos.distance(pad) < t.respawn.clear_radius);
         self.enemies = far;
         for e in near.into_iter().rev() {
             events.push(Event::PuffedBack { at: e.pos });
@@ -626,7 +702,7 @@ impl Sim {
         events.push(Event::Released { breach: b });
     }
 
-    fn move_enemies(&mut self, h: f32, t: &ArenaTuning) {
+    fn move_enemies(&mut self, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) {
         let layout = &self.arenas[self.index];
         let hero = self.hero.pos;
         let dist = self.flow.toward(layout, self.index, hero).to_vec();
@@ -634,6 +710,9 @@ impl Sim {
         for (e, push) in self.enemies.iter_mut().zip(pushes) {
             e.flash = (e.flash - h).max(0.0);
             e.age += h;
+            if e.kind == Kind::Tether {
+                continue;
+            }
             if e.emerge > 0.0 {
                 e.emerge = (e.emerge - h).max(0.0);
                 let done = 1.0 - e.emerge / t.breach.emerge_seconds.max(1e-6);
@@ -642,6 +721,27 @@ impl Sim {
             }
             let wish = match e.kind {
                 Kind::Lurcher => enemies::lurcher::wish(layout, &dist, e, hero),
+                Kind::Plodder => plodder::wish(layout, &dist, e, hero),
+                Kind::Skitter => skitter::wish(layout, &dist, e, hero, &mut self.rng, h, t),
+                Kind::Spitter => {
+                    let id = e.id;
+                    let out = self.globs.iter().filter(|g| g.owner == id).count();
+                    let (wish, act) = spitter::think(layout, &dist, e, hero, out, h, t);
+                    match act {
+                        Some(Act::Swell) => events.push(Event::Swelled { id }),
+                        Some(Act::Spit(way)) => {
+                            self.globs.push(Glob {
+                                pos: e.pos,
+                                vel: way * t.spitter.shot_speed,
+                                owner: id,
+                            });
+                            events.push(Event::Spat { at: e.pos });
+                        }
+                        None => {}
+                    }
+                    wish
+                }
+                Kind::Tether => Vec2::ZERO,
             };
             let speed = e.kind.speed(t) * self.speed_factor;
             let vel = enemies::capped(wish, push, speed);
@@ -653,12 +753,11 @@ impl Sim {
     }
 
     fn move_darts(&mut self, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) {
-        let layout = &self.arenas[self.index];
         let half = Vec2::new(t.dart.hitbox.0, t.dart.hitbox.1) / 2.0;
         let mut kept = Vec::with_capacity(self.darts.len());
         for mut dart in std::mem::take(&mut self.darts) {
             dart.pos += dart.vel * h;
-            if layout.box_blocked(dart.pos, half) {
+            if self.arenas[self.index].box_blocked(dart.pos, half) {
                 events.push(Event::DartSpent { at: dart.pos });
                 continue;
             }
@@ -670,20 +769,11 @@ impl Sim {
                 kept.push(dart);
                 continue;
             };
-            let e = &mut self.enemies[i];
-            e.hp = e.hp.saturating_sub(t.dart.damage);
-            e.flash = t.juice.hit_flash_seconds;
-            if e.hp == 0 {
-                let e = self.enemies.remove(i);
-                events.push(Event::Killed {
-                    id: e.id,
-                    kind: e.kind,
-                    at: e.pos,
-                    score: e.kind.score(t),
-                });
-            } else {
+            if !self.damage(i, t.dart.damage, t, events) {
+                let e = &self.enemies[i];
                 events.push(Event::DartHit {
                     id: e.id,
+                    kind: e.kind,
                     at: dart.pos,
                 });
             }
@@ -691,16 +781,93 @@ impl Sim {
         self.darts = kept;
     }
 
+    /// Enemy `i` takes `amount` damage and flashes; returns whether it
+    /// died. A dead Plodder bursts into two dazed Skitters.
+    pub fn damage(
+        &mut self,
+        i: usize,
+        amount: u32,
+        t: &ArenaTuning,
+        events: &mut Vec<Event>,
+    ) -> bool {
+        let e = &mut self.enemies[i];
+        e.hp = e.hp.saturating_sub(amount);
+        e.flash = t.juice.hit_flash_seconds;
+        if e.hp > 0 {
+            return false;
+        }
+        let e = self.enemies.remove(i);
+        events.push(Event::Killed {
+            id: e.id,
+            kind: e.kind,
+            at: e.pos,
+            score: e.kind.score(t),
+        });
+        if e.kind == Kind::Plodder {
+            let ids = [self.next_id, self.next_id + 1];
+            self.next_id += 2;
+            let layout = &self.arenas[self.index];
+            self.enemies.extend(plodder::split(layout, &e, ids, t));
+            events.push(Event::Split { at: e.pos });
+        }
+        true
+    }
+
+    /// The Tethers' wires cycle while the wave runs (a lost life doesn't
+    /// reset them).
+    fn run_wires(&mut self, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) {
+        self.wave.tether_clock += h;
+        let state = tether::state_at(self.wave.tether_clock, t);
+        if state == self.wire_state {
+            return;
+        }
+        self.wire_state = state;
+        if tether::wires(self.layout(), &self.enemies).is_empty() {
+            return;
+        }
+        match state {
+            WireState::Warning => events.push(Event::WiresWarned),
+            WireState::Live => events.push(Event::WiresLive),
+            WireState::Off => {}
+        }
+    }
+
+    /// Globs fly until they hit a wall, cover or the Hero (outside its
+    /// grace, where they pass through it).
+    fn move_globs(&mut self, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) {
+        let layout = &self.arenas[self.index];
+        let half = spitter::glob_half();
+        let hero = Vec2::new(t.hero.hitbox.0, t.hero.hitbox.1) / 2.0 + half;
+        let open = self.hero.grace <= 0.0;
+        self.globs.retain_mut(|g| {
+            g.pos += g.vel * h;
+            if layout.box_blocked(g.pos, half) {
+                events.push(Event::GlobSpent { at: g.pos });
+                return false;
+            }
+            let d = (g.pos - self.hero.pos).abs();
+            if open && d.x < hero.x && d.y < hero.y {
+                events.push(Event::HeroHit);
+                return false;
+            }
+            true
+        });
+    }
+
     fn touch_hero(&self, t: &ArenaTuning, events: &mut Vec<Event>) {
         if self.hero.grace > 0.0 {
             return;
         }
         let half = Vec2::new(t.hero.hitbox.0, t.hero.hitbox.1) / 2.0;
-        if self
+        let touched = self
             .enemies
             .iter()
-            .any(|e| e.is_out() && e.touches(self.hero.pos, half))
-        {
+            .any(|e| e.harmful() && e.touches(self.hero.pos, half));
+        let wired = self.wire_state == WireState::Live
+            && tether::wires(self.layout(), &self.enemies)
+                .iter()
+                .any(|w| w.touches(self.hero.pos, half, t.tether.wire_width));
+        if touched || wired {
             events.push(Event::HeroHit);
         }
     }
@@ -709,6 +876,7 @@ impl Sim {
         if self.phase != Phase::Play || self.enemies_left() > 0 {
             return;
         }
+        self.globs.clear();
         let under = (self.layout().par - self.wave_seconds).max(0.0).floor() as u64;
         self.phase = Phase::Clear {
             banner: t.clear.banner_seconds,

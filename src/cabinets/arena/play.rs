@@ -9,7 +9,7 @@ use bevy::prelude::*;
 
 use super::CABINET;
 use super::autopilot;
-use super::grid::Layout;
+use super::grid::{Kind, Layout};
 use super::sim::{Event, Input, Sim};
 use crate::audio::{PlaySfx, Sfx};
 use crate::cabinets::{LifeLost, ScoreGained};
@@ -104,19 +104,57 @@ impl Out<'_> {
                 Event::Fired { .. } => {
                     self.sfx.write(PlaySfx(Sfx::Dart));
                 }
-                Event::DartHit { at, .. } => {
+                Event::DartHit { at, kind, .. } => {
                     self.spark.write(Spark { at: *at });
-                    self.sfx.write(PlaySfx(Sfx::DartHit));
+                    let sound = if *kind == Kind::Plodder {
+                        Sfx::PlodderHit
+                    } else {
+                        Sfx::DartHit
+                    };
+                    self.sfx.write(PlaySfx(sound));
+                }
+                Event::GlobSpent { at } => {
+                    self.spark.write(Spark { at: *at });
+                }
+                Event::Swelled { .. } => {
+                    self.sfx.write(PlaySfx(Sfx::SpitterSwell));
+                }
+                Event::Spat { .. } => {
+                    self.sfx.write(PlaySfx(Sfx::SpitterSpit));
+                }
+                Event::WiresWarned => {
+                    self.sfx.write(PlaySfx(Sfx::TetherFlicker));
+                }
+                Event::WiresLive => {
+                    self.sfx.write(PlaySfx(Sfx::TetherLive));
+                }
+                Event::Split { .. } => {
+                    self.sfx.write(PlaySfx(Sfx::PlodderSplit));
                 }
                 Event::DartSpent { at } => {
                     self.spark.write(Spark { at: *at });
                 }
-                Event::Killed { at, score, .. } => {
+                Event::Killed {
+                    at, score, kind, ..
+                } => {
+                    // A Plodder or a Tether bursts bigger, with a freeze
+                    // and a shake.
+                    let big = kind.big();
                     self.blast.write(Blast {
                         at: *at,
-                        size: BlastSize::Small,
+                        size: if big {
+                            BlastSize::Large
+                        } else {
+                            BlastSize::Small
+                        },
                     });
-                    self.sfx.write(PlaySfx(Sfx::KillSmall));
+                    if big {
+                        self.sfx.write(PlaySfx(Sfx::KillBig));
+                        self.freeze.0 = self.freeze.0.max(t.juice.big_kill_freeze);
+                        self.shake.write(Shake(t.juice.big_kill_shake));
+                    } else {
+                        self.sfx.write(PlaySfx(Sfx::KillSmall));
+                    }
                     if *score > 0 {
                         self.score.write(ScoreGained(*score));
                     }

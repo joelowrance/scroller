@@ -3,7 +3,7 @@
 //! picks the view makes from them.
 
 use super::grid::{self, COLS, ROWS};
-use super::view::{floor_frames, hero_facing, rock_mask};
+use super::view::{enemy_frame, floor_frames, hero_facing, rock_mask, wire_segments};
 use crate::sprites::{is_background, sprite_text};
 use bevy::prelude::*;
 
@@ -324,7 +324,11 @@ fn rock_masks_mark_the_open_sides() {
     let inside = |c: IVec2| c.x <= 2 || c.y <= 2 || c.x >= COLS || c.y >= ROWS;
     assert_eq!(rock_mask(inside, IVec2::new(2, 5)), 2, "the open is east");
     assert_eq!(rock_mask(inside, IVec2::new(5, 2)), 4, "the open is south");
-    assert_eq!(rock_mask(inside, IVec2::new(2, 2)), 0, "a corner in the rock");
+    assert_eq!(
+        rock_mask(inside, IVec2::new(2, 2)),
+        0,
+        "a corner in the rock"
+    );
     assert_eq!(rock_mask(|_| false, IVec2::new(5, 5)), 15, "a lone pillar");
     assert_eq!(rock_mask(|c| c == grid::UP, IVec2::ZERO), 14, "rock above");
 }
@@ -346,4 +350,107 @@ fn floor_frames_never_run_three_alike() {
             }
         }
     }
+}
+
+/// Every frame the view picks for an enemy is one its sprite has, and each
+/// state picks the frame the Art table names.
+#[test]
+fn enemy_frames_follow_the_art_table() {
+    use super::enemies::tether::WireState;
+    use super::enemies::{Enemy, Mind, skitter::Skitter, spitter::Spitter};
+    use super::grid::Kind;
+    let tuning = crate::tuning::Tuning::default();
+    let t = &tuning.arena;
+    let count = |name: &str| SPRITES.iter().find(|s| s.0 == name).unwrap().3;
+    let make = |kind| Enemy::new(0, kind, Vec2::ZERO, Vec2::ZERO, t);
+    let mut picked: Vec<(&str, usize)> = Vec::new();
+    for walk in 0..4 {
+        for (kind, name) in [
+            (Kind::Lurcher, "c3_lurcher"),
+            (Kind::Skitter, "c3_skitter"),
+            (Kind::Spitter, "c3_spitter"),
+            (Kind::Plodder, "c3_plodder"),
+            (Kind::Tether, "c3_tether"),
+        ] {
+            for state in [WireState::Off, WireState::Warning, WireState::Live] {
+                let e = make(kind);
+                picked.push((name, enemy_frame(&e, walk, true, state, &tuning)));
+            }
+        }
+    }
+    for (name, frame) in &picked {
+        assert!(*frame < count(name), "{name} frame {frame}");
+    }
+    let frame = |e: &Enemy| enemy_frame(e, 1, true, WireState::Off, &tuning);
+    let mut skitter = make(Kind::Skitter);
+    assert_eq!(frame(&skitter), 2, "paused");
+    skitter.mind = Mind::Skitter(Skitter {
+        dashing: true,
+        ..Skitter::default()
+    });
+    assert_eq!(frame(&skitter), 1, "dashing");
+    let mut spitter = make(Kind::Spitter);
+    spitter.mind = Mind::Spitter(Spitter {
+        reload: 0.0,
+        swell: Some(t.spitter.warn_seconds),
+    });
+    assert_eq!(frame(&spitter), 2, "starting to swell");
+    spitter.mind = Mind::Spitter(Spitter {
+        reload: 0.0,
+        swell: Some(0.01),
+    });
+    assert_eq!(frame(&spitter), 3, "about to spit");
+    spitter.mind = Mind::Spitter(Spitter {
+        reload: t.spitter.reload_seconds,
+        swell: None,
+    });
+    assert_eq!(frame(&spitter), 4, "just spat");
+    let mut plodder = make(Kind::Plodder);
+    assert!(frame(&plodder) < 4);
+    plodder.hp = 3;
+    assert!((4..6).contains(&frame(&plodder)), "cracked");
+    let pylon = make(Kind::Tether);
+    assert_eq!(enemy_frame(&pylon, 0, true, WireState::Live, &tuning), 2);
+    assert_eq!(enemy_frame(&pylon, 0, true, WireState::Warning, &tuning), 1);
+    assert_eq!(
+        enemy_frame(&pylon, 0, false, WireState::Live, &tuning),
+        0,
+        "partner gone"
+    );
+}
+
+/// A wire's segments run from pylon to pylon, between them, and only
+/// while the wire warns or is live.
+#[test]
+fn wire_segments_run_between_the_pylons() {
+    use super::grid::{
+        Layout, cell_center,
+        tests::{ONE_SURGE, spec},
+    };
+    use super::sim::{Input, Sim};
+    let mut sp = spec(&["", "", "", "", "", " t          t"], ONE_SURGE);
+    sp.tethers = vec![(0, 1)];
+    let mut sim = Sim::new(vec![Layout::from_spec(&sp).unwrap()], 1.0);
+    sim.started = true;
+    sim.wave.started = 1;
+    let t = crate::tuning::Tuning::default().arena;
+    sim.step(Input::default(), 0.1, &t);
+    assert!(wire_segments(&sim, true).is_empty(), "off at first");
+    sim.step(Input::default(), 1.0, &t);
+    let warning = wire_segments(&sim, true);
+    let (from, to) = (
+        cell_center(IVec2::new(2, 6)),
+        cell_center(IVec2::new(13, 6)),
+    );
+    assert!(!warning.is_empty());
+    assert!(
+        warning
+            .iter()
+            .all(|(at, f)| *f == 1 && at.y == from.y && at.x > from.x + 6.0 && at.x < to.x - 6.0)
+    );
+    sim.step(Input::default(), 0.8, &t);
+    assert!(
+        wire_segments(&sim, false).iter().all(|(_, f)| *f == 2),
+        "live"
+    );
 }

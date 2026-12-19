@@ -9,6 +9,8 @@
 use bevy::prelude::*;
 
 use super::CABINET;
+use super::enemies::tether::WireState;
+use super::enemies::{Enemy, Mind, plodder};
 use super::grid::{self, COLS, Kind, ROWS, TILE, Tile, cell_center};
 use super::play::{Arena, Happened};
 use super::sim::{Event, Phase, Sim};
@@ -25,7 +27,15 @@ const STRIP_Y: f32 = -114.0;
 const ARENA_Z: f32 = 1.0;
 const CAGE_Z: f32 = 1.5;
 const ENEMY_Z: f32 = 4.0;
+const WIRE_Z: f32 = 3.5;
 const DART_Z: f32 = 4.5;
+const GLOB_Z: f32 = 4.6;
+/// `c3_wire` is tiled along a wire this many pixels apart.
+const WIRE_STEP: f32 = 4.0;
+/// `c3_wire`'s frames: two dotted warning frames, then live.
+const WIRE_LIVE: usize = 2;
+/// How long a Spitter shows its spit frame after spitting, seconds.
+const SPIT_SHOWN: f32 = 0.15;
 const HERO_Z: f32 = 5.0;
 const BANNER_Z: f32 = 7.0;
 const CURTAIN_Z: f32 = 8.0;
@@ -110,6 +120,45 @@ fn set_frame(sprite: &mut Sprite, frame: usize) {
 fn enemy_sprite(kind: Kind) -> &'static str {
     match kind {
         Kind::Lurcher => "c3_lurcher",
+        Kind::Skitter => "c3_skitter",
+        Kind::Spitter => "c3_spitter",
+        Kind::Plodder => "c3_plodder",
+        Kind::Tether => "c3_tether",
+    }
+}
+
+/// An enemy's frame in its sprite (the doc's Art table): `walk` is where
+/// its walk cycle is (0–3). A Skitter shows its dash frames while it
+/// dashes and its pause frame while paused or dazed; a Spitter walks,
+/// swells (two frames) and shows its spit frame just after spitting; a
+/// Plodder walks, cracked from 3 hits left; a Tether's cap shows its
+/// wire's state (`wired` while its partner stands).
+pub(super) fn enemy_frame(
+    enemy: &Enemy,
+    walk: usize,
+    wired: bool,
+    wires: WireState,
+    t: &Tuning,
+) -> usize {
+    match enemy.mind {
+        Mind::Skitter(s) if s.dashing => walk % 2,
+        Mind::Skitter(_) => 2,
+        Mind::Spitter(s) => {
+            let warn = t.arena.spitter.warn_seconds.max(1e-3);
+            match s.swell {
+                Some(left) if left > warn / 2.0 => 2,
+                Some(_) => 3,
+                None if s.reload > t.arena.spitter.reload_seconds - SPIT_SHOWN => 4,
+                None => walk % 2,
+            }
+        }
+        Mind::Tether(_) => match (wired, wires) {
+            (true, WireState::Warning) => 1,
+            (true, WireState::Live) => 2,
+            _ => 0,
+        },
+        Mind::Plain if enemy.kind == Kind::Plodder && plodder::cracked(enemy) => 4 + walk % 2,
+        Mind::Plain => walk % WALK_FRAMES,
     }
 }
 
@@ -205,6 +254,14 @@ pub struct EnemyView {
 
 #[derive(Component)]
 pub struct DartView;
+
+/// A Spitter's glob.
+#[derive(Component)]
+pub struct GlobView;
+
+/// One `c3_wire` segment of a Tether pair's wire.
+#[derive(Component)]
+pub struct WireView;
 
 #[derive(Component)]
 pub struct StripName;
@@ -370,7 +427,11 @@ fn draw_layout(commands: &mut Commands, sprites: &Sprites, sim: &Sim, stage: usi
         match tile {
             Tile::Cover => {
                 let heap = ((cell.x + cell.y) % 2) as usize;
-                let f = if stage == 0 { heap } else { COVER_STAGE_2 + heap };
+                let f = if stage == 0 {
+                    heap
+                } else {
+                    COVER_STAGE_2 + heap
+                };
                 part(frame("c3_cover", f), c, 0.1);
             }
             Tile::Wreck => {
@@ -419,7 +480,7 @@ pub(super) fn rebuild(
     arena: Res<Arena>,
     roots: Query<(Entity, &ArenaRoot)>,
     pips: Query<Entity, With<SurgePip>>,
-    enemies: Query<Entity, With<EnemyView>>,
+    enemies: Query<Entity, Or<(With<EnemyView>, With<GlobView>, With<WireView>)>>,
 ) {
     let sim = &arena.0;
     if roots.iter().any(|(_, r)| r.0 == sim.index) {
@@ -543,15 +604,20 @@ pub(super) fn draw_enemies(
             commands.entity(e).despawn();
         }
     }
+    let (wires, wire_state) = sim.wires();
     for enemy in &sim.enemies {
         let grown = 1.0 - enemy.emerge / t.breach.emerge_seconds.max(1e-6) * 0.6;
         let at = enemy.pos.round().extend(ENEMY_Z);
         let name = enemy_sprite(enemy.kind);
         // Each enemy's walk starts at its own point in the cycle.
-        let frame = cycle(juice.elapsed, WALK_FPS, WALK_FRAMES) + enemy.id as usize;
-        let frame = frame % WALK_FRAMES;
+        let walk = (cycle(juice.elapsed, WALK_FPS, WALK_FRAMES) + enemy.id as usize) % WALK_FRAMES;
+        let wired = wires
+            .iter()
+            .any(|w| w.from == enemy.pos || w.to == enemy.pos);
+        let frame = enemy_frame(enemy, walk, wired, wire_state, &tuning);
         let flashing = enemy.flash > 0.0;
-        let left = enemy.facing.x < 0.0;
+        // A pylon stands square; everything else faces the way it heads.
+        let left = enemy.kind != Kind::Tether && enemy.facing.x < 0.0;
         if let Some((_, mut view, mut transform, mut s)) =
             views.iter_mut().find(|v| v.1.id == enemy.id)
         {
@@ -609,6 +675,94 @@ pub(super) fn draw_darts(
             DartView,
             sprites.frame("c3_dart", CABINET, shimmer),
             Transform::from_translation(d.pos.round().extend(DART_Z)),
+            DespawnOnExit(Screen::Playing),
+        ));
+    }
+}
+
+/// The Spitters' globs: Ice, two-frame.
+pub(super) fn draw_globs(
+    mut commands: Commands,
+    sprites: Res<Sprites>,
+    arena: Res<Arena>,
+    juice: Res<Juice>,
+    mut views: Query<(Entity, &mut Transform, &mut Sprite), With<GlobView>>,
+) {
+    let globs = &arena.0.globs;
+    let shimmer = cycle(juice.elapsed, SHIMMER_FPS, 2);
+    let mut have = 0;
+    for (i, (e, mut t, mut s)) in views.iter_mut().enumerate() {
+        match globs.get(i) {
+            Some(g) => {
+                t.translation = g.pos.round().extend(GLOB_Z);
+                set_frame(&mut s, (shimmer + i) % 2);
+                have += 1;
+            }
+            None => commands.entity(e).despawn(),
+        }
+    }
+    for g in globs.iter().skip(have) {
+        commands.spawn((
+            GlobView,
+            sprites.frame("c3_glob", CABINET, shimmer),
+            Transform::from_translation(g.pos.round().extend(GLOB_Z)),
+            DespawnOnExit(Screen::Playing),
+        ));
+    }
+}
+
+/// Where each `c3_wire` segment goes this frame, and its frame: none while
+/// the wires are off, the dotted frames blinking while they warn, and the
+/// live frame while live. Segments run between the pylons, not over them.
+pub(super) fn wire_segments(sim: &Sim, blink: bool) -> Vec<(Vec2, usize)> {
+    let (wires, state) = sim.wires();
+    let frame = match state {
+        WireState::Off => return Vec::new(),
+        WireState::Warning => usize::from(blink),
+        WireState::Live => WIRE_LIVE,
+    };
+    let clear = Kind::Tether.size().x / 2.0;
+    let mut out = Vec::new();
+    for w in wires {
+        let along = w.to - w.from;
+        let length = along.length();
+        let Some(way) = along.try_normalize() else {
+            continue;
+        };
+        let mut d = clear + WIRE_STEP / 2.0;
+        while d <= length - clear - WIRE_STEP / 2.0 + 1e-3 {
+            out.push(((w.from + way * d).round(), frame));
+            d += WIRE_STEP;
+        }
+    }
+    out
+}
+
+/// The Tethers' wires, `c3_wire` tiled from pylon to pylon.
+pub(super) fn draw_wires(
+    mut commands: Commands,
+    sprites: Res<Sprites>,
+    arena: Res<Arena>,
+    juice: Res<Juice>,
+    mut views: Query<(Entity, &mut Transform, &mut Sprite), With<WireView>>,
+) {
+    let segments = wire_segments(&arena.0, blink_on(juice.elapsed));
+    let mut have = 0;
+    for (i, (e, mut t, mut s)) in views.iter_mut().enumerate() {
+        match segments.get(i) {
+            Some(&(at, frame)) => {
+                t.translation = at.extend(WIRE_Z);
+                set_frame(&mut s, frame);
+                have += 1;
+            }
+            None => commands.entity(e).despawn(),
+        }
+    }
+    for &(at, frame) in segments.iter().skip(have) {
+        commands.spawn((
+            WireView,
+            sprites.frame("c3_wire", CABINET, frame),
+            Transform::from_translation(at.extend(WIRE_Z)),
             DespawnOnExit(Screen::Playing),
         ));
     }
