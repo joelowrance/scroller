@@ -1,6 +1,6 @@
 //! UNDERFIELD's sprite files (S4 of #136): the sizes and frame counts the
 //! drawing code relies on, and the palette rules in
-//! `docs/cabinets/3-tunneler.md`.
+//! `docs/cabinets/retired/3-tunneler.md`.
 
 use super::view::GROUND_VARIANTS;
 use crate::sprites::{is_background, sprite_text};

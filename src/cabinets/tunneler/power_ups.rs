@@ -1,4 +1,4 @@
-//! The Hero's Power-ups in Cabinet 3 (`docs/cabinets/3-tunneler.md`,
+//! The Hero's Power-ups in Cabinet 3 (`docs/cabinets/retired/3-tunneler.md`,
 //! "Power-ups"): Drill and Props levels and the Ward. They sit in the soil
 //! at fixed spots and are taken by digging the tile.
 //!

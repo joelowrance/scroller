@@ -1,4 +1,4 @@
-// Cabinet 3, Stage 1: The Spoil (docs/cabinets/3-tunneler.md, "Stages").
+// Cabinet 3, Stage 1: The Spoil (docs/cabinets/retired/3-tunneler.md, "Stages").
 // Three Fields, exits down. Pars 40 + 45 + 45 s plus two 0.8 s pans: about
 // 2:12 at pace. src/cabinets/tunneler/stage_checks.rs checks each Field
 // against its beat, and `cargo test stage_report -- --ignored --nocapture`

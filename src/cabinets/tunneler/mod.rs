@@ -1,5 +1,5 @@
 //! Cabinet 3: UNDERFIELD, the dig-and-trap tunneler.
-//! Design: `docs/cabinets/3-tunneler.md`.
+//! Design: `docs/cabinets/retired/3-tunneler.md`.
 //!
 //! A Stage is three Fields (`field.rs`, plain data) played in order
 //! (`underground.rs`). The Hero digs on the grid and uses Prop and Jolt

@@ -7,7 +7,7 @@ dithered along its underside), a two-frame idle for when it stands still
 (the eye looks round; the Seeper's bead swells; the Auger's drill turns
 slowly), a four-frame crawl (the legs step and the body bobs up a pixel
 mid-stride) and a stunned frame (the eye shut to a Foam cross). Frame
-layouts are in docs/cabinets/3-tunneler.md, "Sprites".
+layouts are in docs/cabinets/retired/3-tunneler.md, "Sprites".
 
     python3 scripts/art/c3_enemies.py
 

@@ -1,5 +1,5 @@
 //! The autopilot that plays the demo, `?autopilot` and `scripts/stages-web.sh`
-//! (`docs/cabinets/3-tunneler.md`, "Transitions, Practice, Demo and
+//! (`docs/cabinets/retired/3-tunneler.md`, "Transitions, Practice, Demo and
 //! Attract"): head for the nearest core by the cheapest route, then for the
 //! Gate; spring a strut when an enemy is in its span and the Hero isn't.
 

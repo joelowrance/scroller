@@ -1,6 +1,6 @@
 //! The Stage as it plays: the current Field, its clock and props, cave-ins,
 //! leaving through the Gate and the pan to the next Field, and restarts
-//! (`docs/cabinets/3-tunneler.md`, "Fields", "Cave-ins", "Losing a life").
+//! (`docs/cabinets/retired/3-tunneler.md`, "Fields", "Cave-ins", "Losing a life").
 //!
 //! The kit runs the Stage on a timeline one unit long per Field. Its cursor
 //! follows [`Underground::mark`] (through [`DrivenScroll`], the kit's

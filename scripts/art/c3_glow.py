@@ -9,7 +9,7 @@ over four frames while the Foam glint moves round the gem.
 The Gate keeps its closed plate (frame 0) and gains a two-step opening
 flash (1 a Foam burst in a Sprout frame, 2 the Sprout ring) and an open
 hole whose lip pulses (3 and 4). Frame layouts are in
-docs/cabinets/3-tunneler.md, "Sprites".
+docs/cabinets/retired/3-tunneler.md, "Sprites".
 
     python3 scripts/art/c3_glow.py
 

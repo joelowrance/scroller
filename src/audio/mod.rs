@@ -130,7 +130,7 @@ sfx_list! {
     StandoffRelease,
     /// A fall into a pit (the life-lost sound follows on [`LifeLost`]).
     FallWhistle,
-    // Cabinet 3, the tunneler (docs/cabinets/3-tunneler.md). Power-ups D and
+    // Cabinet 3, the tunneler (docs/cabinets/retired/3-tunneler.md). Power-ups D and
     // P (PowerUpHustle, PowerUpFlare), the Ward (PowerUpWard, WardBreak) and
     // the medal reuse the sounds above.
     /// The Hero digs a soil, seam, core or Power-up tile; one per tile.

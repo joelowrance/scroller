@@ -222,7 +222,7 @@
         score: (node: 10, kill: 30, mite: 20, counter: 90, maze_clear: 1000, maxed_power_up: 1000,
                 stage_clear: 3000, no_miss: 5000),
     ),
-    // Cabinet 3: UNDERFIELD (docs/cabinets/3-tunneler.md).
+    // Cabinet 3: UNDERFIELD (docs/cabinets/retired/3-tunneler.md).
     // Debug (needs debug_keys): `?autopilot` makes the Hero dig by itself.
     tunneler: (
         field: (tile: 16.0, pan_seconds: 0.8, stir_seconds: 40.0, stir_speed_factor: 1.25),

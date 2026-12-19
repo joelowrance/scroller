@@ -1,7 +1,7 @@
 //! The 3 → 4 Cabinet Transition: the Hero climbs out of the ground at the
 //! foot of the Spire, walks to the tower, jumps onto its wall and starts to
 //! climb, and the view pans upward into the climber
-//! (`docs/cabinets/3-tunneler.md`, "Transitions, Practice, Demo and
+//! (`docs/cabinets/retired/3-tunneler.md`, "Transitions, Practice, Demo and
 //! Attract", and `docs/cabinets/4-climber.md`, "Premise"). 6 seconds; the
 //! spans are the constants below:
 //!
