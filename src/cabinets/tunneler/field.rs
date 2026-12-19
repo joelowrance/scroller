@@ -1,5 +1,5 @@
 //! A Field as plain data: the 20 × 14 grid of tiles, its struts, puddles,
-//! cores and Gate (`docs/cabinets/3-tunneler.md`, "Fields", "Cave-ins" and
+//! cores and Gate (`docs/cabinets/retired/3-tunneler.md`, "Fields", "Cave-ins" and
 //! "Seams"). No Bevy here, so every rule is unit-tested on its own; the
 //! Cabinet's systems drive it and draw it.
 //!

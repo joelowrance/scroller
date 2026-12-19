@@ -2,7 +2,7 @@
 //! module's parent. One [`FieldEnemies`] holds the current Field's enemies;
 //! the systems here move them, take the Jolt, bury them under cave-ins,
 //! hit the Hero, send them home after a lost life, stir the Field and draw
-//! them with the S4 sprites (`docs/cabinets/3-tunneler.md`, "Sprites").
+//! them with the S4 sprites (`docs/cabinets/retired/3-tunneler.md`, "Sprites").
 
 use bevy::prelude::*;
 
@@ -372,7 +372,7 @@ pub(in crate::cabinets::tunneler) fn fade_effects(
     }
 }
 
-/// The sprite and frame an enemy shows now (`docs/cabinets/3-tunneler.md`,
+/// The sprite and frame an enemy shows now (`docs/cabinets/retired/3-tunneler.md`,
 /// "Sprites"). Each awake enemy has a two-frame idle while it stands still
 /// (waiting in its den, or sealed off) and a four-frame crawl while it moves.
 pub(in crate::cabinets::tunneler) fn look(

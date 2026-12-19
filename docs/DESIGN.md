@@ -18,7 +18,8 @@ renamed.
   2. Maze chase, GROUND FAULT (on foot, clears a sealed station one maze at
      a time; it replaced HEADLONG, the top-down driver, in #233, which had
      replaced the thrust-and-gravity flier in #206)
-  3. Dig-and-trap tunneler (on foot, underground, one screen at a time)
+  3. Twin-stick arena, BREACH LINE (on foot, underground, one arena per
+     wave; it replaced UNDERFIELD, the dig-and-trap tunneler, in #272)
   4. Vertical climber (on foot, scrolls upward)
 - One Hero for the whole Run: pilots the ship in Cabinet 1, crash-lands at
   the start of Cabinet 2, and is on foot from there to the end.
@@ -37,10 +38,10 @@ renamed.
   about 20. Anything longer gets boring (the user, #67, then #98). A Stage is
   trimmed by cutting or tightening beats, never by speeding up the scroll.
 - No bosses. A Stage ends when the Hero reaches the end of its scroll. The
-  two Cabinets that don't scroll are played one screen at a time, three
-  screens a Stage: in the maze chase a Stage ends when the last Node of its
-  third maze goes out, and in UNDERFIELD when the Hero leaves the Stage's
-  third Field through its Gate.
+  two Cabinets that don't scroll are played one screen at a time: in the
+  maze chase a Stage is three mazes and ends when the last Node of its
+  third maze goes out, and in the arena a Stage is five arenas, one wave
+  each, and ends when the Hero rides the fifth arena's cage out.
 - A Stage Card plays between a Cabinet's two Stages.
 
 ## Save
@@ -66,10 +67,12 @@ Each is its own unique sequence that connects the two Cabinets as one story:
    Hero goes in on foot.
 2. **2 → 3:** the last Node goes out and the station shorts out. The floor
    of its lowest deck gives way, the camera tilts back to side-on, and the
-   Hero slides down the Sink's spoil wall to its shaft floor, where the
-   ship lies burning.
-3. **3 → 4:** the Hero breaks out of the ground at the foot of a huge tower
-   and starts climbing; the view pans upward.
+   Hero slides down the Sink's spoil wall to its floor, where the ship lies
+   burning. The camera tilts overhead again onto the first arena, beside
+   the Static's freight cage that carries the Hero down into its pits.
+3. **3 → 4:** the last cage rides up a shaft and opens at the foot of a huge
+   tower; the Hero steps out, with the Strays it saved, and starts
+   climbing; the view pans upward.
 
 ## Practice
 
@@ -88,23 +91,29 @@ Any button returns to the title menu.
 
 ## Controls
 
-Two buttons plus Start, the same everywhere, plus gamepad support. No touch
-controls in version 1.
+Two buttons plus Start, the same everywhere, plus gamepad support. The
+arena alone adds aiming with a gamepad's right stick or the mouse, as
+extras: it plays fully on the two buttons. No touch controls in version 1.
 
-| Input              | STATIC TIDE     | GROUND FAULT (maze chase)         | On-foot Cabinets |
-|--------------------|-----------------|-----------------------------------|------------------|
-| Move (WASD/arrows) | move            | run (keeps running to a wall)     | move / climb     |
-| A (Space, Z)       | fire            | the Arc (bolt down the corridor)  | jump             |
-| B (`;`, X)         | drop bomblets   | the Arc (the same as A)           | fire             |
-| A+B together       | the Undertow    | the Arc (once)                    | —                |
-| Start (Enter, Esc) | pause           | pause                             | pause            |
+| Input              | STATIC TIDE   | GROUND FAULT (maze chase)        | BREACH LINE (arena)                    | HIGHWIRE (climber) |
+|--------------------|---------------|----------------------------------|----------------------------------------|--------------------|
+| Move (WASD/arrows) | move          | run (keeps running to a wall)    | move, eight ways (any way on a stick)  | move / climb       |
+| A (Space, Z)       | fire          | the Arc (bolt down the corridor) | fire; while held, the aim stays locked | jump               |
+| B (`;`, X)         | drop bomblets | the Arc (the same as A)          | the Blowout (blast round the Hero)     | fire               |
+| A+B together       | the Undertow  | the Arc (once)                   | both                                   | —                  |
+| Right stick (pad)  | —             | —                                | aim and fire, any angle                | —                  |
+| Mouse (optional)   | —             | —                                | aim; left fires, right: Blowout        | —                  |
+| Start (Enter, Esc) | pause         | pause                            | pause                                  | pause              |
 
 In STATIC TIDE, B drops ground bombs (bomblets, unlimited and
 rate-limited) and pressing A and B together sets off the Undertow, its
 screen-clearing bomb (the user's decision on #231).
 
-UNDERFIELD (Cabinet 3) has no jump and no gun: there A sets a prop and B is
-the Jolt, its short-range tool (#136; for the user's call in #140). The maze
+The arena (Cabinet 3) is the one Cabinet with free aim: the Hero fires the
+way it faces, holding A locks that aim so it can strafe, a gamepad's right
+stick aims as a true twin stick, and the mouse can aim on desktop and web
+(#272, [cabinets/3-arena.md](cabinets/3-arena.md), Controls). The right
+stick and the mouse do nothing in the other Cabinets. The maze
 chase has one verb, the Arc, on both buttons, so the five-second bar has
 as little to learn as possible; it replaced #233's Slam when the user asked
 for a way to fight back in #257 ([cabinets/2-maze.md](cabinets/2-maze.md),
@@ -138,5 +147,9 @@ Transitions, the HUD, Practice, the Attract Mode demo and the Ending):
    [cabinets/retired/2-driver.md](cabinets/retired/2-driver.md)), which had
    replaced UPDRAFT, the thrust-and-gravity flier (retired in
    [cabinets/retired/2-thrust-flier.md](cabinets/retired/2-thrust-flier.md)).
-3. **UNDERFIELD**, the dig-and-trap tunneler
+3. **BREACH LINE**, the twin-stick arena (#272; the working name, picked
+   by the PM from the proposals in
+   [cabinets/3-arena.md](cabinets/3-arena.md#marquee-name)). It replaced
+   UNDERFIELD, the dig-and-trap tunneler (retired in
+   [cabinets/retired/3-tunneler.md](cabinets/retired/3-tunneler.md)).
 4. **HIGHWIRE**, the vertical climber

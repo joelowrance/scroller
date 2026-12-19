@@ -1,7 +1,7 @@
 # Retired: Cabinet 3 as a run-and-gun platformer
 
 > **Retired by #136.** UNDERFIELD is now a dig-and-trap tunneler,
-> designed in [3-tunneler.md](../3-tunneler.md). This doc stays because
+> designed in [3-tunneler.md](3-tunneler.md). This doc stays because
 > Cabinet 4 ([4-climber.md](../4-climber.md)) still inherits its on-foot
 > rules ("as in Cabinet 3"). Read it for those rules only. Its own sprites
 > (the `c3_` cliffs, ridges, decks, gantries, enemies and the rest) were

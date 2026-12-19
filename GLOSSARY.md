@@ -14,7 +14,7 @@ The game's name, shown on the title logo, the window and the web page.
 _Avoid_: Scroller (that's the repository and crate)
 
 **Marquee name**:
-The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, GROUND FAULT (the maze chase, which replaced HEADLONG, the top-down driver, in #233), UNDERFIELD and HIGHWIRE. The game shows it wherever it names a Cabinet.
+The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, GROUND FAULT (the maze chase, which replaced HEADLONG, the top-down driver, in #233), BREACH LINE (the twin-stick arena, which replaced UNDERFIELD, the dig-and-trap tunneler, in #272; a working name until the PM picks) and HIGHWIRE. The game shows it wherever it names a Cabinet.
 _Avoid_: Title, working name
 
 **Stage**:
@@ -59,19 +59,39 @@ _Avoid_: Combo, streak, multiplier (as its name)
 
 **Shutter**:
 A door frame in a maze corridor that seals for good at a Pressure step (Stage 1); a sealed one is a wall. In Stage 2 the floor falls instead.
-_Avoid_: Gate (that's UNDERFIELD's), hatch
+_Avoid_: Gate, hatch
 
-**Field**:
-One screen-sized dig area of an UNDERFIELD Stage; a Stage is three Fields, played in order.
-_Avoid_: Room, screen, level
+**Arena**:
+One screen-sized chamber of BREACH LINE, the twin-stick arena (Cabinet 3), holding one wave; a Stage is five arenas, played in order.
+_Avoid_: Room, level, Field (that was UNDERFIELD's)
 
-**Core**:
-A charged pickup buried in an UNDERFIELD Field; taking every core in a Field opens its Gate.
-_Avoid_: Gem, crystal, collectible
+**Wave**:
+The fight in one arena: every enemy that comes out of its Breaches, in surges; the wave is cleared when the last of them is dead.
+_Avoid_: Round, level, Formation
 
-**Gate**:
-The exit in an UNDERFIELD Field's edge; it opens once the Field's cores are taken, and walking through it clears the Field.
-_Avoid_: Door, exit, hatch
+**Surge**:
+One batch of a wave's enemies, announced by its Breaches glowing; the next comes when the current one is nearly dead, or after a few seconds.
+_Avoid_: Sub-wave, spawn, Pressure (that's the maze chase's)
+
+**Breach**:
+A crack in an arena's wall or floor where the Static's machines come out; it glows before it opens, and never opens near the Hero.
+_Avoid_: Spawner, generator, vent
+
+**Stray**:
+One of the people the Static took from the coast, wandering an arena dazed; the Hero saves one by touching it, and a Reeler can drag one away.
+_Avoid_: Survivor, human, hostage, civilian
+
+**Reeler**:
+The arena's enemy that goes for the Strays, hooks one and drags it to a Breach; shooting it frees the Stray.
+_Avoid_: Snatcher, kidnapper
+
+**Cage**:
+The Static's freight lift in each arena: its pad is the Hero's start, Restart Point and way out, and the Strays run to it when saved.
+_Avoid_: Elevator, exit, Gate
+
+**Blowout**:
+The arena's second verb (B): a blast round the Hero that kills small enemies and wipes out shots; it recharges, and each Stray saved half-charges it.
+_Avoid_: Bomb, smart bomb, nova
 
 **Stage Card**:
 The brief interstitial between a Cabinet's two Stages.
@@ -83,7 +103,7 @@ _Avoid_: Upgrade, item, buff
 
 **Formation**:
 A group of enemies that enter together; destroying every member earns a reward, such as a Power-up.
-_Avoid_: Wave, squad, group
+_Avoid_: Wave (that's the arena's), squad, group
 
 **Practice**:
 Playing a single previously cleared Cabinet outside a Run; it never touches the Save or the High Score Table.

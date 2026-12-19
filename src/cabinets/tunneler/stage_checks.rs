@@ -1,4 +1,4 @@
-//! The checks over Cabinet 3's Stage files (`docs/cabinets/3-tunneler.md`,
+//! The checks over Cabinet 3's Stage files (`docs/cabinets/retired/3-tunneler.md`,
 //! "Stage checks"), and the score a perfect Stage makes ("Scoring").
 
 use std::collections::VecDeque;

@@ -279,7 +279,7 @@
     ],
 
     // ------------------------------------------- Cabinet 3: the tunneler
-    // docs/cabinets/3-tunneler.md, "Sound and music". Power-ups D and P
+    // docs/cabinets/retired/3-tunneler.md, "Sound and music". Power-ups D and P
     // (PowerUpHustle, PowerUpFlare), the Ward (PowerUpWard, WardBreak), the
     // medal, lost lives and the STAGE CLEAR sting reuse the sounds above.
     // Digging a tile: a soft crunch, one per tile.

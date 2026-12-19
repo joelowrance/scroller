@@ -1,4 +1,4 @@
-//! Cabinet 3's sounds (`docs/cabinets/3-tunneler.md`, "Sound and music").
+//! Cabinet 3's sounds (`docs/cabinets/retired/3-tunneler.md`, "Sound and music").
 //!
 //! - Which song each Stage plays, and Stage 2's rise when the last Gate
 //!   opens: `src/audio/stage_music.rs`, cued by [`RunOutCue`] from here.

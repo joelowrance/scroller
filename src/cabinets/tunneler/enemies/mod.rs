@@ -1,4 +1,4 @@
-//! UNDERFIELD's enemies as plain data (`docs/cabinets/3-tunneler.md`,
+//! UNDERFIELD's enemies as plain data (`docs/cabinets/retired/3-tunneler.md`,
 //! "Enemies", "Seams" and "The Stir"): the Creep, Seeper, Auger and Sleeper
 //! brains, seams and surfacing, the Jolt's stun, burial and the trip back to
 //! the dens. No Bevy here, so every rule is unit-tested; the Cabinet's

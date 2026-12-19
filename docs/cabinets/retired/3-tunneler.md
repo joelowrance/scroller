@@ -1,10 +1,17 @@
-# Cabinet 3: UNDERFIELD (dig-and-trap tunneler)
+# Retired: Cabinet 3 as UNDERFIELD (dig-and-trap tunneler)
 
-The design that issue #136 builds. Terms are from [GLOSSARY.md](../../GLOSSARY.md);
-the settled design is [DESIGN.md](../DESIGN.md). It replaces the run-and-gun
+> **Retired by #272.** After the playtest of 2026-12-19 the user wrote "cab
+> 2 is good. lets start reworking 3, i just dont like it", and picked a
+> twin-stick arena. Cabinet 3 is now the arena in
+> [3-arena.md](../3-arena.md). This doc stays as the record of the old
+> design, and because the tunneler's code and its tests still read it
+> until #272 step 5 removes them.
+
+The design that issue #136 builds. Terms are from [GLOSSARY.md](../../../GLOSSARY.md);
+the settled design is [DESIGN.md](../../DESIGN.md). It replaces the run-and-gun
 platformer UNDERFIELD used to be, which the user found "the same mechanics
 with different sprites" (#136). That design is kept in
-[retired/3-run-and-gun.md](retired/3-run-and-gun.md) only because Cabinet 4
+[retired/3-run-and-gun.md](3-run-and-gun.md) only because Cabinet 4
 still inherits its on-foot rules. The user can override anything here by
 commenting on #136.
 
@@ -27,7 +34,7 @@ files.
 - **Stage 1 starts underground, on the floor of the Sink's shaft.** The maze
   chase's 2 → 3 Transition (#233) ends with Sinkhead's lowest deck giving
   way and the Hero sliding down the Sink's steep spoil wall to the shaft
-  floor ([2-maze.md](2-maze.md), Premise). The top three rows of Field 1-1
+  floor ([2-maze.md](../2-maze.md), Premise). The top three rows of Field 1-1
   are that shaft floor, with the wreck burning on the right: the Wren's,
   which went over the Sink's lip in 1 → 2. (HEADLONG's Transition, retired
   in #233, crashed its car on the same spot; UPDRAFT's parachuted the Hero
@@ -471,9 +478,9 @@ takes nothing shows the shared `fx_spark`.
 
 - **2 → 3:** the floor of the maze chase's last deck gives way, and the Hero
   drops through and slides down the Sink's spoil wall to its shaft floor,
-  where the Wren lies burning (#233, [2-maze.md](2-maze.md), Premise).
+  where the Wren lies burning (#233, [2-maze.md](../2-maze.md), Premise).
   (HEADLONG's version, retired in #233, threw the Hero from the car, and
-  the wreck was the car's: [retired/2-driver.md](retired/2-driver.md),
+  the wreck was the car's: [retired/2-driver.md](2-driver.md),
   Premise.) The landing
   is on Field 1-1's shaft floor (feet at y = 56, on the soil under its
   three `~` rows), with the wreck where Field 1-1 draws it, so Stage 1

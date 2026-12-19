@@ -1,4 +1,4 @@
-//! The Stir (`docs/cabinets/3-tunneler.md`, "The Stir"): after
+//! The Stir (`docs/cabinets/retired/3-tunneler.md`, "The Stir"): after
 //! `tunneler.field.stir_seconds` in a Field the Static stirs. Every enemy
 //! moves `stir_speed_factor` faster and every Sleeper wakes, until the Field
 //! is cleared. It runs off the Field clock, which a lost life doesn't reset.

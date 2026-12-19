@@ -1,4 +1,4 @@
-//! The Hero underground (`docs/cabinets/3-tunneler.md`, "The Hero
+//! The Hero underground (`docs/cabinets/retired/3-tunneler.md`, "The Hero
 //! underground"): grid movement and digging, Prop (A) and Jolt (B).
 //!
 //! [`Digger`] is the movement as plain data, so it is unit-tested; the
@@ -200,7 +200,7 @@ pub fn jolt_cells(field: &Field, from: IVec2, facing: IVec2, reach: f32) -> Vec<
     cells
 }
 
-/// `c3_digger`'s frames (`docs/cabinets/3-tunneler.md`, "Sprites").
+/// `c3_digger`'s frames (`docs/cabinets/retired/3-tunneler.md`, "Sprites").
 mod frame {
     pub const WALK: usize = 0;
     /// Four frames: one stroke of the prod into the face.

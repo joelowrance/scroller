@@ -1,4 +1,4 @@
-//! Drawing the Field from the sprite files (`docs/cabinets/3-tunneler.md`,
+//! Drawing the Field from the sprite files (`docs/cabinets/retired/3-tunneler.md`,
 //! "Sprites"): each cell's ground, what it holds, the marks along strut
 //! spans, the struts, the Gate and its pips, cave-ins, the props left on the
 //! rule line, Field 1-1's wreck, and the pan between Fields.
