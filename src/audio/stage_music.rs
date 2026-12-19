@@ -11,9 +11,14 @@
 //! Cabinet 2's maze chase has no scroll either: its [`MazeMusic`] says when
 //! a Stage switches to its run-out (`PumphallRun` or `SumpsRun`), in either
 //! Stage (`audio/maze.rs`).
+//!
+//! Cabinet 3's arena (BREACH LINE), while it sits behind `?arena`, inserts
+//! [`ArenaMusic`] with its Stage, and Cabinet 3 then plays its songs instead
+//! of UNDERFIELD's: Stage 2 runs out on [`RunOutCue`] (`audio/arena.rs`).
 
 use bevy::prelude::*;
 
+use super::arena::{self, ArenaMusic};
 use super::maze::MazeMusic;
 use super::{RunOutCue, Song, StageMusic};
 use crate::flow::Screen;
@@ -77,8 +82,15 @@ fn choose_stage_music(
     run: Option<Res<StageRun>>,
     cue: Option<Res<RunOutCue>>,
     maze: Option<Res<MazeMusic>>,
+    arena: Option<Res<ArenaMusic>>,
     mut music: ResMut<StageMusic>,
 ) {
+    if session.cabinet == 2 && arena.is_some() {
+        let run_out = cue.is_some_and(|c| c.0);
+        let song = arena::stage_song(session.stage, run_out);
+        music.set_if_neq(StageMusic(Some(song)));
+        return;
+    }
     // The Cabinets with no scroll to end say when the run-out starts.
     let run_out = match (session.cabinet, cue) {
         (1, _) => Some(maze.is_some_and(|m| m.run_out)),
@@ -166,6 +178,28 @@ mod tests {
         // A cue left behind doesn't touch any other Cabinet.
         app.insert_resource(session(2, 1));
         assert_eq!(chosen(&mut app), Some(Song::Roots));
+    }
+
+    #[test]
+    fn the_arena_plays_its_songs_and_runs_out_on_its_cue() {
+        let mut app = App::new();
+        app.init_resource::<StageMusic>()
+            .add_systems(Update, choose_stage_music);
+        // Without the arena, Cabinet 3 is still UNDERFIELD.
+        app.insert_resource(session(2, 0));
+        assert_eq!(chosen(&mut app), Some(Song::Wreckfall));
+        app.insert_resource(ArenaMusic);
+        assert_eq!(chosen(&mut app), Some(Song::HoldingPits));
+        app.insert_resource(session(2, 1));
+        assert_eq!(chosen(&mut app), Some(Song::RootHalls));
+        app.insert_resource(RunOutCue(false));
+        assert_eq!(chosen(&mut app), Some(Song::RootHalls));
+        app.insert_resource(RunOutCue(true));
+        assert_eq!(chosen(&mut app), Some(Song::RootHallsRun));
+        // The arena's marker left behind doesn't touch any other Cabinet.
+        app.world_mut().remove_resource::<RunOutCue>();
+        app.insert_resource(session(3, 0));
+        assert_eq!(chosen(&mut app), Some(Song::Footings));
     }
 
     #[test]
