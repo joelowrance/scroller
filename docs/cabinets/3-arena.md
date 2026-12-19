@@ -950,3 +950,56 @@ FAULT is 12).
   surges, the held-lock aim, the Blowout charged by rescues, the Reelers'
   drag to a Breach, the Tethers' timed wires, the Plodder's split, the cage
   between arenas, ALL SAFE, and every arena layout.
+
+## Decisions in slice A
+
+Made while building the core arena (#272, slice A); the user can override
+any of them on #272.
+
+- **The whole `arena:` tuning section is declared at once,** the keys of
+  later slices included, so C1, C2 and D read their keys instead of each
+  adding to the same structs. Slice A adds a few keys of its own:
+  `hero.body: (8.0, 8.0)` (the box walls and cover stop, smaller than the
+  12 px sprite so the Hero fits a one-tile gap; the 5×5 hitbox is only
+  for what hurts it), `breach.hold_seconds: 1.0` (how long a Breach waits
+  with the Hero near before its enemies go to the furthest one), and the
+  juice timings `surge_shake`, `clear_shake`, `surge_flash_seconds`,
+  `last_surge_seconds` and `hit_flash_seconds`. `stage.speed_factors` is
+  a list.
+- **A `B` with rock beside it is a wall Breach,** which blocks like rock;
+  a `B` with none is a floor Breach, which is walkable. Enemies climb out
+  from the crack to the floor tile in front of it.
+- **"Shortest path" costs 5 a straight step and 7 a diagonal,** with ties
+  going up, left, down, right, then the diagonals. An enemy that can go
+  straight to its target without touching a wall does; otherwise it heads
+  for the next tile's centre.
+- **An enemy's speed caps everything it does,** the spacing push included,
+  so a crowd shoving can't make anything faster than its speed.
+- **The cage takes the Hero once "CLEAR" is over and it stands on the
+  pad,** even if it never stepped off.
+- **The kit's timeline is one unit per arena;** within an arena the mark
+  creeps up with the wave's kills (to 0.9), and holds at 0.95 through the
+  clear and the ride, so a lost life rewinds to the arena's own pad.
+- **Enemies sent back for a respawn go to the front of their Breach's
+  queue,** and come out first once the grace ends.
+- **Scoring already pays** kills, the wave clear with its par bonus, the
+  Stage clear and the no-miss bonus; slice D adds the rest of the table.
+- **Developer key `N`** kills every enemy without scoring them.
+- **The sim steps in slices of at most 1/120 s,** so a dart never skips
+  through a wall or an enemy, even with a sped-up debug clock.
+- **Slice A sends slice G's sounds for its events** (dart, dart hit,
+  small kill, Breach rumble and open, surge horn, LAST SURGE stinger, wave
+  clear, cage clank) and cues the music: `ArenaMusic` while the Stage
+  runs, a layer per surge, and Stage 2's run-out.
+- **The right stick and the mouse reach the sim through `Input.aim`**
+  (slice B's `Aim`). The arena holds `FreeAim` while its Stage runs. The
+  stick fires its way with the 6° assist whatever A does. The mouse turns
+  the Hero to the cursor, and A (its left button) fires that way with no
+  assist. The Ember crosshair shows at the cursor while the mouse owns the
+  aim. The aim assist also needs a clear line to the enemy, so it never
+  bends a dart into a wall.
+- **The stand-in autopilot fires through the aim,** as a right stick
+  would; slice E replaces it with the doc's.
+- **The HUD and the Stage Card still say UNDERFIELD under `?arena`;** the
+  name changes in `CABINETS` in step 4, as GROUND FAULT's did.
+

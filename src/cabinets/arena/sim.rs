@@ -1,0 +1,796 @@
+//! The arena as plain data with a step function (`docs/cabinets/3-arena.md`,
+//! "Building it"): the Hero moving and firing darts, the wave's surges
+//! coming out of the Breaches, the enemies, losing a life, the clear and
+//! the cage ride to the next arena. It knows nothing of Bevy's world, so
+//! it's tested directly, and the Stage checks (slice E) run whole Stages on
+//! it without the engine.
+//!
+//! [`Sim::step`] takes the controls and returns what happened as
+//! [`Event`]s; the Bevy side (`play.rs`) turns those into score, sounds,
+//! the kit's lost lives and juice. A lost life itself is the kit's: the
+//! Bevy side calls [`Sim::restart`] when the kit restarts the Stage.
+
+use std::collections::VecDeque;
+
+use bevy::math::Vec2;
+
+use super::enemies::{self, Enemy, Flow};
+use super::grid::{Kind, Layout};
+use super::tuning::ArenaTuning;
+pub use crate::input::Aim;
+
+/// The longest slice of time one internal step covers, so fast darts and a
+/// sped-up debug clock never skip through a wall or an enemy.
+const MAX_DT: f32 = 1.0 / 120.0;
+
+/// The Hero's facing at the start of each arena and after a respawn: up,
+/// into the arena from the pad.
+pub const FACING_START: Vec2 = Vec2::Y;
+
+/// This step's controls.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Input {
+    /// Move: any direction (eight on keys), not normalized.
+    pub stick: Vec2,
+    /// A is held.
+    pub fire: bool,
+    /// B is held (the Blowout, slice C1).
+    pub blowout: bool,
+    /// The right stick's or the mouse's aim, when one is out
+    /// ([`Controls::aim_from`](crate::input::Controls::aim_from)).
+    pub aim: Option<Aim>,
+}
+
+impl Input {
+    fn pressed(&self) -> bool {
+        self.stick != Vec2::ZERO || self.fire || self.blowout || self.aim.is_some()
+    }
+}
+
+/// What happened in a step, for the score, sounds, juice and the view.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Event {
+    /// The first press of an arena, or after a respawn.
+    Started,
+    /// A surge is announced: its Breaches start to glow.
+    SurgeWarned {
+        surge: usize,
+        last: bool,
+    },
+    /// A Breach starts to glow (a surge's, or one taking over from a Breach
+    /// the Hero stood by).
+    BreachWarned {
+        breach: usize,
+    },
+    /// An enemy starts to climb out of a Breach.
+    Released {
+        breach: usize,
+    },
+    Fired {
+        at: Vec2,
+        dir: Vec2,
+    },
+    /// A dart hit an enemy without killing it.
+    DartHit {
+        id: u32,
+        at: Vec2,
+    },
+    /// A dart hit a wall or cover.
+    DartSpent {
+        at: Vec2,
+    },
+    Killed {
+        id: u32,
+        kind: Kind,
+        at: Vec2,
+        score: u64,
+    },
+    /// Something touched the Hero outside its grace.
+    HeroHit,
+    /// An enemy near the pad went back to its Breach for the respawn.
+    PuffedBack {
+        at: Vec2,
+    },
+    /// The wave's last enemy died: the clear bonus with its par bonus.
+    WaveCleared {
+        bonus: u64,
+    },
+    /// The Hero stepped on the pad after the clear: the cage goes.
+    RideStarted,
+    /// Half way through the ride: the next arena is in.
+    ArenaChanged,
+    /// The last arena's ride is over: the Stage is clear.
+    StageDone,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Phase {
+    Play,
+    /// The wave is clear: "CLEAR" shows, then the cage takes the Hero when
+    /// it stands on the pad.
+    Clear {
+        banner: f32,
+    },
+    /// The cage ride's wipe; the next arena swaps in half way.
+    Ride {
+        left: f32,
+        swapped: bool,
+    },
+    /// The Stage is clear.
+    Done,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Hero {
+    pub pos: Vec2,
+    /// The way it last moved (eight ways on keys).
+    pub facing: Vec2,
+    /// While A is held, the aim stays the way it faced when A went down.
+    pub lock: Option<Vec2>,
+    /// The way the sprite faces: the aim while firing, otherwise the facing.
+    pub aiming: Vec2,
+    /// Seconds until the next dart.
+    pub cooldown: f32,
+    /// Seconds left of the blinking grace.
+    pub grace: f32,
+    /// It moved this step, for its walk frames.
+    pub moving: bool,
+}
+
+impl Hero {
+    fn at(pos: Vec2) -> Self {
+        Self {
+            pos,
+            facing: FACING_START,
+            lock: None,
+            aiming: FACING_START,
+            cooldown: 0.0,
+            grace: 0.0,
+            moving: false,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Dart {
+    pub pos: Vec2,
+    pub vel: Vec2,
+}
+
+/// An enemy waiting in a Breach to come out.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Queued {
+    pub kind: Kind,
+    pub surge: usize,
+}
+
+/// A Breach in play.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct BreachState {
+    /// Seconds of glow left before it lets anything out.
+    pub warn: f32,
+    /// Who's still to come out, in order.
+    pub queue: VecDeque<Queued>,
+    /// Seconds until the next one may come out.
+    pub gap: f32,
+    /// Seconds the Hero has stood near it while it had someone to let out.
+    pub held: f32,
+}
+
+impl BreachState {
+    pub fn glowing(&self) -> bool {
+        self.warn > 0.0
+    }
+}
+
+/// The wave in the current arena.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Wave {
+    /// Surges announced so far.
+    pub started: usize,
+    /// Seconds since the last surge was announced.
+    pub clock: f32,
+    pub breaches: Vec<BreachState>,
+}
+
+impl Wave {
+    fn new(layout: &Layout) -> Self {
+        Self {
+            started: 0,
+            clock: 0.0,
+            breaches: vec![BreachState::default(); layout.breaches.len()],
+        }
+    }
+
+    fn queued(&self) -> impl Iterator<Item = &Queued> {
+        self.breaches.iter().flat_map(|b| b.queue.iter())
+    }
+}
+
+/// A Stage of arenas in play.
+#[derive(Clone, Debug)]
+pub struct Sim {
+    pub arenas: Vec<Layout>,
+    /// The arena playing.
+    pub index: usize,
+    /// Every enemy's speed is its base speed times this (the Stage's).
+    pub speed_factor: f32,
+    pub hero: Hero,
+    /// The Hero has pressed something since the arena began or the last
+    /// respawn. Until it does, nothing moves.
+    pub started: bool,
+    /// Seconds until the Hero stands on the pad again after a lost life.
+    pub respawn: Option<f32>,
+    /// The Hero came back from a lost life and hasn't pressed yet: its
+    /// grace will hold the Breaches too.
+    respawned: bool,
+    /// Seconds the Breaches and the surge clock still hold after a respawn.
+    pub hold: f32,
+    pub phase: Phase,
+    pub wave: Wave,
+    pub enemies: Vec<Enemy>,
+    pub darts: Vec<Dart>,
+    /// Seconds the wave has run, for the par bonus.
+    pub wave_seconds: f32,
+    next_id: u32,
+    flow: Flow,
+}
+
+impl Sim {
+    pub fn new(arenas: Vec<Layout>, speed_factor: f32) -> Self {
+        let wave = Wave::new(&arenas[0]);
+        let hero = Hero::at(arenas[0].pad_center());
+        Self {
+            arenas,
+            index: 0,
+            speed_factor,
+            hero,
+            started: false,
+            respawn: None,
+            respawned: false,
+            hold: 0.0,
+            phase: Phase::Play,
+            wave,
+            enemies: Vec::new(),
+            darts: Vec::new(),
+            wave_seconds: 0.0,
+            next_id: 0,
+            flow: Flow::default(),
+        }
+    }
+
+    pub fn layout(&self) -> &Layout {
+        &self.arenas[self.index]
+    }
+
+    pub fn is_last(&self) -> bool {
+        self.index + 1 >= self.arenas.len()
+    }
+
+    /// The Hero is on screen and can move (not respawning or riding).
+    pub fn hero_shown(&self) -> bool {
+        self.respawn.is_none() && !matches!(self.phase, Phase::Ride { .. } | Phase::Done)
+    }
+
+    /// Enemies left in the wave: alive, waiting in a Breach, or in surges
+    /// still to come (the strip's counter).
+    pub fn enemies_left(&self) -> u32 {
+        let later: u32 = self.layout().surges[self.wave.started..]
+            .iter()
+            .map(|s| s.count())
+            .sum();
+        self.enemies.len() as u32 + self.wave.queued().count() as u32 + later
+    }
+
+    /// Where the kit's timeline should be: one unit per arena, crept up as
+    /// the wave's enemies die, held just short of the next arena's Restart
+    /// Point until the ride swaps it in, and at the end once the last
+    /// ride is over.
+    pub fn mark(&self) -> f32 {
+        let at = self.index as f32;
+        match self.phase {
+            Phase::Done => self.arenas.len() as f32,
+            Phase::Ride { swapped: true, .. } => at,
+            Phase::Clear { .. } | Phase::Ride { .. } => at + 0.95,
+            Phase::Play => {
+                let total = self.layout().enemy_total().max(1) as f32;
+                at + 0.9 * (1.0 - self.enemies_left() as f32 / total)
+            }
+        }
+    }
+
+    /// Runs the arena for `dt` seconds with these controls.
+    pub fn step(&mut self, input: Input, dt: f32, t: &ArenaTuning) -> Vec<Event> {
+        let mut events = Vec::new();
+        let mut left = dt;
+        while left > 0.0 {
+            let h = left.min(MAX_DT);
+            left -= h;
+            self.tick(input, h, t, &mut events);
+        }
+        // One hit a step is plenty: the kit takes one a frame.
+        let mut hit = false;
+        events.retain(|e| match e {
+            Event::HeroHit if hit => false,
+            Event::HeroHit => {
+                hit = true;
+                true
+            }
+            _ => true,
+        });
+        events
+    }
+
+    fn tick(&mut self, input: Input, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) {
+        if self.run_ride(h, t, events) {
+            return;
+        }
+        if let Some(r) = self.respawn {
+            let r = r - h;
+            self.respawn = (r > 0.0).then_some(r);
+            return;
+        }
+        if !self.started {
+            if !input.pressed() {
+                return;
+            }
+            self.started = true;
+            self.hero.grace = t.hero.grace_seconds;
+            if std::mem::take(&mut self.respawned) {
+                self.hold = t.hero.grace_seconds;
+            }
+            events.push(Event::Started);
+            if self.phase == Phase::Play && self.wave.started == 0 {
+                self.start_surge(t, events);
+            }
+        }
+        self.hero.grace = (self.hero.grace - h).max(0.0);
+        self.move_hero(input, h, t);
+        self.fire(input, h, t, events);
+        match self.phase {
+            Phase::Play => {
+                self.wave_seconds += h;
+                self.run_wave(h, t, events);
+                self.move_enemies(h, t);
+                self.move_darts(h, t, events);
+                self.touch_hero(t, events);
+                self.check_clear(t, events);
+            }
+            Phase::Clear { banner } => {
+                self.move_darts(h, t, events);
+                let banner = banner - h;
+                if banner <= 0.0 && self.layout().on_pad(self.hero.pos) {
+                    self.darts.clear();
+                    self.phase = Phase::Ride {
+                        left: t.clear.ride_seconds,
+                        swapped: false,
+                    };
+                    events.push(Event::RideStarted);
+                } else {
+                    self.phase = Phase::Clear { banner };
+                }
+            }
+            Phase::Ride { .. } | Phase::Done => {}
+        }
+    }
+
+    /// The cage ride, if one is on; returns whether it is (nothing else
+    /// moves during it).
+    fn run_ride(&mut self, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) -> bool {
+        match self.phase {
+            Phase::Done => true,
+            Phase::Ride { left, swapped } => {
+                let left = left - h;
+                let mut swapped = swapped;
+                if !swapped && !self.is_last() && left <= t.clear.ride_seconds / 2.0 {
+                    self.next_arena();
+                    swapped = true;
+                    events.push(Event::ArenaChanged);
+                }
+                self.phase = if left > 0.0 {
+                    Phase::Ride { left, swapped }
+                } else if self.is_last() && !swapped {
+                    events.push(Event::StageDone);
+                    Phase::Done
+                } else {
+                    Phase::Play
+                };
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn next_arena(&mut self) {
+        self.index += 1;
+        self.hero = Hero::at(self.layout().pad_center());
+        self.started = false;
+        self.respawned = false;
+        self.hold = 0.0;
+        self.wave = Wave::new(self.layout());
+        self.enemies.clear();
+        self.darts.clear();
+        self.wave_seconds = 0.0;
+    }
+
+    /// After a lost life (the kit's hit-stop is over): the Hero back on the
+    /// pad, hidden for the respawn delay, then waiting for a press; every
+    /// enemy near the pad back in its Breach; shots gone. Kills and surges
+    /// so far stay.
+    pub fn restart(&mut self, t: &ArenaTuning) -> Vec<Event> {
+        let mut events = Vec::new();
+        let pad = self.layout().pad_center();
+        self.hero = Hero::at(pad);
+        self.darts.clear();
+        self.respawn = Some(t.hero.respawn_delay_seconds);
+        self.started = false;
+        self.respawned = true;
+        let (near, far): (Vec<Enemy>, Vec<Enemy>) = std::mem::take(&mut self.enemies)
+            .into_iter()
+            .partition(|e| e.pos.distance(pad) < t.respawn.clear_radius);
+        self.enemies = far;
+        for e in near.into_iter().rev() {
+            events.push(Event::PuffedBack { at: e.pos });
+            self.wave.breaches[e.breach].queue.push_front(Queued {
+                kind: e.kind,
+                surge: e.surge,
+            });
+        }
+        for b in &mut self.wave.breaches {
+            b.held = 0.0;
+        }
+        events
+    }
+
+    fn move_hero(&mut self, input: Input, h: f32, t: &ArenaTuning) {
+        let way = input.stick.try_normalize();
+        self.hero.moving = way.is_some();
+        let Some(way) = way else { return };
+        self.hero.facing = way;
+        let half = Vec2::new(t.hero.body.0, t.hero.body.1) / 2.0;
+        let layout = &self.arenas[self.index];
+        self.hero.pos = layout.slide(self.hero.pos, half, way * t.hero.speed * h);
+    }
+
+    /// Darts: the right stick fires its way whatever A does; the mouse aims
+    /// at its cursor and A (its left button) fires that way, with no assist;
+    /// otherwise A fires the way the Hero faces, and holding A keeps that
+    /// aim.
+    fn fire(&mut self, input: Input, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) {
+        let hero = &mut self.hero;
+        hero.cooldown = (hero.cooldown - h).max(0.0);
+        let aim = input.aim.and_then(|a| {
+            let d = a.direction().try_normalize()?;
+            Some(match a {
+                Aim::Stick(_) => Aim::Stick(d),
+                Aim::Mouse(_) => Aim::Mouse(d),
+            })
+        });
+        let (dir, assist) = match aim {
+            Some(Aim::Stick(d)) => {
+                hero.lock = None;
+                (Some(d), t.aim.stick_assist_degrees)
+            }
+            Some(Aim::Mouse(d)) => {
+                hero.lock = None;
+                hero.aiming = d;
+                (input.fire.then_some(d), 0.0)
+            }
+            None if input.fire => (
+                Some(*hero.lock.get_or_insert(hero.facing)),
+                t.aim.assist_degrees,
+            ),
+            None => {
+                hero.lock = None;
+                (None, 0.0)
+            }
+        };
+        hero.aiming = match aim {
+            Some(Aim::Mouse(d)) => d,
+            _ => dir.unwrap_or(hero.facing),
+        };
+        let Some(dir) = dir else { return };
+        if hero.cooldown > 0.0 {
+            return;
+        }
+        hero.cooldown = 1.0 / t.dart.rate;
+        let at = hero.pos;
+        let layout = &self.arenas[self.index];
+        let half = Vec2::new(t.dart.hitbox.0, t.dart.hitbox.1) / 2.0;
+        let dir = assisted(
+            layout,
+            &self.enemies,
+            at,
+            dir,
+            assist,
+            t.aim.assist_range,
+            half,
+        );
+        self.darts.push(Dart {
+            pos: at,
+            vel: dir * t.dart.speed,
+        });
+        events.push(Event::Fired { at, dir });
+    }
+
+    /// Announces the next surge: its enemies queue in its Breaches,
+    /// round-robin, and each Breach glows.
+    fn start_surge(&mut self, t: &ArenaTuning, events: &mut Vec<Event>) {
+        let k = self.wave.started;
+        let surges = &self.arenas[self.index].surges;
+        let Some(surge) = surges.get(k) else { return };
+        let last = k + 1 == surges.len();
+        for (kind, b) in surge.releases() {
+            self.wave.breaches[b]
+                .queue
+                .push_back(Queued { kind, surge: k });
+        }
+        for &b in &surge.breaches {
+            let state = &mut self.wave.breaches[b];
+            if !state.glowing() {
+                state.warn = t.breach.warn_seconds;
+                events.push(Event::BreachWarned { breach: b });
+            }
+        }
+        self.wave.started = k + 1;
+        self.wave.clock = 0.0;
+        events.push(Event::SurgeWarned { surge: k, last });
+    }
+
+    /// Enemies of surge `k` alive or still to come out.
+    fn left_in_surge(&self, k: usize) -> usize {
+        self.enemies.iter().filter(|e| e.surge == k).count()
+            + self.wave.queued().filter(|q| q.surge == k).count()
+    }
+
+    /// The surges and the Breaches: the next surge comes when this one is
+    /// nearly dead or has run long enough; each Breach glows, then lets its
+    /// enemies out a gap apart, holding while the Hero is near or the arena
+    /// is full.
+    fn run_wave(&mut self, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) {
+        if self.hold > 0.0 {
+            self.hold = (self.hold - h).max(0.0);
+            return;
+        }
+        if self.wave.started == 0 {
+            self.start_surge(t, events);
+        }
+        self.wave.clock += h;
+        let surges = self.arenas[self.index].surges.len();
+        if self.wave.started < surges
+            && (self.wave.clock >= t.surge.max_gap_seconds
+                || self.left_in_surge(self.wave.started - 1) <= t.surge.next_at_left as usize)
+        {
+            self.start_surge(t, events);
+        }
+        for b in 0..self.wave.breaches.len() {
+            self.run_breach(b, h, t, events);
+        }
+    }
+
+    fn run_breach(&mut self, b: usize, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) {
+        let layout = &self.arenas[self.index];
+        let state = &mut self.wave.breaches[b];
+        let Some(&next) = state.queue.front() else {
+            state.held = 0.0;
+            state.gap = 0.0;
+            return;
+        };
+        if state.warn > 0.0 {
+            state.warn -= h;
+            return;
+        }
+        state.gap -= h;
+        if state.gap > 0.0 || self.enemies.len() >= t.max_alive as usize {
+            return;
+        }
+        let breach = &layout.breaches[b];
+        if self.hero.pos.distance(breach.mouth) < t.breach.min_hero_distance {
+            state.held += h;
+            if state.held < t.breach.hold_seconds {
+                return;
+            }
+            state.held = 0.0;
+            // The surge's Breach furthest from the Hero takes them, after
+            // its own glow.
+            let hero = self.hero.pos;
+            let far = layout.surges[next.surge]
+                .breaches
+                .iter()
+                .copied()
+                .max_by(|&x, &y| {
+                    let dx = layout.breaches[x].mouth.distance(hero);
+                    let dy = layout.breaches[y].mouth.distance(hero);
+                    dx.total_cmp(&dy)
+                })
+                .unwrap_or(b);
+            if far != b {
+                let moved: Vec<Queued> = state.queue.drain(..).collect();
+                let target = &mut self.wave.breaches[far];
+                target.queue.extend(moved);
+                if !target.glowing() {
+                    target.warn = t.breach.warn_seconds;
+                    events.push(Event::BreachWarned { breach: far });
+                }
+            }
+            return;
+        }
+        state.held = 0.0;
+        state.queue.pop_front();
+        state.gap = t.breach.release_gap_seconds;
+        let mut enemy = Enemy::new(self.next_id, next.kind, breach.crack, breach.mouth, t);
+        self.next_id += 1;
+        enemy.breach = b;
+        enemy.surge = next.surge;
+        self.enemies.push(enemy);
+        events.push(Event::Released { breach: b });
+    }
+
+    fn move_enemies(&mut self, h: f32, t: &ArenaTuning) {
+        let layout = &self.arenas[self.index];
+        let hero = self.hero.pos;
+        let dist = self.flow.toward(layout, self.index, hero).to_vec();
+        let pushes = enemies::spacing_pushes(&self.enemies, t.enemy.spacing);
+        for (e, push) in self.enemies.iter_mut().zip(pushes) {
+            e.flash = (e.flash - h).max(0.0);
+            e.age += h;
+            if e.emerge > 0.0 {
+                e.emerge = (e.emerge - h).max(0.0);
+                let done = 1.0 - e.emerge / t.breach.emerge_seconds.max(1e-6);
+                e.pos = e.from.lerp(e.to, done);
+                continue;
+            }
+            let wish = match e.kind {
+                Kind::Lurcher => enemies::lurcher::wish(layout, &dist, e, hero),
+            };
+            let speed = e.kind.speed(t) * self.speed_factor;
+            let vel = enemies::capped(wish, push, speed);
+            if let Some(way) = wish.try_normalize() {
+                e.facing = way;
+            }
+            e.pos = layout.slide(e.pos, e.kind.hitbox() / 2.0, vel * h);
+        }
+    }
+
+    fn move_darts(&mut self, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) {
+        let layout = &self.arenas[self.index];
+        let half = Vec2::new(t.dart.hitbox.0, t.dart.hitbox.1) / 2.0;
+        let mut kept = Vec::with_capacity(self.darts.len());
+        for mut dart in std::mem::take(&mut self.darts) {
+            dart.pos += dart.vel * h;
+            if layout.box_blocked(dart.pos, half) {
+                events.push(Event::DartSpent { at: dart.pos });
+                continue;
+            }
+            let hit = self
+                .enemies
+                .iter()
+                .position(|e| e.is_out() && e.touches(dart.pos, half));
+            let Some(i) = hit else {
+                kept.push(dart);
+                continue;
+            };
+            let e = &mut self.enemies[i];
+            e.hp = e.hp.saturating_sub(t.dart.damage);
+            e.flash = t.juice.hit_flash_seconds;
+            if e.hp == 0 {
+                let e = self.enemies.remove(i);
+                events.push(Event::Killed {
+                    id: e.id,
+                    kind: e.kind,
+                    at: e.pos,
+                    score: e.kind.score(t),
+                });
+            } else {
+                events.push(Event::DartHit {
+                    id: e.id,
+                    at: dart.pos,
+                });
+            }
+        }
+        self.darts = kept;
+    }
+
+    fn touch_hero(&self, t: &ArenaTuning, events: &mut Vec<Event>) {
+        if self.hero.grace > 0.0 {
+            return;
+        }
+        let half = Vec2::new(t.hero.hitbox.0, t.hero.hitbox.1) / 2.0;
+        if self
+            .enemies
+            .iter()
+            .any(|e| e.is_out() && e.touches(self.hero.pos, half))
+        {
+            events.push(Event::HeroHit);
+        }
+    }
+
+    fn check_clear(&mut self, t: &ArenaTuning, events: &mut Vec<Event>) {
+        if self.phase != Phase::Play || self.enemies_left() > 0 {
+            return;
+        }
+        let under = (self.layout().par - self.wave_seconds).max(0.0).floor() as u64;
+        self.phase = Phase::Clear {
+            banner: t.clear.banner_seconds,
+        };
+        events.push(Event::WaveCleared {
+            bonus: t.score.wave_clear + t.score.par_bonus * under,
+        });
+    }
+
+    /// Developer key `N`: every enemy dies and the rest never come, so the
+    /// wave clears (no score for them).
+    pub fn kill_all(&mut self, t: &ArenaTuning) -> Vec<Event> {
+        let mut events = Vec::new();
+        if self.phase != Phase::Play {
+            return events;
+        }
+        self.started = true;
+        self.respawn = None;
+        self.wave.started = self.layout().surges.len();
+        for b in &mut self.wave.breaches {
+            *b = BreachState::default();
+        }
+        for e in self.enemies.drain(..) {
+            events.push(Event::Killed {
+                id: e.id,
+                kind: e.kind,
+                at: e.pos,
+                score: 0,
+            });
+        }
+        self.check_clear(t, &mut events);
+        events
+    }
+
+    /// Developer keys `1`–`4`: announce surge `k` (0-based) now, with any
+    /// before it that haven't come yet.
+    pub fn force_surge(&mut self, k: usize, t: &ArenaTuning) -> Vec<Event> {
+        let mut events = Vec::new();
+        if self.phase != Phase::Play || self.respawn.is_some() {
+            return events;
+        }
+        if !self.started {
+            self.started = true;
+            self.hero.grace = t.hero.grace_seconds;
+            events.push(Event::Started);
+        }
+        while self.wave.started <= k && self.wave.started < self.layout().surges.len() {
+            self.start_surge(t, &mut events);
+        }
+        events
+    }
+}
+
+/// The aim assist: a dart fired within `degrees` of an enemy that's within
+/// `range`, with nothing in the way, goes straight at the nearest such
+/// enemy instead (`dart` is a dart's half size, for the clear line). No
+/// assist at all for 0°.
+pub fn assisted(
+    layout: &Layout,
+    enemies: &[Enemy],
+    from: Vec2,
+    dir: Vec2,
+    degrees: f32,
+    range: f32,
+    dart: Vec2,
+) -> Vec2 {
+    if degrees <= 0.0 {
+        return dir;
+    }
+    let cos = degrees.to_radians().cos();
+    enemies
+        .iter()
+        .filter(|e| e.is_out())
+        .filter_map(|e| {
+            let to = e.pos - from;
+            let d = to.length();
+            (d > 0.0
+                && d <= range
+                && to.dot(dir) / d >= cos
+                && layout.clear_line(from, e.pos, dart))
+            .then_some((d, to / d))
+        })
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map_or(dir, |(_, way)| way)
+}
