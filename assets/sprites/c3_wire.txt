@@ -1,0 +1,20 @@
+# A Tether wire segment (docs/cabinets/3-arena.md), 4x4, tiled along the
+# line between a pair (drawn left to right; code rotates it). 0-1 the dotted
+# warning, marching; 2 live, Ice with a Foam core.
+# Drawn by scripts/art/c3_arena_static.py.
+# Format: see README.md in this folder.
+
+....
+77..
+77..
+....
+
+....
+..77
+..77
+....
+
+.7.7
+5555
+7777
+7.7.

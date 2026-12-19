@@ -1,0 +1,18 @@
+# The Spitter's shot (docs/cabinets/3-arena.md), 6x6: Ice with a Foam core,
+# two wobbling frames.
+# Drawn by scripts/art/c3_arena_static.py.
+# Format: see README.md in this folder.
+
+.77...
+7557..
+75557.
+.7557.
+..77..
+......
+
+..77..
+.7557.
+755557
+.7557.
+..77..
+......

@@ -1,0 +1,14 @@
+# The Hero's dart (docs/cabinets/3-arena.md), 4x4: Ember with a Foam core,
+# a two-frame shimmer.
+# Drawn by scripts/art/c3_arena_actors.py.
+# Format: see README.md in this folder.
+
+.66.
+6556
+6556
+.66.
+
+6666
+6556
+6556
+6666

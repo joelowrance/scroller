@@ -1,0 +1,11 @@
+# The arena strip's enemy icon (docs/cabinets/3-arena.md), 6x6: an Iron
+# hull with Ice eyes and a Foam outline.
+# Drawn by scripts/art/c3_arena_actors.py.
+# Format: see README.md in this folder.
+
+.5555.
+588885
+578875
+588885
+585585
+.5..5.

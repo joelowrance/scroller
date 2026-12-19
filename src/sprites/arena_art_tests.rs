@@ -1,0 +1,295 @@
+//! BREACH LINE's sprite files (#272 slice F): the sizes and frame counts in
+//! `docs/cabinets/3-arena.md` ("Art") and its palette rules. They live here
+//! until `src/cabinets/arena/` takes them over.
+
+use super::{is_background, sprite_text};
+
+/// Every sprite the arena draws: name, width, height, frames.
+const SPRITES: &[(&str, usize, usize, usize)] = &[
+    ("c3_floor", 12, 12, 6),
+    // One frame per mask of non-rock neighbours (N=1 E=2 S=4 W=8).
+    ("c3_rock", 12, 12, 16),
+    // Spoil heaps x2, Static crate, Iron root.
+    ("c3_cover", 12, 12, 4),
+    ("c3_wreck_top", 48, 24, 2),
+    // Open, shut, open with the lamp Ice, open with the lamp Sprout.
+    ("c3_cage", 24, 24, 4),
+    // Shut, glowing x2, open.
+    ("c3_breach", 12, 12, 4),
+    // 8 facings clockwise from north x (stand, step).
+    ("c3_hero_top", 12, 12, 16),
+    ("c3_dart", 4, 4, 2),
+    ("c3_blowout", 112, 112, 4),
+    // 4 looks x (stand, wave, run).
+    ("c3_stray", 8, 10, 12),
+    ("c3_bang", 6, 6, 2),
+    ("c3_lurcher", 12, 12, 4),
+    ("c3_skitter", 10, 10, 3),
+    ("c3_reeler", 14, 12, 5),
+    ("c3_spitter", 14, 14, 5),
+    ("c3_glob", 6, 6, 2),
+    ("c3_plodder", 20, 20, 6),
+    ("c3_tether", 12, 12, 3),
+    ("c3_wire", 4, 4, 3),
+    ("c3_strip_stray", 6, 6, 1),
+    ("c3_strip_enemy", 6, 6, 1),
+    ("c3_strip_surge", 4, 4, 2),
+];
+
+/// Floor, rock, cover and the wreck: drawn behind everything that moves.
+const BACKGROUNDS: &[&str] = &["c3_floor", "c3_rock", "c3_cover", "c3_wreck_top"];
+
+/// The Static: every enemy, drawn with a Foam outline and Ice eyes.
+const ENEMIES: &[&str] = &[
+    "c3_lurcher",
+    "c3_skitter",
+    "c3_reeler",
+    "c3_spitter",
+    "c3_plodder",
+    "c3_tether",
+];
+
+const UMBER: char = '1';
+const OCHRE: char = '3';
+const SPROUT: char = '4';
+const FOAM: char = '5';
+const EMBER: char = '6';
+const ICE: char = '7';
+
+/// The Hero's facings in `c3_hero_top`'s order, as screen directions
+/// (y down): N, NE, E, SE, S, SW, W, NW.
+const FACINGS: [(f32, f32); 8] = [
+    (0.0, -1.0),
+    (1.0, -1.0),
+    (1.0, 0.0),
+    (1.0, 1.0),
+    (0.0, 1.0),
+    (-1.0, 1.0),
+    (-1.0, 0.0),
+    (-1.0, -1.0),
+];
+
+type Frame = Vec<Vec<char>>;
+
+/// A sprite file's frames as rows of characters.
+fn frames(name: &str) -> Vec<Frame> {
+    let text = sprite_text(name).unwrap_or_else(|| panic!("no sprite {name}"));
+    let mut out = vec![Vec::new()];
+    for line in text.lines().filter(|l| !l.starts_with('#')) {
+        if line.trim().is_empty() {
+            if !out.last().unwrap().is_empty() {
+                out.push(Vec::new());
+            }
+        } else {
+            out.last_mut()
+                .unwrap()
+                .push(line.trim_end().chars().collect());
+        }
+    }
+    out.retain(|f| !f.is_empty());
+    out
+}
+
+fn has(frame: &Frame, role: char) -> bool {
+    frame.iter().flatten().any(|&c| c == role)
+}
+
+fn count(frame: &Frame, role: char) -> usize {
+    frame.iter().flatten().filter(|&&c| c == role).count()
+}
+
+/// The mean position of a role's pixels, relative to the frame's middle.
+fn centroid(frame: &Frame, role: char) -> (f32, f32) {
+    let (w, h) = (frame[0].len() as f32, frame.len() as f32);
+    let (mut sx, mut sy, mut n) = (0.0, 0.0, 0.0);
+    for (y, row) in frame.iter().enumerate() {
+        for (x, &c) in row.iter().enumerate() {
+            if c == role {
+                sx += x as f32 + 0.5 - w / 2.0;
+                sy += y as f32 + 0.5 - h / 2.0;
+                n += 1.0;
+            }
+        }
+    }
+    (sx / n, sy / n)
+}
+
+/// Whether a sprite's frame may use one of the ruled roles.
+fn allowed(role: char, name: &str, frame: usize) -> bool {
+    match role {
+        // Ice is the Static and danger.
+        ICE => {
+            ENEMIES.contains(&name)
+                || matches!(name, "c3_glob" | "c3_wire" | "c3_strip_enemy")
+                || match name {
+                    "c3_breach" => frame >= 1,
+                    "c3_bang" => frame == 1,
+                    "c3_cage" => frame == 2,
+                    "c3_strip_surge" => frame == 0,
+                    _ => false,
+                }
+        }
+        // Sprout is safe: the Strays, the Hero's visor, a cleared cage.
+        SPROUT => {
+            matches!(name, "c3_stray" | "c3_hero_top" | "c3_strip_stray")
+                || match name {
+                    "c3_bang" => frame == 0,
+                    "c3_cage" => frame == 1 || frame == 3,
+                    _ => false,
+                }
+        }
+        // Ember is the Hero's.
+        EMBER => matches!(name, "c3_hero_top" | "c3_dart" | "c3_blowout"),
+        _ => unreachable!(),
+    }
+}
+
+#[test]
+fn arena_sprites_keep_their_sizes_and_palette_rules() {
+    for &(name, width, height, count) in SPRITES {
+        let frames = frames(name);
+        assert_eq!(frames.len(), count, "{name} frames");
+        for (i, frame) in frames.iter().enumerate() {
+            assert_eq!(frame.len(), height, "{name} frame {i} height");
+            assert!(
+                frame.iter().all(|row| row.len() == width),
+                "{name} frame {i} width"
+            );
+            for role in [ICE, SPROUT, EMBER] {
+                assert!(
+                    !has(frame, role) || allowed(role, name, i),
+                    "{name} frame {i} uses role {role} where the palette rules forbid it"
+                );
+            }
+        }
+    }
+    for name in BACKGROUNDS {
+        assert!(is_background(name), "{name} is marked background");
+    }
+}
+
+/// Everything that moves on its own has a Foam outline, and the Static's
+/// eyes and seams are Ice.
+#[test]
+fn the_static_is_outlined_in_foam_with_ice_eyes() {
+    for name in ENEMIES {
+        for (i, frame) in frames(name).iter().enumerate() {
+            let size = frame.len() * frame[0].len();
+            assert!(
+                count(frame, FOAM) * 8 > size,
+                "{name} frame {i} Foam outline"
+            );
+            assert!(has(frame, ICE), "{name} frame {i} Ice eyes");
+        }
+    }
+    for name in ["c3_glob", "c3_dart"] {
+        for (i, frame) in frames(name).iter().enumerate() {
+            assert!(has(frame, FOAM), "{name} frame {i} Foam core");
+        }
+    }
+    for (i, frame) in frames("c3_glob").iter().enumerate() {
+        assert!(has(frame, ICE), "c3_glob frame {i} is Ice");
+    }
+    for (i, frame) in frames("c3_dart").iter().enumerate() {
+        assert!(has(frame, EMBER), "c3_dart frame {i} is Ember");
+    }
+}
+
+/// The Hero's facing is the aim, so each facing's frames put the Sprout
+/// visor and the Ember gun on that side of the Hero, in the order the code
+/// indexes them (frame = facing * 2 + step).
+#[test]
+fn the_hero_faces_the_way_its_frame_says() {
+    let hero = frames("c3_hero_top");
+    for (i, frame) in hero.iter().enumerate() {
+        let (fx, fy) = FACINGS[i / 2];
+        for role in [SPROUT, EMBER] {
+            let (cx, cy) = centroid(frame, role);
+            assert!(
+                cx * fx + cy * fy > 0.5,
+                "c3_hero_top frame {i}: role {role} at ({cx:.1}, {cy:.1}) isn't toward ({fx}, {fy})"
+            );
+        }
+        assert!(count(frame, FOAM) > 20, "c3_hero_top frame {i} Foam suit");
+    }
+}
+
+/// A rock tile's lit edge runs along each side that faces a non-rock tile
+/// and no other (mask N=1 E=2 S=4 W=8), so neighbouring rock joins without
+/// a seam. Rock and floor fill their tile.
+#[test]
+fn rock_edges_face_the_floor() {
+    for (mask, frame) in frames("c3_rock").iter().enumerate() {
+        assert!(
+            frame.iter().flatten().all(|&c| c != '.'),
+            "mask {mask} solid"
+        );
+        for (bit, side, edge) in [
+            (1, frame[0][2..10].to_vec(), OCHRE),
+            (2, frame[2..10].iter().map(|r| r[11]).collect(), UMBER),
+            (4, frame[11][2..10].to_vec(), UMBER),
+            (8, frame[2..10].iter().map(|r| r[0]).collect(), OCHRE),
+        ] {
+            let all_edge = side.iter().all(|&c| c == edge);
+            assert_eq!(all_edge, mask & bit != 0, "mask {mask} side {bit}");
+        }
+    }
+    for (i, frame) in frames("c3_floor").iter().enumerate() {
+        assert!(
+            frame.iter().flatten().all(|&c| c != '.'),
+            "c3_floor {i} solid"
+        );
+    }
+}
+
+/// The lamps and glows the doc gives a colour, not just allow one.
+#[test]
+fn lamps_and_warnings_show_their_colours() {
+    let cage = frames("c3_cage");
+    assert!(!has(&cage[0], ICE) && !has(&cage[0], SPROUT), "lamp off");
+    assert!(has(&cage[1], SPROUT), "shut cage rides with the lamp Sprout");
+    assert!(has(&cage[2], ICE), "the lamp is Ice while the wave runs");
+    assert!(has(&cage[3], SPROUT), "the lamp is Sprout once it's clear");
+    let breach = frames("c3_breach");
+    for (i, frame) in breach.iter().enumerate().skip(1) {
+        assert!(has(frame, ICE), "c3_breach frame {i} glows Ice");
+    }
+    let bang = frames("c3_bang");
+    assert!(has(&bang[0], SPROUT) && has(&bang[1], ICE), "the \"!\" colours");
+    let pip = frames("c3_strip_surge");
+    assert!(has(&pip[0], ICE) && has(&pip[1], FOAM), "surge pips");
+    for (i, frame) in frames("c3_stray").iter().enumerate() {
+        assert!(
+            has(frame, SPROUT) && has(frame, FOAM),
+            "c3_stray frame {i}: Sprout clothes, Foam face"
+        );
+    }
+}
+
+/// The Blowout's ring grows frame by frame and ends at its 56 px radius.
+#[test]
+fn the_blowout_ring_grows_to_its_radius() {
+    let mut last = 0.0;
+    for (i, frame) in frames("c3_blowout").iter().enumerate() {
+        let reach = frame
+            .iter()
+            .enumerate()
+            .flat_map(|(y, row)| {
+                row.iter().enumerate().filter(|(_, c)| **c != '.').map(
+                    move |(x, _)| (x as f32 + 0.5 - 56.0).hypot(y as f32 + 0.5 - 56.0),
+                )
+            })
+            .fold(0.0, f32::max);
+        assert!(reach > last, "frame {i} grows");
+        last = reach;
+    }
+    assert!((55.0..=56.0).contains(&last), "ends at 56 px, got {last}");
+}
+
+/// A live wire segment reaches both ends of its tile, so the tiled line
+/// has no gaps.
+#[test]
+fn live_wire_segments_join() {
+    let live = &frames("c3_wire")[2];
+    assert!(live.iter().any(|r| r.iter().all(|&c| c != '.')), "unbroken");
+}
