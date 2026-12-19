@@ -112,6 +112,7 @@ pub enum Kind {
     Spitter,
     Plodder,
     Tether,
+    Reeler,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]

@@ -5,6 +5,8 @@
 //! has the Lurcher, slice C2 the Skitter, Spitter, Plodder and Tether, and
 //! slice C1 the Reeler.
 
+use std::collections::HashMap;
+
 use bevy::math::{IVec2, Vec2};
 
 use super::grid::{Kind, Layout, cell_center, cell_of};
@@ -12,6 +14,7 @@ use super::tuning::ArenaTuning;
 
 pub mod lurcher;
 pub mod plodder;
+pub mod reeler;
 pub mod skitter;
 pub mod spitter;
 pub mod tether;
@@ -25,6 +28,7 @@ impl Kind {
             Kind::Spitter => t.spitter.speed,
             Kind::Plodder => t.plodder.speed,
             Kind::Tether => 0.0,
+            Kind::Reeler => t.reeler.speed,
         }
     }
 
@@ -35,6 +39,7 @@ impl Kind {
             Kind::Spitter => t.spitter.hp,
             Kind::Plodder => t.plodder.hp,
             Kind::Tether => t.tether.hp,
+            Kind::Reeler => t.reeler.hp,
         }
     }
 
@@ -45,6 +50,7 @@ impl Kind {
             Kind::Spitter => t.spitter.score,
             Kind::Plodder => t.plodder.score,
             Kind::Tether => t.tether.score,
+            Kind::Reeler => t.reeler.score,
         }
     }
 
@@ -55,6 +61,7 @@ impl Kind {
             Kind::Skitter => Vec2::new(10.0, 10.0),
             Kind::Spitter => Vec2::new(14.0, 14.0),
             Kind::Plodder => Vec2::new(20.0, 20.0),
+            Kind::Reeler => Vec2::new(14.0, 12.0),
         }
     }
 
@@ -88,7 +95,7 @@ impl Mind {
             Kind::Skitter => Mind::Skitter(skitter::Skitter::default()),
             Kind::Spitter => Mind::Spitter(spitter::Spitter::default()),
             Kind::Tether => Mind::Tether(0),
-            Kind::Lurcher | Kind::Plodder => Mind::Plain,
+            Kind::Lurcher | Kind::Plodder | Kind::Reeler => Mind::Plain,
         }
     }
 }
@@ -152,6 +159,10 @@ pub struct Enemy {
     pub mind: Mind,
     /// It drops a capsule when it dies (the Stage file's carrier).
     pub carrier: bool,
+    /// A Reeler's Stray: the one it's going for, and the one it has hooked
+    /// (by the Stray's id).
+    pub target: Option<u32>,
+    pub hooked: Option<u32>,
 }
 
 impl Enemy {
@@ -171,6 +182,18 @@ impl Enemy {
             age: 0.0,
             mind: Mind::of(kind),
             carrier: false,
+            target: None,
+            hooked: None,
+        }
+    }
+
+    /// Its speed now, before the Stage's factor: a Reeler dragging a Stray
+    /// is slower.
+    pub fn speed(&self, t: &ArenaTuning) -> f32 {
+        if self.hooked.is_some() {
+            t.reeler.drag_speed
+        } else {
+            self.kind.speed(t)
         }
     }
 
@@ -198,23 +221,29 @@ impl Enemy {
     }
 }
 
-/// The shortest-path distances to the cell a target stands in, kept until
-/// the target moves to another cell.
+/// Shortest-path distances to the cells targets stand in (the Hero, the
+/// Strays, the Breaches, the pad), kept for the arena until it changes.
 #[derive(Clone, Debug, Default)]
 pub struct Flow {
-    goal: Option<(usize, IVec2)>,
-    dist: Vec<u32>,
+    index: Option<usize>,
+    dist: HashMap<IVec2, Vec<u32>>,
 }
+
+/// More goals than this and the cache starts again (Strays wander, so the
+/// cells they've stood in pile up).
+const MAX_GOALS: usize = 64;
 
 impl Flow {
     /// The distances to `target` in arena `index`.
     pub fn toward(&mut self, layout: &Layout, index: usize, target: Vec2) -> &[u32] {
-        let goal = (index, cell_of(target));
-        if self.goal != Some(goal) {
-            self.dist = layout.distances_to(goal.1);
-            self.goal = Some(goal);
+        if self.index != Some(index) || self.dist.len() > MAX_GOALS {
+            self.dist.clear();
+            self.index = Some(index);
         }
-        &self.dist
+        let goal = cell_of(target);
+        self.dist
+            .entry(goal)
+            .or_insert_with(|| layout.distances_to(goal))
     }
 }
 

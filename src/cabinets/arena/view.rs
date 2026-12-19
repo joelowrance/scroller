@@ -19,7 +19,7 @@ use crate::font::{Align, PixelText, text_at};
 use crate::kit::{Hero, HitStop, Hitbox, Invulnerable, Layer};
 use crate::run::Session;
 use crate::sprites::Sprites;
-use crate::sprites::palette::{BACKDROP, BRIGHT, DANGER, FILL, PALETTES, WARM};
+use crate::sprites::palette::{ACCENT, BACKDROP, BRIGHT, DANGER, FILL, PALETTES, WARM};
 use crate::tuning::Tuning;
 
 /// The arena strip's centre line, under the arena.
@@ -72,6 +72,8 @@ const FLAME_FPS: f32 = 10.0;
 const FLOOR_FRAMES: usize = 6;
 const FLAME_FRAMES: usize = 3;
 const WALK_FRAMES: usize = 4;
+/// `c3_reeler`'s frame while it drags a Stray.
+const REELER_HOOKED: usize = 4;
 /// Where `c3_flame` burns on the wreck's tail, from the wreck's middle.
 const FLAME_AT: Vec2 = Vec2::new(-16.0, 1.0);
 /// `c3_cage`'s frames: shut and riding (lamp Sprout), open while the wave
@@ -120,6 +122,7 @@ fn set_frame(sprite: &mut Sprite, frame: usize) {
 fn enemy_sprite(kind: Kind) -> &'static str {
     match kind {
         Kind::Lurcher => "c3_lurcher",
+        Kind::Reeler => "c3_reeler",
         Kind::Skitter => "c3_skitter",
         Kind::Spitter => "c3_spitter",
         Kind::Plodder => "c3_plodder",
@@ -158,6 +161,7 @@ pub(super) fn enemy_frame(
             _ => 0,
         },
         Mind::Plain if enemy.kind == Kind::Plodder && plodder::cracked(enemy) => 4 + walk % 2,
+        Mind::Plain if enemy.hooked.is_some() => REELER_HOOKED,
         Mind::Plain => walk % WALK_FRAMES,
     }
 }
@@ -277,7 +281,21 @@ pub struct SurgePip(pub usize);
 #[derive(Component)]
 pub struct PopUp {
     left: f32,
+    total: f32,
     from: Vec2,
+}
+
+/// A pop-up of `text` in colour `role`, rising from `at` for `seconds`.
+fn pop_up(commands: &mut Commands, text: String, role: u8, at: Vec2, seconds: f32) {
+    commands.spawn((
+        PopUp {
+            left: seconds,
+            total: seconds.max(1e-3),
+            from: at,
+        },
+        text_at(PixelText::new(text, color(role)), at.x, at.y, 1),
+        DespawnOnExit(Screen::Playing),
+    ));
 }
 
 #[derive(Component)]
@@ -823,19 +841,38 @@ pub(super) fn spawn_pop_ups(
     for Happened(event) in happened.read() {
         match event {
             Event::Killed { at, score, .. } if *score > 0 => {
-                commands.spawn((
-                    PopUp {
-                        left: t.pop_up_seconds,
-                        from: *at,
-                    },
-                    text_at(
-                        PixelText::new(score.to_string(), color(BRIGHT)),
-                        at.x,
-                        at.y,
-                        1,
-                    ),
-                    DespawnOnExit(Screen::Playing),
-                ));
+                pop_up(
+                    &mut commands,
+                    score.to_string(),
+                    BRIGHT,
+                    *at,
+                    t.pop_up_seconds,
+                );
+            }
+            Event::StraySaved { at, rescued, .. } => {
+                let s = &tuning.arena.score;
+                let points = s.stray + if *rescued { s.snatch_save } else { 0 };
+                let at = *at + Vec2::Y * 8.0;
+                pop_up(
+                    &mut commands,
+                    format!("+{points}"),
+                    ACCENT,
+                    at,
+                    t.pop_up_seconds,
+                );
+            }
+            Event::StrayLost { at, .. } => {
+                pop_up(&mut commands, "LOST".into(), DANGER, *at, t.pop_up_seconds);
+            }
+            Event::AllSafe { at } => {
+                let at = *at + Vec2::Y * 18.0;
+                pop_up(
+                    &mut commands,
+                    "ALL SAFE".into(),
+                    ACCENT,
+                    at,
+                    t.all_safe_seconds,
+                );
             }
             Event::SurgeWarned { last, .. } => {
                 juice.wall_flash = t.surge_flash_seconds;
@@ -855,11 +892,10 @@ pub(super) fn spawn_pop_ups(
 pub(super) fn run_pop_ups(
     mut commands: Commands,
     time: Res<Time>,
-    tuning: Res<Tuning>,
     mut pops: Query<(Entity, &mut PopUp, &mut Transform)>,
 ) {
-    let total = tuning.arena.juice.pop_up_seconds.max(1e-3);
     for (e, mut pop, mut t) in &mut pops {
+        let total = pop.total;
         pop.left -= time.delta_secs();
         if pop.left <= 0.0 {
             commands.entity(e).despawn();

@@ -260,6 +260,12 @@ tuning_struct!(JuiceTuning {
     last_surge_seconds: f32 = 1.0,
     /// Seconds a score pop-up floats up for.
     pop_up_seconds: f32 = 0.6,
+    /// Seconds "ALL SAFE" floats up for.
+    all_safe_seconds: f32 = 1.0,
+    /// Seconds the Blowout's meter flashes Foam once it's full.
+    meter_flash_seconds: f32 = 0.4,
+    /// Seconds the Hero flashes Foam as it sets the Blowout off.
+    blowout_flash_seconds: f32 = 0.15,
     /// Seconds an enemy shows white after a dart hits it.
     hit_flash_seconds: f32 = 0.06,
 });

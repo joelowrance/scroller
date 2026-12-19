@@ -206,6 +206,32 @@ impl Out<'_> {
                 Event::Released { .. } => {
                     self.sfx.write(PlaySfx(Sfx::BreachOpen));
                 }
+                Event::StraySaved { rescued, count, .. } => {
+                    let snatch = if *rescued { t.score.snatch_save } else { 0 };
+                    self.score.write(ScoreGained(t.score.stray + snatch));
+                    self.sfx
+                        .write(PlaySfx(crate::audio::arena::stray_chime(*count)));
+                }
+                Event::StrayHooked { .. } => {
+                    self.sfx.write(PlaySfx(Sfx::StrayHooked));
+                }
+                Event::StrayLost { .. } => {
+                    self.sfx.write(PlaySfx(Sfx::StrayLost));
+                }
+                Event::AllSafe { .. } => {
+                    self.score.write(ScoreGained(t.score.all_safe));
+                }
+                Event::Blowout { .. } => {
+                    self.sfx.write(PlaySfx(Sfx::Blowout));
+                    self.freeze.0 = self.freeze.0.max(t.juice.blowout_freeze);
+                    self.shake.write(Shake(t.juice.blowout_shake));
+                }
+                Event::BlowoutDry => {
+                    self.sfx.write(PlaySfx(Sfx::BlowoutDry));
+                }
+                Event::BlowoutReady => {
+                    self.sfx.write(PlaySfx(Sfx::BlowoutReady));
+                }
                 Event::Started | Event::ArenaChanged | Event::StageDone => {}
             }
             self.happened.write(Happened(event));

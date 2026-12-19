@@ -574,3 +574,389 @@ fn enemies_sent_back_together_keep_their_order_at_the_front_of_the_queue() {
         "first out, first back; the queue after them"
     );
 }
+
+// ---- Slice C1: the Strays, the Reelers and the Blowout ----
+
+use super::strays::StrayState;
+
+/// Keeps the wave from clearing: one enemy waits in Breach 0 for good.
+fn keep_open(s: &mut Sim) {
+    let b = &mut s.wave.breaches[0];
+    b.queue.push_back(super::sim::Queued {
+        kind: Kind::Lurcher,
+        surge: 0,
+        carrier: false,
+    });
+    b.warn = f32::MAX;
+}
+
+fn reeler_at(sim: &mut Sim, id: u32, at: Vec2) {
+    let t = t();
+    let mut e = Enemy::new(id, Kind::Reeler, at, at, &t);
+    e.emerge = 0.0;
+    sim.enemies.push(e);
+}
+
+/// An arena with Strays on the given cells (column, row).
+fn with_strays(cells: &[(usize, usize)]) -> Layout {
+    let mut rows = vec![String::new(); 16];
+    for &(x, y) in cells {
+        let row = &mut rows[y - 1];
+        while row.len() < x {
+            row.push(' ');
+        }
+        row.replace_range(x - 1..x, "s");
+        if row.len() < x {
+            row.push('s');
+        }
+    }
+    let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+    arena(&rows, ONE_SURGE)
+}
+
+fn count<F: Fn(&Event) -> bool>(events: &[Event], f: F) -> usize {
+    events.iter().filter(|e| f(e)).count()
+}
+
+#[test]
+fn touching_a_stray_saves_it_and_it_runs_into_the_cage() {
+    let t = t();
+    let mut s = quiet(with_strays(&[(12, 13)]));
+    keep_open(&mut s);
+    s.blowout.meter = 0.2;
+    assert_eq!(s.strays.len(), 1);
+    let at = s.strays[0].pos;
+    // Walk up to it.
+    let mut events = Vec::new();
+    for _ in 0..120 {
+        let way = (s.strays[0].pos - s.hero.pos).normalize_or_zero();
+        events.extend(run(&mut s, stick(way.x, way.y), DT));
+        if s.saved > 0 {
+            break;
+        }
+    }
+    assert_eq!(s.saved, 1);
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::StraySaved {
+            rescued: false,
+            count: 1,
+            ..
+        }
+    )));
+    assert!(
+        events.iter().any(|e| matches!(e, Event::AllSafe { .. })),
+        "the only Stray, so ALL SAFE"
+    );
+    // Half a meter for the Stray, plus what it recharged on the walk.
+    let walk = t.blowout.stray_charge + 0.2;
+    assert!(
+        s.blowout.meter >= walk && s.blowout.meter < walk + 0.15,
+        "{}",
+        s.blowout.meter
+    );
+    assert!(at.distance(s.strays[0].pos) < 20.0);
+    run(&mut s, Input::default(), 3.0);
+    assert_eq!(s.strays[0].state, StrayState::Aboard);
+}
+
+#[test]
+fn darts_pass_over_strays() {
+    let mut s = quiet(with_strays(&[(12, 10)]));
+    keep_open(&mut s);
+    let hero = s.hero.pos;
+    s.strays[0].pos = hero + Vec2::new(0.0, 40.0);
+    lurcher_at(&mut s, 1, hero + Vec2::new(0.0, 100.0));
+    let events = run(&mut s, fire(), 0.5);
+    assert_eq!(
+        kills(&events),
+        1,
+        "the dart flew over the Stray to the Lurcher"
+    );
+    assert!(s.strays[0].is_free());
+}
+
+#[test]
+fn a_reeler_hooks_a_stray_and_drags_it_into_a_breach() {
+    let t = t();
+    let mut s = quiet(with_strays(&[(12, 6)]));
+    keep_open(&mut s);
+    s.hero.grace = f32::MAX;
+    s.hero.pos = Vec2::new(-130.0, -90.0);
+    reeler_at(&mut s, 7, cell_center(IVec2::new(16, 6)));
+    let mut events = Vec::new();
+    let mut hooked_at = None;
+    for _ in 0..(60 * 20) {
+        events.extend(run(&mut s, Input::default(), DT));
+        if hooked_at.is_none() && s.enemies.first().is_some_and(|e| e.hooked.is_some()) {
+            hooked_at = Some(s.enemies[0].pos);
+        }
+        if s.lost > 0 {
+            break;
+        }
+    }
+    assert!(count(&events, |e| matches!(e, Event::StrayHooked { .. })) == 1);
+    assert_eq!(s.lost, 1, "dragged into the top Breach");
+    assert_eq!(s.strays[0].state, StrayState::Lost);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::StrayLost { id: 0, .. }))
+    );
+    assert!(s.enemies.is_empty(), "the Reeler went in with it");
+    assert_eq!(kills(&events), 0);
+    // While dragging it moved at its drag speed, at most.
+    let _ = hooked_at;
+    assert!(t.reeler.drag_speed < t.reeler.speed);
+}
+
+#[test]
+fn a_dragging_reeler_is_no_faster_than_its_drag_speed() {
+    let t = t();
+    let mut s = quiet(with_strays(&[(12, 10)]));
+    keep_open(&mut s);
+    s.hero.grace = f32::MAX;
+    let at = s.strays[0].pos;
+    reeler_at(&mut s, 1, at);
+    run(&mut s, Input::default(), DT);
+    assert!(s.enemies[0].hooked.is_some());
+    let before = s.enemies[0].pos;
+    run(&mut s, Input::default(), 1.0);
+    let moved = s.enemies[0].pos.distance(before);
+    assert!(moved <= t.reeler.drag_speed + 0.5, "{moved}");
+    assert!(moved > t.reeler.drag_speed * 0.5, "{moved}");
+    // The Stray comes along.
+    assert!(s.strays[0].pos.distance(s.enemies[0].pos) < 8.0);
+}
+
+#[test]
+fn shooting_the_reeler_frees_its_stray_who_is_saved_on_the_spot() {
+    let mut s = quiet(with_strays(&[(12, 8)]));
+    keep_open(&mut s);
+    s.hero.grace = f32::MAX;
+    let stray = s.strays[0].pos;
+    reeler_at(&mut s, 1, stray);
+    run(&mut s, Input::default(), DT);
+    assert!(s.enemies[0].hooked.is_some());
+    // The Hero, below, fires up the column.
+    s.hero.pos = Vec2::new(s.enemies[0].pos.x, -60.0);
+    let events = run(&mut s, fire(), 1.0);
+    assert_eq!(kills(&events), 1);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::StraySaved { rescued: true, .. }))
+    );
+    assert!(matches!(
+        s.strays[0].state,
+        StrayState::Running { scored: true } | StrayState::Aboard
+    ));
+    assert_eq!(s.lost, 0);
+}
+
+#[test]
+fn a_hooked_stray_cannot_be_saved_by_touch() {
+    let mut s = quiet(with_strays(&[(12, 10)]));
+    keep_open(&mut s);
+    s.hero.grace = f32::MAX;
+    let at = s.strays[0].pos;
+    reeler_at(&mut s, 1, at);
+    run(&mut s, Input::default(), DT);
+    s.hero.pos = s.strays[0].pos;
+    run(&mut s, Input::default(), DT);
+    assert_eq!(s.saved, 0);
+    assert!(matches!(s.strays[0].state, StrayState::Hooked(1)));
+}
+
+#[test]
+fn with_no_strays_a_reeler_walks_at_the_hero() {
+    let mut s = quiet(arena(&[], ONE_SURGE));
+    keep_open(&mut s);
+    s.hero.grace = f32::MAX;
+    let from = Vec2::new(0.0, 40.0);
+    reeler_at(&mut s, 1, from);
+    run(&mut s, Input::default(), 1.0);
+    let to = s.enemies[0].pos;
+    assert!(to.y < from.y - 20.0, "down toward the pad: {to}");
+}
+
+#[test]
+fn the_blowout_kills_what_its_ring_reaches_and_spares_the_rest() {
+    let t = t();
+    let mut s = quiet(arena(&[], ONE_SURGE));
+    keep_open(&mut s);
+    let hero = s.hero.pos;
+    lurcher_at(&mut s, 1, hero + Vec2::new(30.0, 20.0));
+    lurcher_at(&mut s, 2, hero + Vec2::new(-40.0, 25.0));
+    lurcher_at(&mut s, 3, hero + Vec2::new(0.0, 120.0));
+    reeler_at(&mut s, 4, hero + Vec2::new(-20.0, 30.0));
+    assert!(s.blowout.is_full(), "full at the start of the arena");
+    let b = Input {
+        blowout: true,
+        ..Input::default()
+    };
+    let events = run(&mut s, b, t.blowout.grow_seconds + 0.05);
+    assert!(events.contains(&Event::Blowout { at: hero }));
+    assert_eq!(kills(&events), 3, "{events:?}");
+    assert_eq!(s.enemies.len(), 1);
+    assert_eq!(s.enemies[0].id, 3, "out of reach");
+    assert!(s.blowout.meter < 0.05);
+    // Again with the meter low: a dry click.
+    run(&mut s, Input::default(), DT);
+    let events = run(&mut s, b, DT);
+    assert!(events.contains(&Event::BlowoutDry));
+}
+
+#[test]
+fn the_meter_recharges_in_its_time_and_is_full_after_a_respawn() {
+    let t = t();
+    let mut s = quiet(arena(&[], ONE_SURGE));
+    keep_open(&mut s);
+    s.hero.grace = f32::MAX;
+    s.blowout.meter = 0.0;
+    let events = run(&mut s, Input::default(), t.blowout.recharge_seconds - 0.2);
+    assert!(!s.blowout.is_full());
+    assert!(!events.contains(&Event::BlowoutReady));
+    let events = run(&mut s, Input::default(), 0.3);
+    assert!(s.blowout.is_full());
+    assert_eq!(count(&events, |e| *e == Event::BlowoutReady), 1);
+    s.blowout.meter = 0.1;
+    s.restart(&t);
+    assert!(s.blowout.is_full());
+}
+
+#[test]
+fn at_the_clear_free_strays_walk_to_the_cage_unscored_and_ride_in_it() {
+    let t = t();
+    let mut s = quiet(with_strays(&[(3, 3), (20, 3)]));
+    s.hero.grace = f32::MAX;
+    let ahead = s.hero.pos + Vec2::new(0.0, 60.0);
+    lurcher_at(&mut s, 1, ahead);
+    let events = run(&mut s, fire(), 0.5);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::WaveCleared { .. }))
+    );
+    assert!(
+        s.strays
+            .iter()
+            .all(|x| x.state == StrayState::Running { scored: false })
+    );
+    assert_eq!(s.saved, 0);
+    let events = run(&mut s, Input::default(), t.clear.banner_seconds + 0.1);
+    assert!(events.contains(&Event::RideStarted));
+    assert!(
+        !events
+            .iter()
+            .any(|e| matches!(e, Event::StraySaved { .. } | Event::AllSafe { .. }))
+    );
+    assert!(s.strays.iter().all(|x| x.state == StrayState::Aboard));
+}
+
+#[test]
+fn a_lost_stray_spoils_all_safe() {
+    let mut s = quiet(with_strays(&[(3, 3), (20, 3)]));
+    keep_open(&mut s);
+    s.strays[0].state = StrayState::Lost;
+    s.lost = 1;
+    s.hero.pos = s.strays[1].pos;
+    let events = run(&mut s, stick(0.0, 1.0), DT);
+    assert!(events.iter().any(|e| matches!(e, Event::StraySaved { .. })));
+    assert!(!events.iter().any(|e| matches!(e, Event::AllSafe { .. })));
+}
+
+#[test]
+fn a_respawn_leaves_a_dragging_reeler_with_its_stray() {
+    let t = t();
+    let mut s = quiet(with_strays(&[(12, 14)]));
+    keep_open(&mut s);
+    s.hero.grace = f32::MAX;
+    let at = s.strays[0].pos;
+    reeler_at(&mut s, 1, at);
+    run(&mut s, Input::default(), DT);
+    assert!(s.enemies[0].hooked.is_some());
+    s.restart(&t);
+    assert_eq!(s.enemies.len(), 1, "near the pad, but it keeps its Stray");
+    assert!(matches!(s.strays[0].state, StrayState::Hooked(1)));
+}
+
+#[test]
+fn a_new_arena_brings_its_own_strays() {
+    let t = t();
+    let mut s = sim(vec![
+        with_strays(&[(3, 3)]),
+        with_strays(&[(3, 3), (20, 3)]),
+    ]);
+    s.saved = 1;
+    s.kill_all(&t);
+    run(
+        &mut s,
+        Input::default(),
+        t.clear.banner_seconds + t.clear.ride_seconds + 0.2,
+    );
+    assert_eq!(s.index, 1);
+    assert_eq!(s.strays.len(), 2);
+    assert_eq!((s.saved, s.lost), (0, 0));
+    assert!(s.blowout.is_full());
+}
+
+#[test]
+fn the_blowout_wipes_out_globs_and_splits_a_plodder_it_kills() {
+    let t = t();
+    let mut s = quiet(arena(&[], ONE_SURGE));
+    keep_open(&mut s);
+    let hero = s.hero.pos;
+    s.globs.push(super::sim::Glob {
+        pos: hero + Vec2::new(20.0, 20.0),
+        vel: Vec2::ZERO,
+        owner: 99,
+    });
+    s.globs.push(super::sim::Glob {
+        pos: hero + Vec2::new(0.0, 150.0),
+        vel: Vec2::ZERO,
+        owner: 99,
+    });
+    // A Plodder already down to the Blowout's damage.
+    let at = hero + Vec2::new(-30.0, 20.0);
+    let mut p = Enemy::new(5, Kind::Plodder, at, at, &t);
+    p.emerge = 0.0;
+    p.hp = t.blowout.damage;
+    s.enemies.push(p);
+    let b = Input {
+        blowout: true,
+        ..Input::default()
+    };
+    let events = run(&mut s, b, t.blowout.grow_seconds + 0.05);
+    assert_eq!(s.globs.len(), 1, "the glob inside the ring is gone");
+    assert!(events.iter().any(|e| matches!(e, Event::Split { .. })));
+    assert_eq!(
+        s.enemies.iter().filter(|e| e.kind == Kind::Skitter).count(),
+        2,
+        "the Plodder split, through the one kill path"
+    );
+}
+
+#[test]
+fn all_safe_drops_a_capsule_where_the_last_stray_was_saved() {
+    let mut s = quiet(with_strays(&[(3, 3), (20, 3)]));
+    keep_open(&mut s);
+    s.strays[0].state = StrayState::Running { scored: true };
+    s.saved = 1;
+    let at = s.strays[1].pos;
+    s.hero.pos = at;
+    let events = run(&mut s, Input::default(), DT / 2.0);
+    assert!(events.iter().any(|e| matches!(e, Event::AllSafe { .. })));
+    let dropped = events.iter().find_map(|e| match e {
+        Event::CapsuleDropped { at, .. } => Some(*at),
+        _ => None,
+    });
+    assert!(dropped.is_some_and(|d| d.distance(at) < 2.0), "{dropped:?}");
+    // The Hero stands on it, so it takes it at once.
+    let events = run(&mut s, Input::default(), DT);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::CapsuleTaken { .. }))
+    );
+}

@@ -35,12 +35,15 @@ use crate::run::Session;
 use crate::tuning::Tuning;
 
 pub mod autopilot;
+pub mod blowout;
 pub mod enemies;
 pub mod grid;
 pub mod play;
 pub mod power_ups;
 pub mod power_view;
+pub mod rescue_view;
 pub mod sim;
+pub mod strays;
 pub mod tuning;
 pub mod view;
 
@@ -95,6 +98,8 @@ fn spawn_stage(
     view::spawn_view(&mut commands, &sprites, &arena.0, &tuning);
     commands.insert_resource(arena);
     commands.insert_resource(view::Juice::default());
+    commands.insert_resource(rescue_view::RescueJuice::default());
+    rescue_view::spawn_strip(&mut commands);
     commands.insert_resource(Misses::default());
     commands.insert_resource(crate::audio::arena::ArenaMusic);
     commands.insert_resource(crate::input::FreeAim);
@@ -153,6 +158,7 @@ fn stage_bonus(
 fn end_stage(mut commands: Commands) {
     commands.remove_resource::<Arena>();
     commands.remove_resource::<view::Juice>();
+    commands.remove_resource::<rescue_view::RescueJuice>();
     commands.remove_resource::<Misses>();
     commands.remove_resource::<DrivenScroll>();
     commands.remove_resource::<crate::audio::arena::ArenaMusic>();
@@ -212,12 +218,17 @@ impl Plugin for ArenaPlugin {
                     view::draw_banners,
                     view::draw_curtain,
                     view::draw_crosshair,
+                    rescue_view::take_events,
+                    rescue_view::draw_ring,
+                    rescue_view::draw_strays,
+                    rescue_view::draw_strip,
                 )
                     .chain()
                     .after(KitSet::Effects)
                     .run_if(cabinet_is(CABINET))
                     .run_if(resource_exists::<Arena>)
                     .run_if(resource_exists::<view::Juice>)
+                    .run_if(resource_exists::<rescue_view::RescueJuice>)
                     .run_if(in_state(Screen::Playing)),
             )
             .add_systems(

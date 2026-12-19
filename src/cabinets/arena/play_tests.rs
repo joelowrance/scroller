@@ -147,8 +147,28 @@ fn the_autopilot_plays_both_stages_through_their_rides_to_the_clear() {
         );
         assert_eq!(log.lives_lost, 0, "Stage {}", stage + 1);
         let t = Tuning::default().arena;
-        let kills = log.score.iter().filter(|&&s| s == t.lurcher.score).count() as u32;
-        assert_eq!(kills, total, "every Lurcher scored");
+        let of = |kind: grid::Kind| -> u32 {
+            super::stage(stage)
+                .iter()
+                .flat_map(|a| a.surges.iter().flat_map(|s| s.enemies.iter()))
+                .filter(|e| e.kind == kind)
+                .map(|e| e.count)
+                .sum()
+        };
+        let scored = |points: u64| log.score.iter().filter(|&&s| s == points).count() as u32;
+        let (lurchers, reelers) = (of(grid::Kind::Lurcher), of(grid::Kind::Reeler));
+        assert_eq!(lurchers + reelers, total);
+        assert_eq!(scored(t.lurcher.score), lurchers, "every Lurcher scored");
+        assert!(scored(t.reeler.score) <= reelers);
+        let strays: u32 = super::stage(stage)
+            .iter()
+            .map(|a| a.strays.len() as u32)
+            .sum();
+        let saves = scored(t.score.stray) + scored(t.score.stray + t.score.snatch_save);
+        assert!(
+            saves >= 1 && saves <= strays,
+            "{saves} of {strays} Strays saved"
+        );
         assert!(
             log.score.contains(&stage_bonus_points(&t, 0)),
             "the Stage clear and no-miss bonus"

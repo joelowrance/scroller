@@ -1094,3 +1094,42 @@ can override any of them on #272.
   SAFE it calls `Sim::drop_capsule` where the last Stray was saved, and
   pays `score.stray`, `snatch_save` and `all_safe` from the tuning that's
   already declared.
+
+## Decisions in slice C1
+
+Made while building the Strays, the Reelers and the Blowout (#272, slice
+C1); the user can override any of them on #272.
+
+- **A hooked Stray is saved only by killing its Reeler,** not by touching
+  it. That keeps one readable rule: a hooked Iron arm has it, and shooting
+  the arm frees it.
+- **A Reeler dragging a Stray isn't sent back on a respawn,** even near the
+  pad, so the Stray stays hooked, as "Losing a life" says.
+- **A Reeler that drops into a Breach with its Stray leaves the wave:** the
+  enemy counter goes down as for a kill, with no score.
+- **"Nearest" Stray is by straight distance; "nearest" Breach is by
+  path.** Strays are never far apart; a Breach can be close but behind a
+  wall.
+- **The Blowout kills through `Sim::damage`,** slice C2's one way an
+  enemy dies, so a Plodder it kills splits, and a dead Reeler's Stray is
+  freed. The Skitters a Plodder splits into are spared by the ring that
+  split it, so the split is never a cheap kill either. Spitter globs inside
+  the ring vanish.
+- **The ring grows from where the Hero set it off** and hurts each enemy it
+  reaches once. Enemies still climbing out of a Breach are untouched, as
+  they are by darts.
+- **The meter recharges only while the wave runs;** it is full at every
+  arena's start anyway. B still works after the clear.
+- **C1 pays the Stray (500), the snatch save (+200) and ALL SAFE (1000)**,
+  so the pop-ups show real points, and ALL SAFE drops slice D's capsule
+  (`Sim::drop_capsule`) where the last Stray was saved. The Hero is
+  standing there, so it usually takes the capsule at once.
+- **New juice keys:** `all_safe_seconds` (how long "ALL SAFE" floats up),
+  `meter_flash_seconds` (the meter's Foam flash when full) and
+  `blowout_flash_seconds` (the Hero's Foam flash).
+- **1-1's Stray stands 3 tiles from the pad,** not 2, to keep the Stage
+  check's "no Stray within 2"; it is still a few steps away.
+- **A provisional 1-3 DRAG LINES** (Lurchers and 2 Reelers, 3 Strays round
+  the edges) shows the Reelers until slice E draws the real one.
+- **The stand-in autopilot** goes for the nearest free Stray and sets the
+  Blowout off with three enemies inside its radius or one at point blank.
