@@ -194,7 +194,7 @@
         arc: (range_tiles: 10, recharge_seconds: 0.6, bolt_seconds: 0.12,
               blackout_light_seconds: 0.3),
         hunters: (door_seconds: 1.0, hitbox: (4.0, 4.0), max_speed: 58.0,
-                  spark_speed: 240.0, reform_seconds: 2.0),
+                  spark_speed: 240.0, reform_seconds: 2.0, keep_away_tiles: 5),
         hob: (speed: 42.0),
         skulk: (speed: 42.0, lead_tiles: 4, close_tiles: 3),
         warden: (speed: 36.0, charge_speed: 54.0, sight_tiles: 10,

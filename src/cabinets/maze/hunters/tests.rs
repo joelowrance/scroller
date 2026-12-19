@@ -623,3 +623,78 @@ fn a_sleeping_warden_stands_on_its_beat_until_its_step() {
     run(&mut pack, &maze, IVec2::new(1, 4), 1.0);
     assert_ne!(pack.hunters[0].cell, home);
 }
+
+/// Two Hobs out on the ring, both heading for the Hero at the bottom left:
+/// A along the top side, B along the bottom, nearer.
+fn two_hobs() -> (Maze, Pack) {
+    let maze = Maze::parse(&with_hunters(&RING, &[("hob", 0.0), ("hob", 0.0)])).unwrap();
+    let mut pack = Pack::new(&maze, 0);
+    for (h, cell) in pack
+        .hunters
+        .iter_mut()
+        .zip([IVec2::new(6, 3), IVec2::new(8, 7)])
+    {
+        h.cell = cell;
+        h.heading = LEFT;
+        h.doing = Doing::Walk;
+    }
+    (maze, pack)
+}
+
+fn path(maze: &Maze, from: IVec2, to: IVec2) -> u32 {
+    maze.distances_to(to, Mover::Hunter)[super::super::grid::index(from)].unwrap()
+}
+
+/// #269: one hunter hunts the Hero; the other keeps out of its way.
+#[test]
+fn only_the_nearest_hunter_chases_and_the_other_keeps_away() {
+    let (maze, mut pack) = two_hobs();
+    let hero = IVec2::new(1, 7);
+    let keep = t().hunters.keep_away_tiles;
+    let mut caught = false;
+    for _ in 0..(3.0 / DT) as usize {
+        pack.step(&maze, &hero_at(hero), DT, &t());
+        assert_eq!(pack.chaser, Some(1), "B, the nearer, chases");
+        let a = pack.hunters[0].cell;
+        assert!(path(&maze, a, hero) > keep, "A came within {keep} at {a}");
+        caught |= pack.touching(cell_center(hero), &t()) == Some(1);
+    }
+    assert!(caught, "B reaches the Hero");
+}
+
+#[test]
+fn a_killed_chaser_hands_over_to_the_next_nearest() {
+    let (maze, mut pack) = two_hobs();
+    let hero = hero_at(IVec2::new(1, 7));
+    pack.step(&maze, &hero, DT, &t());
+    assert_eq!(pack.chaser, Some(1));
+    pack.kill(1);
+    pack.step(&maze, &hero, DT, &t());
+    assert_eq!(pack.chaser, Some(0));
+    pack.reset(&maze, &t());
+    assert_eq!(pack.chaser, None, "a lost life clears it");
+}
+
+#[test]
+fn a_patroller_near_the_hero_turns_back_rather_than_close_its_way() {
+    let (maze, mut pack) = two_hobs();
+    // The Hero on the top side, A two tiles right of it heading at it; B
+    // is the chaser.
+    let hero = IVec2::new(4, 3);
+    pack.hunters[0].cell = IVec2::new(6, 3);
+    pack.chaser = Some(1);
+    run(&mut pack, &maze, hero, 0.6);
+    assert_eq!(pack.hunters[0].heading, RIGHT, "turned back");
+    assert!(path(&maze, pack.hunters[0].cell, hero) > 2);
+}
+
+#[test]
+fn warden_is_never_the_chaser() {
+    let mut s = with_hunters(&RING, &[("warden", 0.0)]);
+    s.beats
+        .insert("warden".into(), vec![(9, 3), (10, 3), (11, 3), (12, 3)]);
+    let maze = Maze::parse(&s).unwrap();
+    let mut pack = Pack::new(&maze, 0);
+    run(&mut pack, &maze, IVec2::new(1, 7), 1.0);
+    assert_eq!(pack.chaser, None);
+}

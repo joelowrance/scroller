@@ -35,8 +35,12 @@ human playtest asks. Its hard rules:
 - **No hunter is ever faster than the Hero,** at any Pressure step, Mites
   and Warden's charge included. A test holds every base speed times the top
   Pressure factor below the Hero's speed.
-- **Hunters don't box the Hero in** (the second #269 PR: one chaser, the
-  others patrol or scatter, and always an escape route).
+- **Hunters don't box the Hero in.** Only one hunter at a time, the
+  chaser, hunts the Hero; the others patrol the maze's corners and turn
+  away from the Hero when it comes near (see [the Coil and the
+  hunters](#the-coil-and-the-hunters)). A deliberately bad autopilot (a
+  quarter-second reaction, fumbled turns) must clear Stage 1 losing at most
+  2 lives.
 
 | Was (#257) | Now (#269) |
 |---|---|
@@ -388,10 +392,24 @@ Hunters are the Static's machines: low, round-backed crawlers, Volt veins
 over a Dusk body, a 1 px Foam outline and Foam eyes, 12×12 (Mites 8×8).
 Each has its own shape so they can be told apart without colour.
 
+**One chaser, the rest patrol** (#269). Only one hunter at a time hunts
+the Hero by its own rule below: **the chaser**. It is the walking hunter
+nearest the Hero by path when there is no chaser (Warden never is), and it
+stays the chaser until it is killed or a life is lost; then the nearest
+takes over. Every other Hob, Skulk or Mite **patrols**: it walks to its
+corner of the maze (the floor tile nearest it, a different one each, in
+turn), then to the next corner, never stepping within 5 tiles of the Hero
+by path (`maze.hunters.keep_away_tiles: 5`). If the Hero comes within that
+of a patroller, it takes the way that gets furthest from the Hero, turning
+straight back if it must. So two hunters never close in from both sides,
+and the way the Hero isn't being chased from is always open. Warden keeps
+its beat and its flared, slower-than-the-Hero charge.
+
 **Rules every hunter keeps:**
 
 - It moves along tile centres and chooses a direction at each centre.
-- It never reverses, except at a dead end or when a seal shuts in its face.
+- It never reverses, except at a dead end, when a seal shuts in its face,
+  or, as a patroller, to turn away from the Hero.
 - Seals and holes are walls, and the Coil door only lets it out.
 - "Shortest path" means through the maze as it is now, with ties broken
   up, left, down, right.
@@ -416,13 +434,13 @@ doesn't come back; its step's Mites are spent.
 | **Warden** | patrols a beat, and charges down straight lines | 36, charging 54 | 1-3 |
 | **Mite** | swarms: wobbly, from a Pressure step | 50 | 2-3 (LOCKDOWN) |
 
-**Hob: the chaser.** At each tile centre it takes the step that shortens
+**Hob: the tracker.** As the chaser, at each tile centre it takes the step that shortens
 its path to the Hero. It's the hunter that is always behind you, which is
 why the Arc fires backwards. (Its trail-following from #233 is cut: at
 these speeds following the exact route reads the same as chasing, and it
 let a Hero circle forever.)
 
-**Skulk: the cutter.** At each tile centre it takes the step that shortens
+**Skulk: the cutter.** As the chaser, at each tile centre it takes the step that shortens
 its path to the tile 4 ahead of the Hero along the Hero's heading (the
 furthest open tile short of that, if a wall comes first;
 `maze.skulk.lead_tiles: 4`). Within 3 tiles of the Hero (`close_tiles: 3`)
@@ -707,15 +725,23 @@ developer keys (see Building it).
   door, after its release and doorway time, at its step-0 speed, or from
   its beat. Warden never sees the start: no tile of a beat has a clear
   straight line to the start within `sight_tiles`.
-- **The ramp holds:** at step 0 every hunter but Mites is slower than the
-  Hero; at step 3, Hob and Skulk are at the Hero's speed, and Mites are
-  faster. (A unit test checks the speed factors and the cap against these
-  words.)
+- **No hunter is ever faster than the Hero** (#269): every base speed,
+  Warden's charge included, times the top Pressure factor is below the
+  Hero's speed, in the defaults and in `tuning.ron`. Every hunter speeds up
+  with each step.
+- **Few hunters:** at most 2 open a maze and at most 4 by MELTDOWN, and
+  Mites are only in 2-3.
 - **Every maze has a line:** a straight of 6 or more tiles where the Arc
   can reach that the opening hunters walk through.
 - The Node counts are within 10% of the tables above; the capsules, the
   hunters per step and the Blackout flags match exactly.
 - The autopilot clears both Stages without losing a life.
+- **The bad autopilot** (#269, a human-play proxy): the autopilot with its
+  presses landing 0.25 s late and one turn in four a further 0.15 s late
+  clears Stage 1 losing at most 2 lives. Like a careful slow player, it
+  plans from where the Hero will be when its press lands, and keeps that
+  much further from the hunters. At #269 it clears Stage 1 losing none and
+  Stage 2 losing 5 (`stage_report` prints both).
 
 ## Scoring
 
@@ -900,7 +926,7 @@ maze: (
     arc: (range_tiles: 10, recharge_seconds: 0.6, bolt_seconds: 0.12,
           blackout_light_seconds: 0.3),
     hunters: (door_seconds: 1.0, hitbox: (4.0, 4.0), max_speed: 58.0,
-              spark_speed: 240.0, reform_seconds: 2.0),
+              spark_speed: 240.0, reform_seconds: 2.0, keep_away_tiles: 5),
     hob: (speed: 42.0),
     skulk: (speed: 42.0, lead_tiles: 4, close_tiles: 3),
     warden: (speed: 36.0, charge_speed: 54.0, sight_tiles: 10,
@@ -932,6 +958,29 @@ maze: (
 Cut keys: `slam`, `lockdown`, `duct`, `latch`, `surge`, `hob.scent_seconds`,
 `skulk`'s duct timings, `hunters.last_nodes` and `last_nodes_factor`,
 `power_ups.fleet_*` and `long_surge_*`.
+
+## Decisions and reasons (#269, second PR: no boxing in)
+
+- **One sticky chaser, picked by path.** Re-picking the nearest hunter
+  every step would hand the chase back and forth, which looks like two
+  hunters closing in. So the chaser keeps the job until it dies or a life
+  is lost.
+- **Patrollers go to corners, not at random.** The autopilot's play-outs
+  run the real pack, so a patrol it can foresee keeps its checks honest,
+  and corner to corner reads as a beat to the player.
+- **Patrollers turn away rather than stop.** One standing in a corridor
+  would still close it. Turning straight back is allowed for this one
+  reason.
+- **The bad autopilot looks ahead.** Delaying the perfect autopilot's
+  presses by 0.25 s made it dither (it replans every frame from where the
+  Hero is, and its presses land after the Hero has moved on), so it lost
+  lives a person wouldn't. A slow player anticipates instead, so it plans
+  from where its last press will have carried the Hero and adds its lag to
+  every margin. Without the fumbles, at 0.25 s it loses one life in
+  Stage 1.
+- **Stage 2 is still hard for a slow player:** the bad autopilot loses 5
+  lives there, mostly to Hob and Skulk in 2-1 and 2-2. It is reported,
+  not checked, as #269 asks; the next playtest decides.
 
 ## Decisions and reasons (#269, first PR: the numbers)
 

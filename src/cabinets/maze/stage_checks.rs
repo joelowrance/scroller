@@ -560,10 +560,23 @@ fn single_threaded(app: &mut bevy::app::App) {
 /// `?autopilot` plays it, with lives to spare so a lost life is
 /// counted rather than ending the Run.
 pub fn play_stage(s: usize, limit: f32) -> Played {
+    play_stage_with(s, limit, None)
+}
+
+/// [`play_stage`], with the autopilot slowed by `handicap` (#269: the bad
+/// autopilot, a human-play proxy).
+pub fn play_stage_with(
+    s: usize,
+    limit: f32,
+    handicap: Option<super::autopilot::Handicap>,
+) -> Played {
     use super::hunters::Pack;
     use super::play_tests::{DT, Log, build, station, tuning};
     let mut app = build(tuning(true), s, None);
     single_threaded(&mut app);
+    if let Some(h) = handicap {
+        app.insert_resource(h);
+    }
     app.world_mut().resource_mut::<crate::run::Session>().lives = 99;
     let mut played = Played::default();
     let (mut lost, mut maze, mut since) = (0, 0, 0.0);
@@ -663,6 +676,22 @@ fn the_autopilot_clears_stage_2_without_losing_a_life() {
     assert_in_band(1, &p);
 }
 
+/// #269's human-play proxy: the bad autopilot (a quarter-second reaction
+/// and fumbled turns) clears Stage 1 losing at most 2 lives.
+pub const BAD_AUTOPILOT_MAX_LOSSES: usize = 2;
+
+#[test]
+fn the_bad_autopilot_clears_stage_1_losing_at_most_2_lives() {
+    let p = play_stage_with(0, 600.0, Some(super::autopilot::Handicap::bad()));
+    assert!(p.cleared, "not cleared in {:.0} s", p.seconds);
+    assert!(
+        p.losses.len() <= BAD_AUTOPILOT_MAX_LOSSES,
+        "lost {} lives: {:#?}",
+        p.losses.len(),
+        p.losses
+    );
+}
+
 /// A perfect Stage's score from the Stage files and tuning ("Scoring"):
 /// every Node, each maze's taken in one unbroken Chain, every clear, and
 /// the Stage clear and no-miss bonuses, with no kills. `stage_report`
@@ -721,6 +750,16 @@ fn stage_report() {
             p.worst_ms
         );
         for l in &p.losses {
+            println!("    {l}");
+        }
+        let bad = play_stage_with(s, 600.0, Some(super::autopilot::Handicap::bad()));
+        println!(
+            "  bad autopilot: cleared {} in {:.1} s, {} lives lost",
+            bad.cleared,
+            bad.seconds,
+            bad.losses.len()
+        );
+        for l in &bad.losses {
             println!("    {l}");
         }
     }
