@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
-"""Draws the Wren's wreck on Field 1-1's shaft floor (#233 slice F1,
+"""Draws the Wren's wreck on the Sink's floor (#233 slice F1,
 docs/cabinets/2-maze.md, "2 -> 3 (rewritten)") into
 assets/sprites/c3_wreck_wren.txt.
 
 In the maze chase the Wren goes over the Sink's lip in the 1 -> 2
 Transition, and the Hero lands beside it at the end of 2 -> 3. This is what
-lies there when UNDERFIELD opens: the Wren side-on and on its back, its
-canopy crushed into the spoil, its belly fin standing up, its tail and
-engine cocked up on the left where `c3_flame` burns (18 px left of and 9 px
-above the sprite's centre) and its nose ploughed into a heap on the right.
-
-It takes the size and place of the retired `c3_wreck_kestrel` (HEADLONG's
-wreck, removed in #233 slice H), so `tunneler/view.rs` draws it at that
-spot.
+lies on the Sink's floor: the Wren side-on and on its back, its canopy
+crushed into the spoil, its belly fin standing up, its tail and engine
+cocked up on the left where `c3_flame` burns (18 px left of and 9 px above
+the sprite's centre) and its nose ploughed into a heap on the right. The
+2 -> 3 Transition draws it (`src/screens/transition/sink.rs`).
 
 A background sprite: Umber, Bark, Ochre and Iron only (roles 1, 2, 3, 8).
 The paint has burnt off to the Iron shell; Ochre is the fire's light.

@@ -5,20 +5,16 @@
 //! climbs). The choice is made every frame from the scroll left, so a rewind
 //! to a Restart Point before the run-out brings the Stage's main track back.
 //!
-//! Cabinet 3's tunneler has no scroll either: its second Stage rises when
-//! the last Field's Gate opens, cued by [`RunOutCue`].
-//!
-//! Cabinet 2's maze chase has no scroll either: its [`MazeMusic`] says when
+//! Cabinet 2's maze chase has no scroll to end: its [`MazeMusic`] says when
 //! a Stage switches to its run-out (`PumphallRun` or `SumpsRun`), in either
 //! Stage (`audio/maze.rs`).
 //!
-//! Cabinet 3's arena (BREACH LINE), while it sits behind `?arena`, inserts
-//! [`ArenaMusic`] with its Stage, and Cabinet 3 then plays its songs instead
-//! of UNDERFIELD's: Stage 2 runs out on [`RunOutCue`] (`audio/arena.rs`).
+//! Cabinet 3's arena (BREACH LINE) has none either: Stage 2 runs out on
+//! [`RunOutCue`], which the arena sets (`audio/arena.rs`).
 
 use bevy::prelude::*;
 
-use super::arena::{self, ArenaMusic};
+use super::arena;
 use super::maze::MazeMusic;
 use super::{RunOutCue, Song, StageMusic};
 use crate::flow::Screen;
@@ -27,7 +23,7 @@ use crate::run::Session;
 
 /// The second Stage switches to its run-out music once fewer than this many
 /// seconds of scroll are left (the design docs say "the last 20 s").
-/// Strictly fewer: Cabinet 3's Strider Standoff holds the scroll at exactly
+/// Strictly fewer: Cabinet 4's Winch Standoff holds the scroll at exactly
 /// 20 s left, and the run-out must start only when the scroll resumes. No
 /// Standoff may sit inside the last 20 s of scroll.
 pub const RUN_OUT_SECONDS: f32 = 20.0;
@@ -46,9 +42,7 @@ pub fn stage_song(cabinet: usize, stage: usize, seconds_left: f32) -> Option<Son
         (1, 0) => Song::Pumphall,
         (1, _) if run_out => Song::SumpsRun,
         (1, _) => Song::Sumps,
-        (2, 0) => Song::Wreckfall,
-        (2, _) if run_out => Song::RootsClimb,
-        (2, _) => Song::Roots,
+        (2, _) => arena::stage_song(stage, run_out),
         (3, 0) => Song::Footings,
         (3, _) if run_out => Song::CrownRise,
         (3, _) => Song::Crown,
@@ -82,18 +76,12 @@ fn choose_stage_music(
     run: Option<Res<StageRun>>,
     cue: Option<Res<RunOutCue>>,
     maze: Option<Res<MazeMusic>>,
-    arena: Option<Res<ArenaMusic>>,
     mut music: ResMut<StageMusic>,
 ) {
-    if session.cabinet == 2 && arena.is_some() {
-        let run_out = cue.is_some_and(|c| c.0);
-        let song = arena::stage_song(session.stage, run_out);
-        music.set_if_neq(StageMusic(Some(song)));
-        return;
-    }
     // The Cabinets with no scroll to end say when the run-out starts.
     let run_out = match (session.cabinet, cue) {
         (1, _) => Some(maze.is_some_and(|m| m.run_out)),
+        (2, cue) => Some(cue.is_some_and(|c| c.0)),
         (_, Some(cue)) => Some(cue.0),
         _ => None,
     };
@@ -132,15 +120,13 @@ mod tests {
         assert_eq!(stage_song(1, 0, 0.0), Some(Song::PumphallRun));
         assert_eq!(stage_song(1, 1, 60.0), Some(Song::Sumps));
         assert_eq!(stage_song(1, 1, 0.0), Some(Song::SumpsRun));
-        assert_eq!(stage_song(2, 0, 5.0), Some(Song::Wreckfall));
-        assert_eq!(stage_song(2, 1, 60.0), Some(Song::Roots));
-        // The Strider Standoff holds the scroll at exactly 20 s left: the
-        // climb waits for the scroll to resume.
-        assert_eq!(stage_song(2, 1, 20.0), Some(Song::Roots));
-        assert_eq!(stage_song(2, 1, 19.9), Some(Song::RootsClimb));
+        assert_eq!(stage_song(2, 0, 0.0), Some(Song::HoldingPits));
+        assert_eq!(stage_song(2, 1, f32::INFINITY), Some(Song::RootHalls));
+        assert_eq!(stage_song(2, 1, 0.0), Some(Song::RootHallsRun));
         assert_eq!(stage_song(3, 0, 5.0), Some(Song::Footings));
         assert_eq!(stage_song(3, 1, 60.0), Some(Song::Crown));
-        // Cabinet 4's Winch Standoff holds the scroll at exactly 20 s left.
+        // Cabinet 4's Winch Standoff holds the scroll at exactly 20 s left:
+        // the rise waits for the scroll to resume.
         assert_eq!(stage_song(3, 1, 20.0), Some(Song::Crown));
         assert_eq!(stage_song(3, 1, 19.9), Some(Song::CrownRise));
         assert_eq!(stage_song(4, 0, 60.0), None);
@@ -176,8 +162,8 @@ mod tests {
         app.insert_resource(MazeMusic { run_out: true });
         assert_eq!(chosen(&mut app), Some(Song::SumpsRun));
         // A cue left behind doesn't touch any other Cabinet.
-        app.insert_resource(session(2, 1));
-        assert_eq!(chosen(&mut app), Some(Song::Roots));
+        app.insert_resource(session(3, 1));
+        assert_eq!(chosen(&mut app), Some(Song::Crown));
     }
 
     #[test]
@@ -185,10 +171,8 @@ mod tests {
         let mut app = App::new();
         app.init_resource::<StageMusic>()
             .add_systems(Update, choose_stage_music);
-        // Without the arena, Cabinet 3 is still UNDERFIELD.
+        // Before the Stage inserts its cue, with no scroll to go by.
         app.insert_resource(session(2, 0));
-        assert_eq!(chosen(&mut app), Some(Song::Wreckfall));
-        app.insert_resource(ArenaMusic);
         assert_eq!(chosen(&mut app), Some(Song::HoldingPits));
         app.insert_resource(session(2, 1));
         assert_eq!(chosen(&mut app), Some(Song::RootHalls));
@@ -196,7 +180,9 @@ mod tests {
         assert_eq!(chosen(&mut app), Some(Song::RootHalls));
         app.insert_resource(RunOutCue(true));
         assert_eq!(chosen(&mut app), Some(Song::RootHallsRun));
-        // The arena's marker left behind doesn't touch any other Cabinet.
+        // Stage 1 never runs out, even on a cue.
+        app.insert_resource(session(2, 0));
+        assert_eq!(chosen(&mut app), Some(Song::HoldingPits));
         app.world_mut().remove_resource::<RunOutCue>();
         app.insert_resource(session(3, 0));
         assert_eq!(chosen(&mut app), Some(Song::Footings));

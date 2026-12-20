@@ -107,7 +107,7 @@ fn allowed(role: char, name: &str, frame: usize) -> bool {
             "c2_shutter" => frame % 8 >= 4,
             _ => false,
         },
-        // The Sumps' rust. (c3_wreck_wren is drawn in UNDERFIELD's palette,
+        // The Sumps' rust. (c3_wreck_wren is drawn in Cabinet 3's palette,
         // where role 8 is its Iron.)
         CLAY => match name {
             "c3_wreck_wren" | "c2_fall" => true,

@@ -1,6 +1,6 @@
 // Plays a Cabinet's debug enemy gallery in headless Chromium and screenshots
 // each enemy type, for review. Not part of the smoke test. Cabinet 1 is the
-// default; Cabinets 2 (GROUND FAULT) and 3 (UNDERFIELD) are reached by
+// default; Cabinets 2 (GROUND FAULT) and 3 (BREACH LINE) are reached by
 // clearing the Stages before them with the developer key C, as
 // tests/web/stages.mjs does. GALLERY_QUERY=autopilot runs Cabinet 2's Hero
 // round its maze.
@@ -42,21 +42,6 @@ const moments1 = [
   [102.8, "gulls-firing"],
 ];
 
-// Cabinet 3 (see assets/stages/3-gallery.ron; the times are what
-// `the_gallery_shows_each_enemy_at_work` measures on the model, less about
-// 0.6 s for the Auger, which in play reaches its strut sooner).
-const moments3 = [
-  [0.5, "dens"],
-  [1.0, "auger-boring"],
-  [2.0, "strut-rumble"],
-  [3.2, "auger-buried"],
-  [6.0, "creep-in-seam-seeper-puddles"],
-  [10.4, "creep-bulge"],
-  [12.0, "creep-surfaced"],
-  [39.0, "before-the-stir"],
-  [40.4, "stir-sleeper-waking"],
-  [43.0, "sleeper-out"],
-];
 // Cabinet 2's maze (see assets/stages/maze-gallery.ron): every hunter is
 // released at the Hero's first move, made just after the first shot.
 const moments2 = [
@@ -69,12 +54,12 @@ const moments2 = [
   [10.0, "chase"],
   [14.0, "chase-later"],
 ];
-// BREACH LINE, Cabinet 3 behind `GALLERY_QUERY=arena` until #272's step 4
-// (see assets/stages/arena-gallery.ron): the Hero presses after the first
-// shot, the Breaches glow for a second, then every kind comes out while the
-// Tether pair's wire cycles (3 s from that press: off, flickering, live), so
-// three shots a second apart catch it in its states.
-const momentsArena = [
+// Cabinet 3, BREACH LINE (see assets/stages/arena-gallery.ron): the Hero
+// presses after the first shot, the Breaches glow for a second, then every
+// kind comes out while the Tether pair's wire cycles (3 s from that press:
+// off, flickering, live), so three shots a second apart catch it in its
+// states.
+const moments3 = [
   [0.5, "waiting-on-the-pad"],
   [1.2, "breaches-glowing"],
   [2.6, "climbing-out"],
@@ -85,8 +70,7 @@ const momentsArena = [
   [9.0, "reeler-and-spitter-at-work"],
 ];
 
-const arena = cabinet === 3 && extra.includes("arena");
-const moments = arena ? momentsArena : { 1: moments1, 2: moments2, 3: moments3 }[cabinet];
+const moments = { 1: moments1, 2: moments2, 3: moments3 }[cabinet];
 
 const errors = [];
 const browser = await chromium.launch({
@@ -151,7 +135,7 @@ if (cabinet === 1) {
     }
   }
   if (!(await startStage(cabinet, 0))) throw new Error(`could not start Stage ${cabinet}-1`);
-  let moved = cabinet !== 2 && !arena;
+  let moved = cabinet === 1;
   for (const [at, name] of moments) {
     for (;;) {
       const k = await clock();

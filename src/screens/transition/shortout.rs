@@ -136,7 +136,7 @@ fn open(t: f32) -> f32 {
 }
 
 /// The Hero on screen: where, its scale, how much it leans, and how far into
-/// the side-on view it is (0 the maze's Hero from above, 1 UNDERFIELD's).
+/// the side-on view it is (0 the maze's Hero from above, 1 the Sink's floor).
 /// It stands where play left it, drops through the floor, falls out of
 /// the broken Sump onto the lip as the camera tilts, then slides down the
 /// wall to `land`.

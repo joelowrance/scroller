@@ -45,7 +45,6 @@ fn tuning(autopilot: bool) -> Tuning {
         debug_keys: true,
         ..Tuning::default()
     };
-    t.arena.enabled = true;
     t.arena.debug_autopilot = autopilot;
     t
 }
@@ -80,7 +79,6 @@ fn build_with(tuning: Tuning, session: Session) -> App {
         .add_plugins((
             KitPlugin,
             ArenaPlugin,
-            crate::cabinets::tunneler::TunnelerPlugin,
             crate::audio::stage_music::StageMusicPlugin,
         ))
         .add_systems(Last, collect);
@@ -115,21 +113,9 @@ fn hero_at(app: &mut App) -> Vec2 {
 }
 
 #[test]
-fn cabinet_3_is_the_arena_and_the_switch_still_brings_back_underfield() {
+fn cabinet_3_is_the_arena() {
     let app = build(tuning(false), 0);
     assert_eq!(sim(&app).layout().name, "WRECK FLOOR");
-    assert!(
-        !app.world()
-            .contains_resource::<crate::cabinets::tunneler::underground::Underground>()
-    );
-    let mut off = tuning(false);
-    off.arena.enabled = false;
-    let app = build(off, 0);
-    assert!(!app.world().contains_resource::<Arena>());
-    assert!(
-        app.world()
-            .contains_resource::<crate::cabinets::tunneler::underground::Underground>()
-    );
 }
 
 #[test]
@@ -360,10 +346,6 @@ fn the_attract_demo_plays_arena_1_1_by_itself_without_losing_a_life() {
     // As `demo::start` sets it up: no debug keys, a vulnerable Hero, and
     // the autopilot on because a Demo is.
     let tuning = Tuning::default();
-    assert!(
-        tuning.arena.enabled,
-        "BREACH LINE is Cabinet 3 for everyone"
-    );
     let session = Session::new_demo(CABINET, &tuning);
     let mut app = build_with(tuning, session);
     app.insert_resource(crate::demo::Demo::default());

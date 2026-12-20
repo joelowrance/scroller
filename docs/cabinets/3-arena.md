@@ -720,9 +720,9 @@ right unless they have facings; code mirrors and rotates the rest.
 | `c3_wire` | 4×4 × 3 | wire segment, tiled along the line: 0–1 dotted warning, 2 live |
 | `c3_strip_stray`, `c3_strip_enemy`, `c3_strip_surge` | 6×6, 6×6, 4×4 × 2 | the strip's icons; the surge pip's frames are Ice (to come) and Foam (come) |
 
-`c3_flame` is UNDERFIELD's and stays. The tunneler's other `c3_` sprites go
-with the tunneler (step 5). `c3_hero` stays for Cabinet 4, which recolours
-it.
+`c3_flame` was UNDERFIELD's and stays. The tunneler's other `c3_` sprites
+went with the tunneler (step 5), apart from the ones the Transitions draw.
+`c3_hero` stays for Cabinet 4, which recolours it.
 
 ## Sound and music
 
@@ -758,9 +758,9 @@ it.
     GROUND FAULT's Pressure speeds its song up instead. Layers suit the
     arena better, because the surges come every few seconds, and a tempo
     change that often would wobble.
-  - **The run-out:** the arena inserts `audio::arena::ArenaMusic` with its
-    Stage, so Cabinet 3 plays these songs while UNDERFIELD still exists,
-    and sets `audio::RunOutCue` from `audio::arena::run_out`.
+  - **The run-out:** the arena sets `audio::RunOutCue` from
+    `audio::arena::run_out`, and the Stage music plays Stage 2's run-out
+    on it.
   - **Reused effects:** Spread chirps as `PowerUpGun`, Rapid as
     `PowerUpCharge` and Ward as `PowerUpWard`, plus `Medal`, `WardBreak`,
     the shared lost life and the Stage-clear sting. Every other effect is
@@ -1219,3 +1219,24 @@ Made while routing Cabinet 3 to BREACH LINE and building its Transitions
   its way), `c3_bang` (Sprout, Ice when chased), `c3_blowout` (its four
   frames over the ring's growth, then a 0.15 s fade; drawn normally, since
   sprites here have no additive blend) and `c3_strip_stray`.
+
+## Decisions in step 5
+
+Made while removing the tunneler (#272, step 5); the user can override any
+of them on #272.
+
+- **Gone:** `src/cabinets/tunneler/`, the `tunneler:` tuning section,
+  `assets/stages/3-*.ron`, its songs (Wreckfall, The Roots, The Climb),
+  its effects, its `c3_` sprites and the art scripts that drew only them.
+  The `arena.enabled` switch and the `?arena` query key are gone too; an
+  old link that still carries `?arena` just ignores it.
+- **Kept for the Transitions:** the sprites `c3_dust`, `c3_ground`,
+  `c3_ledge`, `c3_tower_wall`, `c3_wreck_wren` and `c3_flame`, `c3_hero`
+  (and `c3_shot` for the Ending), and the effects `DigRubble`, `Rumble`,
+  `CaveIn` and `GateOpen`, which 1 → 2 and 2 → 3 play. They keep their
+  names.
+- **No more `ArenaMusic`:** Cabinet 3 always plays the arena's songs, and
+  its run-out comes only from `RunOutCue`, never from the scroll, as the
+  maze chase's comes from its own cue.
+- **Cabinet 3's palette keeps its place and colours** (`PALETTES[2]`);
+  only its comment changes.

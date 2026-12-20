@@ -353,7 +353,7 @@ fn the_frame_between_cabinets_is_safe() {
     tuning.debug_keys = false;
     let mut app = App::new();
     let mut session = Session::new_run(&tuning);
-    session.cabinet = crate::cabinets::tunneler::CABINET;
+    session.cabinet = crate::cabinets::arena::CABINET;
     app.add_plugins((MinimalPlugins, StatesPlugin))
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(
             DT,
@@ -370,7 +370,7 @@ fn the_frame_between_cabinets_is_safe() {
         .add_message::<StageCleared>()
         .add_plugins((
             KitPlugin,
-            crate::cabinets::tunneler::TunnelerPlugin,
+            crate::cabinets::arena::ArenaPlugin,
             ClimberPlugin,
         ));
     app.world_mut().spawn((GameCamera, Transform::default()));

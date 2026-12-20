@@ -14,11 +14,7 @@
 //!   data the sim steps; `power_view.rs` draws them.
 //! - `view.rs`: drawing it all with slice F's sprites,
 //!   the arena strip, pop-ups and banners.
-//! - `autopilot.rs`: a stand-in that plays for `?autopilot`, the demo and
-//!   the tests (slice E replaces it).
-//!
-//! **Cabinet 3 for everyone since #272's step 4.** `arena.enabled` off
-//! (`?arena=0`) still plays UNDERFIELD, until step 5 removes it.
+//! - `autopilot.rs`: plays for `?autopilot`, the demo and the tests.
 //!
 //! **The kit.** Lives, hit-stop and the restart are the kit's: a touch is a
 //! [`HeroStruck`](crate::kit::HeroStruck). The kit's timeline is the
@@ -61,16 +57,6 @@ pub const STAGES: [&str; 2] = [
 /// The debug gallery: one arena with every enemy kind, played instead of
 /// the Stage with `?debug&gallery&arena`.
 pub const GALLERY: &str = include_str!("../../../assets/stages/arena-gallery.ron");
-
-/// Run condition: Cabinet 3 is BREACH LINE, not UNDERFIELD.
-pub fn arena_on(tuning: Res<Tuning>) -> bool {
-    tuning.arena.enabled
-}
-
-/// Run condition: Cabinet 3 is still UNDERFIELD.
-pub fn tunneler_on(tuning: Res<Tuning>) -> bool {
-    !tuning.arena.enabled
-}
 
 /// A Stage's arenas.
 pub fn stage(index: usize) -> Vec<Layout> {
@@ -116,7 +102,6 @@ fn spawn_stage(
     rescue_view::spawn_strip(&mut commands, &sprites);
     commands.insert_resource(Misses::default());
     commands.insert_resource(StraysCarried::default());
-    commands.insert_resource(crate::audio::arena::ArenaMusic);
     commands.insert_resource(crate::input::FreeAim);
     commands.insert_resource(crate::audio::RunOutCue::default());
 }
@@ -202,7 +187,6 @@ fn end_stage(mut commands: Commands) {
     commands.remove_resource::<rescue_view::RescueJuice>();
     commands.remove_resource::<Misses>();
     commands.remove_resource::<DrivenScroll>();
-    commands.remove_resource::<crate::audio::arena::ArenaMusic>();
     commands.remove_resource::<crate::input::FreeAim>();
     commands.remove_resource::<crate::audio::RunOutCue>();
 }
@@ -222,7 +206,7 @@ impl Plugin for ArenaPlugin {
             )
             .add_systems(
                 OnEnter(Screen::Playing),
-                spawn_stage.run_if(cabinet_is(CABINET)).run_if(arena_on),
+                spawn_stage.run_if(cabinet_is(CABINET)),
             )
             .add_systems(
                 Update,
