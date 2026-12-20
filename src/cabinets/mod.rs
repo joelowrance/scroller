@@ -57,8 +57,8 @@ pub const CABINETS: [CabinetInfo; CABINET_COUNT] = [
         accent: PALETTES[1].color(ACCENT),
     },
     CabinetInfo {
-        marquee: "UNDERFIELD",
-        genre: "DIG-AND-TRAP TUNNELER",
+        marquee: "BREACH LINE",
+        genre: "TWIN-STICK ARENA",
         scroll: Scroll::Sideways,
         backdrop: PALETTES[2].color(BACKDROP),
         accent: PALETTES[2].color(ACCENT),

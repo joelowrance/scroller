@@ -66,7 +66,10 @@ fn demo_app() -> App {
     app
 }
 
-fn build(tuning: Tuning, session: Session) -> App {
+fn build(mut tuning: Tuning, session: Session) -> App {
+    // BREACH LINE is Cabinet 3 now (#272, step 4); these tests play
+    // UNDERFIELD until step 5 removes it.
+    tuning.arena.enabled = false;
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, StatesPlugin))
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(

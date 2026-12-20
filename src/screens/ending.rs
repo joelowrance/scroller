@@ -10,8 +10,8 @@
 //!   to watch it. "THE CROWN FALLS SILENT".
 //! - **Looking back** ([`LOOK_BACK`]): "YOU FINISHED!" and one panel per
 //!   Cabinet, each in its own palette, calling back to the Run: the Wren over
-//!   the sea, the Wren over a Pad in the cavern, the Hero digging toward a
-//!   core, and the Hero at the dark beacon. Under each, that Cabinet's
+//!   the sea, the Hero firing the Arc in Sinkhead, the Hero in a BREACH LINE
+//!   arena with a Stray, and the Hero at the dark beacon. Under each, that Cabinet's
 //!   points (`Session::cabinet_scores`).
 //! - **The tally**: lives left, the lives bonus (`ending_life_bonus` in
 //!   `assets/tuning.ron` for each one) counting into the total, then
@@ -411,20 +411,25 @@ fn panel_scene(p: &mut ChildSpawnerCommands, sprites: &Sprites, cabinet: usize) 
                 put(p, sprites.frame("c2_kill_spark", 1, frame), x, y, 0.4);
             }
         }
-        // The Hero underground, digging toward a core in the soil.
+        // The Hero in a BREACH LINE arena firing a stream of darts east at
+        // a Lurcher, a Stray waving behind it (#272).
         2 => {
-            for i in 0..4 {
-                put(
-                    p,
-                    sprites.frame("c3_soil", 2, 1),
-                    -24.0 + 16.0 * i as f32,
-                    bottom + 8.0,
-                    0.1,
-                );
+            for (i, x) in [-24.0, -12.0, 0.0, 12.0, 24.0].into_iter().enumerate() {
+                for (j, y) in [-18.0, -6.0, 6.0, 18.0].into_iter().enumerate() {
+                    put(p, sprites.frame("c3_floor", 2, (i + 2 * j) % 6), x, y, 0.1);
+                }
             }
-            put(p, sprites.frame("c3_soil", 2, 8), 24.0, bottom + 24.0, 0.1);
-            put(p, sprites.frame("c3_core", 2, 0), 24.0, bottom + 24.0, 0.2);
-            put(p, sprites.frame("c3_digger", 2, 3), 6.0, bottom + 24.0, 0.3);
+            // `c3_hero_top` 4 stands facing east; the darts fly between it
+            // and the Lurcher, which walks west (mirrored).
+            put(p, sprites.frame("c3_hero_top", 2, 4), -18.0, -6.0, 0.3);
+            put(p, sprites.frame("c3_dart", 2, 0), -6.0, -6.0, 0.25);
+            put(p, sprites.frame("c3_dart", 2, 1), 5.0, -6.0, 0.25);
+            let mut lurcher = sprites.frame("c3_lurcher", 2, 1);
+            lurcher.flip_x = true;
+            put(p, lurcher, 18.0, -6.0, 0.3);
+            // A Stray waving, with its Sprout "!" over it.
+            put(p, sprites.frame("c3_stray", 2, 1), -20.0, 12.0, 0.3);
+            put(p, sprites.frame("c3_bang", 2, 0), -20.0, 21.0, 0.35);
         }
         // The Hero beside the dark beacon, the sun up behind.
         _ => {

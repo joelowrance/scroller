@@ -29,9 +29,10 @@ macro_rules! tuning_struct {
 }
 
 tuning_struct!(ArenaTuning {
-    /// Cabinet 3 is BREACH LINE instead of UNDERFIELD. Off until #272's
-    /// step 4; `?arena` on the web URL sets it.
-    enabled: bool = false,
+    /// Cabinet 3 is BREACH LINE (on since #272's step 4). Off, it's still
+    /// UNDERFIELD (`?arena=0` on the web URL), until step 5 removes the
+    /// tunneler and this switch.
+    enabled: bool = true,
     /// Debug (needs `debug_keys`): the Hero plays by itself. `?autopilot` on
     /// the web URL sets it too.
     debug_autopilot: bool = false,

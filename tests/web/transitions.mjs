@@ -1,4 +1,4 @@
-// Captures the 1 -> 2 and 2 -> 3 Cabinet Transitions in headless Chromium
+// Captures the 1 -> 2, 2 -> 3 and 3 -> 4 Cabinet Transitions in headless Chromium
 // for slow sheets. `?transition_time_scale` slows each Transition down, so
 // stills taken as fast as the browser allows land a fraction of a game
 // second apart. Each still's name carries its game time in milliseconds
@@ -114,6 +114,14 @@ await wait(800);
 await tap("Space"); // play 2-2
 await wait(1200);
 await capture("2to3");
+await wait(1000);
+await tap("Space"); // play 3-1
+await wait(1200);
+await tap("KeyC"); // clear 3-1
+await wait(800);
+await tap("Space"); // play 3-2
+await wait(1200);
+await capture("3to4");
 
 await browser.close();
 if (errors.length) {

@@ -81,10 +81,19 @@ impl Style {
     }
 }
 
+/// How far a word gap advances in a marquee name, in font pixels: half a
+/// cell, so four names fit in a row on the title (BREACH LINE is the
+/// widest, #272).
+const SPACE_W: usize = 3;
+
+/// How far character `c` advances the name, in font pixels.
+fn advance(c: char) -> usize {
+    if c == ' ' { SPACE_W } else { CELL_W as usize }
+}
+
 /// The name's width and height in pixels.
 fn text_size(text: &str, scale: usize) -> (usize, usize) {
-    let n = text.chars().count();
-    let w = (n * CELL_W as usize).saturating_sub(1) * scale;
+    let w = text.chars().map(advance).sum::<usize>().saturating_sub(1) * scale;
     (w, GLYPH_H * scale)
 }
 
@@ -215,7 +224,10 @@ pub fn pixels(
         let (tw, th) = text_size(text, s);
         let (tx, ty) = ((w - tw) / 2, (h - th) / 2);
         let mut mask = vec![false; w * h];
-        for (i, c) in text.chars().enumerate() {
+        let mut left = 0;
+        for c in text.chars() {
+            let at = left;
+            left += advance(c);
             let Some(rows) = glyph_rows(c) else { continue };
             for (gy, row) in rows.iter().enumerate() {
                 for (gx, ch) in row.chars().take(GLYPH_W).enumerate() {
@@ -224,7 +236,7 @@ pub fn pixels(
                     }
                     for dy in 0..s {
                         for dx in 0..s {
-                            let x = tx + (i * CELL_W as usize + gx) * s + dx;
+                            let x = tx + (at + gx) * s + dx;
                             let y = ty + gy * s + dy;
                             mask[y * w + x] = true;
                         }

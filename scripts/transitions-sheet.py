@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Lays the stills from tests/web/transitions.mjs out as slow sheets: for each
 Transition, the still nearest every STEP seconds of game time, six to a row,
-each labelled with its time. Writes <out>/1to2.png and <out>/2to3.png.
+each labelled with its time. Writes <out>/1to2.png, 2to3.png and 3to4.png.
 
 Usage: scripts/transitions-sheet.py <out> [step seconds, default 0.25]
 """
@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 out = Path(sys.argv[1])
 step = float(sys.argv[2]) if len(sys.argv) > 2 else 0.25
 COLUMNS, W, H, LABEL = 6, 320, 240, 12
-for name in ["1to2", "2to3"]:
+for name in ["1to2", "2to3", "3to4"]:
     stills = {int(p.stem.split("-")[1]) / 1000: p for p in (out / "stills").glob(f"{name}-*.png")}
     if not stills:
         continue

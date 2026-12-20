@@ -6,9 +6,12 @@
 //!   a Static bolt brings the Wren down at Sinkhead's hatch and the Hero is
 //!   thrown clear into the station: [`sinkhead`].
 //! - 2 → 3, the station shorts out, the floor gives way, the view tilts back
-//!   to side-on and the Hero slides down the spoil wall beside the burning
-//!   Wren: [`shortout`], dropping into [`sink`].
-//! - 3 → 4, the Hero reaches the tower and climbs; the view pans up: [`climb`].
+//!   to side-on, the Hero slides down the spoil wall beside the burning
+//!   Wren, and the view tilts overhead onto arena 1-1: [`shortout`],
+//!   dropping into [`sink`].
+//! - 3 → 4, the last cage rises at the foot of the Spire, the Hero steps
+//!   out with the Strays, reaches the tower and climbs; the view pans up:
+//!   [`climb`].
 
 use bevy::prelude::*;
 
@@ -228,9 +231,9 @@ mod tests {
         while screen(&app) == Screen::CabinetTransition {
             app.update();
             frames += 1;
-            assert!(frames < 75, "still in the Transition after 7.5 s");
+            assert!(frames < 83, "still in the Transition after 8.3 s");
         }
-        assert!(frames >= 64, "about 6.5 seconds, took {frames} frames");
+        assert!(frames >= 72, "about 7.3 seconds, took {frames} frames");
         assert_eq!(screen(&app), Screen::StageCard);
         assert_eq!(
             *app.world().resource::<CardReason>(),

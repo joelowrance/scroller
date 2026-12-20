@@ -23,8 +23,9 @@ About 13 seconds, then it waits for the player.
    - Cabinet 2: the Hero in a corridor of Sinkhead firing the Arc down
      it into Hob, which bursts into Volt sparks (redrawn for the maze
      chase in #233, and for the Arc in #257).
-   - Cabinet 3: the Hero underground, digging toward a core (redrawn for
-     UNDERFIELD in #174).
+   - Cabinet 3: the Hero in a BREACH LINE arena firing a stream of darts
+     at a Lurcher, a Stray waving behind it (redrawn for the twin-stick
+     arena in #272).
    - Cabinet 4: the Hero beside the dark beacon, with the sun up.
 
    Under each panel is the points earned in that Cabinet.

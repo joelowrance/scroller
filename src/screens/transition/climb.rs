@@ -1,13 +1,15 @@
-//! The 3 → 4 Cabinet Transition: the Hero climbs out of the ground at the
-//! foot of the Spire, walks to the tower, jumps onto its wall and starts to
-//! climb, and the view pans upward into the climber
-//! (`docs/cabinets/retired/3-tunneler.md`, "Transitions, Practice, Demo and
-//! Attract", and `docs/cabinets/4-climber.md`, "Premise"). 6 seconds; the
+//! The 3 → 4 Cabinet Transition: the last cage of BREACH LINE rises out of
+//! a shaft at the foot of the Spire, the Hero steps out with the Strays it
+//! saved, walks to the tower, jumps onto its wall and starts to climb, and
+//! the view pans upward into the climber (`docs/cabinets/3-arena.md`,
+//! "3 → 4", and `docs/cabinets/4-climber.md`, "Premise"). 6 seconds; the
 //! spans are the constants below:
 //!
-//! - [`CLIMB_OUT`]: side-on, in Cabinet 3's colours. The Hero climbs up out
-//!   of a hole in the ground (the last Gate of UNDERFIELD's last Field),
-//!   throwing up spoil, and hops out onto the surface. UNDERFIELD's lit
+//! - [`CLIMB_OUT`]: side-on, in Cabinet 3's colours. The cage rises out of
+//!   its shaft and stops with a clank ([`CAGE_UP`]), its gate slides open
+//!   ([`GATE`]), and the Hero steps out onto the surface. The Strays saved
+//!   in Stage 2 (up to six, [`StraysCarried`]) climb out behind it and
+//!   scatter off to the left, away from the tower. BREACH LINE's lit
 //!   marquee over "CLEAR!" ([`CAPTION_1`]).
 //! - [`WALK`]: the Hero runs right along the ground to the wall that fills
 //!   the right of the screen.
@@ -24,14 +26,15 @@
 
 use bevy::prelude::*;
 
-use crate::audio::{Song, TransitionMusic};
+use crate::audio::{PlaySfx, Sfx, Song, TransitionMusic};
 use crate::cabinets::CABINETS;
-use crate::cabinets::tunneler::palette::{BARK, OCHRE, UMBER};
+use crate::cabinets::arena::StraysCarried;
 use crate::display::{Backdrop, HALF_H, HALF_W};
 use crate::flow::{CardReason, Screen};
 use crate::font::{CELL_H, CELL_W, PixelText, text_at};
 use crate::presentation::marquee::MarqueeLights;
 use crate::sprites::Sprites;
+use crate::sprites::palette::{BACKDROP, EXTRA, PALETTES};
 
 use super::{CLEARED, Span, marquee, subtitle};
 
@@ -46,12 +49,29 @@ const HOP: Span = Span(5.1, 5.5);
 const FADE: Span = Span(2.9, 4.7);
 const CAPTION_1: Span = Span(0.1, 2.1);
 const CAPTION_2: Span = Span(4.7, SECONDS);
-/// The share of [`CLIMB_OUT`] spent climbing; the rest is the hop out.
-const CLIMB_SHARE: f32 = 0.65;
+/// Within [`CLIMB_OUT`]: the cage rises to the surface, then its gate
+/// slides open; the Hero steps out over the rest.
+const CAGE_UP: Span = Span(0.0, 0.45);
+const GATE: Span = Span(0.45, 0.65);
+/// The Strays climb out this far apart, from this time, and scatter left,
+/// each at its own speed (the slowest, then this much faster each); at
+/// most this many.
+const STRAYS_FROM: f32 = 0.75;
+const STRAY_GAP: f32 = 0.15;
+const STRAY_RUN: f32 = 48.0;
+const STRAY_RUN_STEP: f32 = 9.0;
+const MAX_STRAYS: u32 = 6;
+/// `c3_stray`'s frames: look × (stand, wave, run).
+const STRAY_POSES: usize = 3;
+const STRAY_RUN_POSE: usize = 2;
+const STRAY_LOOKS: usize = 4;
+/// The Stray sprite is 8 × 10.
+const STRAY_HALF_H: f32 = 5.0;
 
 const _: () =
     assert!(CLIMB_OUT.1 <= WALK.0 && WALK.1 <= JUMP.0 && JUMP.1 <= PAN.0 && PAN.1 <= HOP.0);
 const _: () = assert!(HOP.1 <= SECONDS && CAPTION_1.1 <= PAN.0 && CAPTION_2.0 >= FADE.1);
+const _: () = assert!(CAGE_UP.1 == GATE.0 && GATE.1 < CLIMB_OUT.1 && STRAYS_FROM > GATE.1);
 
 /// Palette indices: Cabinet 3 and Cabinet 4.
 const FROM: usize = 2;
@@ -68,18 +88,22 @@ const CAPTION_X: f32 = ((-HALF_W + WALL_X) / 2.0).round();
 const GROUND_Y: f32 = -96.0;
 /// The Hero sprite is 12 x 20.
 const HERO_HALF_H: f32 = 10.0;
-/// The hole the Hero climbs out of, and the spoil heaped beside it.
+/// The cage's shaft, a gap of open dark down through the ground.
 const HOLE_X: f32 = -40.0;
-const HOLE_W: f32 = 16.0;
-/// Where the Hero starts, below the screen in the hole.
-const HOLE_START_Y: f32 = GROUND_Y - HERO_HALF_H - 24.0;
-/// Where the Hero's climb up the hole ends, half out of it.
-const HOLE_TOP_Y: f32 = GROUND_Y + 4.0;
-/// Clods of spoil thrown up as the Hero breaks out: (x speed, y speed).
-const CLODS: [(f32, f32); 3] = [(-30.0, 70.0), (18.0, 85.0), (-8.0, 95.0)];
-const CLOD_GRAVITY: f32 = 260.0;
-/// Where the Hero lands beside the hole, and where it stops short of the wall.
-const START_X: f32 = HOLE_X + 14.0;
+const HOLE_W: f32 = CAGE_W + 4.0;
+/// The cage side-on: its size and its bars.
+const CAGE_W: f32 = 24.0;
+const CAGE_H: f32 = 28.0;
+const BAR: f32 = 2.0;
+/// The cage's floor starts this deep in the shaft, the Hero in it out of
+/// sight below the screen.
+const CAGE_START_Y: f32 = GROUND_Y - 44.0;
+/// Where the Hero starts, below the screen in the cage.
+#[cfg(test)]
+const HOLE_START_Y: f32 = CAGE_START_Y + HERO_HALF_H;
+/// Where the Hero steps out to beside the cage, and where it stops short of
+/// the wall.
+const START_X: f32 = HOLE_X + 22.0;
 const STOP_X: f32 = WALL_X - 8.0;
 /// Where the Hero hangs on the wall, in x and on screen in y.
 const HANG_X: f32 = WALL_X - 6.0;
@@ -102,20 +126,36 @@ fn rise(t: f32) -> f32 {
     RISE * smooth(PAN.at(t))
 }
 
-/// Where clod `i` is thrown to, from the hole's mouth, or `None` once it has
-/// fallen back below the ground.
-fn clod_at(i: usize, t: f32) -> Option<Vec2> {
-    let (vx, vy) = CLODS[i];
-    // The clods fly as the Hero's head breaks the surface.
-    let s = t - CLIMB_OUT.0 - 0.3 - 0.05 * i as f32;
+/// The cage's floor height: rising up the shaft to the surface.
+fn cage_floor(t: f32) -> f32 {
+    CAGE_START_Y + (GROUND_Y - CAGE_START_Y) * smooth(CAGE_UP.at(t))
+}
+
+/// How far the gate has slid up, 0 shut to 1 open.
+fn gate_open(t: f32) -> f32 {
+    smooth(GATE.at(t))
+}
+
+/// Where Stray `i` of `n` is, running left from the cage, and its frame;
+/// `None` before it climbs out or once it's off the screen.
+fn stray_at(i: u32, n: u32, t: f32) -> Option<(Vec2, usize)> {
+    if i >= n.min(MAX_STRAYS) {
+        return None;
+    }
+    let s = t - STRAYS_FROM - STRAY_GAP * i as f32;
     if s < 0.0 {
         return None;
     }
-    let at = Vec2::new(
-        HOLE_X + vx * s,
-        GROUND_Y + vy * s - CLOD_GRAVITY * s * s / 2.0,
-    );
-    (at.y >= GROUND_Y).then_some(at)
+    let speed = STRAY_RUN + STRAY_RUN_STEP * ((i * 5) % MAX_STRAYS) as f32;
+    let x = HOLE_X - speed * s;
+    if x < -HALF_W - 8.0 {
+        return None;
+    }
+    let look = i as usize % STRAY_LOOKS;
+    Some((
+        Vec2::new(x, GROUND_Y + STRAY_HALF_H),
+        look * STRAY_POSES + STRAY_RUN_POSE,
+    ))
 }
 
 /// 0 in Cabinet 3's colours, 1 in Cabinet 4's.
@@ -130,22 +170,15 @@ fn backdrop_at(t: f32) -> Color {
 /// The Hero's centre on screen and its frame of `c3_hero`.
 fn hero_pose(t: f32) -> (Vec2, usize) {
     let ground = GROUND_Y + HERO_HALF_H;
+    if t < GATE.1 {
+        // Standing in the cage as it rises and its gate opens.
+        return (Vec2::new(HOLE_X, cage_floor(t) + HERO_HALF_H), 0);
+    }
     if t < CLIMB_OUT.1 {
-        let k = CLIMB_OUT.at(t);
-        if k < CLIMB_SHARE {
-            // Hand over hand up the hole, on the climbing frames.
-            let y = HOLE_START_Y + (HOLE_TOP_Y - HOLE_START_Y) * smooth(k / CLIMB_SHARE);
-            return (Vec2::new(HOLE_X, y), 5 + (t / 0.12) as usize % 2);
-        }
-        // Over the lip and onto the ground beside the hole.
-        let k = (k - CLIMB_SHARE) / (1.0 - CLIMB_SHARE);
-        let from = Vec2::new(HOLE_X, HOLE_TOP_Y);
-        let to = Vec2::new(START_X, ground);
-        let hop = 8.0 * (k * std::f32::consts::PI).sin();
-        return (
-            from.lerp(to, k) + Vec2::Y * hop,
-            if k < 1.0 { 6 } else { 0 },
-        );
+        // Stepping out beside it.
+        let k = (t - GATE.1) / (CLIMB_OUT.1 - GATE.1);
+        let x = HOLE_X + (START_X - HOLE_X) * k;
+        return (Vec2::new(x, ground), 1 + (t / 0.1) as usize % 4);
     }
     if t < WALK.1 {
         let x = START_X + (STOP_X - START_X) * WALK.at(t);
@@ -177,6 +210,8 @@ fn hero_pose(t: f32) -> (Vec2, usize) {
 #[derive(Resource)]
 struct Climb {
     elapsed: f32,
+    /// The Strays coming out of the cage.
+    strays: u32,
 }
 
 #[derive(Component)]
@@ -184,8 +219,12 @@ enum Part {
     /// A tile of the wall, `0` or `1` in the stack, in palette `.1`.
     Wall(usize, usize),
     Ground(f32),
-    /// Clod `i` of spoil thrown out of the hole.
-    Clod(usize),
+    /// A part of the cage, at this height over its floor.
+    Cage(f32),
+    /// The cage's gate, its bars sliding up.
+    Gate,
+    /// Stray `i`.
+    Stray(u32),
     /// The Hero in palette `.0`.
     Hero(usize),
     Landing(f32),
@@ -198,6 +237,7 @@ struct Caption(Span);
 fn spawn(
     mut commands: Commands,
     sprites: Res<Sprites>,
+    carried: Option<Res<StraysCarried>>,
     mut backdrop: ResMut<Backdrop>,
     mut music: ResMut<TransitionMusic>,
     mut images: ResMut<Assets<Image>>,
@@ -205,7 +245,12 @@ fn spawn(
 ) {
     backdrop.0 = backdrop_at(0.0);
     music.0 = Some(Song::Upswing);
-    commands.insert_resource(Climb { elapsed: 0.0 });
+    let strays = carried.map_or(0, |c| c.0).min(MAX_STRAYS);
+    commands.insert_resource(Climb {
+        elapsed: 0.0,
+        strays,
+    });
+    let three = PALETTES[FROM];
     let mut part = |part: Part, sprite: Sprite, at: Vec3| {
         commands.spawn((
             part,
@@ -246,31 +291,51 @@ fn spawn(
             Vec3::new(x, GROUND_Y - ground.y / 2.0, 2.0),
         );
     }
-    // The hole, a gap of open dark down through the ground, and its spoil.
+    // The shaft, a gap of open dark down through the ground.
     let hole_h = GROUND_Y + HALF_H + 8.0;
     part(
         Part::Ground(GROUND_Y - hole_h / 2.0),
-        Sprite::from_color(UMBER, Vec2::new(HOLE_W, hole_h)),
+        Sprite::from_color(three.color(BACKDROP), Vec2::new(HOLE_W, hole_h)),
         Vec3::new(HOLE_X, GROUND_Y - hole_h / 2.0, 2.1),
     );
-    for (dx, size, color) in [
-        (-13.0, Vec2::new(8.0, 3.0), OCHRE),
-        (-12.0, Vec2::new(4.0, 5.0), BARK),
-        (11.0, Vec2::new(5.0, 2.0), OCHRE),
+    // The cage side-on: an Iron frame (floor, roof and back posts) and a
+    // gate of bars across its front.
+    let iron = three.color(EXTRA);
+    for (dx, dy, size) in [
+        (0.0, BAR / 2.0, Vec2::new(CAGE_W, BAR)),
+        (0.0, CAGE_H - BAR / 2.0, Vec2::new(CAGE_W, BAR)),
+        (
+            -CAGE_W / 2.0 + BAR / 2.0,
+            CAGE_H / 2.0,
+            Vec2::new(BAR, CAGE_H),
+        ),
+        (
+            CAGE_W / 2.0 - BAR / 2.0,
+            CAGE_H / 2.0,
+            Vec2::new(BAR, CAGE_H),
+        ),
     ] {
-        let y = GROUND_Y + size.y / 2.0;
         part(
-            Part::Ground(y),
-            Sprite::from_color(color, size),
-            Vec3::new(HOLE_X + dx, y, 2.2),
+            Part::Cage(dy),
+            Sprite::from_color(iron, size),
+            Vec3::new(HOLE_X + dx, CAGE_START_Y + dy, 2.2),
         );
     }
-    for i in 0..CLODS.len() {
+    for k in 0..4 {
+        let x = HOLE_X - CAGE_W / 2.0 + 5.0 + 5.0 * k as f32;
         part(
-            Part::Clod(i),
-            Sprite::from_color(if i % 2 == 0 { OCHRE } else { BARK }, Vec2::splat(2.0)),
-            Vec3::new(HOLE_X, GROUND_Y, 6.0),
+            Part::Gate,
+            Sprite::from_color(iron, Vec2::new(1.0, CAGE_H - 2.0 * BAR)),
+            Vec3::new(x, CAGE_START_Y + CAGE_H / 2.0, 5.5),
         );
+    }
+    for i in 0..strays {
+        let look = i as usize % STRAY_LOOKS;
+        let mut sprite = sprites.frame("c3_stray", FROM, look * STRAY_POSES + STRAY_RUN_POSE);
+        // The sprite faces right; they run left, away from the tower.
+        sprite.flip_x = true;
+        sprite.color = Color::NONE;
+        part(Part::Stray(i), sprite, Vec3::new(HOLE_X, GROUND_Y, 5.2));
     }
     for i in 0..LANDING_BLOCKS {
         let x = WALL_X - BLOCK * (i as f32 + 0.5);
@@ -319,13 +384,18 @@ fn update(
     mut commands: Commands,
     time: Res<Time>,
     mut state: ResMut<Climb>,
+    mut sfx: MessageWriter<PlaySfx>,
     mut backdrop: ResMut<Backdrop>,
     mut parts: Query<(&Part, &mut Transform, &mut Sprite)>,
     mut captions: Query<(&Caption, &mut Visibility)>,
     mut next: ResMut<NextState<Screen>>,
 ) {
+    let before = state.elapsed;
     state.elapsed += time.delta_secs();
     let t = state.elapsed;
+    if before < CAGE_UP.1 && t >= CAGE_UP.1 {
+        sfx.write(PlaySfx(Sfx::CageClank));
+    }
     backdrop.0 = backdrop_at(t);
     let rise = rise(t);
     let fade = fade(t);
@@ -340,13 +410,25 @@ fn update(
                 }
             }
             Part::Ground(y) => transform.translation.y = (y - rise).round(),
-            Part::Clod(i) => match clod_at(*i, t) {
-                Some(at) => {
+            Part::Cage(dy) => transform.translation.y = (cage_floor(t) + dy - rise).round(),
+            Part::Gate => {
+                // Sliding up into the roof as it opens.
+                let open = gate_open(t);
+                let h = (CAGE_H - 2.0 * BAR) * (1.0 - open);
+                sprite.custom_size = Some(Vec2::new(1.0, h.max(0.0)));
+                transform.translation.y = (cage_floor(t) + CAGE_H - BAR - h / 2.0 - rise).round();
+                sprite.color.set_alpha(if open < 1.0 { 1.0 } else { 0.0 });
+            }
+            Part::Stray(i) => match stray_at(*i, state.strays, t) {
+                Some((at, frame)) => {
                     transform.translation.x = at.x.round();
-                    transform.translation.y = at.y.round();
-                    sprite.color.set_alpha(1.0);
+                    transform.translation.y = (at.y - rise).round();
+                    if let Some(atlas) = &mut sprite.texture_atlas {
+                        atlas.index = frame;
+                    }
+                    sprite.color = Color::WHITE;
                 }
-                None => sprite.color.set_alpha(0.0),
+                None => sprite.color = Color::NONE,
             },
             Part::Landing(y) => transform.translation.y = (y - rise).round(),
             Part::Hero(cabinet) => {
@@ -428,7 +510,7 @@ mod tests {
             (1..=4).contains(&frame),
             "walking from the moment it's out: {frame}"
         );
-        // Beside the hole, not over it.
+        // Beside the cage's shaft, not over it.
         const { assert!(START_X - 6.0 >= HOLE_X + HOLE_W / 2.0) };
         let (at, frame) = hero_pose(SECONDS);
         assert!(at.distance(STAND) < 1e-3, "{at}");
@@ -462,11 +544,34 @@ mod tests {
     }
 
     #[test]
-    fn the_spoil_flies_while_the_hero_breaks_out_and_lands_before_the_walk_ends() {
-        for i in 0..CLODS.len() {
-            assert!(clod_at(i, 0.0).is_none(), "{i} waits for the Hero");
-            assert!(clod_at(i, 0.5).is_some(), "{i} is in the air");
-            assert!(clod_at(i, WALK.1).is_none(), "{i} has come down");
+    fn the_cage_rises_to_the_surface_then_opens() {
+        assert_eq!(cage_floor(0.0), CAGE_START_Y);
+        assert_eq!(cage_floor(CAGE_UP.1), GROUND_Y);
+        assert_eq!(gate_open(GATE.0), 0.0);
+        assert_eq!(gate_open(GATE.1), 1.0);
+        // The Hero stands in it, on its floor, until the gate is open.
+        let (at, _) = hero_pose(CAGE_UP.1);
+        assert_eq!(at, Vec2::new(HOLE_X, GROUND_Y + HERO_HALF_H));
+    }
+
+    #[test]
+    fn the_strays_climb_out_after_the_hero_and_run_off_left() {
+        // None without Strays saved, at most six however many.
+        assert!(stray_at(0, 0, 1.5).is_none());
+        assert!(stray_at(6, 9, 1.5).is_none());
+        assert!(stray_at(5, 9, 1.5).is_some());
+        for i in 0..MAX_STRAYS {
+            assert!(stray_at(i, 6, GATE.1).is_none(), "{i} waits for the Hero");
+            let (a, frame) = stray_at(i, 6, STRAYS_FROM + STRAY_GAP * i as f32 + 0.1).unwrap();
+            let (b, _) = stray_at(i, 6, STRAYS_FROM + STRAY_GAP * i as f32 + 0.3).unwrap();
+            assert!(b.x < a.x, "running left, away from the tower");
+            assert_eq!(frame % STRAY_POSES, STRAY_RUN_POSE);
+            // Out of sight, off the left or below as the view rises, early
+            // in the colours' change.
+            let t = FADE.0 + 0.4;
+            let gone =
+                stray_at(i, 6, t).is_none_or(|(at, _)| at.y + STRAY_HALF_H - rise(t) < -HALF_H);
+            assert!(gone, "{i}");
         }
     }
 }

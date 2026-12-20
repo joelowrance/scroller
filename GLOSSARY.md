@@ -14,7 +14,7 @@ The game's name, shown on the title logo, the window and the web page.
 _Avoid_: Scroller (that's the repository and crate)
 
 **Marquee name**:
-The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, GROUND FAULT (the maze chase, which replaced HEADLONG, the top-down driver, in #233), BREACH LINE (the twin-stick arena, which replaced UNDERFIELD, the dig-and-trap tunneler, in #272; a working name until the PM picks) and HIGHWIRE. The game shows it wherever it names a Cabinet.
+The name on a Cabinet's marquee, since each Cabinet is presented as its own arcade machine: STATIC TIDE, GROUND FAULT (the maze chase, which replaced HEADLONG, the top-down driver, in #233), BREACH LINE (the twin-stick arena, which replaced UNDERFIELD, the dig-and-trap tunneler, in #272) and HIGHWIRE. The game shows it wherever it names a Cabinet.
 _Avoid_: Title, working name
 
 **Stage**:

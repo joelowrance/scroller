@@ -147,8 +147,8 @@ Transitions, the HUD, Practice, the Attract Mode demo and the Ending):
    [cabinets/retired/2-driver.md](cabinets/retired/2-driver.md)), which had
    replaced UPDRAFT, the thrust-and-gravity flier (retired in
    [cabinets/retired/2-thrust-flier.md](cabinets/retired/2-thrust-flier.md)).
-3. **BREACH LINE**, the twin-stick arena (#272; the working name, picked
-   by the PM from the proposals in
+3. **BREACH LINE**, the twin-stick arena (#272; picked by the PM from
+   the proposals in
    [cabinets/3-arena.md](cabinets/3-arena.md#marquee-name)). It replaced
    UNDERFIELD, the dig-and-trap tunneler (retired in
    [cabinets/retired/3-tunneler.md](cabinets/retired/3-tunneler.md)).
