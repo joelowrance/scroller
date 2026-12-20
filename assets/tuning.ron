@@ -228,6 +228,7 @@
     arena: (
         debug_autopilot: false,
         enemy_gallery: false,
+        debug_snaps: false,
         tile: 12.0,
         max_alive: 14,
         // #269: no enemy and no enemy shot is ever as fast as the Hero (a

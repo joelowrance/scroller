@@ -857,6 +857,7 @@ Transition shows only Stage 2's.
 arena: (
     debug_autopilot: false,
     enemy_gallery: false,
+    debug_snaps: false,
     tile: 12.0,
     max_alive: 14,
     hero: (speed: 72.0, hitbox: (5.0, 5.0), hit_stop_seconds: 0.15,

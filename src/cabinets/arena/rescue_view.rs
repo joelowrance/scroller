@@ -82,7 +82,7 @@ pub struct StrayBang(u32);
 /// A Blowout's ring, growing where it went off.
 #[derive(Component)]
 pub struct RingView {
-    age: f32,
+    pub(super) age: f32,
 }
 
 #[derive(Component)]

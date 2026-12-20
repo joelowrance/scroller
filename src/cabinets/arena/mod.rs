@@ -12,6 +12,7 @@
 //!   its events into score, sounds, the kit's lost lives and juice.
 //! - `power_ups.rs`: Spread, Rapid and the Ward, and the capsules, as plain
 //!   data the sim steps; `power_view.rs` draws them.
+//! - `snaps.rs`: holding the frame for the browser test's screenshots.
 //! - `view.rs`: drawing it all with slice F's sprites,
 //!   the arena strip, pop-ups and banners.
 //! - `autopilot.rs`: plays for `?autopilot`, the demo and the tests.
@@ -38,6 +39,7 @@ pub mod power_ups;
 pub mod power_view;
 pub mod rescue_view;
 pub mod sim;
+pub mod snaps;
 pub mod strays;
 pub mod tuning;
 pub mod view;
@@ -197,6 +199,16 @@ impl Plugin for ArenaPlugin {
     fn build(&self, app: &mut App) {
         app.add_message::<play::Happened>()
             .init_resource::<StraysCarried>()
+            .init_resource::<snaps::Snaps>()
+            .add_systems(
+                Update,
+                snaps::hold_for_snaps
+                    .after(KitSet::Effects)
+                    .after(rescue_view::draw_ring)
+                    .run_if(cabinet_is(CABINET))
+                    .run_if(resource_exists::<Arena>)
+                    .run_if(in_state(Screen::Playing)),
+            )
             .add_systems(
                 Update,
                 count_carried
