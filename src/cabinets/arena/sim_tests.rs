@@ -564,6 +564,7 @@ fn enemies_sent_back_together_keep_their_order_at_the_front_of_the_queue() {
     s.wave.breaches[0].queue.push_back(super::sim::Queued {
         kind: Kind::Lurcher,
         surge: 2,
+        carrier: false,
     });
     s.restart(&t);
     let surges: Vec<usize> = s.wave.breaches[0].queue.iter().map(|q| q.surge).collect();

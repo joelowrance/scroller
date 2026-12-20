@@ -169,6 +169,20 @@ impl Out<'_> {
                     }
                     self.shake.write(Shake(t.juice.surge_shake));
                 }
+                Event::WardBroke => {
+                    self.sfx.write(PlaySfx(Sfx::WardBreak));
+                }
+                Event::CapsuleDropped { .. } => {
+                    self.sfx.write(PlaySfx(Sfx::CapsuleAppear));
+                }
+                Event::CapsuleTaken { letter, points, .. } => {
+                    if *points > 0 {
+                        self.score.write(ScoreGained(*points));
+                        self.sfx.write(PlaySfx(Sfx::Medal));
+                    } else {
+                        self.sfx.write(PlaySfx(chirp(*letter)));
+                    }
+                }
                 Event::HeroHit => {
                     if !hero_invincible(&self.tuning) && self.demo.is_none() {
                         self.struck.write(HeroStruck { from: None });
@@ -196,6 +210,34 @@ impl Out<'_> {
             }
             self.happened.write(Happened(event));
         }
+    }
+}
+
+/// The chirp for taking the Power-up with this letter (Cabinet 1's, as
+/// `audio/arena.rs` says).
+pub fn chirp(letter: char) -> Sfx {
+    match letter {
+        'S' => Sfx::PowerUpGun,
+        'R' => Sfx::PowerUpCharge,
+        _ => Sfx::PowerUpWard,
+    }
+}
+
+/// Keeps `Session.power_ups` in step with the sim's, so the flow's Save at
+/// the Stage 1 clear records them, and the HUD's readout with them.
+pub(super) fn save_power_ups(
+    tuning: Res<Tuning>,
+    arena: Res<Arena>,
+    mut session: ResMut<crate::run::Session>,
+    readout: Option<ResMut<crate::screens::hud::PowerUpReadout>>,
+) {
+    let power = arena.0.power;
+    let json = power.to_json();
+    if session.power_ups != json {
+        session.power_ups = json;
+    }
+    if let Some(mut readout) = readout {
+        readout.set_if_neq(power.readout(&tuning.arena.power_ups));
     }
 }
 

@@ -1056,3 +1056,41 @@ C2); the user can override any of them on #272.
   - `c3_glob` for the globs;
   - `c3_wire` tiled every 4 px from pylon to pylon: the two dotted frames
     blink while the wire warns, and the live frame shows while it's live.
+
+## Decisions in slice D
+
+Made while building the Power-ups and the Save (#272, slice D); the user
+can override any of them on #272.
+
+- **The Power-ups and the capsules live in the sim** (`arena::power_ups`,
+  stepped by `arena::sim`), so the Stage checks play Spread, Rapid and the
+  Ward without the engine. The Bevy side copies them into
+  `Session.power_ups` (`{ "spread", "rapid", "ward" }`) and the HUD's
+  `PowerUpReadout` each frame, and the flow's Save at the Stage 1 clear
+  records them. A Save from another Cabinet reads as fresh.
+- **A capsule's letter is fixed when it drops,** the next in the cycle
+  S, R, W skipping any at its max. With all three at their max it shows
+  the next letter anyway and pays the medal. If two capsules are out and
+  the first one takes a Power-up to its max, the second still shows its
+  letter and pays the medal.
+- **Spread fans the aimed shot:** the aim assist bends the middle dart,
+  and the others fan out at ±10° (and ±20°) round it. One shot is one
+  `Fired` event, so the dart sound doesn't triple.
+- **The Ward is checked in `Sim::hurt_hero`,** which every hazard goes
+  through (C2's globs and live wires, and C1's hazards too). It breaks with Cabinet 1's
+  Ward break sound and gives the Hero the 1.0 s blink as its grace. It
+  shows as a ring of eight Foam dots turning round the Hero.
+- **A carrier is marked by its index in its surge's release order**
+  (`carrier: Some((surge: 1, index: 0))` in the Stage file), checked when
+  the Stage file loads. It keeps its mark when it's sent back to its
+  Breach for a respawn, and flashes Sprout four times a second. Arena 1-1
+  has a provisional carrier until slice E places them for good.
+- **A carrier drops its capsule in `Sim::damage`,** so it drops however
+  it dies (a dart, or the Blowout in slice C1). A carrier Plodder drops it
+  as it splits; its Skitters don't carry.
+- **Capsules stay through the clear and the respawn,** and go when the
+  cage's gate shuts for the ride.
+- **ALL SAFE's capsule and the Stray scores belong to slice C1:** at ALL
+  SAFE it calls `Sim::drop_capsule` where the last Stray was saved, and
+  pays `score.stray`, `snatch_save` and `all_safe` from the tuning that's
+  already declared.

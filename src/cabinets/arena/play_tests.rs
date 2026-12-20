@@ -54,6 +54,10 @@ fn build(tuning: Tuning, stage: usize) -> App {
     let mut session = Session::new_run(&tuning);
     session.cabinet = CABINET;
     session.stage = stage;
+    build_with(tuning, session)
+}
+
+fn build_with(tuning: Tuning, session: Session) -> App {
     let mut app = App::new();
     app.add_plugins((MinimalPlugins, StatesPlugin))
         .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(
@@ -310,4 +314,35 @@ fn the_stage_song_plays_and_each_surge_brings_in_a_layer() {
     let mut app = build(tuning(false), 1);
     app.update();
     assert_eq!(music(&app), (Some(Song::RootHalls), 0));
+}
+
+/// The Save's Power-ups start the Stage, and what the Hero has is kept in
+/// `Session.power_ups` (for the flow's Save at the Stage 1 clear) and the
+/// HUD's readout.
+#[test]
+fn power_ups_come_from_the_save_and_go_back_to_it() {
+    use crate::screens::hud::{PowerUpReadout, PowerUpSlot};
+    let tuning = tuning(false);
+    let mut session = Session::new_run(&tuning);
+    session.cabinet = CABINET;
+    session.stage = 1;
+    session.power_ups = serde_json::json!({ "spread": 1, "rapid": 2, "ward": false });
+    let mut app = build_with(tuning, session);
+    app.init_resource::<PowerUpReadout>();
+    let power = sim(&app).power;
+    assert_eq!((power.spread, power.rapid, power.ward), (1, 2, false));
+    app.world_mut().resource_mut::<Arena>().0.power.ward = true;
+    app.update();
+    assert_eq!(
+        app.world().resource::<Session>().power_ups,
+        serde_json::json!({ "spread": 1, "rapid": 2, "ward": true })
+    );
+    assert_eq!(
+        app.world().resource::<PowerUpReadout>().0,
+        vec![
+            PowerUpSlot::levels('S', 1, 2),
+            PowerUpSlot::levels('R', 2, 2),
+            PowerUpSlot::flag('W', true),
+        ]
+    );
 }
