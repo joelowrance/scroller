@@ -188,13 +188,13 @@ tuning_struct!(SpitterTuning {
 tuning_struct!(PlodderTuning {
     speed: f32 = 22.0,
     hp: u32 = 6,
-    score: u64 = 500,
+    score: u64 = 300,
     split_daze_seconds: f32 = 0.5,
 });
 
 tuning_struct!(TetherTuning {
     hp: u32 = 3,
-    score: u64 = 400,
+    score: u64 = 200,
     cycle_seconds: f32 = 3.0,
     warn_seconds: f32 = 0.8,
     live_seconds: f32 = 1.2,

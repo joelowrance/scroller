@@ -69,7 +69,24 @@ const moments2 = [
   [10.0, "chase"],
   [14.0, "chase-later"],
 ];
-const moments = { 1: moments1, 2: moments2, 3: moments3 }[cabinet];
+// BREACH LINE, Cabinet 3 behind `GALLERY_QUERY=arena` until #272's step 4
+// (see assets/stages/arena-gallery.ron): the Hero presses after the first
+// shot, the Breaches glow for a second, then every kind comes out while the
+// Tether pair's wire cycles (3 s from that press: off, flickering, live), so
+// three shots a second apart catch it in its states.
+const momentsArena = [
+  [0.5, "waiting-on-the-pad"],
+  [1.2, "breaches-glowing"],
+  [2.6, "climbing-out"],
+  [4.0, "every-kind-out"],
+  [5.0, "wire-cycle-a"],
+  [6.0, "wire-cycle-b"],
+  [7.0, "wire-cycle-c"],
+  [9.0, "reeler-and-spitter-at-work"],
+];
+
+const arena = cabinet === 3 && extra.includes("arena");
+const moments = arena ? momentsArena : { 1: moments1, 2: moments2, 3: moments3 }[cabinet];
 
 const errors = [];
 const browser = await chromium.launch({
@@ -134,7 +151,7 @@ if (cabinet === 1) {
     }
   }
   if (!(await startStage(cabinet, 0))) throw new Error(`could not start Stage ${cabinet}-1`);
-  let moved = cabinet !== 2;
+  let moved = cabinet !== 2 && !arena;
   for (const [at, name] of moments) {
     for (;;) {
       const k = await clock();
@@ -143,7 +160,7 @@ if (cabinet === 1) {
     }
     await shot(at, name);
     if (!moved) {
-      // The maze waits for the Hero's first move.
+      // The maze and the arena wait for the Hero's first move.
       await page.keyboard.down("ArrowUp");
       await wait(100);
       await page.keyboard.up("ArrowUp");

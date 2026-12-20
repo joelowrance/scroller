@@ -59,6 +59,10 @@ pub const STAGES: [&str; 2] = [
     include_str!("../../../assets/stages/arena-2.ron"),
 ];
 
+/// The debug gallery: one arena with every enemy kind, played instead of
+/// the Stage with `?debug&gallery&arena`.
+pub const GALLERY: &str = include_str!("../../../assets/stages/arena-gallery.ron");
+
 /// Run condition: Cabinet 3 is BREACH LINE, not UNDERFIELD.
 pub fn arena_on(tuning: Res<Tuning>) -> bool {
     tuning.arena.enabled
@@ -76,6 +80,17 @@ pub fn stage(index: usize) -> Vec<Layout> {
         .expect("Cabinet 3 Stage files are checked by the tests")
 }
 
+/// The arenas to play: the Stage's, or the gallery's when it's switched on.
+fn stage_to_play(index: usize, tuning: &Tuning) -> Vec<Layout> {
+    if tuning.debug_keys && tuning.arena.enemy_gallery {
+        StageSpec::parse(GALLERY)
+            .and_then(|s| s.layouts())
+            .expect("the gallery file is checked by the tests")
+    } else {
+        stage(index)
+    }
+}
+
 /// When present, the Stage plays these arenas instead of its own (the
 /// headless tests' small arenas).
 #[derive(Resource, Clone, Debug)]
@@ -89,7 +104,7 @@ fn spawn_stage(
     over: Option<Res<ArenasOverride>>,
 ) {
     let t = &tuning.arena;
-    let arenas = over.map_or_else(|| stage(session.stage), |o| o.0.clone());
+    let arenas = over.map_or_else(|| stage_to_play(session.stage, &tuning), |o| o.0.clone());
     let factor = t.stage.speed_factor(session.stage);
     commands.insert_resource(StageRun::new(play::timeline(&arenas)));
     commands.insert_resource(DrivenScroll(0.0));
@@ -278,4 +293,4 @@ mod power_tests;
 #[cfg(test)]
 mod sim_tests;
 #[cfg(test)]
-mod stage_files;
+mod stage_checks;

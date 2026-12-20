@@ -91,7 +91,7 @@ fn a_plodder_takes_six_darts_then_splits_into_two_dazed_skitters() {
         e,
         Event::Killed {
             kind: Kind::Plodder,
-            score: 500,
+            score: 300,
             ..
         }
     )));

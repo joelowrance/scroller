@@ -346,6 +346,21 @@ impl Layout {
         sum / self.pad.len() as f32
     }
 
+    /// The way into the arena from the cage pad: up from a pad on the
+    /// bottom edge (every Stage 1 pad), down from the top, across from a
+    /// side. The Hero faces this way on the pad.
+    pub fn way_in(&self) -> Vec2 {
+        if self.pad.iter().all(|c| c.x == 1) {
+            Vec2::X
+        } else if self.pad.iter().all(|c| c.x == COLS - 2) {
+            Vec2::NEG_X
+        } else if self.pad.iter().all(|c| c.y == 1) {
+            Vec2::NEG_Y
+        } else {
+            Vec2::Y
+        }
+    }
+
     /// Whether a point stands on the cage pad.
     pub fn on_pad(&self, p: Vec2) -> bool {
         self.pad.contains(&cell_of(p))

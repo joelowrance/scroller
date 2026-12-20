@@ -459,8 +459,8 @@ Breach, except Tethers, which stand in the arena from the start.
 | **Skitter** | darts at the Hero in loose flocks | 52 | 1 | 150 | 1-2 |
 | **Reeler** | goes for the Strays and drags them to a Breach | 40 (dragging 20) | 2 | 300 | 1-3 |
 | **Spitter** | keeps its distance and spits a slow glob | 26 | 2 | 250 | 1-4 |
-| **Plodder** | slow, tough, splits into two Skitters | 22 | 6 | 500 | 2-1 |
-| **Tether** | a pylon; with its partner, strings a live wire | — | 3 | 400 | 2-2 |
+| **Plodder** | slow, tough, splits into two Skitters | 22 | 6 | 300 | 2-1 |
+| **Tether** | a pylon; with its partner, strings a live wire | — | 3 | 200 | 2-2 |
 
 **Rules every enemy keeps:**
 
@@ -879,8 +879,8 @@ arena: (
     reeler: (speed: 40.0, drag_speed: 20.0, hp: 2, score: 300),
     spitter: (speed: 26.0, hp: 2, score: 250, range: (100.0, 140.0), warn_seconds: 0.6,
               shot_speed: 60.0, reload_seconds: 2.0, max_shots: 2),
-    plodder: (speed: 22.0, hp: 6, score: 500, split_daze_seconds: 0.5),
-    tether: (hp: 3, score: 400, cycle_seconds: 3.0, warn_seconds: 0.8, live_seconds: 1.2),
+    plodder: (speed: 22.0, hp: 6, score: 300, split_daze_seconds: 0.5),
+    tether: (hp: 3, score: 200, cycle_seconds: 3.0, warn_seconds: 0.8, live_seconds: 1.2),
     capsule: (seconds: 8.0, blink_seconds: 2.0),
     power_ups: (spread_degrees: 10.0, spread_max: 2, rapid_step: 2.0, rapid_max: 2,
                 ward_blink_seconds: 1.0),
@@ -1133,3 +1133,52 @@ C1); the user can override any of them on #272.
   the edges) shows the Reelers until slice E draws the real one.
 - **The stand-in autopilot** goes for the nearest free Stray and sets the
   Blowout off with three enemies inside its radius or one at point blank.
+
+## Decisions in slice E
+
+Made while drawing the ten arenas and building the autopilots and the
+Stage checks (#272, slice E); the user can override any of them on #272.
+
+- **The arenas follow the Stage tables** (beats, surges, Stray counts,
+  pars and the counts the tables name), and `stage_checks.rs` holds every
+  one of them to the doc. The counts the tables leave open are mine:
+  Stage 1 has 65 enemies, Stage 2 has 55, plus its pylons. Stage 2's
+  surges are smaller, because its enemies are tougher and 10% faster.
+- **Stage 2's pads follow its cage rides:** 2-1's pad is on the left edge
+  and 2-2's on the right (the cage comes across), 2-3's and 2-4's on the
+  bottom, and 2-5's on the top (the last ride goes up). Pads stay inside
+  the rock ring. The Hero starts each arena facing into it from its pad
+  (`Layout::way_in`): up from every Stage 1 pad.
+- **2-4 CROSSCUT's root walls** have a 2-tile gap at the Tether pair's
+  row, so the pair's wire crosses all three lanes through the gaps.
+- **Big enemies step round the corners of narrow gaps**
+  (`enemies::step_round`): an enemy whose move gets almost nowhere steps
+  sideways, up to 8 px, to where a step forward is free. A Plodder steered
+  at a gap's tile centre used to clip the wall corner and stick.
+- **The Plodder pays 300 and the Tether 200** (were 500 and 400), so a
+  perfect Stage 2 lands in the 25–40k target. Stage 2's 15 Strays, its
+  five ALL SAFEs and clears, and the Stage bonuses come to 25.5k, so the
+  Plodders, the two Tether pairs and 2-5's LAST SURGE that the tables
+  require left no room at the old scores. A Plodder's split still pays
+  its two Skitters, so it is worth 600 in all.
+- **A "perfect" Stage clears every wave at its par:** every kill, every
+  Stray, every ALL SAFE, every clear, and the Stage clear and no-miss
+  bonuses; no par bonus or capsule medals. The par bonus is the skill
+  bonus on top; the doc's own count allows only "some". Stage 1's perfect
+  is 33,350, Stage 2's 39,000. The autopilot (the Hero invincible) scores
+  about 37k and 38k, par bonus included.
+- **One kill in the score:** `sim::points(event)` is what an event pays,
+  and both the Bevy side and the Stage checks score through it.
+- **The autopilot** is the doc's: pushes from the threats (enemies,
+  globs, wires that flicker or are live, walls) plus a path to its goal
+  (the nearest free Stray, then a capsule, then an enemy it can't see, then
+  the floor nearest the middle). It fires at a dragging Reeler first.
+- **The bad autopilot's** controls land 0.25 s late, its aim is off by up
+  to 15° (a new error every 0.4 s from a seeded stream), and it sets the
+  Blowout off only at touching distance. It clears both Stages losing no
+  lives, inside the doc's limit of 2 for Stage 1.
+- **The gallery** (`arena-gallery.ron`) has every kind in one surge, two
+  Strays and a Tether pair, and its Hero can't be hit. Until step 4 it is
+  reached with `?debug&gallery&arena` (`GALLERY_QUERY=arena
+  scripts/gallery-web.sh 3`).
+

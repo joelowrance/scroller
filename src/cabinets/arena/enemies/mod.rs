@@ -9,6 +9,8 @@ use std::collections::HashMap;
 
 use bevy::math::{IVec2, Vec2};
 
+#[cfg(test)]
+use super::grid::TILE;
 use super::grid::{Kind, Layout, cell_center, cell_of};
 use super::tuning::ArenaTuning;
 
@@ -290,6 +292,41 @@ pub fn spacing_pushes(enemies: &[Enemy], spacing: f32) -> Vec<Vec2> {
         .collect()
 }
 
+/// How far to each side, pixels, a stuck enemy looks for a way through.
+const UNSTICK_REACH: u32 = 8;
+
+/// Moves an enemy's box by `delta`, sliding along walls; if that gets it
+/// almost nowhere (a big enemy at a narrow gap, its box clipping the corner
+/// above or below), it steps sideways instead when that frees the way, so
+/// nothing sticks at a gap it fits through. The step is never longer than
+/// `delta`.
+pub fn step_round(layout: &Layout, pos: Vec2, half: Vec2, delta: Vec2) -> Vec2 {
+    let moved = layout.slide(pos, half, delta);
+    let want = delta.length();
+    if want <= 0.0 || moved.distance(pos) >= want * 0.3 {
+        return moved;
+    }
+    // The nearer side, within a few pixels, where a step forward is free.
+    let way = delta / want;
+    let side = way.perp();
+    let mut best: Option<(u32, Vec2)> = None;
+    for s in [side, -side] {
+        for k in 1..=UNSTICK_REACH {
+            let p = pos + s * k as f32;
+            if layout.box_blocked(p, half) {
+                break;
+            }
+            if !layout.box_blocked(p + way, half) {
+                if best.is_none_or(|(b, _)| k < b) {
+                    best = Some((k, s));
+                }
+                break;
+            }
+        }
+    }
+    best.map_or(moved, |(_, s)| layout.slide(pos, half, s * want))
+}
+
 /// A velocity no faster than `speed`, from the way an enemy wants to go
 /// (a unit vector) and its spacing push (#269: no enemy is ever faster
 /// than its speed, pushes included).
@@ -405,6 +442,37 @@ mod tests {
         let above = cell_center(IVec2::new(7, 3));
         let way = heading(&a, &dist, above, target, half);
         assert!(way.x.abs() > 0.5, "steps off to the side: {way}");
+    }
+
+    #[test]
+    fn a_big_enemy_steps_sideways_into_a_gap_it_clips() {
+        // A wall down column 10 with a 2-tile gap at rows 7 and 8.
+        let mut rows = vec![String::new(); 16];
+        for (y, row) in rows.iter_mut().enumerate() {
+            let line: String = (0..10)
+                .map(|x| {
+                    if x == 9 && !(6..=7).contains(&y) {
+                        'o'
+                    } else {
+                        ' '
+                    }
+                })
+                .collect();
+            *row = line;
+        }
+        let rows: Vec<&str> = rows.iter().map(String::as_str).collect();
+        let a = arena(&rows, ONE_SURGE);
+        let half = Kind::Plodder.hitbox() / 2.0;
+        // Against the wall, level with the gap's top tile's centre.
+        let wall_left = super::super::grid::LEFT + 10.0 * TILE;
+        let at = Vec2::new(wall_left - half.x - 0.01, cell_center(IVec2::new(9, 7)).y);
+        let slid = a.slide(at, half, Vec2::new(0.5, 0.0));
+        assert!(slid.distance(at) < 0.05, "stuck by sliding alone: {slid}");
+        let mut p = at;
+        for _ in 0..60 {
+            p = step_round(&a, p, half, Vec2::new(0.5, 0.0));
+        }
+        assert!(p.x > wall_left + TILE, "through the gap: {p}");
     }
 }
 
