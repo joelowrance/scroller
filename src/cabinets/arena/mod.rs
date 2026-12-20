@@ -17,9 +17,8 @@
 //! - `autopilot.rs`: a stand-in that plays for `?autopilot`, the demo and
 //!   the tests (slice E replaces it).
 //!
-//! **Behind a switch until #272's step 4.** Cabinet 3 plays BREACH LINE
-//! when `arena.enabled` is set or the URL has `?arena`; otherwise
-//! UNDERFIELD plays as before.
+//! **Cabinet 3 for everyone since #272's step 4.** `arena.enabled` off
+//! (`?arena=0`) still plays UNDERFIELD, until step 5 removes it.
 //!
 //! **The kit.** Lives, hit-stop and the restart are the kit's: a touch is a
 //! [`HeroStruck`](crate::kit::HeroStruck). The kit's timeline is the
@@ -114,8 +113,9 @@ fn spawn_stage(
     commands.insert_resource(arena);
     commands.insert_resource(view::Juice::default());
     commands.insert_resource(rescue_view::RescueJuice::default());
-    rescue_view::spawn_strip(&mut commands);
+    rescue_view::spawn_strip(&mut commands, &sprites);
     commands.insert_resource(Misses::default());
+    commands.insert_resource(StraysCarried::default());
     commands.insert_resource(crate::audio::arena::ArenaMusic);
     commands.insert_resource(crate::input::FreeAim);
     commands.insert_resource(crate::audio::RunOutCue::default());
@@ -139,6 +139,32 @@ fn clock_counts_pace(
 pub fn pace_seconds(arenas: &[Layout], t: &tuning::ArenaTuning) -> f32 {
     let per_arena = t.clear.banner_seconds + t.clear.ride_seconds + t.stage.walk_seconds;
     arenas.iter().map(|a| a.par + per_arena).sum()
+}
+
+/// The Strays the cages have carried out in the Stage being played (or
+/// last played): the 3 → 4 Transition shows Stage 2's coming out at the
+/// Spire's foot. Counted as each cage goes, so it holds every Stray in it,
+/// the ones that walked in by themselves after a clear too.
+#[derive(Resource, Default, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StraysCarried(pub u32);
+
+/// Each cage's Strays, as it goes.
+fn count_carried(
+    arena: Res<Arena>,
+    mut happened: MessageReader<play::Happened>,
+    mut carried: ResMut<StraysCarried>,
+) {
+    for play::Happened(event) in happened.read() {
+        if *event == sim::Event::RideStarted {
+            let aboard = arena
+                .0
+                .strays
+                .iter()
+                .filter(|s| s.state == strays::StrayState::Aboard)
+                .count();
+            carried.0 += aboard as u32;
+        }
+    }
 }
 
 /// Lives lost so far in this Stage, for the no-miss bonus.
@@ -186,6 +212,14 @@ pub struct ArenaPlugin;
 impl Plugin for ArenaPlugin {
     fn build(&self, app: &mut App) {
         app.add_message::<play::Happened>()
+            .init_resource::<StraysCarried>()
+            .add_systems(
+                Update,
+                count_carried
+                    .run_if(cabinet_is(CABINET))
+                    .run_if(resource_exists::<Arena>)
+                    .run_if(in_state(Screen::Playing)),
+            )
             .add_systems(
                 OnEnter(Screen::Playing),
                 spawn_stage.run_if(cabinet_is(CABINET)).run_if(arena_on),

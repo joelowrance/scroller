@@ -1,9 +1,10 @@
 //! Drawing the rescue and the Blowout (`docs/cabinets/3-arena.md`,
-//! "Screen", "Strays" and "The Blowout"), with placeholder boxes until the
-//! art swap: the Strays and the "!" over them (Sprout, Ice when a Reeler is
-//! after them), the Blowout's Ember ring and the Hero's Foam flash, and the
-//! strip's Stray counter and Blowout meter. (The Hero and the enemies use
-//! slice F's sprites already; these parts swap to theirs in a follow-up.)
+//! "Screen", "Strays", "The Blowout" and "Art"), with slice F's sprites:
+//! the Strays (`c3_stray`: their look, standing, waving now and then,
+//! running) and the "!" over them (`c3_bang`: Sprout, Ice when a Reeler is
+//! after them), the Blowout's growing ring (`c3_blowout`) and the Hero's
+//! Foam flash, and the strip's Stray counter (`c3_strip_stray`) and
+//! Blowout meter.
 //!
 //! Every part is its own entity, positioned each frame (see the enemies'
 //! eyes in `view.rs`).
@@ -17,10 +18,12 @@ use super::strays::StrayState;
 use super::view::HeroBody;
 use crate::flow::Screen;
 use crate::font::{Align, PixelText, text_at};
-use crate::sprites::palette::{ACCENT, BRIGHT, DANGER, PALETTES, SHADE, WARM};
+use crate::sprites::Sprites;
+use crate::sprites::palette::{BRIGHT, PALETTES, SHADE, WARM};
 use crate::tuning::Tuning;
 
 const STRAY_Z: f32 = 3.5;
+const BANG_Z: f32 = 10.0;
 /// The Hero's sprite sheet (as `view.rs` draws it).
 const HERO_SPRITE: &str = "c3_hero_top";
 const RING_Z: f32 = 6.0;
@@ -32,38 +35,53 @@ const STRAY_COUNT_X: f32 = 46.0;
 /// The Blowout meter: its left edge and size in the strip.
 const METER_X: f32 = 118.0;
 const METER: Vec2 = Vec2::new(32.0, 4.0);
-/// Dots drawn round the Blowout's ring.
-const RING_DOTS: usize = 24;
+/// `c3_blowout`'s frames: the ring growing out to its radius.
+const RING_FRAMES: usize = 4;
 /// Seconds the ring fades after it has grown.
 const RING_FADE: f32 = 0.15;
-/// The "!" bobs this far, this many times a second.
+/// The "!" sits this far over a Stray's middle, and bobs this far, this
+/// many times a second. `c3_bang`'s frames: Sprout, then Ice.
+const BANG_ABOVE: f32 = 10.0;
 const BANG_BOB: f32 = 1.0;
 const BANG_HZ: f32 = 2.0;
+const BANG_CHASED: usize = 1;
+/// `c3_stray`'s frames: four looks × (stand, wave, run).
+const STRAY_POSES: usize = 3;
+const STRAY_LOOKS: usize = 4;
+const WAVE: usize = 1;
+const RUN: usize = 2;
+/// A wandering Stray waves for this long every this many seconds (each at
+/// its own point in the cycle).
+const WAVE_SECONDS: f32 = 0.5;
+const WAVE_EVERY: f32 = 2.5;
 
 fn color(role: u8) -> Color {
     PALETTES[CABINET].color(role)
 }
 
-/// What part of a Stray an entity draws.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Part {
-    Body,
-    Head,
-    Bang,
+fn shown(on: bool) -> Visibility {
+    if on {
+        Visibility::Inherited
+    } else {
+        Visibility::Hidden
+    }
 }
 
-/// A part of the Stray with this id.
+/// The Stray with this id, and where it was last frame (to face its way).
 #[derive(Component)]
-pub struct StrayPart {
+pub struct StrayView {
     id: u32,
-    part: Part,
+    last_x: f32,
+    left: bool,
 }
 
-/// One dot of a Blowout's ring.
+/// The "!" over the Stray with this id.
 #[derive(Component)]
-pub struct RingDot {
-    at: Vec2,
-    angle: f32,
+pub struct StrayBang(u32);
+
+/// A Blowout's ring, growing where it went off.
+#[derive(Component)]
+pub struct RingView {
     age: f32,
 }
 
@@ -85,25 +103,19 @@ pub struct RescueJuice {
     /// the Foam silhouette now.
     hero_flash: f32,
     hero_flashing: bool,
-    /// Seconds since the Stage began, for bobbing.
+    /// Seconds since the Stage began, for bobbing and waving.
     elapsed: f32,
     /// The arena the Strays were drawn for.
     drawn: Option<usize>,
 }
 
 /// The strip's Stray counter and Blowout meter.
-pub fn spawn_strip(commands: &mut Commands) {
+pub fn spawn_strip(commands: &mut Commands, sprites: &Sprites) {
     let screen = DespawnOnExit(Screen::Playing);
     commands.spawn((
         StrayIcon,
-        Sprite::from_color(color(ACCENT), Vec2::new(4.0, 4.0)),
-        Transform::from_xyz(STRAY_ICON_X, STRIP_Y - 1.0, 10.0),
-        screen.clone(),
-    ));
-    commands.spawn((
-        StrayIcon,
-        Sprite::from_color(color(BRIGHT), Vec2::new(4.0, 2.0)),
-        Transform::from_xyz(STRAY_ICON_X, STRIP_Y + 2.0, 10.0),
+        sprites.frame("c3_strip_stray", CABINET, 0),
+        Transform::from_xyz(STRAY_ICON_X, STRIP_Y, 10.0),
         screen.clone(),
     ));
     commands.spawn((
@@ -135,6 +147,7 @@ pub(super) fn take_events(
     mut commands: Commands,
     time: Res<Time>,
     tuning: Res<Tuning>,
+    sprites: Res<Sprites>,
     mut juice: ResMut<RescueJuice>,
     mut happened: MessageReader<Happened>,
 ) {
@@ -147,18 +160,12 @@ pub(super) fn take_events(
         match event {
             Event::Blowout { at } => {
                 juice.hero_flash = t.blowout_flash_seconds;
-                for k in 0..RING_DOTS {
-                    commands.spawn((
-                        RingDot {
-                            at: *at,
-                            angle: k as f32 / RING_DOTS as f32 * std::f32::consts::TAU,
-                            age: 0.0,
-                        },
-                        Sprite::from_color(color(WARM), Vec2::splat(3.0)),
-                        Transform::from_translation(at.extend(RING_Z)),
-                        DespawnOnExit(Screen::Playing),
-                    ));
-                }
+                commands.spawn((
+                    RingView { age: 0.0 },
+                    sprites.frame("c3_blowout", CABINET, 0),
+                    Transform::from_translation(at.round().extend(RING_Z)),
+                    DespawnOnExit(Screen::Playing),
+                ));
             }
             Event::BlowoutReady => juice.meter_flash = t.meter_flash_seconds,
             _ => {}
@@ -166,118 +173,149 @@ pub(super) fn take_events(
     }
 }
 
-/// The ring grows to the Blowout's radius in its time, then fades.
+/// The ring grows to the Blowout's radius over its four frames, then
+/// fades.
 pub(super) fn draw_ring(
     mut commands: Commands,
     time: Res<Time>,
     tuning: Res<Tuning>,
-    mut dots: Query<(Entity, &mut RingDot, &mut Transform, &mut Sprite)>,
+    mut rings: Query<(Entity, &mut RingView, &mut Sprite)>,
 ) {
-    let b = &tuning.arena.blowout;
-    let grow = b.grow_seconds.max(1e-3);
-    for (e, mut dot, mut t, mut s) in &mut dots {
-        dot.age += time.delta_secs();
-        if dot.age > grow + RING_FADE {
+    let grow = tuning.arena.blowout.grow_seconds.max(1e-3);
+    for (e, mut ring, mut s) in &mut rings {
+        ring.age += time.delta_secs();
+        if ring.age > grow + RING_FADE {
             commands.entity(e).despawn();
             continue;
         }
-        let r = b.radius * (dot.age / grow).min(1.0);
-        let at = dot.at + Vec2::from_angle(dot.angle) * r;
-        t.translation.x = at.x.round();
-        t.translation.y = at.y.round();
-        let fade = 1.0 - ((dot.age - grow).max(0.0) / RING_FADE);
-        s.color = color(WARM).with_alpha(fade);
+        let frame = ((ring.age / grow * RING_FRAMES as f32) as usize).min(RING_FRAMES - 1);
+        if let Some(atlas) = s.texture_atlas.as_mut()
+            && atlas.index != frame
+        {
+            atlas.index = frame;
+        }
+        let fade = 1.0 - ((ring.age - grow).max(0.0) / RING_FADE);
+        s.color = Color::WHITE.with_alpha(fade);
     }
 }
 
-/// The Strays: a Sprout body with a Foam face, and the "!" bobbing over a
-/// free one, Ice while a Reeler is after it or has it. Saved ones run with
-/// no "!"; ones in the cage or lost are gone.
+/// A Stray's frame: its look (by its id), and running once saved, waving
+/// now and then while it wanders, otherwise standing (being dragged too).
+fn stray_frame(id: u32, state: StrayState, elapsed: f32) -> usize {
+    let look = id as usize % STRAY_LOOKS;
+    let pose = match state {
+        StrayState::Running { .. } => RUN,
+        StrayState::Wandering => {
+            let phase = (elapsed + id as f32 * 0.9).rem_euclid(WAVE_EVERY);
+            if phase < WAVE_SECONDS { WAVE } else { 0 }
+        }
+        _ => 0,
+    };
+    look * STRAY_POSES + pose
+}
+
+/// The Strays and the "!" bobbing over a free one, Ice while a Reeler is
+/// after it or has it. Saved ones run with no "!", facing the way they go;
+/// ones in the cage or lost are gone.
+#[allow(clippy::type_complexity)]
 pub(super) fn draw_strays(
     mut commands: Commands,
+    sprites: Res<Sprites>,
     arena: Res<Arena>,
     mut juice: ResMut<RescueJuice>,
-    mut parts: Query<(
-        Entity,
-        &StrayPart,
-        &mut Transform,
-        &mut Visibility,
-        Option<&mut PixelText>,
-    )>,
+    mut views: Query<
+        (
+            Entity,
+            &mut StrayView,
+            &mut Transform,
+            &mut Visibility,
+            &mut Sprite,
+        ),
+        Without<StrayBang>,
+    >,
+    mut bangs: Query<
+        (
+            Entity,
+            &StrayBang,
+            &mut Transform,
+            &mut Visibility,
+            &mut Sprite,
+        ),
+        Without<StrayView>,
+    >,
 ) {
     let sim = &arena.0;
     if juice.drawn != Some(sim.index) {
         juice.drawn = Some(sim.index);
-        for (e, ..) in &parts {
+        for (e, ..) in &views {
+            commands.entity(e).despawn();
+        }
+        for (e, ..) in &bangs {
             commands.entity(e).despawn();
         }
         for s in &sim.strays {
             let screen = DespawnOnExit(Screen::Playing);
-            let at = s.pos.extend(STRAY_Z);
+            let at = s.pos.round();
+            let frame = stray_frame(s.id, s.state, juice.elapsed);
             commands.spawn((
-                StrayPart {
+                StrayView {
                     id: s.id,
-                    part: Part::Body,
+                    last_x: at.x,
+                    left: false,
                 },
-                Sprite::from_color(color(ACCENT), Vec2::new(6.0, 7.0)),
-                Transform::from_translation(at),
+                sprites.frame("c3_stray", CABINET, frame),
+                Transform::from_translation(at.extend(STRAY_Z)),
                 screen.clone(),
             ));
             commands.spawn((
-                StrayPart {
-                    id: s.id,
-                    part: Part::Head,
-                },
-                Sprite::from_color(color(BRIGHT), Vec2::new(4.0, 3.0)),
-                Transform::from_translation(at),
-                screen.clone(),
-            ));
-            commands.spawn((
-                StrayPart {
-                    id: s.id,
-                    part: Part::Bang,
-                },
-                text_at(PixelText::new("!", color(ACCENT)), at.x, at.y, 1),
+                StrayBang(s.id),
+                sprites.frame("c3_bang", CABINET, 0),
+                Transform::from_xyz(at.x, at.y + BANG_ABOVE, BANG_Z),
                 screen,
             ));
         }
         return;
     }
     let bob = (juice.elapsed * BANG_HZ * std::f32::consts::TAU).sin() * BANG_BOB;
-    for (_, part, mut t, mut vis, text) in &mut parts {
-        let Some(s) = sim.strays.iter().find(|s| s.id == part.id) else {
+    for (_, mut view, mut t, mut vis, mut sprite) in &mut views {
+        let Some(s) = sim.strays.iter().find(|s| s.id == view.id) else {
             continue;
         };
         let on_floor = !matches!(s.state, StrayState::Aboard | StrayState::Lost);
-        let (offset, show) = match part.part {
-            Part::Body => (Vec2::new(0.0, -1.5), on_floor),
-            Part::Head => (Vec2::new(0.0, 3.5), on_floor),
-            Part::Bang => (
-                Vec2::new(0.0, 11.0 + bob),
-                matches!(s.state, StrayState::Wandering | StrayState::Hooked(_)),
-            ),
-        };
-        let at = (s.pos + offset).round();
+        vis.set_if_neq(shown(on_floor));
+        let at = s.pos.round();
+        // Facing the way it last moved (the sprite faces right).
+        if (at.x - view.last_x).abs() >= 1.0 {
+            view.left = at.x < view.last_x;
+            view.last_x = at.x;
+        }
+        sprite.flip_x = view.left;
+        let frame = stray_frame(s.id, s.state, juice.elapsed);
+        if let Some(atlas) = sprite.texture_atlas.as_mut()
+            && atlas.index != frame
+        {
+            atlas.index = frame;
+        }
         t.translation.x = at.x;
         t.translation.y = at.y;
-        t.translation.z = if part.part == Part::Bang {
-            10.0
-        } else {
-            STRAY_Z
+    }
+    for (_, bang, mut t, mut vis, mut sprite) in &mut bangs {
+        let Some(s) = sim.strays.iter().find(|s| s.id == bang.0) else {
+            continue;
         };
-        vis.set_if_neq(if show {
-            Visibility::Inherited
-        } else {
-            Visibility::Hidden
-        });
-        if let Some(mut text) = text {
-            let chased = matches!(s.state, StrayState::Hooked(_))
-                || sim.enemies.iter().any(|e| e.target == Some(s.id));
-            let c = color(if chased { DANGER } else { ACCENT });
-            if text.color != c {
-                text.color = c;
-            }
+        let show = matches!(s.state, StrayState::Wandering | StrayState::Hooked(_));
+        vis.set_if_neq(shown(show));
+        let chased = matches!(s.state, StrayState::Hooked(_))
+            || sim.enemies.iter().any(|e| e.target == Some(s.id));
+        let frame = if chased { BANG_CHASED } else { 0 };
+        if let Some(atlas) = sprite.texture_atlas.as_mut()
+            && atlas.index != frame
+        {
+            atlas.index = frame;
         }
+        let at = (s.pos + Vec2::Y * (BANG_ABOVE + bob)).round();
+        t.translation.x = at.x;
+        t.translation.y = at.y;
     }
 }
 
@@ -287,7 +325,7 @@ pub(super) fn draw_strays(
 #[allow(clippy::type_complexity)]
 pub(super) fn draw_strip(
     arena: Res<Arena>,
-    sprites: Res<crate::sprites::Sprites>,
+    sprites: Res<Sprites>,
     mut juice: ResMut<RescueJuice>,
     mut icons: Query<&mut Visibility, With<StrayIcon>>,
     mut count: Single<&mut PixelText, With<StrayCount>>,
@@ -297,11 +335,7 @@ pub(super) fn draw_strip(
     let sim = &arena.0;
     let total = sim.strays.len();
     for mut v in &mut icons {
-        v.set_if_neq(if total > 0 {
-            Visibility::Inherited
-        } else {
-            Visibility::Hidden
-        });
+        v.set_if_neq(shown(total > 0));
     }
     let text = format!("{}/{}", sim.saved, total);
     if count.text != text {
@@ -327,6 +361,32 @@ pub(super) fn draw_strip(
             } else {
                 sprites.frame(HERO_SPRITE, CABINET, frame)
             };
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stray_runs_once_saved_and_waves_now_and_then_while_it_wanders() {
+        for id in 0..8 {
+            let look = id as usize % STRAY_LOOKS;
+            let run = stray_frame(id, StrayState::Running { scored: true }, 0.0);
+            assert_eq!(run, look * STRAY_POSES + RUN);
+            let mut waved = false;
+            let mut stood = false;
+            for k in 0..100 {
+                let f = stray_frame(id, StrayState::Wandering, k as f32 * 0.05);
+                waved |= f == look * STRAY_POSES + WAVE;
+                stood |= f == look * STRAY_POSES;
+            }
+            assert!(waved && stood, "Stray {id}");
+            assert_eq!(
+                stray_frame(id, StrayState::Hooked(1), 0.0),
+                look * STRAY_POSES
+            );
         }
     }
 }

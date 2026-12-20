@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Steps through the 1 -> 2 and 2 -> 3 Cabinet Transitions in headless
+# Steps through the 1 -> 2, 2 -> 3 and 3 -> 4 Cabinet Transitions in headless
 # Chromium and lays the stills out as slow sheets, one per Transition, in a
-# new folder target/transitions/<timestamp>/ (1to2.png, 2to3.png).
+# new folder target/transitions/<timestamp>/ (1to2.png, 2to3.png, 3to4.png).
 #
 #   scripts/transitions-web.sh                    build dist/, serve it, capture
 #   SMOKE_SKIP_BUILD=1 scripts/transitions-web.sh use the existing dist/

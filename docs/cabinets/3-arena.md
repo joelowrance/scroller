@@ -10,12 +10,11 @@ Terms are from [GLOSSARY.md](../../GLOSSARY.md), and the settled design is in
 [GROUND FAULT](2-maze.md) rule applies unchanged. The user can override
 anything here by commenting on #272.
 
-**Marquee name.** **BREACH LINE** is the working name. The design PR offers
-three names and the project manager picks one; the other two are
-**DEADLIFT** and **TAKEBACK** (see [Marquee name](#marquee-name)). If the
-pick isn't BREACH LINE, a find-and-replace over the docs is the whole
-change. This doc also calls it "the arena", and code and tuning use the
-genre name `arena`, as the other Cabinets use theirs.
+**Marquee name.** **BREACH LINE**, picked by the project manager on #272
+from the three names the design PR offered (the others were **DEADLIFT**
+and **TAKEBACK**; see [Marquee name](#marquee-name)). This doc also calls
+it "the arena", and code and tuning use the genre name `arena`, as the
+other Cabinets use theirs.
 
 **Where things live.**
 
@@ -900,7 +899,7 @@ arena: (
 
 Three original names for the project manager to pick from (#272):
 
-1. **BREACH LINE** (working name): the enemies come through the Breaches,
+1. **BREACH LINE** (picked): the enemies come through the Breaches,
    and the Hero holds the line between them and the Strays. Two words, like
    STATIC TIDE and GROUND FAULT.
 2. **DEADLIFT**: the cage that carries the Hero down through the pits and
@@ -1182,3 +1181,41 @@ Stage checks (#272, slice E); the user can override any of them on #272.
   reached with `?debug&gallery&arena` (`GALLERY_QUERY=arena
   scripts/gallery-web.sh 3`).
 
+
+## Decisions in step 4
+
+Made while routing Cabinet 3 to BREACH LINE and building its Transitions
+(#272, step 4); the user can override any of them on #272.
+
+- **BREACH LINE is Cabinet 3 for everyone.** `arena.enabled` is on by
+  default, so `?arena` isn't needed (old links still work), and the HUD,
+  the Stage Card, Practice, the Attract Mode demo and the Ending all name
+  and show it. The switch stays until step 5 removes the tunneler:
+  `?arena=0` still plays UNDERFIELD for comparison, and the tunneler's own
+  tests turn it off.
+- **The marquees' word gap is half a font cell** (3 px), so the four
+  small marquees still fit in a row on the title with BREACH LINE, the
+  widest name.
+- **2 → 3 runs 7.3 s.** The Sink's side-on floor is drawn by the
+  Transition itself (the floor, the bank the spoil walls stand on, the
+  Wren on its back and its flames), no longer by the tunneler. The
+  side-on Hero is `c3_hero`, which Cabinet 4 keeps. After the Hero lands
+  beside the Wren, the camera tilts overhead over 1.0 s, as 1 → 2 does:
+  the Sink folds down into the bottom of the screen and arena 1-1, drawn
+  by play's own `arena::view::draw_layout`, unfolds up out of it, the
+  Hero on the cage pad facing up. BREACH LINE's marquee and caption show
+  once it lies flat, so Stage 1 opens on the same picture.
+- **3 → 4 opens with the cage:** it rises out of a shaft in the ground,
+  stops with a clank (`CageClank`), its gate slides up, and the Hero steps
+  out. The Strays the cages carried out in Stage 2 (`StraysCarried`,
+  counted as each cage goes, the ones that walked in after a clear too; at
+  most six) climb out behind it and scatter left at their own speeds. The
+  rest runs as before. With the Stages skipped by the developer key C, no
+  Strays come out.
+- **The Ending's Cabinet 3 panel** is the Hero in an arena firing a stream
+  of darts at a Lurcher, with a Stray waving behind it.
+- **C1's parts use slice F's sprites now:** `c3_stray` (by look; a
+  wandering Stray waves for 0.5 s every 2.5 s, a saved one runs, facing
+  its way), `c3_bang` (Sprout, Ice when chased), `c3_blowout` (its four
+  frames over the ring's growth, then a 0.15 s fade; drawn normally, since
+  sprites here have no additive blend) and `c3_strip_stray`.

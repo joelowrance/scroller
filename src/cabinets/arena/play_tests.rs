@@ -115,7 +115,7 @@ fn hero_at(app: &mut App) -> Vec2 {
 }
 
 #[test]
-fn cabinet_3_is_the_arena_only_with_the_switch() {
+fn cabinet_3_is_the_arena_and_the_switch_still_brings_back_underfield() {
     let app = build(tuning(false), 0);
     assert_eq!(sim(&app).layout().name, "WRECK FLOOR");
     assert!(
@@ -353,4 +353,42 @@ fn power_ups_come_from_the_save_and_go_back_to_it() {
             PowerUpSlot::flag('W', true),
         ]
     );
+}
+
+#[test]
+fn the_attract_demo_plays_arena_1_1_by_itself_without_losing_a_life() {
+    // As `demo::start` sets it up: no debug keys, a vulnerable Hero, and
+    // the autopilot on because a Demo is.
+    let tuning = Tuning::default();
+    assert!(
+        tuning.arena.enabled,
+        "BREACH LINE is Cabinet 3 for everyone"
+    );
+    let session = Session::new_demo(CABINET, &tuning);
+    let mut app = build_with(tuning, session);
+    app.insert_resource(crate::demo::Demo::default());
+    let seconds = Tuning::default().attract_demo_seconds;
+    run_until(&mut app, seconds, |_| false);
+    let sim = sim(&app);
+    assert_eq!(sim.arenas[0].name, "WRECK FLOOR", "the demo plays 1-1");
+    assert!(
+        sim.index > 0 || sim.wave.started >= 2,
+        "it clears or reaches the second surge"
+    );
+    let log = log(&app);
+    assert_eq!(log.lives_lost, 0, "the demo lost a life");
+    let t = Tuning::default().arena;
+    assert!(log.score.contains(&t.lurcher.score), "it kills");
+    assert!(log.score.contains(&t.score.stray), "it saves 1-1's Stray");
+}
+
+#[test]
+fn practice_starts_arena_1_1_with_fresh_lives_and_no_power_ups() {
+    let tuning = Tuning::default();
+    let session = Session::new_practice(CABINET, &tuning);
+    assert_eq!(session.stage, 0);
+    let app = build_with(tuning, session);
+    let sim = sim(&app);
+    assert_eq!(sim.layout().name, "WRECK FLOOR");
+    assert_eq!(sim.power, super::power_ups::PowerUps::default());
 }

@@ -1,5 +1,5 @@
 //! The 2 → 3 Cabinet Transition out of GROUND FAULT, the maze chase
-//! (`docs/cabinets/2-maze.md`, "2 → 3 (rewritten)"). 6.5 seconds; the
+//! (`docs/cabinets/2-maze.md`, "2 → 3 (rewritten)"). 7.3 seconds; the
 //! overhead half is the constants below, and the side-on half is
 //! [`sink`]'s:
 //!
@@ -15,37 +15,40 @@
 //!   stands up out of it, the broken Sump hanging over its lip. The Hero
 //!   drops out of the Sump onto the lip. The colours turn to Cabinet 3's.
 //! - [`DROP`]: the view drops down the Sink, the Hero sliding down the
-//!   spoil wall beside it, to the shaft floor where the Wren lies burning
-//!   on its back (Field 1-1's wreck, `c3_wreck_wren`).
-//! - [`LAND`]: the Hero hops off the foot of the wall onto the shaft floor
-//!   where play starts. "UNDERFIELD / CABINET 3 DIG-AND-TRAP TUNNELER"
-//!   ([`CAPTION_2`]).
+//!   spoil wall beside it, to the floor where the Wren lies burning on its
+//!   back (`c3_wreck_wren`).
+//! - [`LAND`]: the Hero hops off the foot of the wall onto the floor beside
+//!   the Wren.
+//! - [`OVERHEAD`]: the camera tilts back to overhead
+//!   (`docs/cabinets/3-arena.md`, "2 → 3"): the Sink folds down into the
+//!   bottom of the screen and arena 1-1 unfolds up out of it, seen from
+//!   above, the Wren's wreck at its right and the Hero on the cage pad.
+//!   "BREACH LINE / CABINET 3 TWIN-STICK ARENA" ([`CAPTION_2`]).
 //!
-//! Then Cabinet 3's Stage Card. A music sting, [`Song::BailOut`], runs
-//! under it.
+//! Then Cabinet 3's Stage Card, and Stage 1 opens on arena 1-1 as it was
+//! left. A music sting, [`Song::BailOut`], runs under it.
 //!
-//! **Two views.** The maze is play's own ([`draw_maze`]), folded toward the
-//! bottom of the screen by the tilt. The side-on Sink is [`sink`]'s: Field
-//! 1-1 as play draws it, with the spoil walls above it, standing up from
-//! the bottom by the tilt and rising by the drop.
+//! **Three views.** The maze is play's own ([`draw_maze`]), folded toward
+//! the bottom of the screen by the tilt. The side-on Sink is [`sink`]'s,
+//! standing up from the bottom by the tilt, rising by the drop and folding
+//! back down. Arena 1-1 is play's own too ([`draw_layout`]), unfolding up
+//! from the bottom to where play draws it.
 
 use bevy::prelude::*;
 
 use super::fx::{self, Debris, Trauma};
 use super::sink::{
-    self, CAPTION_2, DEBRIS_G, DIGGER_H, DROP, DROP_BY, FLOOR_Y, HERO_ON_LIP_X, LAND, LIP_Y,
-    SECONDS, SLIDE_DUST_EVERY, Sink, TILT, backdrop_at, down_the_wall, dropped, side_y, stand_sink,
-    tilt,
+    self, CAPTION_2, DEBRIS_G, DROP, DROP_BY, FLOOR_Y, HERO_H, HERO_ON_LIP_X, LAND, LIP_Y,
+    OVERHEAD, SECONDS, SLIDE_DUST_EVERY, Sink, TILT, WRECK_CENTRE, backdrop_at, down_the_wall,
+    dropped, overhead, side_y, stand_sink, tilt,
 };
 use super::{CLEARED, Span, marquee, noise, subtitle};
 use crate::audio::{PlaySfx, Sfx, Song, TransitionMusic};
 use crate::cabinets::CABINETS;
+use crate::cabinets::arena::{self, view::draw_layout};
 use crate::cabinets::maze::grid::{self, COLS, Maze, Mover, ROWS, TILE, cell_at, cell_center};
 use crate::cabinets::maze::view::{FlashPlate, draw_maze};
 use crate::cabinets::maze::{self, HeroLastSeen};
-use crate::cabinets::tunneler;
-use crate::cabinets::tunneler::field::{Field, cell_center as field_cell};
-use crate::cabinets::tunneler::view::{self as field_view, Wreck};
 use crate::display::Backdrop;
 use crate::flow::{CardReason, Screen};
 use crate::font::{CELL_H, CELL_W, PixelText, text_at};
@@ -88,6 +91,10 @@ const GIVE_SHAKE: f32 = 0.55;
 
 /// Draw order.
 const MAZE_Z: f32 = 1.0;
+/// Arena 1-1 overhead, over the folding Sink.
+const ARENA_Z: f32 = 2.0;
+/// `c3_hero_top`'s frame standing and facing up, into the arena.
+const HERO_TOP_UP: usize = 0;
 const HERO_Z: f32 = 6.5;
 /// Within the maze.
 const DARK_Z: f32 = 0.6;
@@ -125,7 +132,7 @@ pub(super) fn crack_frame(i: usize, n: usize, t: f32) -> Option<usize> {
 
 /// How much the maze is still showing: 1 overhead, folding to 0 side-on.
 fn open(t: f32) -> f32 {
-    1.0 - tilt(t)
+    1.0 - sink::side_on(t)
 }
 
 /// The Hero on screen: where, its scale, how much it leans, and how far into
@@ -135,13 +142,15 @@ fn open(t: f32) -> f32 {
 /// wall to `land`.
 pub(super) fn hero(t: f32, from: Vec2, land: Vec2) -> (Vec2, f32, f32, f32) {
     if t >= DROP.0 {
+        // Folding down with the Sink as the camera tilts overhead.
         let (at, lean) = down_the_wall(t, land);
+        let at = Vec2::new(at.x, sink::BOTTOM + tilt(t) * (at.y - sink::BOTTOM));
         return (at, 1.0, lean, 1.0);
     }
     if t >= TILT.0 {
         let k = TILT.at(t);
         let fall = SUMP_ABOVE * (1.0 - k * k);
-        let at = Vec2::new(HERO_ON_LIP_X, side_y(LIP_Y + DIGGER_H / 2.0 + fall, t));
+        let at = Vec2::new(HERO_ON_LIP_X, side_y(LIP_Y + HERO_H / 2.0 + fall, t));
         return (at, 1.0, 0.0, 1.0);
     }
     // Overhead, folding with the maze; shrinking as it drops through.
@@ -163,6 +172,10 @@ struct Shortout {
 /// The maze root: folds down into the bottom of the screen.
 #[derive(Component)]
 struct MazeFold;
+
+/// Arena 1-1's root: unfolds up from the bottom of the screen.
+#[derive(Component)]
+struct ArenaFold;
 
 #[derive(Component)]
 enum Part {
@@ -210,10 +223,7 @@ fn spawn(
         .unwrap_or_else(|| cell_center(last.start));
     let path = crack_path(&last, last.coil_door, cell_at(from));
 
-    // Field 1-1, where the Hero lands.
-    let spec = tunneler::stage(0);
-    let field = Field::parse(&spec.fields[0]).expect("Stage files are checked by the tests");
-    let land = field_cell(field.entry);
+    let land = sink::LAND_AT;
 
     let root = commands
         .spawn((
@@ -272,7 +282,7 @@ fn spawn(
 
     // The Sink side-on, the Wren already burning on its floor, the broken
     // Sump hanging over the left lip.
-    let floor = sink::spawn_sink(&mut commands, &sprites, &tuning, &field);
+    let floor = sink::spawn_sink(&mut commands, &sprites);
     let mut block = |x0: f32, x1: f32, y0: f32, y1: f32, color: Color, z: f32| {
         commands.spawn((
             Sprite::from_color(color, Vec2::new(x1 - x0, y1 - y0)),
@@ -334,7 +344,7 @@ fn spawn(
     let mut cue = TILT.0;
     while cue < SECONDS {
         let n = (cue * 10.0) as u32;
-        let at = field_view::WRECK_CENTRE + Vec2::new(noise(n, 5) * 24.0 - 12.0, 4.0);
+        let at = WRECK_CENTRE + Vec2::new(noise(n, 5) * 24.0 - 12.0, 4.0);
         pieces.push(fx::smoke(b, at, cue, Vec2::new(4.0, 2.0 * b.smoke_speed)));
         cue += WRECK_SMOKE_EVERY;
     }
@@ -342,7 +352,7 @@ fn spawn(
     while cue < LAND.0 {
         let (at, _) = down_the_wall(cue, land);
         let world = at + Vec2::Y * (DROP_BY - dropped(cue));
-        let feet = world - Vec2::new(2.0, DIGGER_H / 2.0 - 2.0);
+        let feet = world - Vec2::new(2.0, HERO_H / 2.0 - 2.0);
         pieces.push(fx::puff(
             "c3_dust",
             3,
@@ -374,12 +384,12 @@ fn spawn(
     fx::spawn(
         &mut commands,
         &sprites,
-        tunneler::CABINET,
+        arena::CABINET,
         Some(floor),
         pieces,
         false,
     );
-    let feet = land - Vec2::Y * (DIGGER_H / 2.0 - 3.0);
+    let feet = land - Vec2::Y * (HERO_H / 2.0 - 3.0);
     for (side, flip) in [(-1.0, true), (1.0, false)] {
         let puff = fx::puff(
             "c3_dust",
@@ -392,7 +402,7 @@ fn spawn(
         fx::spawn(
             &mut commands,
             &sprites,
-            tunneler::CABINET,
+            arena::CABINET,
             Some(floor),
             vec![puff],
             flip,
@@ -402,7 +412,7 @@ fn spawn(
     // The Hero, from above then side-on, in screen space.
     for (view, sprite) in [
         sprites.frame("c2_hero", maze::CABINET, 0),
-        sprites.frame("c3_digger", tunneler::CABINET, 0),
+        sprites.frame("c3_hero", arena::CABINET, 0),
     ]
     .into_iter()
     .enumerate()
@@ -415,6 +425,25 @@ fn spawn(
             DespawnOnExit(Screen::CabinetTransition),
         ));
     }
+
+    // Arena 1-1 overhead, as play draws it, the Hero on its cage pad: flat
+    // at the bottom of the screen until the camera tilts over it.
+    let first = arena::stage(0).remove(0);
+    let root = commands
+        .spawn((
+            ArenaFold,
+            Transform::from_xyz(0.0, sink::BOTTOM, ARENA_Z).with_scale(Vec3::new(1.0, 0.0, 1.0)),
+            Visibility::Hidden,
+            DespawnOnExit(Screen::CabinetTransition),
+        ))
+        .id();
+    draw_layout(&mut commands, &sprites, &first, 0, root);
+    let pad = first.pad_center();
+    commands.spawn((
+        sprites.frame("c3_hero_top", arena::CABINET, HERO_TOP_UP),
+        Transform::from_xyz(pad.x, pad.y, 4.0),
+        ChildOf(root),
+    ));
 
     let mut caption = |text: &str, color: Color, y: f32, scale: u32, span: Span| {
         // A plate one pixel bigger than the text all round, in the backdrop
@@ -479,12 +508,30 @@ fn update(
     mut sfx: MessageWriter<PlaySfx>,
     mut fold: Query<&mut Transform, (With<MazeFold>, Without<Sink>, Without<Part>)>,
     mut sink: Query<&mut Transform, (With<Sink>, Without<MazeFold>, Without<Part>)>,
-    mut flashes: Query<&mut Visibility, (With<FlashPlate>, Without<Part>, Without<Caption>)>,
+    mut arena_fold: Query<
+        (&mut Transform, &mut Visibility),
+        (
+            With<ArenaFold>,
+            Without<Sink>,
+            Without<MazeFold>,
+            Without<Part>,
+            Without<Caption>,
+        ),
+    >,
+    mut flashes: Query<
+        &mut Visibility,
+        (
+            With<FlashPlate>,
+            Without<Part>,
+            Without<Caption>,
+            Without<ArenaFold>,
+        ),
+    >,
     mut parts: Query<(&Part, &mut Transform, &mut Sprite, &mut Visibility), Without<Caption>>,
     mut plates: Query<&mut Sprite, (With<CaptionPlate>, Without<Part>)>,
     mut captions: Query<
         (&Caption, &mut Visibility),
-        (Without<Part>, Without<FlashPlate>, Without<Wreck>),
+        (Without<Part>, Without<FlashPlate>, Without<ArenaFold>),
     >,
     mut next: ResMut<NextState<Screen>>,
 ) {
@@ -522,6 +569,16 @@ fn update(
     }
     for mut transform in &mut sink {
         stand_sink(t, &mut transform);
+    }
+    let flat = overhead(t);
+    for (mut transform, mut visibility) in &mut arena_fold {
+        transform.translation.y = sink::fold_y(0.0, flat).round();
+        transform.scale.y = flat;
+        visibility.set_if_neq(if flat > 0.0 {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        });
     }
     // The Foam flashes, on the clear's own plates.
     let lit = FLASH.contains(t) && ((FLASH.at(t) * FLASHES * 2.0) as u32).is_multiple_of(2);
@@ -569,9 +626,15 @@ fn update(
                     sprite.color = Color::WHITE.with_alpha(1.0 - gone);
                     side == 0.0 && gone < 1.0
                 } else {
-                    // Only once the Sink is mostly up, clear of the maze.
+                    // Only once the Sink is mostly up, clear of the maze,
+                    // and until it has mostly folded away again.
                     let appear = smooth(((tilt(t) - 0.4) / 0.6).clamp(0.0, 1.0));
                     sprite.color = Color::WHITE.with_alpha(appear);
+                    transform.scale.y = if t >= OVERHEAD.0 {
+                        tilt(t).max(0.01)
+                    } else {
+                        1.0
+                    };
                     side > 0.0 && appear > 0.0
                 }
             }
@@ -629,8 +692,7 @@ mod tests {
     }
 
     fn land() -> Vec2 {
-        let spec = tunneler::stage(0);
-        field_cell(Field::parse(&spec.fields[0]).unwrap().entry)
+        sink::LAND_AT
     }
 
     #[test]
@@ -662,12 +724,12 @@ mod tests {
         assert!(scale < 0.5, "through the floor");
         // Out of the Sump and on the lip as the drop starts, side-on.
         let (at, _, _, side) = hero(DROP.0 - 1e-4, from, land);
-        let lip = Vec2::new(HERO_ON_LIP_X, side_y(LIP_Y + DIGGER_H / 2.0, DROP.0));
+        let lip = Vec2::new(HERO_ON_LIP_X, side_y(LIP_Y + HERO_H / 2.0, DROP.0));
         assert!(at.distance(lip) < 0.5 && side == 1.0, "{at} vs {lip}");
         let (at2, _, _, _) = hero(DROP.0, from, land);
         assert!(at.distance(at2) < 2.0, "no jump into the slide: {at} {at2}");
-        // Standing where play starts it, and on screen all the way.
-        let (at, _, lean, _) = hero(SECONDS, from, land);
+        // Standing on the floor, and on screen all the way.
+        let (at, _, lean, _) = hero(OVERHEAD.0, from, land);
         assert!(at.distance(land) < 1e-3 && lean == 0.0, "{at}");
         for i in 0..=100 {
             let t = TILT.0 + (SECONDS - TILT.0) * i as f32 / 100.0;
@@ -680,6 +742,17 @@ mod tests {
     fn the_maze_folds_away_as_the_sink_stands_up() {
         assert_eq!(open(TILT.0), 1.0);
         assert_eq!(open(TILT.1), 0.0);
-        assert_eq!(side_y(0.0, SECONDS), 0.0, "where play draws the Field");
+        assert_eq!(side_y(0.0, LAND.1), 0.0, "risen all the way");
+        assert_eq!(open(SECONDS), 0.0, "the maze stays gone overhead");
+    }
+
+    #[test]
+    fn arena_1_1_lies_flat_where_play_draws_it_at_the_end() {
+        assert_eq!(overhead(OVERHEAD.0), 0.0);
+        assert_eq!(overhead(SECONDS), 1.0);
+        assert_eq!(sink::fold_y(0.0, overhead(SECONDS)), 0.0);
+        // The Hero stands on its cage pad, where Stage 1 starts it.
+        let first = arena::stage(0).remove(0);
+        assert!(first.on_pad(first.pad_center()));
     }
 }

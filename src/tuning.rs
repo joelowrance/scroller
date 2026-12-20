@@ -60,8 +60,8 @@ pub struct Tuning {
     /// Cabinet 2, GROUND FAULT, the maze chase.
     pub maze: MazeTuning,
     pub tunneler: TunnelerTuning,
-    /// Cabinet 3, BREACH LINE, the twin-stick arena (#272): it plays instead
-    /// of UNDERFIELD when `arena.enabled` is set or the URL has `?arena`.
+    /// Cabinet 3, BREACH LINE, the twin-stick arena (#272). `arena.enabled`
+    /// off (`?arena=0`) still plays UNDERFIELD until #272's step 5.
     pub arena: ArenaTuning,
     pub climber: ClimberTuning,
 }
@@ -479,9 +479,11 @@ mod tests {
         t.apply_query("maze&autopilot&snap");
         assert!(t.maze.debug_autopilot);
         assert!(t.maze.debug_snaps);
-        assert!(!t.arena.enabled, "UNDERFIELD stays Cabinet 3 unless asked");
-        t.apply_query("arena&cabinet=3");
-        assert!(t.arena.enabled && t.arena.debug_autopilot);
+        assert!(t.arena.enabled, "BREACH LINE is Cabinet 3");
+        t.apply_query("arena=0&cabinet=3");
+        assert!(!t.arena.enabled && t.arena.debug_autopilot);
+        t.apply_query("arena");
+        assert!(t.arena.enabled, "old `?arena` links still work");
         t.apply_query("invincible=0&time_scale=oops");
         assert!(!t.invincible_hero);
         assert_eq!(t.time_scale, 8.0);

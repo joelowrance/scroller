@@ -250,11 +250,11 @@
         enemy_gallery: false,
     ),
     // Cabinet 3: BREACH LINE, the twin-stick arena (docs/cabinets/3-arena.md,
-    // #272). Off until #272's step 4: `?arena` (or `enabled: true`) plays it
-    // as Cabinet 3 instead of UNDERFIELD. Debug (needs debug_keys):
-    // `?autopilot`, `?gallery`; keys N (clear the wave) and 1-4 (that surge now).
+    // #272). `enabled: false` (or `?arena=0`) still plays UNDERFIELD until
+    // #272's step 5 removes it. Debug (needs debug_keys): `?autopilot`,
+    // `?gallery`; keys N (clear the wave) and 1-4 (that surge now).
     arena: (
-        enabled: false,
+        enabled: true,
         debug_autopilot: false,
         enemy_gallery: false,
         tile: 12.0,

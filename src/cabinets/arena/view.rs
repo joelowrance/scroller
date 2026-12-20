@@ -11,7 +11,7 @@ use bevy::prelude::*;
 use super::CABINET;
 use super::enemies::tether::WireState;
 use super::enemies::{Enemy, Mind, plodder};
-use super::grid::{self, COLS, Kind, ROWS, TILE, Tile, cell_center};
+use super::grid::{self, COLS, Kind, Layout, ROWS, TILE, Tile, cell_center};
 use super::play::{Arena, Happened};
 use super::sim::{Event, Phase, Sim};
 use crate::flow::Screen;
@@ -414,9 +414,16 @@ pub fn spawn_view(commands: &mut Commands, sprites: &Sprites, sim: &Sim, tuning:
     ));
 }
 
-/// Draws an arena's tiles, the wreck and the cage as children of `root`.
-fn draw_layout(commands: &mut Commands, sprites: &Sprites, sim: &Sim, stage: usize, root: Entity) {
-    let layout = sim.layout();
+/// Draws an arena of Stage `stage` (its tiles, the wreck and the cage) as
+/// children of `root`, where play puts them relative to it. The 2 → 3
+/// Transition draws arena 1-1 this way too, so the two match.
+pub fn draw_layout(
+    commands: &mut Commands,
+    sprites: &Sprites,
+    layout: &Layout,
+    stage: usize,
+    root: Entity,
+) {
     let mut part = |sprite: Sprite, at: Vec2, z: f32| -> Entity {
         commands
             .spawn((sprite, Transform::from_xyz(at.x, at.y, z), ChildOf(root)))
@@ -518,7 +525,7 @@ pub(super) fn rebuild(
             DespawnOnExit(Screen::Playing),
         ))
         .id();
-    draw_layout(&mut commands, &sprites, sim, session.stage, root);
+    draw_layout(&mut commands, &sprites, sim.layout(), session.stage, root);
     for k in 0..sim.layout().surges.len() {
         commands.spawn((
             SurgePip(k),
