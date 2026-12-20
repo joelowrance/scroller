@@ -12,7 +12,6 @@ use crate::cabinets::arena::tuning::ArenaTuning;
 use crate::cabinets::climber::tuning::ClimberTuning;
 use crate::cabinets::maze::tuning::MazeTuning;
 use crate::cabinets::side_shooter::tuning::SideShooterTuning;
-use crate::cabinets::tunneler::tuning::TunnelerTuning;
 use crate::presentation::PresentationTuning;
 use crate::run::STAGES_PER_CABINET;
 
@@ -59,9 +58,7 @@ pub struct Tuning {
     pub side_shooter: SideShooterTuning,
     /// Cabinet 2, GROUND FAULT, the maze chase.
     pub maze: MazeTuning,
-    pub tunneler: TunnelerTuning,
-    /// Cabinet 3, BREACH LINE, the twin-stick arena (#272). `arena.enabled`
-    /// off (`?arena=0`) still plays UNDERFIELD until #272's step 5.
+    /// Cabinet 3, BREACH LINE, the twin-stick arena.
     pub arena: ArenaTuning,
     pub climber: ClimberTuning,
 }
@@ -245,7 +242,6 @@ impl Default for Tuning {
             placeholder: PlaceholderTuning::default(),
             side_shooter: SideShooterTuning::default(),
             maze: MazeTuning::default(),
-            tunneler: TunnelerTuning::default(),
             arena: ArenaTuning::default(),
             climber: ClimberTuning::default(),
         }
@@ -317,19 +313,16 @@ impl Tuning {
                     let on = value != "0" && value != "false";
                     self.side_shooter.enemy_gallery = on;
                     self.climber.enemy_gallery = on;
-                    self.tunneler.enemy_gallery = on;
                     self.maze.enemy_gallery = on;
                     self.arena.enemy_gallery = on;
                 }
                 "autopilot" => {
                     let on = value != "0" && value != "false";
                     self.side_shooter.debug_autopilot = on;
-                    self.tunneler.debug_autopilot = on;
                     self.climber.debug_autopilot = on;
                     self.maze.debug_autopilot = on;
                     self.arena.debug_autopilot = on;
                 }
-                "arena" => self.arena.enabled = value != "0" && value != "false",
                 "snap" => self.maze.debug_snaps = value != "0" && value != "false",
                 "cabinet" => {
                     if let Ok(n @ 1..=CABINET_COUNT) = value.parse::<usize>() {
@@ -479,11 +472,10 @@ mod tests {
         t.apply_query("maze&autopilot&snap");
         assert!(t.maze.debug_autopilot);
         assert!(t.maze.debug_snaps);
-        assert!(t.arena.enabled, "BREACH LINE is Cabinet 3");
+        // `?arena` did the same for BREACH LINE; it does nothing now.
         t.apply_query("arena=0&cabinet=3");
-        assert!(!t.arena.enabled && t.arena.debug_autopilot);
-        t.apply_query("arena");
-        assert!(t.arena.enabled, "old `?arena` links still work");
+        assert!(t.arena.debug_autopilot);
+        assert_eq!(t.start_cabinet, Some(2));
         t.apply_query("invincible=0&time_scale=oops");
         assert!(!t.invincible_hero);
         assert_eq!(t.time_scale, 8.0);

@@ -3,9 +3,8 @@
 //! `cabinets/arena/`; this file holds what the senders need, free of Bevy
 //! where it can be:
 //!
-//! - [`ArenaMusic`]: inserted while the arena's Stage runs, so the Stage
-//!   music (`stage_music.rs`) plays BREACH LINE's songs for Cabinet 3 and
-//!   not UNDERFIELD's. Stage 2's run-out is cued with
+//! - [`stage_song`]: Cabinet 3's songs for the Stage music
+//!   (`stage_music.rs`). Stage 2's run-out is cued with
 //!   [`RunOutCue`](super::RunOutCue), set from [`run_out`].
 //! - [`surge_layer`]: which layer of the Stage song plays as the wave's
 //!   surges come (set as [`MusicLayer`](super::MusicLayer)).
@@ -18,16 +17,7 @@
 // The arena's slices send these as they add each event (#272).
 #![cfg_attr(not(test), allow(dead_code))]
 
-use bevy::prelude::*;
-
 use super::{Sfx, Song};
-
-/// Inserted by the arena when its Stage starts and removed when it ends.
-/// While it exists, Cabinet 3 plays the arena's songs ([`stage_song`]).
-/// Only needed while the arena sits behind `?arena`: once it is the only
-/// Cabinet 3 (#272, step 5), the Stage music can drop it.
-#[derive(Resource, Default, Clone, Copy, PartialEq, Eq, Debug)]
-pub struct ArenaMusic;
 
 /// The Stage song's top layer, which the LAST SURGE brings in.
 pub const TOP_LAYER: u8 = 3;

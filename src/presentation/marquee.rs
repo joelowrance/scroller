@@ -454,7 +454,7 @@ mod tests {
     #[test]
     fn bulbs_sit_on_the_rail_without_overlapping() {
         for style in [BIG, SMALL] {
-            let (w, h) = size("UNDERFIELD", style);
+            let (w, h) = size("BREACH LINE", style);
             let all = bulbs(w, h, style);
             let border = style.border();
             for (i, &(x, y)) in all.iter().enumerate() {

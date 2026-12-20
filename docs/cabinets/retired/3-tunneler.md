@@ -3,9 +3,9 @@
 > **Retired by #272.** After the playtest of 2026-12-19 the user wrote "cab
 > 2 is good. lets start reworking 3, i just dont like it", and picked a
 > twin-stick arena. Cabinet 3 is now the arena in
-> [3-arena.md](../3-arena.md). This doc stays as the record of the old
-> design, and because the tunneler's code and its tests still read it
-> until #272 step 5 removes them.
+> [3-arena.md](../3-arena.md). #272's step 5 removed the tunneler's code,
+> Stage files, sounds and sprites; this doc stays as the record of the old
+> design.
 
 The design that issue #136 builds. Terms are from [GLOSSARY.md](../../../GLOSSARY.md);
 the settled design is [DESIGN.md](../../DESIGN.md). It replaces the run-and-gun

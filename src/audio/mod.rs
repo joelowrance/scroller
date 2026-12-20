@@ -134,54 +134,16 @@ sfx_list! {
     StandoffRelease,
     /// A fall into a pit (the life-lost sound follows on [`LifeLost`]).
     FallWhistle,
-    // Cabinet 3, the tunneler (docs/cabinets/retired/3-tunneler.md). Power-ups D and
-    // P (PowerUpHustle, PowerUpFlare), the Ward (PowerUpWard, WardBreak) and
-    // the medal reuse the sounds above.
-    /// The Hero digs a soil, seam, core or Power-up tile; one per tile.
-    DigSoil,
-    /// The Hero digs a clay tile.
-    DigClay,
-    /// The Hero digs a rubble tile.
+    // Kept from the retired tunneler Cabinet 3
+    // (docs/cabinets/retired/3-tunneler.md) for the Transitions.
+    /// A scrape through rubble (the 1 → 2 skid, the 2 → 3 drop).
     DigRubble,
-    /// A prop is set.
-    PropSet,
-    /// A prop press with none left, or nowhere to set it.
-    PropEmpty,
-    Jolt,
-    /// A Jolt stunned an enemy.
-    Stun,
-    /// A strut is knocked out (a Jolt or an Auger); [`Sfx::Rumble`] follows.
-    StrutKnock,
-    /// A span's 0.8 s rumble before it falls.
+    /// The 2 → 3 floor cracks.
     Rumble,
-    /// A span falls in.
+    /// The 2 → 3 floor gives way.
     CaveIn,
-    /// A cave-in buried at least one enemy.
-    Bury,
-    /// A core taken; the chimes climb through the Field (see
-    /// `tunneler::sound::core_chime`).
-    CoreChime1,
-    CoreChime2,
-    CoreChime3,
-    CoreChime4,
-    CoreChime5,
-    CoreChime6,
-    /// A Field's last core opens its Gate.
+    /// A hatch opens (the 1 → 2 Transition).
     GateOpen,
-    /// An enemy moves in a seam; send about every 0.6 s while one is.
-    SeamRipple,
-    /// A seam enemy starts to surface (the bulge).
-    Surface,
-    /// A Seeper leaves a puddle.
-    SeeperDrip,
-    /// A puddle dries up.
-    PuddleFizz,
-    /// A Sleeper's eye opens.
-    SleeperWake,
-    /// The Field stirs.
-    Stir,
-    /// The view pans to the next Field.
-    FieldPan,
     // Cabinet 4 (docs/cabinets/4-climber.md). Jump, JetPuff, Land, the shot
     // (Shot), the bolt (Lance), Power-ups G, W and J, the medal, hits, sparks,
     // explosions, the Ward, the Flit's below-chevron (HookWarning), crumbling
@@ -374,12 +336,6 @@ pub enum Song {
     StageClear,
     /// The sting under the 1 → 2 Cabinet Transition (plays once).
     BankUp,
-    /// Cabinet 3, Stage 1.
-    Wreckfall,
-    /// Cabinet 3, Stage 2.
-    Roots,
-    /// Cabinet 3, Stage 2's run-out: climbing in pitch toward the tower.
-    RootsClimb,
     /// The sting under the 2 → 3 Cabinet Transition (plays once).
     BailOut,
     /// The sting under the 3 → 4 Cabinet Transition (plays once).
@@ -409,16 +365,13 @@ pub enum Song {
 }
 
 impl Song {
-    pub const ALL: [Song; 22] = [
+    pub const ALL: [Song; 19] = [
         Song::Title,
         Song::LowTide,
         Song::Foundry,
         Song::FoundryClimb,
         Song::StageClear,
         Song::BankUp,
-        Song::Wreckfall,
-        Song::Roots,
-        Song::RootsClimb,
         Song::BailOut,
         Song::Upswing,
         Song::Footings,
@@ -917,10 +870,6 @@ mod tests {
         assert_eq!(defs[&Song::LowTide].bpm, 150.0);
         assert_eq!(defs[&Song::Foundry].bpm, 160.0);
         assert_eq!(defs[&Song::FoundryClimb].bpm, 160.0);
-        // docs/cabinets/retired/3-run-and-gun.md: about 120 and 150 BPM.
-        assert_eq!(defs[&Song::Wreckfall].bpm, 120.0);
-        assert_eq!(defs[&Song::Roots].bpm, 150.0);
-        assert_eq!(defs[&Song::RootsClimb].bpm, 150.0);
         // docs/cabinets/4-climber.md: about 112 and 144 BPM.
         assert_eq!(defs[&Song::Footings].bpm, 112.0);
         assert_eq!(defs[&Song::Crown].bpm, 144.0);
@@ -1011,8 +960,6 @@ mod tests {
         let quietest = [
             Song::LowTide,
             Song::Foundry,
-            Song::Wreckfall,
-            Song::Roots,
             Song::Footings,
             Song::Crown,
             Song::Pumphall,
@@ -1036,13 +983,11 @@ mod tests {
     /// The sounds sent on a beat while something lasts, and the beat (from
     /// each sender: the side shooter's fire rate, the climber's steps and
     /// rungs, the doc comments on [`Sfx`]).
-    const REPEATED: [(Sfx, f32); 21] = [
+    const REPEATED: [(Sfx, f32); 19] = [
         (Sfx::Shot, 0.1),
         (Sfx::Bomblet, 0.5),
         (Sfx::Footstep, 0.25),
         (Sfx::LadderRung, 1.0 / 6.0),
-        (Sfx::DigSoil, 0.25),
-        (Sfx::SeamRipple, 0.6),
         (Sfx::CanopyFlutter, 0.5),
         (Sfx::SweeperHum, 1.0),
         // A Node every tile at the Hero's speed (#257): 12 px at 96 px/s.

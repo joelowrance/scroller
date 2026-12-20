@@ -19,7 +19,6 @@ pub mod on_foot;
 mod placeholder;
 pub mod shooter;
 pub mod side_shooter;
-pub mod tunneler;
 
 pub const CABINET_COUNT: usize = 4;
 
@@ -101,7 +100,6 @@ impl Plugin for CabinetsPlugin {
                 placeholder::PlaceholderCabinetPlugin,
                 side_shooter::SideShooterPlugin,
                 maze::MazePlugin,
-                tunneler::TunnelerPlugin,
                 arena::ArenaPlugin,
                 climber::ClimberPlugin,
             ));
