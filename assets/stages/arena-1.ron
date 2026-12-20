@@ -1,10 +1,11 @@
 // BREACH LINE, Stage 1: the Holding Pits (docs/cabinets/3-arena.md).
-// Provisional (#272 slices A and C1): arenas 1-1 to 1-3, so the Cabinet plays
-// end to end. Slice E draws all five to the doc's beats.
+// Every cage goes down, so every pad is on the bottom edge.
 // Tiles: ' ' floor, '#' rock, 'o' cover, 'w' the Wren's wreck, 'C' cage pad,
-// 'B' Breach (adjacent Bs are one), 's' Stray, 't' Tether. Breaches are
-// numbered by reading order of their first tile. `carrier` marks one enemy
-// of a surge (its index in the surge's release order) to drop a capsule.
+// 'B' Breach (adjacent Bs are one; a B with no rock beside it is a floor
+// Breach), 's' Stray, 't' Tether. Breaches and Tethers are numbered by the
+// reading order of their first tile. `tethers` pairs the Tethers; `carrier`
+// marks one enemy of a surge (its index in the surge's release order) to
+// drop a capsule. The beats, counts and pars are the doc's Stage tables.
 (
     arenas: [
         (
@@ -24,8 +25,8 @@
                 "#                        #",
                 "#                        #",
                 "#                        #",
-                "#                        #",
                 "#        s               #",
+                "#                        #",
                 "#                        #",
                 "#           CC           #",
                 "##########################",
@@ -34,9 +35,6 @@
                 (enemies: [(kind: lurcher, count: 3)], breaches: [0]),
                 (enemies: [(kind: lurcher, count: 4)], breaches: [0]),
             ],
-            // The second surge's first Lurcher carries a capsule (slice D;
-            // slice E places the carriers for good).
-            carrier: Some((surge: 1, index: 0)),
         ),
         (
             name: "SORTING PIT",
@@ -62,9 +60,9 @@
                 "##########################",
             ],
             surges: [
-                (enemies: [(kind: lurcher, count: 3)], breaches: [0, 1]),
-                (enemies: [(kind: lurcher, count: 4)], breaches: [2, 3]),
-                (enemies: [(kind: lurcher, count: 5)], breaches: [0, 1, 2, 3]),
+                (enemies: [(kind: lurcher, count: 4)], breaches: [0, 1]),
+                (enemies: [(kind: skitter, count: 4)], breaches: [2]),
+                (enemies: [(kind: skitter, count: 4)], breaches: [3]),
             ],
         ),
         (
@@ -93,7 +91,66 @@
             surges: [
                 (enemies: [(kind: lurcher, count: 3)], breaches: [0]),
                 (enemies: [(kind: reeler, count: 2), (kind: lurcher, count: 2)], breaches: [1, 2]),
-                (enemies: [(kind: lurcher, count: 4)], breaches: [0, 1, 2]),
+                (enemies: [(kind: skitter, count: 4)], breaches: [0, 1, 2]),
+            ],
+        ),
+        (
+            name: "SPILL HALL",
+            par: 24.0,
+            grid: [
+                "####BB############BB######",
+                "#                        #",
+                "#                        #",
+                "#   ooo            ooo   #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#          oooo          #",
+                "#                        #",
+                "#  s                     #",
+                "#                     s  #",
+                "#                        #",
+                "#     oo          oo     #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#           CC           #",
+                "##########################",
+            ],
+            surges: [
+                (enemies: [(kind: lurcher, count: 4)], breaches: [0, 1]),
+                (enemies: [(kind: spitter, count: 3)], breaches: [0, 1]),
+                (enemies: [(kind: skitter, count: 4), (kind: lurcher, count: 2)], breaches: [0, 1]),
+            ],
+        ),
+        (
+            name: "HOLDING PEN",
+            par: 28.0,
+            grid: [
+                "###########BB#############",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "B      oo   oo    oo     B",
+                "B      o          o      B",
+                "#      o  s    s  o      #",
+                "#      o  s    s  o      #",
+                "#      o          o      #",
+                "#      oo   oo    oo     #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#           CC           #",
+                "##########################",
+            ],
+            surges: [
+                (enemies: [(kind: lurcher, count: 4)], breaches: [0]),
+                (enemies: [(kind: spitter, count: 2), (kind: lurcher, count: 2)], breaches: [1, 2]),
+                (enemies: [(kind: skitter, count: 4), (kind: lurcher, count: 2)], breaches: [0, 1, 2]),
+                (enemies: [(kind: skitter, count: 6), (kind: reeler, count: 2)], breaches: [0, 1, 2]),
             ],
         ),
     ],

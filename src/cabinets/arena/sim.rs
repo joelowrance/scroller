@@ -28,8 +28,8 @@ pub use crate::input::Aim;
 /// sped-up debug clock never skip through a wall or an enemy.
 const MAX_DT: f32 = 1.0 / 120.0;
 
-/// The Hero's facing at the start of each arena and after a respawn: up,
-/// into the arena from the pad.
+/// The Hero's facing before it's put on a pad, where it faces into the
+/// arena ([`Layout::way_in`]): up, as from every Stage 1 pad.
 pub const FACING_START: Vec2 = Vec2::Y;
 
 /// This step's controls.
@@ -208,6 +208,14 @@ pub struct Hero {
 }
 
 impl Hero {
+    /// Standing on `layout`'s pad, facing into the arena.
+    fn on_pad(layout: &Layout) -> Self {
+        let mut hero = Self::at(layout.pad_center());
+        hero.facing = layout.way_in();
+        hero.aiming = hero.facing;
+        hero
+    }
+
     fn at(pos: Vec2) -> Self {
         Self {
             pos,
@@ -342,7 +350,7 @@ pub struct Sim {
 impl Sim {
     pub fn new(arenas: Vec<Layout>, speed_factor: f32) -> Self {
         let wave = Wave::new(&arenas[0]);
-        let hero = Hero::at(arenas[0].pad_center());
+        let hero = Hero::on_pad(&arenas[0]);
         let names: String = arenas.iter().map(|a| a.name.as_str()).collect();
         let strays = Stray::for_arena(&arenas[0]);
         let mut sim = Self {
@@ -565,7 +573,7 @@ impl Sim {
 
     fn next_arena(&mut self) {
         self.index += 1;
-        self.hero = Hero::at(self.layout().pad_center());
+        self.hero = Hero::on_pad(self.layout());
         self.started = false;
         self.respawned = false;
         self.hold = 0.0;
@@ -590,7 +598,7 @@ impl Sim {
         self.blowout.ring = None;
         let mut events = Vec::new();
         let pad = self.layout().pad_center();
-        self.hero = Hero::at(pad);
+        self.hero = Hero::on_pad(self.layout());
         self.darts.clear();
         self.globs.clear();
         self.respawn = Some(t.hero.respawn_delay_seconds);
@@ -862,7 +870,7 @@ impl Sim {
             if let Some(way) = wish.try_normalize() {
                 e.facing = way;
             }
-            e.pos = layout.slide(e.pos, e.kind.hitbox() / 2.0, vel * h);
+            e.pos = enemies::step_round(layout, e.pos, e.kind.hitbox() / 2.0, vel * h);
         }
     }
 
@@ -1248,6 +1256,22 @@ impl Sim {
             self.start_surge(t, &mut events);
         }
         events
+    }
+}
+
+/// The points an event pays (the doc's Scoring table, less the Stage clear
+/// and no-miss bonuses, which `mod.rs` pays at the Stage clear). The Bevy
+/// side and the Stage checks both score through this.
+pub fn points(event: &Event, t: &ArenaTuning) -> u64 {
+    match event {
+        Event::Killed { score, .. } => *score,
+        Event::CapsuleTaken { points, .. } => *points,
+        Event::WaveCleared { bonus } => *bonus,
+        Event::StraySaved { rescued, .. } => {
+            t.score.stray + if *rescued { t.score.snatch_save } else { 0 }
+        }
+        Event::AllSafe { .. } => t.score.all_safe,
+        _ => 0,
     }
 }
 

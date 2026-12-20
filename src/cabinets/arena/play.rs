@@ -100,6 +100,10 @@ impl Out<'_> {
     fn send(&mut self, events: Vec<Event>) {
         let t = &self.tuning.arena;
         for event in events {
+            let points = super::sim::points(&event, t);
+            if points > 0 {
+                self.score.write(ScoreGained(points));
+            }
             match &event {
                 Event::Fired { .. } => {
                     self.sfx.write(PlaySfx(Sfx::Dart));
@@ -134,9 +138,7 @@ impl Out<'_> {
                 Event::DartSpent { at } => {
                     self.spark.write(Spark { at: *at });
                 }
-                Event::Killed {
-                    at, score, kind, ..
-                } => {
+                Event::Killed { at, kind, .. } => {
                     // A Plodder or a Tether bursts bigger, with a freeze
                     // and a shake.
                     let big = kind.big();
@@ -154,9 +156,6 @@ impl Out<'_> {
                         self.shake.write(Shake(t.juice.big_kill_shake));
                     } else {
                         self.sfx.write(PlaySfx(Sfx::KillSmall));
-                    }
-                    if *score > 0 {
-                        self.score.write(ScoreGained(*score));
                     }
                 }
                 Event::BreachWarned { .. } => {
@@ -177,14 +176,15 @@ impl Out<'_> {
                 }
                 Event::CapsuleTaken { letter, points, .. } => {
                     if *points > 0 {
-                        self.score.write(ScoreGained(*points));
                         self.sfx.write(PlaySfx(Sfx::Medal));
                     } else {
                         self.sfx.write(PlaySfx(chirp(*letter)));
                     }
                 }
                 Event::HeroHit => {
-                    if !hero_invincible(&self.tuning) && self.demo.is_none() {
+                    // The gallery's Hero can't be hit either.
+                    let gallery = self.tuning.debug_keys && t.enemy_gallery;
+                    if !hero_invincible(&self.tuning) && self.demo.is_none() && !gallery {
                         self.struck.write(HeroStruck { from: None });
                     }
                 }
@@ -194,8 +194,7 @@ impl Out<'_> {
                         color: PALETTES[CABINET].color(DANGER),
                     });
                 }
-                Event::WaveCleared { bonus } => {
-                    self.score.write(ScoreGained(*bonus));
+                Event::WaveCleared { .. } => {
                     self.sfx.write(PlaySfx(Sfx::WaveClear));
                     self.freeze.0 = self.freeze.0.max(t.juice.clear_freeze);
                     self.shake.write(Shake(t.juice.clear_shake));
@@ -206,9 +205,7 @@ impl Out<'_> {
                 Event::Released { .. } => {
                     self.sfx.write(PlaySfx(Sfx::BreachOpen));
                 }
-                Event::StraySaved { rescued, count, .. } => {
-                    let snatch = if *rescued { t.score.snatch_save } else { 0 };
-                    self.score.write(ScoreGained(t.score.stray + snatch));
+                Event::StraySaved { count, .. } => {
                     self.sfx
                         .write(PlaySfx(crate::audio::arena::stray_chime(*count)));
                 }
@@ -217,9 +214,6 @@ impl Out<'_> {
                 }
                 Event::StrayLost { .. } => {
                     self.sfx.write(PlaySfx(Sfx::StrayLost));
-                }
-                Event::AllSafe { .. } => {
-                    self.score.write(ScoreGained(t.score.all_safe));
                 }
                 Event::Blowout { .. } => {
                     self.sfx.write(PlaySfx(Sfx::Blowout));
@@ -232,7 +226,8 @@ impl Out<'_> {
                 Event::BlowoutReady => {
                     self.sfx.write(PlaySfx(Sfx::BlowoutReady));
                 }
-                Event::Started | Event::ArenaChanged | Event::StageDone => {}
+                Event::Started | Event::ArenaChanged | Event::StageDone | Event::AllSafe { .. } => {
+                }
             }
             self.happened.write(Happened(event));
         }

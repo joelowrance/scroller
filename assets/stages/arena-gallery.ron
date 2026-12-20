@@ -1,0 +1,38 @@
+// BREACH LINE's debug gallery (docs/cabinets/3-arena.md, "Building it"):
+// one arena with every enemy kind, two Strays and a Tether pair, played
+// instead of the Stage with `?debug&gallery&arena`. The Hero can't be hit.
+// `scripts/gallery-web.sh 3` screenshots it.
+(
+    arenas: [
+        (
+            name: "GALLERY",
+            par: 60.0,
+            grid: [
+                "#####BB##########BB#######",
+                "#                        #",
+                "#                        #",
+                "#   t                t   #",
+                "#                        #",
+                "#      o          o      #",
+                "#      o          o      #",
+                "B                        B",
+                "B                        B",
+                "#                        #",
+                "#    s            s      #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#                        #",
+                "#           CC           #",
+                "##########################",
+            ],
+            tethers: [(0, 1)],
+            surges: [
+                (enemies: [(kind: lurcher, count: 1), (kind: skitter, count: 1),
+                           (kind: reeler, count: 1), (kind: spitter, count: 1),
+                           (kind: plodder, count: 1)], breaches: [0, 1, 2, 3]),
+            ],
+        ),
+    ],
+)
