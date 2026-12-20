@@ -11,7 +11,10 @@
 // Cabinet 2 is also played with `snap`: the game holds still at each
 // Pressure step and at the first bolt that kills in each Stage
 // (src/cabinets/maze/snaps.rs), and this test screenshots each held frame
-// (stages-2-1-alarm.png, ... stages-2-2-arc.png) and lets it go.
+// (stages-2-1-alarm.png, ... stages-2-2-arc.png) and lets it go. Cabinet 3
+// does the same at the first surge, the Blowout and a Reeler's drag in each
+// Stage (src/cabinets/arena/snaps.rs: stages-3-1-surge.png and so on); only
+// the surge is sure to come.
 //
 // Usage: node stages.mjs <base-url> <screenshot-dir> <cabinet 1-4>
 // STAGES_QUERY adds to the URL's query, e.g. STAGES_QUERY=gallery.
@@ -35,9 +38,10 @@ const MAX_STAGE_SECONDS = 150;
 const SECONDS_SLACK = 3;
 // Score a Stage clear must have reached, where a Cabinet pays a clear bonus.
 // Cabinet 2 has no scroll (its progress is Nodes put out) and Cabinet 3's
-// progress is Fields and cores done, with the autopilot digging past no
-// enemies, so their autopilot pace says nothing about the designed time:
-// their clear times are not checked.
+// progress is arenas cleared (its pace band is checked on the model by
+// src/cabinets/arena/stage_checks.rs), so their autopilot pace in the
+// browser says nothing about the designed time: their clear times are not
+// checked.
 const CHECK_TIME = cabinet !== 2 && cabinet !== 3;
 const CLEAR_BONUS = { 1: 3000, 2: 3000 };
 
@@ -67,7 +71,16 @@ const save = () => read("save");
 const clock = () => read("debug.stage");
 const shot = (name) => page.screenshot({ path: `${out}/stages-${name}.png` });
 // Cabinet 2's held frames: each is screenshotted once, then let go.
-const SNAPS = cabinet === 2;
+const SNAPS = cabinet === 2 || cabinet === 3;
+// The held frames each Stage must show. Cabinet 3's Blowout and Reeler
+// drag are screenshotted when they happen, but whether the autopilot sets
+// the Blowout off, or a Reeler gets to a Stray, varies from run to run, so
+// only their absence is reported.
+const SNAP_NAMES = {
+  2: ["alarm", "lockdown", "meltdown", "arc"],
+  3: ["surge"],
+}[cabinet];
+const SNAPS_IF_SEEN = { 3: ["blowout", "reeler"] }[cabinet] ?? [];
 const snapped = new Set();
 const serviceSnap = async () => {
   if (!SNAPS) return;
@@ -113,7 +126,7 @@ const startStage = async (c, s) => {
 };
 
 try {
-  // The autopilot runs Cabinet 3's Hero, whose run drives the scroll.
+  // The autopilot plays the Cabinets with no scroll to wait out (2 and 3).
   const extra =
     (process.env.STAGES_QUERY ? `&${process.env.STAGES_QUERY}` : "") + (SNAPS ? "&snap" : "");
   await page.goto(`${base}?debug&invincible&autopilot&time_scale=${SCALE}${extra}`);
@@ -195,8 +208,11 @@ try {
 
 if (SNAPS) {
   for (let i = 1; i <= 2; i++) {
-    for (const what of ["alarm", "lockdown", "meltdown", "arc"]) {
-      if (!snapped.has(`2-${i}-${what}`)) fail(`no held frame for Stage 2-${i} ${what}`);
+    for (const what of SNAP_NAMES) {
+      if (!snapped.has(`${cabinet}-${i}-${what}`)) fail(`no held frame for Stage ${cabinet}-${i} ${what}`);
+    }
+    for (const what of SNAPS_IF_SEEN) {
+      if (!snapped.has(`${cabinet}-${i}-${what}`)) console.log(`(no ${what} in Stage ${cabinet}-${i} this run)`);
     }
   }
 }

@@ -323,7 +323,11 @@ impl Tuning {
                     self.maze.debug_autopilot = on;
                     self.arena.debug_autopilot = on;
                 }
-                "snap" => self.maze.debug_snaps = value != "0" && value != "false",
+                "snap" => {
+                    let on = value != "0" && value != "false";
+                    self.maze.debug_snaps = on;
+                    self.arena.debug_snaps = on;
+                }
                 "cabinet" => {
                     if let Ok(n @ 1..=CABINET_COUNT) = value.parse::<usize>() {
                         self.start_cabinet = Some(n - 1);
@@ -471,7 +475,7 @@ mod tests {
         // old links still carry it, and it does nothing now.
         t.apply_query("maze&autopilot&snap");
         assert!(t.maze.debug_autopilot);
-        assert!(t.maze.debug_snaps);
+        assert!(t.maze.debug_snaps && t.arena.debug_snaps);
         // `?arena` did the same for BREACH LINE; it does nothing now.
         t.apply_query("arena=0&cabinet=3");
         assert!(t.arena.debug_autopilot);

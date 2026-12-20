@@ -35,6 +35,10 @@ tuning_struct!(ArenaTuning {
     /// Debug (needs `debug_keys`): play the gallery arena instead of the
     /// Stage (slice E). `?gallery` on the web URL sets it too.
     enemy_gallery: bool = false,
+    /// Debug (needs `debug_keys`): hold the frame on the first surge, the
+    /// Blowout and a Reeler's drag for the browser test (`arena/snaps.rs`).
+    /// `?snap` on the web URL sets it.
+    debug_snaps: bool = false,
     /// Tile size in pixels. The arena fills the screen, so the layout code
     /// assumes 12 ([`super::grid::TILE`]); a test holds them together.
     tile: f32 = 12.0,
