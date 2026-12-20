@@ -77,3 +77,32 @@ fn the_provisional_arenas_are_1_1_and_1_2_with_lurchers() {
     assert_eq!(s1[1].name, "SORTING PIT");
     assert_eq!(s1[1].surges.len(), 3);
 }
+
+#[test]
+fn provisional_1_3_brings_the_reelers_and_strays_round_the_edges() {
+    let a = &stage(0)[2];
+    assert_eq!(a.name, "DRAG LINES");
+    assert_eq!(a.strays.len(), 3);
+    let reelers: u32 = a
+        .surges
+        .iter()
+        .flat_map(|s| s.enemies.iter())
+        .filter(|e| e.kind == grid::Kind::Reeler)
+        .map(|e| e.count)
+        .sum();
+    assert_eq!(reelers, 2);
+}
+
+#[test]
+fn no_stray_starts_within_2_tiles_of_the_pad() {
+    for i in 0..2 {
+        for a in stage(i) {
+            for &s in &a.strays {
+                for &p in &a.pad {
+                    let d = (s - p).abs();
+                    assert!(d.x.max(d.y) > 2, "{}: a Stray at {s} by the pad", a.name);
+                }
+            }
+        }
+    }
+}

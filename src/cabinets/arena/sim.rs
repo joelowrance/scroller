@@ -14,11 +14,13 @@ use std::collections::VecDeque;
 
 use bevy::math::Vec2;
 
+use super::blowout::{Blowout, Pressed};
 use super::enemies::spitter::{self, Act};
 use super::enemies::tether::{self, Wire, WireState};
-use super::enemies::{self, Enemy, Flow, Rng, plodder, skitter};
+use super::enemies::{self, Enemy, Flow, Rng, plodder, reeler, skitter};
 use super::grid::{Kind, Layout};
 use super::power_ups::{Capsule, Collected, PowerUps};
+use super::strays::{Stray, StrayState};
 use super::tuning::ArenaTuning;
 pub use crate::input::Aim;
 
@@ -139,6 +141,36 @@ pub enum Event {
     ArenaChanged,
     /// The last arena's ride is over: the Stage is clear.
     StageDone,
+    /// The Hero saved a Stray (`rescued` from a Reeler by killing it);
+    /// `count` is how many it has saved in this wave, this one included.
+    StraySaved {
+        id: u32,
+        at: Vec2,
+        rescued: bool,
+        count: u32,
+    },
+    /// A Reeler hooked a Stray.
+    StrayHooked {
+        id: u32,
+        at: Vec2,
+    },
+    /// A Reeler dragged a Stray into a Breach.
+    StrayLost {
+        id: u32,
+        at: Vec2,
+    },
+    /// Every Stray in the wave saved, none lost.
+    AllSafe {
+        at: Vec2,
+    },
+    /// B set the Blowout off.
+    Blowout {
+        at: Vec2,
+    },
+    /// B with the meter not full.
+    BlowoutDry,
+    /// The Blowout's meter is full again.
+    BlowoutReady,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -292,6 +324,12 @@ pub struct Sim {
     pub capsules: Vec<Capsule>,
     /// Where the next capsule's letter starts looking in the cycle.
     next_letter: usize,
+    /// The arena's Strays, and how many of them the Hero has saved and the
+    /// Reelers have taken.
+    pub strays: Vec<Stray>,
+    pub saved: u32,
+    pub lost: u32,
+    pub blowout: Blowout,
     next_id: u32,
     flow: Flow,
     rng: Rng,
@@ -306,6 +344,7 @@ impl Sim {
         let wave = Wave::new(&arenas[0]);
         let hero = Hero::at(arenas[0].pad_center());
         let names: String = arenas.iter().map(|a| a.name.as_str()).collect();
+        let strays = Stray::for_arena(&arenas[0]);
         let mut sim = Self {
             arenas,
             index: 0,
@@ -324,6 +363,10 @@ impl Sim {
             power: PowerUps::default(),
             capsules: Vec::new(),
             next_letter: 0,
+            strays,
+            saved: 0,
+            lost: 0,
+            blowout: Blowout::default(),
             next_id: 0,
             flow: Flow::default(),
             rng: Rng::seeded(&names),
@@ -455,20 +498,31 @@ impl Sim {
                 self.wave_seconds += h;
                 self.run_wave(h, t, events);
                 self.run_wires(h, t, events);
+                self.run_blowout(input, h, t, events);
                 self.move_enemies(h, t, events);
+                self.run_reelers(events);
                 self.move_darts(h, t, events);
                 self.move_globs(h, t, events);
                 self.run_capsules(h, t, events);
+                self.run_strays(h, t, events);
                 self.touch_hero(t, events);
                 self.check_clear(t, events);
             }
             Phase::Clear { banner } => {
+                self.run_blowout(input, h, t, events);
                 self.move_darts(h, t, events);
                 self.run_capsules(h, t, events);
+                self.run_strays(h, t, events);
                 let banner = banner - h;
                 if banner <= 0.0 && self.layout().on_pad(self.hero.pos) {
                     self.darts.clear();
                     self.capsules.clear();
+                    // Strays still walking to the cage are in it as it goes.
+                    for s in &mut self.strays {
+                        if matches!(s.state, StrayState::Running { .. }) {
+                            s.state = StrayState::Aboard;
+                        }
+                    }
                     self.phase = Phase::Ride {
                         left: t.clear.ride_seconds,
                         swapped: false,
@@ -522,6 +576,10 @@ impl Sim {
         self.wire_state = WireState::Off;
         self.tethers_due = true;
         self.wave_seconds = 0.0;
+        self.strays = Stray::for_arena(self.layout());
+        self.saved = 0;
+        self.lost = 0;
+        self.blowout.refill();
     }
 
     /// After a lost life (the kit's hit-stop is over): the Hero back on the
@@ -529,6 +587,7 @@ impl Sim {
     /// enemy near the pad back in its Breach; shots gone. Kills and surges
     /// so far stay.
     pub fn restart(&mut self, t: &ArenaTuning) -> Vec<Event> {
+        self.blowout.ring = None;
         let mut events = Vec::new();
         let pad = self.layout().pad_center();
         self.hero = Hero::at(pad);
@@ -537,9 +596,15 @@ impl Sim {
         self.respawn = Some(t.hero.respawn_delay_seconds);
         self.started = false;
         self.respawned = true;
+        self.blowout.refill();
+        // A Reeler dragging a Stray keeps it, wherever it is.
         let (near, far): (Vec<Enemy>, Vec<Enemy>) = std::mem::take(&mut self.enemies)
             .into_iter()
-            .partition(|e| e.kind != Kind::Tether && e.pos.distance(pad) < t.respawn.clear_radius);
+            .partition(|e| {
+                e.kind != Kind::Tether
+                    && e.hooked.is_none()
+                    && e.pos.distance(pad) < t.respawn.clear_radius
+            });
         self.enemies = far;
         for e in near.into_iter().rev() {
             events.push(Event::PuffedBack { at: e.pos });
@@ -752,7 +817,9 @@ impl Sim {
         let layout = &self.arenas[self.index];
         let hero = self.hero.pos;
         let dist = self.flow.toward(layout, self.index, hero).to_vec();
+        reeler::choose_targets(&mut self.enemies, &self.strays);
         let pushes = enemies::spacing_pushes(&self.enemies, t.enemy.spacing);
+        let (flow, strays, index) = (&mut self.flow, &self.strays, self.index);
         for (e, push) in self.enemies.iter_mut().zip(pushes) {
             e.flash = (e.flash - h).max(0.0);
             e.age += h;
@@ -788,8 +855,9 @@ impl Sim {
                     wish
                 }
                 Kind::Tether => Vec2::ZERO,
+                Kind::Reeler => reeler::wish(layout, flow, index, e, strays, hero),
             };
-            let speed = e.kind.speed(t) * self.speed_factor;
+            let speed = e.speed(t) * self.speed_factor;
             let vel = enemies::capped(wish, push, speed);
             if let Some(way) = wish.try_normalize() {
                 e.facing = way;
@@ -852,6 +920,7 @@ impl Sim {
         if e.carrier {
             self.drop_capsule(e.pos, t, events);
         }
+        self.rescue(e.hooked, t, events);
         if e.kind == Kind::Plodder {
             let ids = [self.next_id, self.next_id + 1];
             self.next_id += 2;
@@ -982,12 +1051,159 @@ impl Sim {
         }
         self.globs.clear();
         let under = (self.layout().par - self.wave_seconds).max(0.0).floor() as u64;
+        // Strays still on the floor walk to the cage by themselves.
+        for s in &mut self.strays {
+            if s.is_free() {
+                s.state = StrayState::Running { scored: false };
+            }
+        }
         self.phase = Phase::Clear {
             banner: t.clear.banner_seconds,
         };
         events.push(Event::WaveCleared {
             bonus: t.score.wave_clear + t.score.par_bonus * under,
         });
+    }
+
+    /// A dead Reeler's Stray (`hooked`) is freed and saved on the spot.
+    fn rescue(&mut self, hooked: Option<u32>, t: &ArenaTuning, events: &mut Vec<Event>) {
+        if let Some(sid) = hooked
+            && let Some(k) = self.strays.iter().position(|s| s.id == sid)
+        {
+            self.save(k, true, t, events);
+        }
+    }
+
+    /// The Hero saves Stray `k`: it runs for the cage, charges the Blowout,
+    /// and the last of the wave's, with none lost, is ALL SAFE.
+    fn save(&mut self, k: usize, rescued: bool, t: &ArenaTuning, events: &mut Vec<Event>) {
+        let s = &mut self.strays[k];
+        s.state = StrayState::Running { scored: true };
+        let at = s.pos;
+        self.saved += 1;
+        events.push(Event::StraySaved {
+            id: s.id,
+            at,
+            rescued,
+            count: self.saved,
+        });
+        if self.blowout.charge(t.blowout.stray_charge) {
+            events.push(Event::BlowoutReady);
+        }
+        if self.lost == 0 && self.saved as usize == self.strays.len() {
+            events.push(Event::AllSafe { at });
+            self.drop_capsule(at, t, events);
+        }
+    }
+
+    /// The Strays: the free ones wander until the Hero touches them, the
+    /// saved ones run for the cage.
+    fn run_strays(&mut self, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) {
+        let layout = &self.arenas[self.index];
+        let pad = self
+            .flow
+            .toward(layout, self.index, layout.pad_center())
+            .to_vec();
+        let half = Vec2::new(t.hero.body.0, t.hero.body.1) / 2.0;
+        let saving = self.phase == Phase::Play;
+        let mut saved = Vec::new();
+        for (k, s) in self.strays.iter_mut().enumerate() {
+            s.age += h;
+            match s.state {
+                StrayState::Wandering if saving && s.touches(self.hero.pos, half) => saved.push(k),
+                StrayState::Wandering => s.wander(layout, h, t, &mut self.rng),
+                StrayState::Running { .. } => {
+                    s.run_to_cage(layout, &pad, h, t);
+                }
+                _ => {}
+            }
+        }
+        for k in saved {
+            self.save(k, false, t, events);
+        }
+    }
+
+    /// Reelers hook the Stray they reach and drag it; one that gets its
+    /// Stray to a Breach drops into it, and the Stray is lost.
+    fn run_reelers(&mut self, events: &mut Vec<Event>) {
+        let layout = &self.arenas[self.index];
+        let mut gone = Vec::new();
+        for e in self.enemies.iter_mut() {
+            if e.kind != Kind::Reeler || !e.is_out() {
+                continue;
+            }
+            if let Some(sid) = e.hooked {
+                let Some(s) = self.strays.iter_mut().find(|s| s.id == sid) else {
+                    continue;
+                };
+                s.pos = e.pos - e.facing * 6.0;
+                let mouth = reeler::nearest_mouth(layout, &mut self.flow, self.index, e.pos);
+                if mouth.is_some_and(|m| e.pos.distance(m) <= reeler::INTO_BREACH) {
+                    s.state = StrayState::Lost;
+                    self.lost += 1;
+                    gone.push(e.id);
+                    events.push(Event::StrayLost { id: sid, at: s.pos });
+                }
+            } else if let Some(sid) = e.target
+                && let Some(s) = self.strays.iter_mut().find(|s| s.id == sid)
+                && s.is_free()
+                && s.touches(e.pos, e.kind.hitbox() / 2.0)
+            {
+                s.state = StrayState::Hooked(e.id);
+                e.hooked = Some(sid);
+                e.target = None;
+                events.push(Event::StrayHooked { id: sid, at: s.pos });
+            }
+        }
+        self.enemies.retain(|e| !gone.contains(&e.id));
+    }
+
+    /// B: the Blowout goes off when full (a dry click when not); the meter
+    /// recharges while the wave runs; the ring hurts each enemy it reaches
+    /// once.
+    fn run_blowout(&mut self, input: Input, h: f32, t: &ArenaTuning, events: &mut Vec<Event>) {
+        match self.blowout.press(input.blowout, self.hero.pos) {
+            Pressed::Fired => events.push(Event::Blowout { at: self.hero.pos }),
+            Pressed::Dry => events.push(Event::BlowoutDry),
+            Pressed::Nothing => {}
+        }
+        if self.phase == Phase::Play
+            && self
+                .blowout
+                .charge(h / t.blowout.recharge_seconds.max(1e-6))
+        {
+            events.push(Event::BlowoutReady);
+        }
+        let Some(ring) = self.blowout.grow(h, t) else {
+            return;
+        };
+        let (at, radius) = (ring.at, ring.radius(t));
+        let reached: Vec<u32> = self
+            .enemies
+            .iter()
+            .filter(|e| e.is_out() && !ring.hit.contains(&e.id))
+            .filter(|e| e.pos.distance(at) <= radius + e.kind.hitbox().x / 2.0)
+            .map(|e| e.id)
+            .collect();
+        ring.hit.extend(&reached);
+        let before: Vec<u32> = self.enemies.iter().map(|e| e.id).collect();
+        // Enemy shots inside the ring vanish.
+        self.globs.retain(|g| g.pos.distance(at) > radius);
+        for id in reached {
+            let Some(i) = self.enemies.iter().position(|e| e.id == id) else {
+                continue;
+            };
+            self.damage(i, t.blowout.damage, t, events);
+        }
+        // A Plodder's split Skitters are spared by the ring that split it.
+        if let Some(ring) = self.blowout.ring.as_mut() {
+            ring.hit.extend(
+                self.enemies
+                    .iter()
+                    .map(|e| e.id)
+                    .filter(|id| !before.contains(id)),
+            );
+        }
     }
 
     /// Developer key `N`: every enemy dies and the rest never come, so the
@@ -1003,13 +1219,14 @@ impl Sim {
         for b in &mut self.wave.breaches {
             *b = BreachState::default();
         }
-        for e in self.enemies.drain(..) {
+        for e in std::mem::take(&mut self.enemies) {
             events.push(Event::Killed {
                 id: e.id,
                 kind: e.kind,
                 at: e.pos,
                 score: 0,
             });
+            self.rescue(e.hooked, t, &mut events);
         }
         self.check_clear(t, &mut events);
         events
